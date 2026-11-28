@@ -7,7 +7,7 @@
 
   var BASE = 'data/region/';
   var IDX = null, KSIC = null, BY = {}, FILES = {}, REQ = {};
-  var st = { rid: null, ds: null, node: '0', si: 1, mm: 'lq', lvl: null, cmp: null, cds: 'moel', clv: 1, span: 5, vs: null };
+  var st = { rid: null, ds: null, node: '0', si: 1, mm: 'lq', lvl: null, cmp: null, cds: null, clv: 1, span: 5, vs: null, mapLvl: 1 };
   var DS = {
     est: { name: '전국사업체조사', org: '국가데이터처', tbl: 'DT_1K52F01', series: ['사업체수', '종사자수'], unit: ['개', '명'],
       scope: '1인 이상 모든 사업체 · 산업 세세분류까지' },
@@ -1023,14 +1023,36 @@
     var mm = m.node === '0' && st.mm === 'lq' ? 'size' : st.mm;
     h.appendChild(el('h4', null, lvl0 ? '지도로 고르기: 5극3특 권역과 17개 시도' : (grp ? r.name : BY[key].name) + ' 시군구 지도'));
     var ctl = el('div', 'rx-mapctl'); wrap.appendChild(ctl);
-    // 업종 고르기(지도 색)
-    var nb = block(refId(m.ds), m.ds), sel = el('select'); sel.setAttribute('aria-label', '지도에 칠할 업종');
-    var opts = ['0'].concat(kidsOf(nb, '0'));
-    if (nb['C']) opts = opts.concat(kidsOf(nb, 'C').filter(function (k) { return k.length === 3; }));
-    if (opts.indexOf(m.node) < 0) opts.push(m.node);
-    opts.forEach(function (k) { var o = new Option((k === '0' ? kname('0', m.ds) : kname(k, m.ds) + ' (' + kcode(k) + ')'), k); if (k.length === 3) o.text = '　' + o.text; sel.appendChild(o); });
-    sel.value = m.node;
-    sel.addEventListener('change', function () { st.node = sel.value; var b0 = block(st.rid, st.ds); if (!b0 || !b0[st.node]) { var avail = ['moel', 'mmc', 'est'].filter(function (k) { return block(st.rid, k) && block(st.rid, k)[st.node]; }); if (avail.length) st.ds = avail[0]; } rerender('rx-map'); });
+    // 분류 단계와 업종 고르기(지도 색)
+    var nb = block(refId(m.ds), m.ds);
+    var lvAvail = LEVELS.filter(function (l) { return hasLevel(nb, l[0]); });
+    var curL = m.node === '0' ? 0 : m.node.length;
+    var lsel = el('select'); lsel.setAttribute('aria-label', '지도에 칠할 분류 단계');
+    lsel.appendChild(new Option('전체 산업', '0'));
+    lvAvail.forEach(function (l) { lsel.appendChild(new Option(l[1], String(l[0]))); });
+    lsel.value = String(curL);
+    var sel = el('select'); sel.setAttribute('aria-label', '지도에 칠할 업종');
+    var codesAt = curL ? Object.keys(nb).filter(function (k) { return k.length === curL && k !== '0'; }).sort() : ['0'];
+    var nlast = (IDX.years[m.ds] || []).length - 1;
+    if (curL >= 4) codesAt.sort(function (a, b2) { return (v(nb, b2, 1, nlast) || 0) - (v(nb, a, 1, nlast) || 0); });
+    codesAt.forEach(function (k) { sel.appendChild(new Option(k === '0' ? kname('0', m.ds) : kname(k, m.ds) + ' (' + kcode(k) + ')', k)); });
+    sel.value = m.node; sel.disabled = curL === 0;
+    function setNode(code) {
+      st.node = code; st.lvl = null;
+      var b0 = block(st.rid, st.ds);
+      if (!b0 || !b0[st.node]) { var alt = ['est', 'moel', 'mmc', 'gbs'].filter(function (k) { return block(st.rid, k) && block(st.rid, k)[st.node]; }); if (alt.length) st.ds = alt[0]; }
+      rerender('rx-map');
+    }
+    lsel.addEventListener('change', function () {
+      var L = +lsel.value;
+      if (!L) { setNode('0'); return; }
+      var pool = Object.keys(nb).filter(function (k) { return k.length === L && k !== '0'; });
+      var inside = m.node !== '0' && m.node.length < L ? pool.filter(function (k) { return k.indexOf(m.node) === 0; }) : m.node !== '0' && m.node.length > L ? pool.filter(function (k) { return m.node.indexOf(k) === 0; }) : [];
+      var pick = (inside.length ? inside : pool).sort(function (a, b2) { return (v(nb, b2, 1, nlast) || 0) - (v(nb, a, 1, nlast) || 0); })[0];
+      if (pick) setNode(pick);
+    });
+    sel.addEventListener('change', function () { setNode(sel.value); });
+    var lab0 = el('label', 'rx-sel short'); lab0.appendChild(el('span', null, '분류')); lab0.appendChild(lsel); ctl.appendChild(lab0);
     var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '업종')); lab.appendChild(sel); ctl.appendChild(lab);
     seg(ctl, [['lq', '입지계수'], ['size', D.series[m.si]], ['growth', st.span + '년 증가율']].filter(function (o) { return !(o[0] === 'lq' && m.node === '0'); }), mm, function (k) { st.mm = k; rerender('rx-map'); }, '지도 색 기준');
     var yrsDs = IDX.years[m.ds], last = yrsDs.length - 1;
@@ -1217,7 +1239,7 @@
     if (ids.length < 2) { hold.appendChild(el('p', 'note', '비교할 지역을 하나 이상 더하세요.')); return; }
 
     // 자료 고르기: 모두에게 있는 자료만
-    var common = ['moel', 'mmc', 'est'].filter(function (k) { return ids.every(function (id) { return FILES[id][k]; }); });
+    var common = ['est', 'moel', 'mmc'].filter(function (k) { return ids.every(function (id) { return FILES[id][k]; }); });
     if (common.indexOf(st.cds) < 0) st.cds = common[0];
     if (!st.cds) { hold.appendChild(el('p', 'note', '고른 지역에 함께 있는 자료가 없습니다.')); return; }
     var ds = st.cds, D = DS[ds], rb = block('00', ds), yrs = IDX.years[ds], last = yrs.length - 1, i0 = w0(yrs);
