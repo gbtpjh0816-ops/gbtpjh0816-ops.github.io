@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128c">
+<link rel="stylesheet" href="assets/site.css?v=20261128d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,7 +34,9 @@
     <a class="brand" href="#home"><b>박종혁</b><span>지역산업 DB·통계</span></a>
     <nav class="nav" aria-label="주요 메뉴">
       <a href="#home">홈</a>
-      <a href="#analysis">지역산업 분석</a>
+      <a href="#analysis/00" data-fam="00">전국 분석</a>
+      <a href="#analysis/37" data-fam="37">경북 분석</a>
+      <a href="#analysis/22" data-fam="22">대구 분석</a>
       <a href="#indicators">지표 해설</a>
       <a href="#books">연구보고서·저서</a>
       <a href="#about">관리자 소개</a>
@@ -97,7 +99,7 @@
     <div class="wrap">
       <div class="case-head"><h3>둘러보기</h3><p>메뉴를 누르면 해당 화면으로 넘어갑니다.</p></div>
       <div class="tiles">
-        <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>시도별 특화도, 업종별 입지계수, 업종 포트폴리오를 그래프로 봅니다.</span></span></a>
+        <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>전국·시도·시군구를 골라 산업 구조, 특화도, 추이, 수출, 기업을 그래프와 표로 봅니다.</span></span></a>
         <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>지표 해설</b><span>입지계수·연평균 증가율을 직접 계산해 보고, 산업연관분석까지 풀어 봅니다.</span></span></a>
         <a class="tile" href="#books"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>연구보고서·저서</b><span>연구책임을 맡은 보고서와 공개 통계로 쓴 개인 저서입니다.</span></span></a>
         <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>관리자 소개</b><span>학력, 경력, 자격, 수상 이력입니다.</span></span></a>
@@ -113,75 +115,21 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>지역산업 분석</h2>
-        <p>국가데이터처 「전국사업체조사」의 종사자수로 계산한 첫 분석 사례입니다. 그래프에 마우스를 올리거나 손가락으로 누르면 수치가 나오고, ‘표로 보기’를 누르면 전체 값을 볼 수 있습니다.</p>
+        <p>전국·5극3특 권역·시도·시군구를 지도나 목록에서 고르면 산업 구조와 특화도, 5개년 추이, 분석지표, 지역 비교, 수출, 기업 자료를 그래프와 표로 보여 줍니다. 막대를 누르면 산업분류를 대분류에서 세세분류까지 따라 내려가고, 모든 표는 CSV로 내려받을 수 있습니다.</p>
       </div>
-      <div class="case-head"><h3>경상북도 제조업 한눈에 보기</h3><p>2024년 기준</p></div>
-      <div class="stats" data-stats></div>
-
-      <div class="charts">
-        <div class="chart-card">
-          <h4>시도별 제조업 입지계수</h4>
-          <p class="sub">전국 평균(1.0)보다 길수록 제조업 일자리가 많이 모인 지역 · 2024년</p>
-          <div class="chart" id="ch-sido"></div>
-          <details class="tview" data-table="sido"><summary>표로 보기</summary></details>
-        </div>
-        <div class="chart-card">
-          <h4>종사자 증감 추이</h4>
-          <p class="sub">2020년을 100으로 둔 지수 · 2020~2024년</p>
-          <div class="legend"><span><i class="line a"></i>경상북도</span><span><i class="line b"></i>전국</span></div>
-          <div class="chart" id="ch-trend"></div>
-          <details class="tview" data-table="trend"><summary>표로 보기</summary></details>
-        </div>
-        <div class="chart-card wide">
-          <h4>경상북도 제조업 업종별 입지계수</h4>
-          <p class="sub">한국표준산업분류 중분류 · 경상북도 종사자 1,000명 이상 업종 · 2024년</p>
-          <div class="legend"><span><i class="b"></i>전국 평균보다 특화(1.0 이상)</span><span><i class="m"></i>전국 평균 미만</span></div>
-          <div class="chart" id="ch-mid"></div>
-          <p class="note" id="mid-note"></p>
-          <details class="tview" data-table="mid"><summary>표로 보기</summary></details>
-        </div>
-        <div class="chart-card wide">
-          <h4>업종 포트폴리오: 특화도와 성장 격차</h4>
-          <p class="sub">가로는 입지계수(2024년), 세로는 2020~2024년 연평균 증가율에서 같은 업종 전국 값을 뺀 차이(%p), 원 크기는 2024년 종사자수</p>
-          <div class="chart" id="ch-port"></div>
-          <p class="note">네 칸 이름은 지표를 읽기 위한 분류 틀이며 정책 결론이 아닙니다. 종사자가 적은 업종은 몇 명의 변화로도 위치가 크게 움직입니다.</p>
-          <details class="tview" data-table="port"><summary>표로 보기</summary></details>
-        </div>
-        <div class="chart-card wide">
-          <h4>산업 구성 비교</h4>
-          <p class="sub">대분류 산업별 종사자 비중 · 2024년</p>
-          <div class="legend"><span><i class="a"></i>경상북도</span><span><i class="b"></i>전국</span></div>
-          <div class="chart" id="ch-big"></div>
-          <details class="tview" data-table="big"><summary>표로 보기</summary></details>
-        </div>
+      <nav class="rx-tabs" aria-label="분석 지역 바로가기">
+        <a href="#analysis/00" data-fam="00">전국 분석</a>
+        <a href="#analysis/37" data-fam="37">경북 분석</a>
+        <a href="#analysis/22" data-fam="22">대구 분석</a>
+        <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
+      </nav>
+      <div class="rx-pick" role="search" aria-label="지역 고르기">
+        <label><span>시도</span><select id="rx-sido"></select></label>
+        <label><span>시군구</span><select id="rx-sgg"><option value="">시도를 먼저 고르세요</option></select></label>
+        <label class="grow"><span>이름으로 찾기</span><input id="rx-find" type="search" list="rx-names" placeholder="예: 구미, 창원, 강남" autocomplete="off"></label>
+        <datalist id="rx-names"></datalist>
       </div>
-      <p class="src" id="src-line"></p>
-    </div>
-  </section>
-
-  <section class="block">
-    <div class="wrap">
-      <div class="case-head"><h3>준비 중인 분석 화면</h3><p>공개 준비 중</p></div>
-      <div class="dash">
-        <div class="dash-note">
-          <h3>시군구와 업종을 고르면 보이는 것</h3>
-          <ul>
-            <li>업종별 입지계수와 시도 내·전국 순위</li>
-            <li>최근 연평균 증가율과 변이할당분석 결과</li>
-            <li>지표를 합친 유망업종 순위</li>
-            <li>업종별 대표 상장기업과 등록공장 수</li>
-          </ul>
-        </div>
-        <div class="dash-note">
-          <h3>자료 원칙</h3>
-          <ul>
-            <li>국가데이터처 전국사업체조사 등 공공데이터만 씁니다.</li>
-            <li>모든 표와 그래프 아래에 출처와 기준 연도를 적습니다.</li>
-            <li>비공개 칸은 0으로 바꾸지 않고 비공개로 표시합니다.</li>
-            <li>새 통계가 공표되면 수치를 다시 계산해 갱신합니다.</li>
-          </ul>
-        </div>
-      </div>
+      <div id="rx-body" aria-live="polite"><p class="note">자료를 불러오는 중입니다…</p></div>
     </div>
   </section>
 </div>
@@ -665,13 +613,15 @@
         <table>
           <thead><tr><th>기관</th><th>자료</th><th>쓰임</th></tr></thead>
           <tbody>
-            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사, 광업제조업조사, 기업생멸행정통계</td><td>종사자·사업체, 부가가치, 창업·생존율</td></tr>
-            <tr><td>한국은행</td><td>지역산업연관표, 경제통계시스템(ECOS)</td><td>생산·부가가치·취업 유발효과</td></tr>
-            <tr><td>금융감독원</td><td>전자공시시스템(DART)</td><td>상장기업 업종·소재지·매출액</td></tr>
-            <tr><td>한국산업단지공단</td><td>전국 등록공장 현황</td><td>시군구·업종별 공장 수</td></tr>
-            <tr><td>고용노동부</td><td>고용보험 피보험자 통계</td><td>최근 고용 흐름, 청년 고용 비중</td></tr>
-            <tr><td>관세청</td><td>수출입무역통계</td><td>지역 품목별 수출 경쟁력</td></tr>
-            <tr><td>한국특허정보원 · KISTI</td><td>KIPRIS 특허정보, 국가R&amp;D 과제정보(NTIS)</td><td>혁신역량 지표</td></tr>
+            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사(2020~2024년), 광업·제조업조사(2020~2024년)</td><td>시도 산업 세세분류별 사업체·종사자, 시군구 제조업 출하액·부가가치</td></tr>
+            <tr><td>고용노동부</td><td>사업체노동실태현황(2017~2024년)</td><td>시군구 대분류·제조업 중분류 사업체·종사자</td></tr>
+            <tr><td>경상북도</td><td>경상북도 사업체조사(2020~2023년)</td><td>경북 시군 산업 소분류별 사업체·종사자</td></tr>
+            <tr><td>관세청</td><td>시도별 품목별 수출입실적(2020~2025년)</td><td>시도 품목별 수출과 현시비교우위</td></tr>
+            <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(2026년 10월)</td><td>시군구 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
+            <tr><td>금융감독원</td><td>전자공시시스템(DART) 기업개황</td><td>상장기업 업종·본사 소재지</td></tr>
+            <tr><td>한국산업단지공단</td><td>전국등록공장현황(2024년 12월 말)</td><td>시군구·산업단지별 등록공장 수</td></tr>
+            <tr><td>국가데이터처 SGIS</td><td>행정구역 경계(vuski/admdongkor 가공, CC BY 4.0)</td><td>시도·시군구 지도</td></tr>
+            <tr><td>한국은행</td><td>지역산업연관표, 경제통계시스템(ECOS)</td><td>생산·부가가치·취업 유발효과(연결 준비 중)</td></tr>
           </tbody>
         </table>
       </div>
@@ -710,6 +660,7 @@
   <a href="#about"><svg><use href="#i-user"/></svg>소개</a>
 </nav>
 
-<script src="assets/site.js?v=20261128c" defer></script>
+<script src="assets/site.js?v=20261128d" defer></script>
+<script src="assets/explore.js?v=20261128d" defer></script>
 </body>
 </html>

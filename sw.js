@@ -1,6 +1,6 @@
-/* 경상북도 지역산업통계: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v4";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128c", "assets/site.js?v=20261128c", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
+/* 박종혁 지역산업 DB·통계: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
+const CACHE = "gbstat-v5";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128d", "assets/site.js?v=20261128d", "assets/explore.js?v=20261128d", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 

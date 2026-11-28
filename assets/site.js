@@ -18,6 +18,8 @@
     var h = '';
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
     if (!h || h === 'top') return { view: 'home' };
+    var slash = h.indexOf('/');
+    if (slash > 0 && VIEWS.indexOf(h.slice(0, slash)) >= 0) return { view: h.slice(0, slash), param: h.slice(slash + 1) };
     if (VIEWS.indexOf(h) >= 0) return { view: h };
     var el = document.getElementById(h);
     var v = el && el.closest ? el.closest('.view') : null;
@@ -25,7 +27,8 @@
   }
   function route() {
     var c = current();
-    if (c.view !== shown) {
+    var changed = c.view !== shown;
+    if (changed) {
       $$('.view').forEach(function (v) {
         var on = v.getAttribute('data-view') === c.view;
         v.hidden = !on;
@@ -40,13 +43,14 @@
       document.title = c.view === 'home' || !link ? SITE : link.textContent + ' · ' + SITE;
       shown = c.view;
     }
+    var keepScroll = c.view === 'analysis' && !!c.param && !changed;
     if (c.target) {
       if (c.target.tagName === 'DETAILS') c.target.open = true;
       requestAnimationFrame(function () { c.target.scrollIntoView({ block: 'start' }); });
-    } else {
+    } else if (!keepScroll) {
       window.scrollTo(0, 0);
     }
-    if (c.view === 'analysis') renderCharts();
+    if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
     if (c.view === 'indicators') initCalcs();
   }
   window.addEventListener('hashchange', route);
@@ -55,7 +59,7 @@
   function load() {
     fetch('data/gb-industry-2024.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) { DATA = d; fillStats(); fillSource(); if (shown === 'analysis') renderCharts(true); })
+      .then(function (d) { DATA = d; fillStats(); })
       .catch(function () {
         $$('[data-stats]').forEach(function (b) { b.textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
       });
@@ -84,11 +88,6 @@
       });
     });
   }
-  function fillSource() {
-    var s = DATA.source, line = $('#src-line');
-    if (line) line.textContent = '자료: ' + s.org + ', 「' + s.survey + '」 ' + s.table.replace(/\(’20~ \)/, '') + '(2024년 기준, 2025.12.29. 갱신). 국가통계포털(KOSIS) 2026.11.28. 조회. 비중·입지계수·증가율은 원자료로 계산했습니다.';
-  }
-
   /* ───────── 그래프 도구 ───────── */
   function S(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
@@ -163,7 +162,8 @@
     var need = Math.max.apply(null, items.map(function (i) { return tw(i.label, 12, i.strong ? 600 : 400); })) + 14;
     var narrow = need > W * 0.42 || W < 300;
     var labelW = narrow ? 0 : need;
-    var valW = 44, rowH = narrow ? 40 : 26, bh = 14, top = 18, axisH = 22;
+    var valW = o.valW || Math.max(44, Math.max.apply(null, items.map(function (i) { return tw(o.valFmt(i.value), 12, 600); })) + 12);
+    var rowH = narrow ? 40 : 26, bh = 14, top = o.ref != null ? 18 : 8, axisH = 22;
     var plotX = labelW, plotW = W - labelW - valW;
     var max = o.max;
     function x(v) { return plotX + v / max * plotW; }
@@ -183,61 +183,17 @@
       T(g, x(it.value) + 6, by + bh / 2 + 4, o.valFmt(it.value), it.strong ? 'strong' : '');
       S('rect', { x: 0, y: y0, width: W, height: rowH, 'class': 'hit' }, g);
       bindTip(box, g, it.tip);
+      if (it.onClick) {
+        g.classList.add('link');
+        g.setAttribute('role', 'button');
+        g.addEventListener('click', it.onClick);
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.onClick(); } });
+      }
     });
     if (o.ref != null) {
       S('line', { x1: x(o.ref), x2: x(o.ref), y1: top - 10, y2: H - axisH + 4, 'class': 'ref' }, svg);
       T(svg, x(o.ref) + 4, top - 8, o.refLabel, 'ink');
     }
-    box.appendChild(svg);
-  }
-
-  /* 꺾은선 작은 그림 여러 개 */
-  function trendChart(box, panels, years) {
-    fresh(box);
-    var W = box.clientWidth; if (!W) return;
-    var cols = W < 520 ? 1 : 2, gap = 24;
-    var pw = (W - gap * (cols - 1)) / cols, ph = 190;
-    var rows = Math.ceil(panels.length / cols);
-    var H = rows * (ph + 30);
-    var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': '경상북도와 전국의 종사자 지수 추이' });
-    var all = []; panels.forEach(function (p) { all = all.concat(p.a, p.b); });
-    var lo = Math.floor(Math.min.apply(null, all) - 1), hi = Math.ceil(Math.max.apply(null, all) + 1);
-    panels.forEach(function (p, k) {
-      var ox = (k % cols) * (pw + gap), oy = Math.floor(k / cols) * (ph + 30);
-      var L = 34, R = 50, Tp = 26, B = 22;
-      var g = S('g', { transform: 'translate(' + ox + ',' + oy + ')' }, svg);
-      T(g, 0, 14, p.title, 'strong');
-      function X(i) { return L + i * (pw - L - R) / (years.length - 1); }
-      function Y(v) { return Tp + (hi - v) / (hi - lo) * (ph - Tp - B); }
-      var step = (hi - lo) <= 8 ? 2 : 5;
-      for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-        S('line', { x1: L, x2: pw - R, y1: Y(v), y2: Y(v), 'class': v === 100 ? 'axis' : 'grid' }, g);
-        T(g, L - 6, Y(v) + 4, String(v), '', 'end');
-      }
-      years.forEach(function (yr, i) { T(g, X(i), ph - 4, String(yr), '', 'middle'); });
-      [['b', p.b], ['a', p.a]].forEach(function (s) {
-        var d = s[1].map(function (v, i) { return (i ? 'L' : 'M') + X(i) + ',' + Y(v); }).join('');
-        S('path', { d: d, 'class': 'l-' + s[0] }, g);
-        var li = s[1].length - 1;
-        S('circle', { cx: X(li), cy: Y(s[1][li]), r: 4, 'class': 'm-' + s[0] + ' ring' }, g);
-      });
-      var ea = p.a[p.a.length - 1], eb = p.b[p.b.length - 1];
-      var ya = Y(ea), yb = Y(eb);
-      if (Math.abs(ya - yb) < 14) { if (ya <= yb) { ya -= 7; yb += 7; } else { ya += 7; yb -= 7; } }
-      T(g, pw - R + 8, ya + 4, fmt(ea, 1), 'ink');
-      T(g, pw - R + 8, yb + 4, fmt(eb, 1), 'ink');
-      var hair = S('line', { x1: 0, x2: 0, y1: Tp, y2: ph - B, 'class': 'hair', visibility: 'hidden' }, g);
-      years.forEach(function (yr, i) {
-        var w = (pw - L - R) / (years.length - 1);
-        var hit = S('rect', { x: X(i) - w / 2, y: Tp, width: w, height: ph - Tp - B, 'class': 'hit', tabindex: 0, 'aria-label': p.title + ' ' + yr + '년' }, g);
-        bindTip(box, hit, function () {
-          return { title: p.title + ' · ' + yr + '년', rows: [
-            ['경상북도', fmt(p.a[i], 1) + ' (' + fmt(p.aRaw[i]) + '명)'],
-            ['전국', fmt(p.b[i], 1) + ' (' + fmt(p.bRaw[i]) + '명)']] };
-        }, function () { hair.setAttribute('x1', X(i)); hair.setAttribute('x2', X(i)); hair.setAttribute('visibility', 'visible'); },
-        function () { hair.setAttribute('visibility', 'hidden'); });
-      });
-    });
     box.appendChild(svg);
   }
 
@@ -270,7 +226,8 @@
   }
 
   /* 거품 산점도(업종 포트폴리오) */
-  function bubbleChart(box, items) {
+  function bubbleChart(box, items, o) {
+    o = o || {};
     fresh(box);
     var W = box.clientWidth; if (!W) return;
     var H = Math.max(320, Math.min(480, Math.round(W * 0.58)));
@@ -283,7 +240,7 @@
     var smax = Math.max.apply(null, items.map(function (i) { return i.size; }));
     var rmax = W < 520 ? 18 : 26;
     function rad(s) { return 4 + (rmax - 4) * Math.sqrt(s / smax); }
-    var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': '경상북도 제조업 업종의 입지계수와 성장 격차' });
+    var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.aria || '업종의 입지계수와 성장 격차' });
     for (var t = 0; t <= xmax + 1e-9; t += 0.5) {
       S('line', { x1: X(t), x2: X(t), y1: Tp, y2: H - B, 'class': 'grid' }, svg);
       T(svg, X(t), H - B + 16, fmt(t, 1), '', 'middle');
@@ -293,8 +250,8 @@
       S('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), 'class': 'grid' }, svg);
       T(svg, L - 6, Y(v) + 4, signed(v, 0), '', 'end');
     }
-    T(svg, (L + W - R) / 2, H - 6, '입지계수(전국 평균 = 1.0)', '', 'middle');
-    var yl = T(svg, 12, (Tp + H - B) / 2, '성장 격차(%p)', '', 'middle');
+    T(svg, (L + W - R) / 2, H - 6, o.xLabel || '입지계수(전국 평균 = 1.0)', '', 'middle');
+    var yl = T(svg, 12, (Tp + H - B) / 2, o.yLabel || '성장 격차(%p)', '', 'middle');
     yl.setAttribute('transform', 'rotate(-90 12 ' + ((Tp + H - B) / 2) + ')');
     S('line', { x1: X(1), x2: X(1), y1: Tp, y2: H - B, 'class': 'ref' }, svg);
     S('line', { x1: L, x2: W - R, y1: Y(0), y2: Y(0), 'class': 'ref' }, svg);
@@ -311,6 +268,7 @@
       S('circle', { cx: cx, cy: cy, r: r, 'class': 'bub m-b' }, g);
       S('circle', { cx: cx, cy: cy, r: Math.max(r + 6, 12), 'class': 'hit' }, g);
       bindTip(box, g, it.tip);
+      if (it.onClick) { g.classList.add('link'); g.setAttribute('role', 'button'); g.addEventListener('click', it.onClick); g.addEventListener('keydown', function (e) { if (e.key === 'Enter') it.onClick(); }); }
       placed.push({ x1: cx - r, x2: cx + r, y1: cy - r, y2: cy + r });
     });
     var labelled = 0;
@@ -329,120 +287,6 @@
       }
     });
     box.appendChild(svg);
-  }
-
-  /* 표 보기 */
-  function tableInto(det, head, rows) {
-    if ($('table', det)) return;
-    var wrap = el('div', 'mini-wrap'), tb = el('table', 'mini'), th = el('thead'), tr = el('tr');
-    head.forEach(function (h, i) { tr.appendChild(el('th', i ? 'num' : null, h)); });
-    th.appendChild(tr); tb.appendChild(th);
-    var body = el('tbody');
-    rows.forEach(function (r) {
-      var row = el('tr');
-      r.forEach(function (c, i) { row.appendChild(el('td', i ? 'num' : null, c)); });
-      body.appendChild(row);
-    });
-    tb.appendChild(body); wrap.appendChild(tb); det.appendChild(wrap);
-  }
-
-  /* ───────── 분석 화면 그리기 ───────── */
-  var widths = {};
-  function drawAll(force) {
-    if (!DATA) return;
-    var d = DATA;
-    function need(id) { var b = document.getElementById(id); if (!b) return null; var w = b.clientWidth; if (!force && widths[id] === w) return null; widths[id] = w; return b; }
-
-    var b1 = need('ch-sido');
-    if (b1) {
-      var maxLQ = Math.max.apply(null, d.sido.map(function (s) { return s.lq; }));
-      barChart(b1, d.sido.map(function (s) {
-        var gb = s.code === '37';
-        return {
-          label: s.name, value: s.lq, cls: gb ? 'm-a' : 'm-m', strong: gb,
-          aria: s.name + ' 입지계수 ' + fmt(s.lq, 2),
-          tip: { title: s.name + ' 제조업', rows: [['입지계수', fmt(s.lq, 2) + ' (' + s.rankLQ + '위)'], ['제조업 종사자', fmt(s.mfg) + '명'], ['전체 종사자 중 비중', fmt(s.share, 1) + '%']] }
-        };
-      }), { max: Math.ceil(maxLQ * 2) / 2 + 0.1, ticks: [0, 0.5, 1, 1.5, 2], tickFmt: function (t) { return fmt(t, 1); }, valFmt: function (v) { return fmt(v, 2); }, ref: 1, refLabel: '전국 평균 1.0', aria: '시도별 제조업 입지계수 막대그래프' });
-    }
-
-    var b2 = need('ch-trend');
-    if (b2) {
-      var tr = d.trend;
-      function idx(a) { return a.map(function (v) { return v / a[0] * 100; }); }
-      trendChart(b2, [
-        { title: '전체 산업', a: idx(tr.gbTotal), b: idx(tr.natTotal), aRaw: tr.gbTotal, bRaw: tr.natTotal },
-        { title: '제조업', a: idx(tr.gbMfg), b: idx(tr.natMfg), aRaw: tr.gbMfg, bRaw: tr.natMfg }
-      ], tr.years);
-    }
-
-    var mids = d.mid.filter(function (m) { return m.gb >= 1000; });
-    var b3 = need('ch-mid');
-    if (b3) {
-      var mx = Math.max.apply(null, mids.map(function (m) { return m.lq; }));
-      barChart(b3, mids.map(function (m) {
-        return {
-          label: m.name, value: m.lq, cls: m.lq >= 1 ? 'm-b' : 'm-m',
-          aria: m.name + ' 입지계수 ' + fmt(m.lq, 2),
-          tip: { title: m.name + '(' + m.code.slice(1) + ')', rows: [['입지계수', fmt(m.lq, 2)], ['경상북도 종사자', fmt(m.gb) + '명'], ['전국 같은 업종 중 비중', fmt(m.shareNat, 1) + '%']] }
-        };
-      }), { max: Math.ceil(mx * 2) / 2 + 0.1, ticks: niceTicks(Math.ceil(mx * 2) / 2, 4), tickFmt: function (t) { return fmt(t, 1); }, valFmt: function (v) { return fmt(v, 2); }, ref: 1, refLabel: '전국 평균 1.0', aria: '경상북도 제조업 중분류 업종별 입지계수 막대그래프' });
-      var small = d.mid.filter(function (m) { return m.gb < 1000; }).sort(function (a, b) { return b.gb - a.gb; });
-      var note = $('#mid-note');
-      if (note) note.textContent = '경상북도 종사자가 1,000명 미만이라 그래프에서 뺀 업종: ' + small.map(function (m) { return m.name + '(' + fmt(m.gb) + '명, 입지계수 ' + fmt(m.lq, 2) + ')'; }).join(', ') + '. 규모가 작으면 몇 명의 변화로도 값이 크게 흔들립니다.';
-    }
-
-    var b4 = need('ch-port');
-    if (b4) {
-      bubbleChart(b4, mids.map(function (m) {
-        var diff = m.cagrGb - m.cagrNat;
-        return {
-          lq: m.lq, diff: diff, size: m.gb, short: m.name,
-          aria: m.name + ' 입지계수 ' + fmt(m.lq, 2) + ', 성장 격차 ' + signed(diff, 1) + '%p',
-          tip: { title: m.name, rows: [['입지계수(2024년)', fmt(m.lq, 2)], ['경상북도 연평균 증가율', signed(m.cagrGb, 1) + '%'], ['전국 연평균 증가율', signed(m.cagrNat, 1) + '%'], ['성장 격차', signed(diff, 1) + '%p'], ['종사자(2024년)', fmt(m.gb) + '명']] }
-        };
-      }));
-    }
-
-    var b5 = need('ch-big');
-    if (b5) {
-      var bigs = d.big.slice().sort(function (a, b) { return b.gbShare - a.gbShare; });
-      var bm = Math.max.apply(null, bigs.map(function (x) { return Math.max(x.gbShare, x.natShare); }));
-      var top = Math.ceil(bm / 5) * 5;
-      dotChart(b5, bigs.map(function (x) {
-        return {
-          label: x.name, a: x.gbShare, b: x.natShare,
-          aria: x.name + ' 경상북도 ' + fmt(x.gbShare, 1) + '%, 전국 ' + fmt(x.natShare, 1) + '%',
-          tip: { title: x.name, rows: [['경상북도', fmt(x.gbShare, 1) + '% (' + fmt(x.gb) + '명)'], ['전국', fmt(x.natShare, 1) + '%'], ['차이', signed(x.gbShare - x.natShare, 1) + '%p']] }
-        };
-      }), { max: top, ticks: niceTicks(top, 5), tickFmt: function (t) { return fmt(t, 0) + '%'; }, aria: '대분류 산업별 종사자 비중 비교' });
-    }
-  }
-  var tablesDone = false;
-  function tables() {
-    if (tablesDone || !DATA) return; tablesDone = true;
-    var d = DATA;
-    $$('details.tview').forEach(function (det) {
-      det.addEventListener('toggle', function () {
-        if (!det.open) return;
-        var k = det.getAttribute('data-table');
-        if (k === 'sido') tableInto(det, ['시도', '입지계수', '제조업 종사자(명)', '비중(%)'], d.sido.map(function (s) { return [s.name, fmt(s.lq, 2), fmt(s.mfg), fmt(s.share, 1)]; }));
-        if (k === 'trend') tableInto(det, ['연도', '경북 전체', '전국 전체', '경북 제조업', '전국 제조업'], d.trend.years.map(function (y, i) { return [String(y), fmt(d.trend.gbTotal[i]), fmt(d.trend.natTotal[i]), fmt(d.trend.gbMfg[i]), fmt(d.trend.natMfg[i])]; }));
-        if (k === 'mid') tableInto(det, ['업종(코드)', '입지계수', '경북 종사자(명)', '전국 대비(%)'], d.mid.map(function (m) { return [m.name + '(' + m.code.slice(1) + ')', fmt(m.lq, 2), fmt(m.gb), fmt(m.shareNat, 1)]; }));
-        if (k === 'port') tableInto(det, ['업종', '입지계수', '경북 증가율(%)', '전국 증가율(%)', '격차(%p)'], d.mid.filter(function (m) { return m.gb >= 1000; }).map(function (m) { return [m.name, fmt(m.lq, 2), signed(m.cagrGb, 1), signed(m.cagrNat, 1), signed(m.cagrGb - m.cagrNat, 1)]; }));
-        if (k === 'big') tableInto(det, ['산업', '경북(%)', '전국(%)', '경북 종사자(명)'], d.big.slice().sort(function (a, b) { return b.gbShare - a.gbShare; }).map(function (x) { return [x.name, fmt(x.gbShare, 1), fmt(x.natShare, 1), fmt(x.gb)]; }));
-      });
-    });
-  }
-  var ro = null, raf = 0;
-  function renderCharts(force) {
-    if (!DATA) return;
-    tables();
-    requestAnimationFrame(function () { drawAll(force); });
-    if (!ro && 'ResizeObserver' in window) {
-      ro = new ResizeObserver(function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (shown === 'analysis') drawAll(false); }); });
-      $$('#analysis .chart').forEach(function (c) { ro.observe(c); });
-    }
   }
 
   /* ───────── 계산기 ───────── */
@@ -542,6 +386,8 @@
     }
   })();
 
+  window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
+    fresh: fresh, niceTicks: niceTicks, barChart: barChart, dotChart: dotChart, bubbleChart: bubbleChart, route: route };
   route();
   load();
 })();
