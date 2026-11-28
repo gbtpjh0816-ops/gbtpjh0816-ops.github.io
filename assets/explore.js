@@ -1412,7 +1412,7 @@
         var it = o.n[1]; if (it.x == null) return;
         var tw = V.tw(it.label, px, 600) * k2, y = it.y + (it.current ? -14 : 0);
         if (!it.current && (o.bb.width < tw * 0.62 || o.bb.height < fs * 0.9)) return;
-        var rc = [it.x - tw / 2 - 2 * k2, y - fs * 0.75, it.x + tw / 2 + 2 * k2, y + fs * 0.35];
+        var rc = [it.x - tw / 2 - 3 * k2, y - fs * 0.66, it.x + tw / 2 + 3 * k2, y + fs * 0.72]; // 글자가 그려지는 실제 높이(기준선 y + 0.35em 위아래)를 덮는다
         if (!it.current && placed.some(function (p) { return !(rc[2] < p[0] || rc[0] > p[2] || rc[3] < p[1] || rc[1] > p[3]); })) return;
         placed.push(rc);
         var t = T(labs, it.x, y + fs * 0.35, it.label, 'm-lab' + (it.current ? ' cur' : '') + (darkFill(o.n[0]) ? ' on-dark' : ' on-light'), 'middle');
