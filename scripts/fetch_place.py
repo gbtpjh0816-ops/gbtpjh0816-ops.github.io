@@ -12,6 +12,9 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   busstop   국토교통부 전국 버스정류장 위치정보(파일)
   kosis_living  국가통계포털에서 '생활인구' 통계표 찾기(목록만)
   kosis_probe   국가통계포털에서 인구·이동·고용·인구감소지역 관련 통계표 찾기(목록만)
+  kosis_probe2  국가통계포털 지역 지표(고용률·재정자립도·지역내총생산 등) 통계표 찾기(목록만)
+  kosis_pop     국가통계포털 인구·지역소멸 핵심 통계표 받기(KOSIS_TABLES 목록)
+  nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
 """
 import csv
 import gzip
@@ -351,6 +354,147 @@ def job_kosis_probe():
     LOG["jobs"]["kosis_probe"]["found"] = {k: (len(v) if isinstance(v, list) else v) for k, v in out.items()}
 
 
+PROBE2 = ["고용률(시도/시/군/구)", "실업률 시군구", "지역별고용조사 시군 취업자", "재정자립도(시도/시/군/구)", "지역내총생산 시군구", "1인당 지역내총생산",
+          "사업체수(시도/시/군/구)", "종사자수(시도/시/군/구)", "의료기관 시군구", "인구 천명당 의료기관", "문화기반시설 시군구", "유치원 시군구", "고령인구비율(시도/시/군/구)",
+          "인구증감률(시도/시/군/구)", "순이동률(시도/시/군/구)", "지방소멸", "주민등록 외국인", "1인가구비율(시도/시/군/구)", "노령화지수(시도/시/군/구)"]
+
+
+def job_kosis_probe2():
+    global PROBE
+    PROBE, keep = PROBE2, PROBE
+    try:
+        out = {}
+        for q in PROBE2:
+            u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=60" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+            try:
+                d = json.loads(http(u))
+                out[q] = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STRT_PRD_DE", "END_PRD_DE") if k in r} for r in d] if isinstance(d, list) else d
+            except Exception as e:  # noqa: BLE001
+                out[q] = {"error": safe(e)}
+        json.dump(out, open(OUT / "kosis_probe2.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        LOG["jobs"]["kosis_probe2"]["found"] = {k: (len(v) if isinstance(v, list) else v) for k, v in out.items()}
+    finally:
+        PROBE = keep
+
+
+# 인구·지역소멸 핵심 통계표: (기관, 표, 주기, 최근 몇 시점, 설명)
+KOSIS_TABLES = [
+    ("101", "DT_1B040A3", "M", 1, "행정구역(시군구)별·성별 주민등록인구(최근 달)"),
+    ("101", "DT_1B040A3", "Y", 16, "행정구역(시군구)별·성별 주민등록인구(연말)"),
+    ("101", "DT_1B04006", "M", 1, "행정구역(시군구)별·1세별 주민등록인구(최근 달)"),
+    ("101", "DT_1B26001_A01", "Y", 10, "시군구별 이동자수(전입·전출·순이동)"),
+    ("101", "DT_1YL20642", "Y", 10, "청년순이동률(시도/시/군/구)"),
+    ("101", "DT_1YL20643", "Y", 3, "인구총조사 청년인구비율(시도/시/군/구)"),
+    ("101", "DT_1B81A23", "Y", 10, "시군구 출생아수·합계출산율"),
+    ("101", "DT_1IN2030", "Y", 5, "주요 인구지표(부양비·노령화지수·중위연령)-시군구"),
+    ("101", "DT_1YL202005", "Y", 3, "미거주주택(빈집)비율(시도/시/군/구)"),
+    ("101", "DT_1YL202004", "Y", 3, "노후주택비율(시도/시/군/구)"),
+    ("101", "DT_1YL12001E", "Q", 12, "인구감소지역 생활인구: 성별(시/군/구)"),
+    ("101", "DT_1BPB002E", "Y", 21, "추계인구(시/군/구)"),
+]
+
+
+def kosis_rows(org, tbl, prd, recent, order):
+    p = {"method": "getList", "apiKey": KOSIS, "format": "json", "jsonVD": "Y", "prdSe": prd, "newEstPrdCnt": recent, "orgId": org, "tblId": tbl, "itmId": "ALL"}
+    for i in range(1, 9):
+        p["objL%d" % i] = order[i - 1] if i <= len(order) else ""
+    q = "&".join("%s=%s" % (k, urllib.parse.quote(str(v), safe="+")) for k, v in p.items())
+    t = http("https://kosis.kr/openapi/Param/statisticsParameterData.do?" + q, timeout=300)
+    d = json.loads(t)
+    if isinstance(d, dict) and d.get("err"):
+        if str(d["err"]) == "30":
+            return []
+        if str(d["err"]) == "31":
+            raise OverflowError("cell")
+        raise RuntimeError("KOSIS err %s %s" % (d.get("err"), d.get("errMsg")))
+    time.sleep(1.2)
+    return d
+
+
+def kosis_split(org, tbl, prd, recent, order, codes, depth=0):
+    try:
+        return kosis_rows(org, tbl, prd, recent, order)
+    except OverflowError:
+        if depth > 12:
+            raise
+        k = max(range(len(order)), key=lambda i: len(codes[i]) if order[i] == "ALL" or "+" in order[i] else 0)
+        cur = codes[k] if order[k] == "ALL" else order[k].split("+")
+        if len(cur) < 2:
+            raise
+        h = len(cur) // 2
+        out = []
+        for part in (cur[:h], cur[h:]):
+            o2 = list(order)
+            o2[k] = "+".join(part)
+            out += kosis_split(org, tbl, prd, recent, o2, codes, depth + 1)
+        return out
+
+
+def job_kosis_pop():
+    done = {}
+    for org, tbl, prd, recent, desc in KOSIS_TABLES:
+        key = "%s_%s" % (tbl, prd)
+        try:
+            mt = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=ITM&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (urllib.parse.quote(KOSIS, safe=""), org, tbl)))
+            objs = []
+            for x in mt:
+                if x.get("OBJ_ID") != "ITEM" and x.get("OBJ_ID") not in objs:
+                    objs.append(x["OBJ_ID"])
+            codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
+            rows = kosis_split(org, tbl, prd, recent, ["ALL"] * len(objs), codes)
+            cols = ["PRD_DE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT"] + [c for i in range(1, len(objs) + 1) for c in ("C%d" % i, "C%d_NM" % i)]
+            p = OUT / ("kosis_%s.csv.gz" % key)
+            with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(cols)
+                for r in rows:
+                    w.writerow([r.get(c, "") for c in cols])
+            done[key] = {"desc": desc, "rows": len(rows), "objs": [(o, len(c)) for o, c in zip(objs, codes)], "periods": sorted({r.get("PRD_DE") for r in rows})[-3:]}
+        except Exception as e:  # noqa: BLE001
+            done[key] = {"desc": desc, "error": safe(e)}
+        print(" ", key, json.dumps(done[key], ensure_ascii=False)[:300], flush=True)
+    LOG["jobs"]["kosis_pop"]["tables"] = done
+
+
+def job_nps_closed():
+    """법인 사업장만. 최근 24개월 안에 탈퇴(폐업·합병·이전 등)한 곳과, 이번 달 상실 가입자가 신규보다 많은 가입자 10명 이상 사업장."""
+    nm, b = portal_file("15083277", "uddi:95cfb15f-c82b-43ad-acb2-93379d9ba82a")
+    t = text_of(b)
+    r = csv.reader(io.StringIO(t))
+    h = next(r)
+    ix = {k.strip(): i for i, k in enumerate(h)}
+    def g(row, *ks):
+        for k in ks:
+            if k in ix:
+                return row[ix[k]].strip()
+        return ""
+    today = date.today()
+    lim = "%d%02d" % (today.year - 2, today.month)
+    keep_c, keep_d, n = [], [], 0
+    for row in r:
+        n += 1
+        if g(row, "사업장형태구분코드 1 법인 2 개인", "사업장형태구분코드") not in ("1",):
+            continue
+        st = g(row, "사업장가입상태코드 1 등록 2 탈퇴", "사업장가입상태코드")
+        rec = [g(row, "사업장명"), g(row, "사업장업종코드명"), g(row, "사업장지번상세주소"), g(row, "사업장도로명상세주소"),
+               g(row, "법정동주소광역시도코드"), g(row, "법정동주소광역시시군구코드"), g(row, "적용일자"), g(row, "탈퇴일자"),
+               g(row, "가입자수"), g(row, "신규취득자수"), g(row, "상실가입자수"), g(row, "자료생성년월")]
+        if st == "2":
+            if rec[7].replace("-", "")[:6] >= lim:
+                keep_c.append(rec)
+        else:
+            try:
+                emp, new, lost = int(rec[8] or 0), int(rec[9] or 0), int(rec[10] or 0)
+            except ValueError:
+                continue
+            if emp >= 10 and lost > new:
+                keep_d.append(rec)
+    head = ["사업장명", "업종", "지번주소", "도로명주소", "시도코드", "시군구코드", "적용일자", "탈퇴일자", "가입자수", "신규취득자수", "상실가입자수", "자료생성년월"]
+    save_csv("nps_closed", head, keep_c)
+    save_csv("nps_decline", head, keep_d)
+    LOG["jobs"]["nps_closed"].update(file=nm, head=h[:30], rows=n, closed=len(keep_c), decline=len(keep_d))
+
+
 RUN = {
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
@@ -362,6 +506,9 @@ RUN = {
     "busstop": job_busstop,
     "kosis_living": job_kosis_living,
     "kosis_probe": job_kosis_probe,
+    "kosis_probe2": job_kosis_probe2,
+    "kosis_pop": job_kosis_pop,
+    "nps_closed": job_nps_closed,
 }
 
 
