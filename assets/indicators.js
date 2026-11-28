@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261128r';
+  var VER = '20261128s';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
@@ -301,9 +301,9 @@
   /* ── 지표 정의 ──────────────────────────── */
   var SRC_EST = function () { return '자료: 국가데이터처 「전국사업체조사」 ' + YRS[YI] + '년(종사자 1명 이상 모든 사업체), 국가통계포털.'; };
   var SRC_MMC = function () { return '자료: 국가데이터처 「광업·제조업조사」 ' + MY() + '년(종사자 10명 이상), 국가통계포털.'; };
-  var HYPO = '설명을 위한 가상 수치입니다. 실제 지역 값은 한국은행 지역산업연관표로 계산합니다.';
+  var HYPO = '산업 A·B와 모든 계수는 설명을 위한 가상 수치이며 실제 업종의 값이 아닙니다. 실제 값은 한국은행 지역산업연관표로 계산합니다.';
 
-  // 두 산업 예시(산업연관)
+  // 두 산업 가상 예시(산업연관): 실제 업종 이름을 쓰지 않는다
   var A = [[0.10, 0.02], [0.20, 0.25]];
   function inv2(m) { var a = 1 - m[0][0], b = -m[0][1], c = -m[1][0], d = 1 - m[1][1], det = a * d - b * c; return [[d / det, -b / det], [-c / det, a / det]]; }
   var L = inv2(A);
@@ -344,6 +344,10 @@
       tot.e0 += e0; tot.e1 += e1; tot.ns += x.ns; tot.im += x.im; tot.rs += x.rs;
     });
     return { G: G, rows: rows, tot: tot };
+  }
+  function shiftOne(c, sc) {
+    var G = E('0', '00') / E('0', '00', 0) - 1, e0 = E(c, sc, 0), e1 = E(c, sc), g = E(c, '00') / E(c, '00', 0) - 1, r = e1 / e0 - 1;
+    return { G: G, e0: e0, e1: e1, ns: e0 * G, im: e0 * (g - G), rs: e0 * (r - g) };
   }
   function prodRows() {
     return SC.map(function (sc) { var m = mmc(sc); return { sc: sc, v: m && m[1] ? m[3] / m[1] : null }; }).filter(function (r) { return r.v != null; }).sort(function (a, b) { return b.v - a.v; });
@@ -507,8 +511,14 @@
         if (h == null) return '이 업종은 비공개 칸이 있어 계산하지 않았습니다.';
         return iname(c) + ': ' + rows.map(function (r) { return SN[r.sc] + ' ' + fmt(r.v * 100, 1) + '²=' + fmt(Math.pow(r.v * 100, 2)); }).join(', ') + ' … 17개 시도를 모두 더하면 <b>' + fmt(h) + '</b>입니다.';
       },
-      band: function () { return { segs: [{ from: 0, to: 588, label: '균등 이하', cls: 'b-n1' }, { from: 588, to: 1500, label: '고르게', cls: 'b-p1' }, { from: 1500, to: 3000, label: '몇 곳에 모임', cls: 'b-p2' }, { from: 3000, to: 5000, label: '소수 집중', cls: 'b-p3' }],
-        marks: [{ v: hhi(st.hhi), label: iname(st.hhi) + ' ' + fmt(hhi(st.hhi)) }], cd: 0, note: '구간 이름은 17개 시도 기준으로 읽기 쉽게 나눈 것입니다(5,000 이상은 끝에 붙여 표시).' }; },
+      band: function () {
+        var hs = MID.map(function (c) { return hhi(c); }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+        function q(p) { var x = (hs.length - 1) * p, i = Math.floor(x); return hs[i] + (hs[Math.min(i + 1, hs.length - 1)] - hs[i]) * (x - i); }
+        var lo = Math.floor(Math.min(588, hs[0]) / 100) * 100, hi = Math.ceil(hs[hs.length - 1] / 100) * 100;
+        return { segs: [{ from: lo, to: q(0.25), label: '덜 몰린 25%', cls: 'b-n1' }, { from: q(0.25), to: q(0.75), label: '가운데 50%', cls: 'b-p1' }, { from: q(0.75), to: hi, label: '많이 몰린 25%', cls: 'b-p2' }],
+          marks: [{ v: hhi(st.hhi), label: iname(st.hhi) + ' ' + fmt(hhi(st.hhi)) }], cd: 0,
+          note: '정해진 기준선 대신 제조업 중분류 ' + hs.length + '개 업종의 시도 집중도 분포(사분위)로 나눴습니다. 기업결합 심사용 기준(1,500·2,500)은 시장 점유율용이라 지역 분포에는 쓰지 않습니다. 17개 시도에 똑같이 나뉘면 588입니다.' };
+      },
       notes: ['지역 단위(시도·시군구)를 잘게 나눌수록 값이 작아지므로 같은 단위끼리만 비교합니다.', '비공개 칸이 있는 업종은 계산하지 않습니다.', '집중도가 높은 산업은 특정 지역의 정책·기업 변화가 전국 산업에 큰 영향을 줍니다.'],
       viz: { title: '제조업 중분류별 시도 집중도', ctl: ['hhi'], draw: function (box) {
         var rows = MID.map(function (c) { return { c: c, v: hhi(c) }; }).filter(function (r) { return r.v != null; }).sort(function (a, b) { return b.v - a.v; });
@@ -601,25 +611,26 @@
       }, src: SRC_EST } },
 
     { id: 'shift', cat: 'grow', abbr: 'SS', name: '변이할당분석', q: '늘어난 일자리는 지역의 실력 때문인가',
-      head: function () { var s = shift(st.reg); return [sg(s.tot.rs), SN[st.reg] + ' 제조업 지역할당효과(명)']; },
-      def: '지역 산업의 종사자 증감을 세 몫으로 나눕니다. 나라 전체가 커진 몫(국가성장효과), 성장 업종을 많이 가진 덕분인 몫(산업구조효과), 같은 업종의 전국보다 잘하거나 못한 몫(지역할당효과)입니다. 세 효과를 더하면 실제 증감과 같습니다.',
+      head: function () { var o = shiftOne('C', st.reg); return [sg(o.rs), SN[st.reg] + ' 제조업 지역경쟁효과(명)']; },
+      def: '지역 산업의 종사자 증감을 세 몫으로 나눕니다. 나라 전체가 커진 몫(국가성장효과), 성장 업종을 많이 가진 덕분인 몫(산업구조효과), 같은 업종의 전국보다 잘하거나 못한 몫(지역경쟁효과, 지역할당효과라고도 함)입니다. 세 효과를 더하면 실제 증감과 같습니다.',
       fx: function () {
-        return '<div class="fxs">' + fx('국가성장효과', '<span>e<sub>0</sub></span><i>×</i><span>G</span>') + fx('산업구조효과', '<span>e<sub>0</sub></span><i>×</i><span>(g<sub>i</sub> − G)</span>') + fx('지역할당효과', '<span>e<sub>0</sub></span><i>×</i><span>(r<sub>i</sub> − g<sub>i</sub>)</span>') + '</div>' +
+        return '<div class="fxs">' + fx('국가성장효과', '<span>e<sub>0</sub></span><i>×</i><span>G</span>') + fx('산업구조효과', '<span>e<sub>0</sub></span><i>×</i><span>(g<sub>i</sub> − G)</span>') + fx('지역경쟁효과', '<span>e<sub>0</sub></span><i>×</i><span>(r<sub>i</sub> − g<sub>i</sub>)</span>') + '</div>' +
           '<p class="fxnote">e<sub>0</sub> 기준연도 지역 업종 종사자 · G 전국 전 산업 증가율 · g<sub>i</sub> 전국 해당 업종 증가율 · r<sub>i</sub> 지역 해당 업종 증가율</p>';
       },
       ex: function () {
-        var s = shift(st.reg), t = s.tot;
-        return SN[st.reg] + ' 제조업(중분류 ' + s.rows.length + '개 합) ' + YRS[0] + '년 ' + fmt(t.e0) + '명 → ' + YRS[YI] + '년 ' + fmt(t.e1) + '명, ' + sg(t.e1 - t.e0) + '명 = 국가성장 ' + sg(t.ns) + ' + 산업구조 ' + sg(t.im) + ' + 지역할당 <b>' + sg(t.rs) + '</b> (전국 전 산업 증가율 G = ' + pct(s.G, 2) + ')';
+        var o = shiftOne('C', st.reg), s = shift(st.reg), t = s.tot;
+        return SN[st.reg] + ' 제조업 ' + YRS[0] + '년 ' + fmt(o.e0) + '명 → ' + YRS[YI] + '년 ' + fmt(o.e1) + '명, ' + sg(o.e1 - o.e0) + '명 = 국가성장 ' + sg(o.ns) + ' + 산업구조 ' + sg(o.im) + ' + 지역경쟁 <b>' + sg(o.rs) + '</b> (전국 전 산업 증가율 G = ' + pct(o.G, 2) + ')' +
+          '<p class="fxnote">제조업을 한 업종으로 본 값입니다. 같은 기간을 제조업 중분류 ' + s.rows.length + '개로 나눠 계산해 더하면 산업구조 ' + sg(t.im) + ', 지역경쟁 ' + sg(t.rs) + '으로 달라집니다(어느 단계로 나눴는지에 따라 몫이 옮겨 가기 때문). 분석 화면에서 업종을 ‘전체 산업’으로 두면 앞의 값이, ‘제조업’으로 두면 뒤의 값이 나옵니다.</p>';
       },
-      notes: ['지역할당효과는 통계적 분해값으로, 특정 정책의 인과효과를 뜻하지는 않습니다.', '업종을 잘게 나눌수록 산업구조효과가 커지고 지역할당효과는 작아질 수 있습니다.', '기준연도와 마지막 연도를 바꾸면 결과가 달라지므로 기간을 함께 적습니다.'],
+      notes: ['지역경쟁효과는 통계적 분해값으로, 특정 정책의 인과효과를 뜻하지는 않습니다.', '업종을 어느 단계로 나눠 계산하느냐에 따라 산업구조효과와 지역경쟁효과의 몫이 달라지므로, 분류 단계를 함께 적습니다.', '기준연도와 마지막 연도를 바꾸면 결과가 달라지므로 기간을 함께 적습니다.'],
       viz: { title: '제조업 종사자 증감 분해', ctl: ['reg'], draw: function (box) {
-        var s = shift(st.reg), t = s.tot;
-        waterfall(box, [{ label: YRS[0] + '년\n종사자', v: t.e0, kind: 'total' }, { label: '국가성장\n효과', v: t.ns }, { label: '산업구조\n효과', v: t.im }, { label: '지역할당\n효과', v: t.rs }, { label: YRS[YI] + '년\n종사자', v: t.e1, kind: 'total' }], { aria: '변이할당분석 폭포 그래프' });
+        var s = shift(st.reg), o = shiftOne('C', st.reg);
+        waterfall(box, [{ label: YRS[0] + '년\n종사자', v: o.e0, kind: 'total' }, { label: '국가성장\n효과', v: o.ns }, { label: '산업구조\n효과', v: o.im }, { label: '지역경쟁\n효과', v: o.rs }, { label: YRS[YI] + '년\n종사자', v: o.e1, kind: 'total' }], { aria: '변이할당분석 폭포 그래프' });
         var b2 = el('div', 'chart'); box.parentNode.appendChild(b2);
         var rows = s.rows.slice().sort(function (a, b) { return b.rs - a.rs; }), pick = rows.slice(0, 5).concat(rows.slice(-5));
-        bars3d(b2, pick.map(function (r) { return { label: SHORT[r.c], v: r.rs, tip: { title: r.c.slice(1) + ' ' + SHORT[r.c], rows: [['지역할당', sg(r.rs) + '명'], ['산업구조', sg(r.im) + '명'], ['국가성장', sg(r.ns) + '명'], ['실제 증감', sg(r.e1 - r.e0) + '명']] } }; }),
-          { sign: true, fmt: function (v) { return sg(v) + '명'; }, tick: function (t) { return sg(t); }, valW: 70, rowH: 20, maxLabel: 140, name: '지역할당효과' });
-        return '위: 제조업 전체 분해(물결 표시는 세로축 아래쪽을 줄여 그렸다는 뜻). 아래: 지역할당효과가 가장 큰 5개와 가장 작은 5개 업종.';
+        bars3d(b2, pick.map(function (r) { return { label: SHORT[r.c], v: r.rs, tip: { title: r.c.slice(1) + ' ' + SHORT[r.c], rows: [['지역경쟁', sg(r.rs) + '명'], ['산업구조', sg(r.im) + '명'], ['국가성장', sg(r.ns) + '명'], ['실제 증감', sg(r.e1 - r.e0) + '명']] } }; }),
+          { sign: true, fmt: function (v) { return sg(v) + '명'; }, tick: function (t) { return sg(t); }, valW: 70, rowH: 20, maxLabel: 140, name: '지역경쟁효과' });
+        return '위: 제조업을 한 업종으로 본 분해(물결 표시는 세로축 아래쪽을 줄여 그렸다는 뜻). 아래: 중분류별 지역경쟁효과가 가장 큰 5개와 가장 작은 5개 업종(중분류 합 ' + sg(s.tot.rs) + '명).';
       }, src: SRC_EST }, go: ['#analysis/37', '분석 화면에서 기간을 바꿔 변이할당분석 보기'] },
 
     /* ── 생산성·규모 ── */
@@ -664,38 +675,38 @@
       head: function () { return ['a_ij', '1원어치 생산에 드는 재료']; },
       def: '산업연관표는 한 해 동안 산업끼리 주고받은 재화와 서비스를 한 장의 표로 정리한 것입니다. 한국은행이 전국 산업연관표와 17개 시도의 지역산업연관표를 작성합니다. 표의 각 열을 그 산업의 총산출로 나누면, 그 산업이 1원어치를 만들 때 다른 산업에서 사 오는 몫인 투입계수가 됩니다.',
       fx: function () { return fx('a<sub>ij</sub>', fr('j 산업이 i 산업에서 사 온 중간재', 'j 산업 총산출')); },
-      ex: function () { return '자동차가 1,000억 원어치를 만들며 자동차 부품 100억 원, 철강 200억 원을 사 왔다면 자동차 열의 투입계수는 0.10과 0.20입니다. 나머지 0.70은 임금·이윤 같은 부가가치(와 수입)입니다.'; },
+      ex: function () { return '가상 산업 A가 1,000억 원어치를 만들며 산업 A 제품 100억 원, 산업 B 제품 200억 원을 사 왔다면 산업 A 열의 투입계수는 0.10과 0.20입니다. 나머지 0.70은 임금·이윤 같은 부가가치(와 수입)입니다.'; },
       notes: ['투입계수는 표가 작성된 해의 생산 기술을 전제로 합니다.', '지역산업연관표는 몇 년 간격으로 작성되므로 기준연도를 함께 적습니다.', HYPO],
       viz: { title: '두 산업 경제의 거래표와 투입계수(가상)', draw: function (box) {
         var z = [[100, 12], [200, 150]], X = [1000, 600];
-        var h = '<div class="iot"><table class="mini"><thead><tr><th>사는 쪽 → / 파는 쪽 ↓</th><th class="num">자동차</th><th class="num">철강</th><th class="num">최종수요</th><th class="num">총산출</th></tr></thead><tbody>' +
-          '<tr><td>자동차</td><td class="num">100</td><td class="num">12</td><td class="num">888</td><td class="num">1,000</td></tr>' +
-          '<tr><td>철강</td><td class="num">200</td><td class="num">150</td><td class="num">250</td><td class="num">600</td></tr>' +
+        var h = '<div class="iot"><table class="mini"><thead><tr><th>사는 쪽 → / 파는 쪽 ↓</th><th class="num">산업 A</th><th class="num">산업 B</th><th class="num">최종수요</th><th class="num">총산출</th></tr></thead><tbody>' +
+          '<tr><td>산업 A</td><td class="num">100</td><td class="num">12</td><td class="num">888</td><td class="num">1,000</td></tr>' +
+          '<tr><td>산업 B</td><td class="num">200</td><td class="num">150</td><td class="num">250</td><td class="num">600</td></tr>' +
           '<tr><td>부가가치</td><td class="num">700</td><td class="num">438</td><td></td><td></td></tr>' +
           '<tr><td>총투입</td><td class="num">1,000</td><td class="num">600</td><td></td><td></td></tr></tbody></table>' +
           '<div class="iot-arrow">각 열 ÷ 총산출</div>' +
-          '<table class="mini"><thead><tr><th>투입계수 A</th><th class="num">자동차</th><th class="num">철강</th></tr></thead><tbody>' +
-          '<tr><td>자동차</td><td class="num hl">' + fmt(z[0][0] / X[0], 2) + '</td><td class="num hl">' + fmt(z[0][1] / X[1], 2) + '</td></tr>' +
-          '<tr><td>철강</td><td class="num hl">' + fmt(z[1][0] / X[0], 2) + '</td><td class="num hl">' + fmt(z[1][1] / X[1], 2) + '</td></tr></tbody></table></div>';
+          '<table class="mini"><thead><tr><th>투입계수 A</th><th class="num">산업 A</th><th class="num">산업 B</th></tr></thead><tbody>' +
+          '<tr><td>산업 A</td><td class="num hl">' + fmt(z[0][0] / X[0], 2) + '</td><td class="num hl">' + fmt(z[0][1] / X[1], 2) + '</td></tr>' +
+          '<tr><td>산업 B</td><td class="num hl">' + fmt(z[1][0] / X[0], 2) + '</td><td class="num hl">' + fmt(z[1][1] / X[1], 2) + '</td></tr></tbody></table></div>';
         box.insertAdjacentHTML('beforeend', h);
         return '단위: 억 원(가상). 열은 사는 쪽(투입), 행은 파는 쪽(산출)입니다.';
       }, src: function () { return HYPO; } } },
 
     { id: 'outmult', cat: 'io', abbr: '(I−A)⁻¹', name: '생산유발계수', q: '수요가 1원 늘면 생산은 모두 얼마 늘어나는가',
-      head: function () { return [fmt(L[0][0] + L[1][0], 3), '자동차(가상 예시)']; },
+      head: function () { return [fmt(L[0][0] + L[1][0], 3), '산업 A(가상 예시)']; },
       def: '어떤 산업의 최종수요가 1원 늘 때 모든 산업에서 직간접으로 늘어나는 생산의 합입니다. 재료를 만들기 위한 재료, 다시 그 재료의 재료로 이어지는 연쇄를 레온티에프 역행렬 한 번으로 계산합니다.',
       fx: function () { return fx('생산유발계수', '<span>(I − A)<sup>−1</sup>의 열 합계</span>') + '<p class="fxnote">(I − A)<sup>−1</sup> = I + A + A² + A³ + … (최초 수요 + 1차 + 2차 + … 재료 구매)</p>'; },
-      ex: function () { return '자동차 수요가 1억 원 늘면 자동차 ' + fmt(L[0][0], 3) + '억 원, 철강 ' + fmt(L[1][0], 3) + '억 원, 경제 전체에서 <b>' + fmt(L[0][0] + L[1][0], 3) + '억 원</b>의 생산이 일어납니다.'; },
+      ex: function () { return '산업 A 수요가 1억 원 늘면 산업 A ' + fmt(L[0][0], 3) + '억 원, 산업 B ' + fmt(L[1][0], 3) + '억 원, 경제 전체에서 <b>' + fmt(L[0][0] + L[1][0], 3) + '억 원</b>의 생산이 일어납니다.'; },
       notes: ['지역 안의 유발효과는 다른 지역·해외에서 사 오는 몫이 빠져 전국표로 계산한 값보다 작게 나옵니다.', '유발계수는 수요가 ‘새로’ 생길 때의 효과입니다. 기존 생산이 다른 지역에서 옮겨 온 경우에는 그대로 더하면 과대평가됩니다.', HYPO],
-      viz: { title: '단계별로 쌓이는 생산(자동차 수요 1억 원, 가상)', draw: function (box) {
+      viz: { title: '단계별로 쌓이는 생산(산업 A 수요 1억 원, 가상)', draw: function (box) {
         var f = [1, 0], st2 = [], tot = 0;
         for (var k = 0; k < 4; k++) { var s = f[0] + f[1]; st2.push(s); tot += s; f = [A[0][0] * f[0] + A[0][1] * f[1], A[1][0] * f[0] + A[1][1] * f[1]]; }
         var rest = (L[0][0] + L[1][0]) - tot; st2.push(rest);
         var names = ['최초 수요', '1차 재료', '2차', '3차', '이후'];
         stack(box, [{ label: '합계', parts: st2.map(function (v, i) { return { label: names[i] + ' ' + fmt(v, 3), v: v, cls: 'g-' + (i + 1) }; }) }], { aria: '단계별 생산유발' });
-        box.insertAdjacentHTML('beforeend', '<table class="mini"><thead><tr><th>레온티에프 역행렬</th><th class="num">자동차 수요 1원</th><th class="num">철강 수요 1원</th></tr></thead><tbody>' +
-          '<tr><td>자동차 생산</td><td class="num">' + fmt(L[0][0], 3) + '</td><td class="num">' + fmt(L[0][1], 3) + '</td></tr>' +
-          '<tr><td>철강 생산</td><td class="num">' + fmt(L[1][0], 3) + '</td><td class="num">' + fmt(L[1][1], 3) + '</td></tr>' +
+        box.insertAdjacentHTML('beforeend', '<table class="mini"><thead><tr><th>레온티에프 역행렬</th><th class="num">산업 A 수요 1원</th><th class="num">산업 B 수요 1원</th></tr></thead><tbody>' +
+          '<tr><td>산업 A 생산</td><td class="num">' + fmt(L[0][0], 3) + '</td><td class="num">' + fmt(L[0][1], 3) + '</td></tr>' +
+          '<tr><td>산업 B 생산</td><td class="num">' + fmt(L[1][0], 3) + '</td><td class="num">' + fmt(L[1][1], 3) + '</td></tr>' +
           '<tr><td><b>생산유발계수(열 합계)</b></td><td class="num"><b>' + fmt(L[0][0] + L[1][0], 3) + '</b></td><td class="num"><b>' + fmt(L[0][1] + L[1][1], 3) + '</b></td></tr></tbody></table>');
         return '단계마다 앞 단계의 재료 구매가 다시 재료 구매를 부르며 작아지고, 그 합이 역행렬의 열 합계와 같아집니다.';
       }, src: function () { return HYPO; } } },
@@ -704,30 +715,30 @@
       head: function () { return [fmt(0.55 * L[0][0] + 0.73 * L[1][0], 3), '수입이 있는 경우(가상)']; },
       def: '최종수요 1원이 경제 전체에 만들어 내는 부가가치(임금, 영업잉여 등)의 크기입니다. 산업별 부가가치율에 레온티에프 역행렬을 곱해 구합니다. 생산유발계수가 커도 이 값이 작으면 재료를 지역이나 나라 밖에서 많이 사 오는 구조입니다.',
       fx: function () { return fx('부가가치유발계수', '<span>부가가치율 행벡터</span><i>×</i><span>(I − A)<sup>−1</sup></span>'); },
-      ex: function () { var c = 0.70 * L[0][0] + 0.73 * L[1][0], m = 0.55 * L[0][0] + 0.73 * L[1][0]; return '수입이 전혀 없다면 자동차 수요 1원의 부가가치는 0.70×' + fmt(L[0][0], 3) + ' + 0.73×' + fmt(L[1][0], 3) + ' = ' + fmt(c, 3) + '으로 1이 됩니다. 자동차가 원재료의 0.15를 수입한다면 부가가치율이 0.55로 낮아져 <b>' + fmt(m, 3) + '</b>로 줄어듭니다.'; },
+      ex: function () { var c = 0.70 * L[0][0] + 0.73 * L[1][0], m = 0.55 * L[0][0] + 0.73 * L[1][0]; return '수입이 전혀 없다면 산업 A 수요 1원의 부가가치는 0.70×' + fmt(L[0][0], 3) + ' + 0.73×' + fmt(L[1][0], 3) + ' = ' + fmt(c, 3) + '으로 1이 됩니다. 산업 A가 원재료의 0.15를 수입한다면 부가가치율이 0.55로 낮아져 <b>' + fmt(m, 3) + '</b>로 줄어듭니다.'; },
       notes: ['수입·다른 지역 구매가 클수록 1보다 작아집니다. 지역 안에 공급망이 얼마나 갖춰졌는지 가늠하는 값입니다.', HYPO],
-      viz: { title: '수입이 있을 때와 없을 때(자동차 수요 1원, 가상)', draw: function (box) {
+      viz: { title: '수입이 있을 때와 없을 때(산업 A 수요 1원, 가상)', draw: function (box) {
         bars3d(box, [{ label: '수입 없음', v: 0.70 * L[0][0] + 0.73 * L[1][0], hi: 'b' }, { label: '원재료 15% 수입', v: 0.55 * L[0][0] + 0.73 * L[1][0], hi: 'a' }], { fmt: function (v) { return fmt(v, 3); }, td: 1, rowH: 34, max: 1, name: '부가가치유발계수' });
         return '같은 생산 구조라도 재료를 밖에서 사 오면 지역에 남는 소득이 줄어듭니다.';
       }, src: function () { return HYPO; } } },
 
     { id: 'empmult', cat: 'io', abbr: '명/10억', name: '취업·고용유발계수', q: '수요 10억 원이 일자리를 몇 개 만드는가',
-      head: function () { return [fmt(2.0 * L[0][0] + 1.2 * L[1][0], 2), '자동차 10억 원당 명(가상)']; },
+      head: function () { return [fmt(2.0 * L[0][0] + 1.2 * L[1][0], 2), '산업 A 10억 원당 명(가상)']; },
       def: '최종수요 10억 원이 늘 때 경제 전체에서 직간접으로 생기는 일자리 수입니다. 산출액 10억 원당 취업자 수인 취업계수에 레온티에프 역행렬을 곱해 구합니다. 취업유발계수는 자영업자와 무급가족종사자를 포함하고, 고용유발계수는 임금근로자만 셉니다.',
       fx: function () { return fx('취업유발계수', '<span>취업계수 행벡터</span><i>×</i><span>(I − A)<sup>−1</sup></span>'); },
-      ex: function () { var d = 2.0, t = 2.0 * L[0][0] + 1.2 * L[1][0]; return '취업계수가 자동차 2.0명, 철강 1.2명(10억 원당)이라면 자동차 수요 10억 원의 취업유발은 2.0×' + fmt(L[0][0], 3) + ' + 1.2×' + fmt(L[1][0], 3) + ' = <b>' + fmt(t, 2) + '명</b>입니다. 그중 ' + fmt(d, 1) + '명은 자동차 공장의 직접 효과, 나머지 ' + fmt(t - d, 2) + '명은 부품·철강으로 번진 간접 효과입니다.'; },
+      ex: function () { var d = 2.0, t = 2.0 * L[0][0] + 1.2 * L[1][0]; return '취업계수가 산업 A 2.0명, 산업 B 1.2명(10억 원당)이라면 산업 A 수요 10억 원의 취업유발은 2.0×' + fmt(L[0][0], 3) + ' + 1.2×' + fmt(L[1][0], 3) + ' = <b>' + fmt(t, 2) + '명</b>입니다. 그중 ' + fmt(d, 1) + '명은 산업 A 공장의 직접 효과, 나머지 ' + fmt(t - d, 2) + '명은 부품·산업 B으로 번진 간접 효과입니다.'; },
       notes: ['일자리 정책의 근거로 가장 많이 인용되는 값입니다. 취업(자영업 포함)인지 고용(임금근로자)인지 구분해 적습니다.', '자동화가 빠른 업종은 표 작성 이후 계수가 실제보다 크게 남아 있을 수 있습니다.', HYPO],
-      viz: { title: '직접 효과와 간접 효과(자동차 수요 10억 원, 가상)', draw: function (box) {
+      viz: { title: '직접 효과와 간접 효과(산업 A 수요 10억 원, 가상)', draw: function (box) {
         var t = 2.0 * L[0][0] + 1.2 * L[1][0];
-        stack(box, [{ label: '자동차', parts: [{ label: '직접 2.00명', v: 2.0, cls: 'm-a' }, { label: '간접 ' + fmt(t - 2.0, 2) + '명', v: t - 2.0, cls: 'm-b' }] }], { aria: '직접·간접 취업유발' });
+        stack(box, [{ label: '산업 A', parts: [{ label: '직접 2.00명', v: 2.0, cls: 'm-a' }, { label: '간접 ' + fmt(t - 2.0, 2) + '명', v: t - 2.0, cls: 'm-b' }] }], { aria: '직접·간접 취업유발' });
         return '직접 효과는 그 산업 자체, 간접 효과는 재료를 대는 산업에서 생기는 일자리입니다.';
       }, src: function () { return HYPO; } } },
 
     { id: 'link', cat: 'io', abbr: 'BL·FL', name: '영향력계수와 감응도계수', q: '끌어올리는 산업인가, 끌려 올라가는 산업인가',
-      head: function () { var c = L[0][0] + L[1][0], s = L[0][1] + L[1][1], m = (c + s) / 2; return [fmt(c / m, 2), '자동차 영향력계수(가상)']; },
+      head: function () { var c = L[0][0] + L[1][0], s = L[0][1] + L[1][1], m = (c + s) / 2; return [fmt(c / m, 2), '산업 A 영향력계수(가상)']; },
       def: '영향력계수는 그 산업이 커질 때 다른 산업을 얼마나 끌어올리는지(후방연쇄효과), 감응도계수는 다른 산업이 커질 때 그 산업이 얼마나 함께 커지는지(전방연쇄효과)를 보여 줍니다. 두 값 모두 1보다 크면 다른 산업과 강하게 얽힌 핵심 산업입니다.',
       fx: function () { return fx('영향력계수', fr('해당 산업 역행렬 열 합계', '전 산업 열 합계 평균')) + fx('감응도계수', fr('해당 산업 역행렬 행 합계', '전 산업 행 합계 평균')); },
-      ex: function () { var c = [L[0][0] + L[1][0], L[0][1] + L[1][1]], r = [L[0][0] + L[0][1], L[1][0] + L[1][1]], m = (c[0] + c[1]) / 2; return '열 합계 평균 ' + fmt(m, 3) + '으로 나누면 자동차 영향력계수 ' + fmt(c[0] / m, 3) + ', 철강 ' + fmt(c[1] / m, 3) + '. 행 합계로 나누면 자동차 감응도계수 ' + fmt(r[0] / m, 3) + ', 철강 <b>' + fmt(r[1] / m, 3) + '</b>입니다.'; },
+      ex: function () { var c = [L[0][0] + L[1][0], L[0][1] + L[1][1]], r = [L[0][0] + L[0][1], L[1][0] + L[1][1]], m = (c[0] + c[1]) / 2; return '열 합계 평균 ' + fmt(m, 3) + '으로 나누면 산업 A 영향력계수 ' + fmt(c[0] / m, 3) + ', 산업 B ' + fmt(c[1] / m, 3) + '. 행 합계로 나누면 산업 A 감응도계수 ' + fmt(r[0] / m, 3) + ', 산업 B <b>' + fmt(r[1] / m, 3) + '</b>입니다.'; },
       notes: ['두 계수가 모두 1보다 큰 산업은 투자 효과가 넓게 번지는 핵심 연관 산업으로 봅니다.', '시도표로 계산하면 지역 안 연관만 반영되어 전국표와 순위가 달라질 수 있습니다.', HYPO],
       viz: { title: '두 계수로 나눈 네 칸(가상)', draw: function (box) {
         var c = [L[0][0] + L[1][0], L[0][1] + L[1][1]], r = [L[0][0] + L[0][1], L[1][0] + L[1][1]], m = (c[0] + c[1]) / 2;
@@ -737,7 +748,7 @@
         S('line', { x1: X(1), x2: X(1), y1: top, y2: h - bot, 'class': 'ref' }, svg); S('line', { x1: l, x2: w - rr, y1: Y(1), y2: Y(1), 'class': 'ref' }, svg);
         [0.8, 1, 1.2].forEach(function (t) { T(svg, X(t), h - bot + 16, fmt(t, 1), '', 'middle'); T(svg, l - 6, Y(t) + 4, fmt(t, 1), '', 'end'); });
         T(svg, (l + w) / 2, h - 2, '영향력계수(후방)', '', 'middle');
-        [['자동차', c[0] / m, r[0] / m, 'm-a'], ['철강', c[1] / m, r[1] / m, 'm-b']].forEach(function (p) {
+        [['산업 A', c[0] / m, r[0] / m, 'm-a'], ['산업 B', c[1] / m, r[1] / m, 'm-b']].forEach(function (p) {
           var g = S('g', { 'class': 'pt', tabindex: 0 }, svg);
           S('circle', { cx: X(p[1]), cy: Y(p[2]), r: 12, 'class': 'bub ' + p[3] }, g); T(g, X(p[1]), Y(p[2]) - 18, p[0], 'strong', 'middle');
           bindTip(box, g, { title: p[0], rows: [['영향력계수', fmt(p[1], 3)], ['감응도계수', fmt(p[2], 3)]] });
@@ -751,13 +762,13 @@
       fx: function () { return fx('a<sub>ij</sub><sup>r</sup>', fr('j 산업이 지역 안 i 산업에서 사 온 중간재', 'j 산업 총산출')) + '<div class="flow"><span class="fl-a">최종수요 1원</span><span class="fl-ar">→</span><span class="fl-b">시도 안에서 산 재료<small>지역 유발효과에 포함</small></span><span class="fl-c">다른 시도에서 산 재료<small>다른 지역으로 새어 나감</small></span><span class="fl-c">해외에서 산 재료<small>수입으로 새어 나감</small></span></div>'; },
       ex: function () { return '부품 공급망이 지역 안에 잘 갖춰진 산업일수록 지역 유발계수가 전국 유발계수에 가까워집니다. 그래서 같은 업종이라도 지역마다 유발계수가 다릅니다.'; },
       notes: ['시군구 분석에는 소속 시도의 계수를 씁니다. 시군구별 표는 공식적으로 작성되지 않습니다.', '계수는 표가 작성된 해의 산업 구조를 전제로 하므로, 기술이나 공급망이 크게 바뀐 업종은 해석에 주의합니다.', '지역 안 효과와 다른 지역으로 번지는 효과(지역 간 파급)를 구분해 적습니다.'],
-      viz: { title: '철강을 다른 지역에서 사 올수록 줄어드는 지역 효과(가상)', draw: function (box) {
+      viz: { title: '산업 B를 다른 지역에서 사 올수록 줄어드는 지역 효과(가상)', draw: function (box) {
         var rows = [0, 0.25, 0.5, 0.75].map(function (k) {
           var Ar = [[A[0][0], A[0][1]], [A[1][0] * (1 - k), A[1][1] * (1 - k)]], Lr = inv2(Ar);
-          return { label: k ? '철강 ' + fmt(k * 100) + '% 외부 구매' : '모두 지역 안에서 구매', v: Lr[0][0] + Lr[1][0], hi: k ? '' : 'b' };
+          return { label: k ? '산업 B ' + fmt(k * 100) + '% 외부 구매' : '모두 지역 안에서 구매', v: Lr[0][0] + Lr[1][0], hi: k ? '' : 'b' };
         });
-        bars3d(box, rows, { min: 1, base: 1, max: 1.45, fmt: function (v) { return fmt(v, 3); }, td: 1, rowH: 30, maxLabel: 150, name: '자동차 생산유발계수' });
-        return '자동차 수요 1원이 지역 안에서 일으키는 생산입니다. 같은 기술이라도 철강을 밖에서 사 오는 비율이 높을수록 지역에 남는 효과가 줄어듭니다. 막대는 1(최초 수요)에서 시작합니다.';
+        bars3d(box, rows, { min: 1, base: 1, max: 1.45, fmt: function (v) { return fmt(v, 3); }, td: 1, rowH: 30, maxLabel: 150, name: '산업 A 생산유발계수' });
+        return '산업 A 수요 1원이 지역 안에서 일으키는 생산입니다. 같은 기술이라도 산업 B를 밖에서 사 오는 비율이 높을수록 지역에 남는 효과가 줄어듭니다. 막대는 1(최초 수요)에서 시작합니다.';
       }, src: function () { return '참고: 한국은행 「지역산업연관표」(경제통계시스템).'; } } },
 
     /* ── 종합평가 ── */

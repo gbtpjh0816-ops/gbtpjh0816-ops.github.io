@@ -3,6 +3,9 @@
 data/raw 의 통계(국가데이터처·고용노동부·경상북도·관세청)와 data/nps, data/dart, data/factory 의 기업 자료를
 지역 하나당 파일 하나(data/region/r/<지역코드>.json)로 묶는다. 화면(지역산업 탐색)은 이 파일만 읽는다.
 """
+import sys as _sys
+_sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+from hs_names import short_name, full_name  # noqa: E402
 import collections
 import csv
 import gzip
@@ -198,7 +201,8 @@ if cus_path.exists():
     for rid in list(R):
         t = R[rid].get("trade")
         if t:
-            t["names"] = {hs: hs_names[hs] for hs in t["hs"]}
+            t["names"] = {hs: short_name(hs, hs_names[hs]) for hs in t["hs"]}
+            t["full"] = {hs: full_name(hs, hs_names[hs]) for hs in t["hs"]}
 
 # ── 7. 국민연금 가입 사업장(최근 월) ──────────────────────────────────────────────────
 nps = json.loads((ROOT / "data/nps/summary.json").read_text(encoding="utf-8"))
@@ -276,10 +280,11 @@ for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"
     c["rid"][rid or sc or ""] += 1
     if corp == "1":
         c["list"].append([name, prod])
-    for w in re.split(r"[,·/()\s]+", prod or ""):
-        w = w.strip()
-        if len(w) >= 2 and not w.isdigit():
-            c["prod"][w] += 1
+    # 생산품은 단어로 쪼개지 않고 신고된 이름 그대로 센다(쪼개면 '수산물로', '8종' 같은 조각이 생긴다)
+    for pn in re.split(r"[,/;·]+", prod or ""):
+        pn = re.sub(r"\s+", " ", pn).strip(" .")
+        if len(pn) >= 2 and not pn.isdigit():
+            c["prod"][pn.replace(" ", "")[:24]] += 1  # '자동차 부품'과 '자동차부품'을 같은 것으로
 for rid, b in fac.items():
     R[rid]["factory"] = {"n": b["n"], "corp": b["corp"], "complex": b["cx"].most_common(20),
                          "in_complex": sum(b["cx"].values()), "sub": dict(b["sub"]),
@@ -325,7 +330,8 @@ for gid, gname, members in GROUPS:
             G[ds] = add_blocks(bl)
     tr = [R[m]["trade"] for m in members if "trade" in R[m]]
     if tr:
-        G["trade"] = {"hs": add_blocks([t["hs"] for t in tr]), "names": {k: v for t in tr for k, v in t["names"].items()}}
+        G["trade"] = {"hs": add_blocks([t["hs"] for t in tr]), "names": {k: v for t in tr for k, v in t["names"].items()},
+                      "full": {k: v for t in tr for k, v in t.get("full", {}).items()}}
     nb = [b for m in members for b in R[m].get("nps", [])]
     if nb:
         ind = collections.defaultdict(lambda: [0, 0])
@@ -420,7 +426,7 @@ for p in (OUT / "cx").glob("*.json"):
 cx_index = []
 for i, (nm, c) in enumerate(sorted(cx_all.items(), key=lambda kv: -kv[1]["n"])):
     rid = c["rid"].most_common(1)[0][0]
-    cx_index.append([nm, rid, c["n"], c["corp"], [w for w, _ in c["prod"].most_common(8)]])
+    cx_index.append([nm, rid, c["n"], c["corp"], [w for w, _ in c["prod"].most_common(5)], dict(c["rid"])])
     dump(OUT / "cx" / f"{i}.json", {"name": nm, "rid": rid, "n": c["n"], "corp": c["corp"], "regions": dict(c["rid"]),
                                     "prod": c["prod"].most_common(30), "list": sorted(c["list"])})
 dump(OUT / "cx" / "index.json", cx_index)

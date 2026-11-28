@@ -31,7 +31,7 @@ img { max-width: 100%; }
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --ch-n3: #1757ac; --ch-n2: #519ced; --ch-n1: #b6d5f8; --ch-mid: #e3e7eb; --ch-p1: #f3d9a4; --ch-p2: #d9952a; --ch-p3: #9a5d05;
-  --ch-s1: #cce3fd; --ch-s2: #9dc8f7; --ch-s3: #519ced; --ch-s4: #2370cd; --ch-s5: #0f4a96; --ch-na: #eef1f4;
+  --ch-s1: #b7d3f2; --ch-s2: #85b5ea; --ch-s3: #4a8fdb; --ch-s4: #2367c0; --ch-s5: #0f4a96; --ch-na: #e4e9ee;
   --g-1: #257de0; --g-2: #f47230; --g-3: #00b894; --g-4: #f2a600; --g-5: #ee7fac; --g-6: #008a17; --g-7: #6a4ce2; --g-8: #ec4647;
   --map-side: #8d99a5; --map-side-up: #6d7884; --map-shadow: rgba(22, 32, 42, 0.22);
   --wrap: 1080px;
@@ -569,7 +569,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .rx-maps:not(.two) .map-box { max-width: 640px; }
 .map-tilt { transform: perspective(1700px) rotateX(26deg); transform-origin: 50% 55%; transition: transform 0.45s ease; margin: -5% 0 -3%; }
 .map-box:hover .map-tilt, .map-box:focus-within .map-tilt { transform: perspective(1700px) rotateX(14deg); }
-@media (max-width: 720px) { .map-tilt { transform: perspective(1400px) rotateX(16deg); } }
+@media (max-width: 720px) { .map-tilt { transform: perspective(1400px) rotateX(12deg); margin: -2% 0 -1%; } }
 @media (prefers-reduced-motion: reduce) { .map-tilt, .m-face.up { transition: none !important; } }
 svg.map3d { display: block; width: 100%; height: auto; overflow: visible; max-height: 76vh; }
 .map3d .m-shadow { fill: var(--map-shadow); filter: blur(7px); }
@@ -585,7 +585,9 @@ svg.map3d { display: block; width: 100%; height: auto; overflow: visible; max-he
 .map3d .m-face.cur { stroke: var(--ink); stroke-width: 2.2; }
 .map3d .m-line { fill: none; stroke: var(--surface); stroke-width: 0.9; stroke-opacity: 0.85; vector-effect: non-scaling-stroke; }
 .map3d .m-inset { fill: none; stroke: var(--muted); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
-.map3d .m-lab { fill: var(--ink); font-family: var(--f-body); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 0.28em; stroke-linejoin: round; letter-spacing: -0.02em; }
+.map3d .m-lab { fill: var(--ink); font-family: var(--f-body); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 0.3em; stroke-linejoin: round; letter-spacing: -0.02em; }
+.map3d .m-lab.on-light { fill: #111a22; stroke: rgba(255, 255, 255, 0.92); }
+.map3d .m-lab.on-dark { fill: #ffffff; stroke: rgba(8, 18, 28, 0.78); }
 .map3d .m-lab.cur { font-weight: 800; }
 .map3d .ch-n3, .legend .ch-n3 { fill: var(--ch-n3); background: var(--ch-n3); } .map3d .ch-n2, .legend .ch-n2 { fill: var(--ch-n2); background: var(--ch-n2); }
 .map3d .ch-n1, .legend .ch-n1 { fill: var(--ch-n1); background: var(--ch-n1); } .map3d .ch-mid, .legend .ch-mid { fill: var(--ch-mid); background: var(--ch-mid); }
@@ -840,3 +842,17 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .policy h3 { font-size: 1rem; margin-top: 12px; }
 .policy p { color: var(--ink); }
 footer a { color: var(--muted); }
+
+/* 긴 표 더 보기 */
+.tbl-more { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.tbl-more:hover { border-color: var(--accent); }
+
+/* 분석 화면: PC는 위 메뉴와 겹치는 단추를 숨기고, 비교분석에서만 광역·시군 단추를 둔다. 휴대폰은 위 메뉴가 없어 모두 보인다 */
+@media (min-width: 721px) {
+  .rx-tabs a:not(.sub) { display: none; }
+  .rx-tabs:not(.vs-on) { display: none; }
+}
+#analysis > section.block { padding-block: 36px 64px; }
+#analysis .sec-head { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; margin-bottom: 20px; }
+#analysis .sec-head h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); }
+#analysis .sec-head p { max-width: 64em; font-size: 0.92rem; }

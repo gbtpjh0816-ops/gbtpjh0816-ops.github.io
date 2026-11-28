@@ -1,1 +1,1 @@
-{"name":"서동일반산업단지","rid":"37020","n":1,"corp":1,"regions":{"37020":1},"prod":[["Side",2],["Encapsulated",1],["Glass",1],["Rear",1],["Spoiler",1],["Garnish",1],["Roof",1],["Rack",1],["Step",1]],"list":[["(주)세진","Encapsulated Glass, Rear Spoiler, Side Garnish, Roof Rack, Side Step"]]}
+{"name":"서동일반산업단지","rid":"37020","n":1,"corp":1,"regions":{"37020":1},"prod":[["EncapsulatedGlass",1],["RearSpoiler",1],["SideGarnish",1],["RoofRack",1],["SideStep",1]],"list":[["(주)세진","Encapsulated Glass, Rear Spoiler, Side Garnish, Roof Rack, Side Step"]]}

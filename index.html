@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>박종혁의 지역산업 통계분석</title>
-<meta name="description" content="지역산업을 공공데이터로 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트입니다.">
+<meta name="description" content="공공데이터로 읽는 지역산업. 전국·시도·시군구·읍면동 산업 통계를 입체 지도와 그래프로 보고, 지표의 뜻과 계산법을 함께 풀어 쓰는 비영리 사이트입니다.">
+<link rel="canonical" href="https://gbstatistics.kr/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="박종혁의 지역산업 통계분석">
+<meta property="og:title" content="박종혁의 지역산업 통계분석">
+<meta property="og:description" content="공공데이터로 읽는 지역산업 · 전국·시도·시군구·읍면동 산업 통계를 입체 지도와 그래프로">
+<meta property="og:url" content="https://gbstatistics.kr/">
+<meta property="og:image" content="https://gbstatistics.kr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="박종혁의 지역산업 통계분석 — 5극3특 권역과 17개 시도 입체 지도">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="박종혁의 지역산업 통계분석">
+<meta name="twitter:description" content="공공데이터로 읽는 지역산업 · 전국·시도·시군구·읍면동 산업 통계를 입체 지도와 그래프로">
+<meta name="twitter:image" content="https://gbstatistics.kr/og.png">
 <meta name="theme-color" content="#1D5674">
 <meta name="application-name" content="지역산업통계">
 <meta name="apple-mobile-web-app-title" content="지역산업통계">
@@ -17,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128r">
+<link rel="stylesheet" href="assets/site.css?v=20261128s">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,7 +68,7 @@
         <a href="#analysis/5g3t" data-fam="5g3t">5극3특 분석</a>
         <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
         <a href="#analysis/smart" data-fam="smart">스마트 분석</a>
-        <a href="#analysis/vs-sido" data-fam="vs-sido vs-sgg">비교분석</a>
+        <a href="#analysis/vs-sido" data-fam="vs-sido vs-sgg">광역·시군 비교분석</a>
         <a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a>
       </div>
     </nav>
@@ -133,15 +148,15 @@
         <h2>지역산업 분석</h2>
         <p>전국·5극3특 권역·시도·시군구를 지도나 목록에서 고르면 산업 구조와 특화도, 5개년 추이, 분석지표, 지역 비교, 수출, 기업 자료를 그래프와 표로 보여 줍니다. 막대를 누르면 산업분류를 대분류에서 세세분류까지 따라 내려가고, 모든 표는 CSV로 내려받을 수 있습니다.</p>
       </div>
-      <nav class="rx-tabs" aria-label="분석 지역 바로가기">
+      <nav class="rx-tabs" aria-label="분석 화면 바로가기">
         <a href="#analysis/00" data-fam="00">전국 분석</a>
         <a href="#analysis/37" data-fam="37">경북 분석</a>
         <a href="#analysis/22" data-fam="22">대구 분석</a>
         <a href="#analysis/5g3t" data-fam="5g3t">5극3특 분석</a>
         <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
         <a href="#analysis/smart" data-fam="smart">스마트 분석</a>
-        <a href="#analysis/vs-sido" data-fam="vs-sido">광역 비교분석</a>
-        <a href="#analysis/vs-sgg" data-fam="vs-sgg">시군 비교분석</a>
+        <a href="#analysis/vs-sido" data-fam="vs-sido" class="sub">광역 비교분석</a>
+        <a href="#analysis/vs-sgg" data-fam="vs-sgg" class="sub">시군 비교분석</a>
       </nav>
       <div class="rx-pick" role="search" aria-label="지역 고르기">
         <label><span>시도</span><select id="rx-sido"></select></label>
@@ -232,7 +247,7 @@
         <div class="calc" id="calc-io">
           <span class="q">수요가 늘면 생산은 어디까지 번지는가</span>
           <h4>생산유발 효과의 단계</h4>
-          <p class="why">자동차 수요 1억 원이 늘 때 재료 구매가 차례로 이어지며 쌓이는 생산입니다(용어·지표 사전의 두 산업 예시).</p>
+          <p class="why">가상 산업 A의 수요가 1억 원 늘 때 재료 구매가 차례로 이어지며 쌓이는 생산입니다(위 산업연관 항목의 두 산업 가상 예시).</p>
           <div class="seg" role="img" aria-label="최초 1.000억, 1차 0.300억, 2차 0.084억, 3차 0.023억, 이후 0.008억, 합계 1.416억 원">
             <span class="m-1" style="flex:1.000">최초 1.000</span><span class="m-2" style="flex:0.300">1차 0.300</span><span class="m-3" style="flex:0.084"></span><span class="m-4" style="flex:0.023"></span><span class="m-5" style="flex:0.008"></span>
           </div>
@@ -507,8 +522,8 @@
             <h3>메뉴 구성<small>어디에 무엇이 있는가</small></h3>
             <div class="g-text"><p>위쪽 메뉴는 두 줄입니다.</p>
 <ul><li><b>윗줄</b> — 홈, 인사말, 개발자 및 관리자 소개, 연구보고서·저서, 사용 안내, 자료 출처</li>
-<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 전국 분석, 경북 분석, 대구 분석, 5극3특 분석, 대경권 분석, 스마트 분석, 비교분석, 앱 설치</li></ul>
-<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치)을 누릅니다. 분석 화면 안에서는 위쪽의 지역 바로가기 단추(전국, 경북, 대구, 5극3특, 대경권, 스마트, 광역·시군 비교분석)로 옮겨 다닐 수 있습니다.</p></div>
+<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 전국 분석, 경북 분석, 대구 분석, 5극3특 분석, 대경권 분석, 스마트 분석, 광역·시군 비교분석, 앱 설치</li></ul>
+<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치)을 누릅니다. 휴대폰의 분석 화면 위쪽에는 같은 분석 메뉴가 단추로 나옵니다.</p></div>
             <figure class="g-fig"><img src="guide/menu.webp" width="1400" height="107" alt="두 줄로 된 위쪽 메뉴" loading="lazy"><figcaption>PC 화면 위쪽 메뉴. 아랫줄이 분석 메뉴입니다.</figcaption></figure>
           </div>
         </section>
@@ -560,7 +575,7 @@
             <div class="g-text"><ol><li>시도·시군구 화면 아래 <b>‘경쟁 지역 비교’</b>에 산업 구성이 가장 닮은 곳 3곳이 처음부터 들어 있습니다.</li>
 <li>‘+ 지역 더하기’에 이름을 적어 2~6곳까지 넣고, × 를 눌러 뺍니다. ‘비슷한 지역 다시 추천’을 누르면 처음 추천으로 돌아갑니다.</li>
 <li>핵심지표 막대, 업종별 입지계수 표(색이 진할수록 특화), 연도별 추이를 나란히 봅니다.</li></ol>
-<p>여러 시도나 시군을 처음부터 골라 비교하려면 위 메뉴의 <a href="#analysis/vs-sido">비교분석</a>(광역 비교분석 · 시군 비교분석)을 씁니다.</p></div>
+<p>여러 시도나 시군을 처음부터 골라 비교하려면 위 메뉴의 <a href="#analysis/vs-sido">광역·시군 비교분석</a>을 씁니다. 화면 위 단추로 광역 비교분석과 시군 비교분석을 오갑니다.</p></div>
             <figure class="g-fig"><img src="guide/compare.webp" width="1100" height="980" alt="경쟁 지역 비교 카드" loading="lazy"><figcaption>시군구 화면의 경쟁 지역 비교</figcaption></figure>
           </div>
         </section>
@@ -667,7 +682,7 @@
         <table class="src-table">
           <thead><tr><th>기관</th><th>통계(통계표)</th><th>기간·범위</th><th>쓰임</th></tr></thead>
           <tbody>
-            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지</td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
+            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지<br><small>2024년은 국가통계포털에 2025년 12월 29일 반영된 값(전국 종사자 25,641,480명)으로, 그 전에 나온 보도자료 수치와 다를 수 있습니다.</small></td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
             <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」</td><td>2020~2024년 · 시도는 소분류, 시군구는 중분류까지</td><td>제조업 사업체·종사자·출하액·부가가치, 1인당 부가가치</td></tr>
             <tr><td>고용노동부</td><td>사업체노동실태현황 「시군구별 산업별 규모별 사업체수 및 종사자수」<br><small>9개도·8개시 표, 2024년부터 제11차 산업분류</small></td><td>2017~2024년 · 전국 시군구 · 대분류와 제조업 중분류</td><td>시군구 산업 구조·추이·분석지표·경쟁 지역 비교</td></tr>
             <tr><td>경상북도</td><td>경상북도 사업체조사 「산업소분류별/시군별 사업체수 및 종사자수」</td><td>2020~2023년 · 경북 22개 시군 · 소분류까지</td><td>경북 시군 소분류 분석</td></tr>
@@ -723,8 +738,8 @@
   <a href="#app" class="tab-app"><svg><use href="#i-phone"/></svg>앱 설치</a>
 </nav>
 
-<script src="assets/site.js?v=20261128r" defer></script>
-<script src="assets/explore.js?v=20261128r" defer></script>
-<script src="assets/indicators.js?v=20261128r" defer></script>
+<script src="assets/site.js?v=20261128s" defer></script>
+<script src="assets/explore.js?v=20261128s" defer></script>
+<script src="assets/indicators.js?v=20261128s" defer></script>
 </body>
 </html>
