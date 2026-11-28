@@ -52,6 +52,7 @@
     }
     if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
     if (c.view === 'indicators') initCalcs();
+    if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
 
@@ -289,6 +290,27 @@
     box.appendChild(svg);
   }
 
+
+  /* ───────── 자료 출처: 자동 갱신 현황 ───────── */
+  var srcDone = false;
+  function fillSources() {
+    if (srcDone) return; srcDone = true;
+    var NAMES = { 'DT_1K52F01': '전국사업체조사(시도·산업)', 'DT_1K52F01(분류목록)': '산업분류 목록(제11차)', 'DT_1FS1101': '광업·제조업조사(시군구)',
+      'DT_118N_SAUPN78': '사업체노동실태현황(9개도, 2017~2023)', 'DT_118N_SAUPN75': '사업체노동실태현황(8개시, 2017~2023)',
+      'DT_118N_SAUPM78': '사업체노동실태현황(9개도, 2024)', 'DT_118N_SAUPM75': '사업체노동실태현황(8개시, 2024)', 'DT_H10005': '경상북도 사업체조사(시군·소분류)' };
+    fetch('data/region/index.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (ix) {
+      var tb = $('#src-status tbody'); if (!tb) return; tb.textContent = '';
+      Object.keys(ix.kosis_tables || {}).forEach(function (k) {
+        var t = ix.kosis_tables[k], tr = el('tr');
+        tr.appendChild(el('td', null, NAMES[k] || k));
+        tr.appendChild(el('td', null, t.org || ''));
+        tr.appendChild(el('td', null, t.last_change || '–'));
+        tr.appendChild(el('td', null, t.rows != null ? fmt(t.rows) : '–'));
+        tb.appendChild(tr);
+      });
+      var b = $('#src-built'); if (b && ix.built) b.textContent = '마지막으로 자료를 묶은 날: ' + ix.built.slice(0, 10) + '. 국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.';
+    }).catch(function () { srcDone = false; });
+  }
   /* ───────── 계산기 ───────── */
   function num(input) { var v = parseFloat(String(input.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : NaN; }
   var calcsReady = false;

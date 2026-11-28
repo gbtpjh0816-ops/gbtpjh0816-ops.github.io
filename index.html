@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128j">
+<link rel="stylesheet" href="assets/site.css?v=20261128k">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,7 +37,7 @@
         <a href="#home">홈</a>
         <a href="#indicators">지표 해설</a>
         <a href="#books">연구보고서·저서</a>
-        <a href="#about">관리자 소개</a>
+        <a href="#about">개발자 및 관리자 소개</a>
         <a href="#sources">자료 출처</a>
       </div>
       <div class="nav-row main">
@@ -110,7 +110,7 @@
         <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>전국·시도·시군구를 골라 산업 구조, 특화도, 추이, 수출, 기업을 그래프와 표로 봅니다.</span></span></a>
         <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>지표 해설</b><span>입지계수·연평균 증가율을 직접 계산해 보고, 산업연관분석까지 풀어 봅니다.</span></span></a>
         <a class="tile" href="#books"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>연구보고서·저서</b><span>연구책임을 맡은 보고서와 공개 통계로 쓴 개인 저서입니다.</span></span></a>
-        <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>관리자 소개</b><span>학력, 경력, 자격, 수상 이력입니다.</span></span></a>
+        <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>개발자 및 관리자 소개</b><span>이 사이트를 만들고 운영하는 사람의 학력, 경력, 자격, 수상 이력입니다.</span></span></a>
         <a class="tile" href="#sources"><span class="ic"><svg><use href="#i-data"/></svg></span><span><b>자료 출처·관련 사이트</b><span>사용하는 공공데이터, 원자료 내려받기, 관련 기관 누리집입니다.</span></span></a>
       </div>
     </div>
@@ -551,12 +551,12 @@
   </section>
 </div>
 
-<!-- ───────────── 관리자 소개 ───────────── -->
+<!-- ───────────── 개발자 및 관리자 소개 ───────────── -->
 <div class="view" id="about" data-view="about" hidden>
   <section class="block">
     <div class="wrap">
       <div class="sec-head">
-        <h2>관리자 소개</h2>
+        <h2>개발자 및 관리자 소개</h2>
         <p>박종혁 지역산업 빅데이터 DB·통계는 박종혁이 개인 자격으로 운영하는 비영리 사이트입니다. 분석과 해설은 관리자 개인의 견해이며 소속 기관이나 관련 기관의 공식 입장과 다를 수 있습니다.</p>
       </div>
       <div class="profile">
@@ -564,7 +564,7 @@
           <div class="who-top">
             <img class="portrait" src="profile.jpg" width="148" height="204" alt="관리자 박종혁 사진">
             <div>
-              <p class="tag">관리자</p>
+              <p class="tag">개발자·관리자</p>
               <h3>박종혁</h3>
               <p class="role">행정학 박사 · 경북테크노파크 선임연구원</p>
             </div>
@@ -622,24 +622,32 @@
         <p>이 사이트와 보고서·저서에 쓰는 공공데이터입니다. 유료 상용 데이터는 싣지 않습니다.</p>
       </div>
       <div class="table-wrap">
-        <table>
-          <thead><tr><th>기관</th><th>자료</th><th>쓰임</th></tr></thead>
+        <table class="src-table">
+          <thead><tr><th>기관</th><th>통계(통계표)</th><th>기간·범위</th><th>쓰임</th></tr></thead>
           <tbody>
-            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사(2020~2024년), 광업·제조업조사(2020~2024년)</td><td>시도 산업 세세분류별 사업체·종사자, 시군구 제조업 출하액·부가가치</td></tr>
-            <tr><td>고용노동부</td><td>사업체노동실태현황(2017~2024년)</td><td>시군구 대분류·제조업 중분류 사업체·종사자</td></tr>
-            <tr><td>경상북도</td><td>경상북도 사업체조사(2020~2023년)</td><td>경북 시군 산업 소분류별 사업체·종사자</td></tr>
-            <tr><td>관세청</td><td>시도별 품목별 수출입실적(2020~2025년)</td><td>시도 품목별 수출과 현시비교우위</td></tr>
-            <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(2026년 10월)</td><td>시군구 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
-            <tr><td>금융감독원</td><td>전자공시시스템(DART) 기업개황</td><td>상장기업 업종·본사 소재지</td></tr>
-            <tr><td>한국산업단지공단</td><td>전국등록공장현황(2024년 12월 말)</td><td>시군구·산업단지별 등록공장 수</td></tr>
-            <tr><td>국가데이터처 SGIS</td><td>행정구역 경계(vuski/admdongkor 가공, CC BY 4.0)</td><td>시도·시군구 지도</td></tr>
-            <tr><td>한국은행</td><td>지역산업연관표, 경제통계시스템(ECOS)</td><td>생산·부가가치·취업 유발효과(연결 준비 중)</td></tr>
+            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지</td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
+            <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」</td><td>2020~2024년 · 시도는 소분류, 시군구는 중분류까지</td><td>제조업 사업체·종사자·출하액·부가가치, 1인당 부가가치</td></tr>
+            <tr><td>고용노동부</td><td>사업체노동실태현황 「시군구별 산업별 규모별 사업체수 및 종사자수」<br><small>9개도·8개시 표, 2024년부터 제11차 산업분류</small></td><td>2017~2024년 · 전국 시군구 · 대분류와 제조업 중분류</td><td>시군구 산업 구조·추이·분석지표·경쟁 지역 비교</td></tr>
+            <tr><td>경상북도</td><td>경상북도 사업체조사 「산업소분류별/시군별 사업체수 및 종사자수」</td><td>2020~2023년 · 경북 22개 시군 · 소분류까지</td><td>경북 시군 소분류 분석</td></tr>
+            <tr><td>관세청</td><td>시도별 품목별 수출입실적(공공데이터포털 오픈API)</td><td>2020~2025년 · 17개 시도 · HS 2단위</td><td>수출 품목, 현시비교우위(RCA)</td></tr>
+            <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(공공데이터포털)</td><td>2026년 10월 자료(2026.11.23. 공개) · 행정동 단위</td><td>읍면동 지도, 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
+            <tr><td>금융감독원</td><td>전자공시시스템(DART) 오픈API 기업개황</td><td>2026년 11월 조회 · 상장기업 2,770곳</td><td>상장기업 업종·본사 소재지</td></tr>
+            <tr><td>한국산업단지공단</td><td>전국등록공장현황(공공데이터포털)</td><td>2024년 12월 31일 기준 · 등록공장 217,048곳 · 산업단지 1,101곳</td><td>시군구·산업단지별 공장 수, 산업단지 화면</td></tr>
+            <tr><td>국가데이터처 SGIS</td><td>행정동 경계(공공누리 제1유형)<br><small>vuski/admdongkor 가공, CC BY 4.0</small></td><td>2025년 12월 경계 · 시도·시군구·읍면동</td><td>입체 지도</td></tr>
           </tbody>
         </table>
       </div>
-
-      <p class="src-note">각 수치는 해당 통계의 공표 기준 연도를 함께 적고, 통계 간 기준 차이는 지표 해설에서 설명합니다.</p>
-      <p class="src-note dl">지역산업 분석에 쓴 원자료: <a href="data/kosis_employees_2020_2024.csv" download>전국사업체조사 시도·산업별 종사자수(2020~2024년, CSV)</a></p>
+      <h3 class="src-sub">자동 갱신 현황</h3>
+      <div class="table-wrap"><table class="src-table" id="src-status"><thead><tr><th>통계표</th><th>기관</th><th>국가통계포털 최종 갱신일</th><th>받은 행 수</th></tr></thead><tbody><tr><td colspan="4">불러오는 중…</td></tr></tbody></table></div>
+      <p class="src-note" id="src-built">국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.</p>
+      <h3 class="src-sub">연결 준비 중인 자료</h3>
+      <ul class="src-list">
+        <li>국가데이터처 시도별 사업체조사(조사기반) 2006~2020년, 광업·제조업조사 2007~2019년, 고용노동부 사업체노동실태현황 2004~2016년 — 20년 추이용. 산업분류 개정(2008·2017·2024년)과 조사 방식 전환(2020년)을 표시해 이어 붙입니다.</li>
+        <li>한국은행 지역산업연관표 — 시도별 생산·부가가치·취업 유발계수.</li>
+        <li>한국산업단지공단 산업단지 현황(분양·입주·가동업체, 생산·수출·고용) — 입지정보 화면용.</li>
+        <li>국토교통부 브이월드 주소 좌표 오픈API — 공장 위치 지도용.</li>
+      </ul>
+      <p class="src-note">모든 그래프와 표 아래에 출처와 기준 연도를 적었고, 표마다 CSV로 원자료를 내려받을 수 있습니다. 비공개 칸은 0으로 바꾸지 않았습니다.</p>
       <div class="case-head links-head"><h3>관련 사이트</h3><p>누르면 새 창으로 열립니다.</p></div>
       <div class="links">
         <a class="link" href="https://www.motir.go.kr" target="_blank" rel="noopener"><b>산업통상부</b><span>motir.go.kr</span></a>
@@ -672,7 +680,7 @@
   <a href="#about"><svg><use href="#i-user"/></svg>소개</a>
 </nav>
 
-<script src="assets/site.js?v=20261128j" defer></script>
-<script src="assets/explore.js?v=20261128j" defer></script>
+<script src="assets/site.js?v=20261128k" defer></script>
+<script src="assets/explore.js?v=20261128k" defer></script>
 </body>
 </html>
