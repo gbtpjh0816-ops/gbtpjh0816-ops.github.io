@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128m">
+<link rel="stylesheet" href="assets/site.css?v=20261128n">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,12 +37,15 @@
     <nav class="nav" aria-label="주요 메뉴">
       <div class="nav-row">
         <a href="#home">홈</a>
-        <a href="#indicators">지표 해설</a>
+        <a href="#greeting">인사말</a>
         <a href="#about">개발자 및 관리자 소개</a>
         <a href="#books">연구보고서·저서</a>
         <a href="#sources">자료 출처</a>
       </div>
+    </nav>
+    <nav class="nav nav-main" aria-label="분석 메뉴">
       <div class="nav-row main">
+        <a href="#indicators">주요 경제지표 소개</a>
         <a href="#analysis/00" data-fam="00">전국 분석</a>
         <a href="#analysis/37" data-fam="37">경북 분석</a>
         <a href="#analysis/22" data-fam="22">대구 분석</a>
@@ -67,7 +70,7 @@
         <p class="lead">어려운 통계를 누구나 읽을 수 있게. 지역산업을 국가데이터처(옛&nbsp;통계청)·한국은행 등의 공공데이터로 분석하고, 지표의 뜻과 계산법을 함께 풀어 씁니다. 숫자마다 출처와 기준 연도를 적습니다.</p>
         <div class="actions">
           <a class="btn primary" href="#analysis">지역산업 분석 보기</a>
-          <a class="btn ghost" href="#indicators">지표 해설 보기</a>
+          <a class="btn ghost" href="#indicators">주요 경제지표 보기</a>
           <a class="btn ghost" href="#app" id="install-app">앱 다운로드</a>
         </div>
         <p class="hero-note">공공기관의 공식 누리집이 아니며, 공개된 공공데이터를 바탕으로 개인이 운영하는 비영리 사이트입니다.</p>
@@ -109,8 +112,9 @@
     <div class="wrap">
       <div class="case-head"><h3>둘러보기</h3><p>메뉴를 누르면 해당 화면으로 넘어갑니다.</p></div>
       <div class="tiles">
+        <a class="tile" href="#greeting"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>인사말</b><span>이 사이트를 왜 만들었고 어떤 원칙으로 운영하는지 말씀드립니다.</span></span></a>
         <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>전국·시도·시군구를 골라 산업 구조, 특화도, 추이, 수출, 기업을 그래프와 표로 봅니다.</span></span></a>
-        <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>지표 해설</b><span>입지계수·연평균 증가율을 직접 계산해 보고, 산업연관분석까지 풀어 봅니다.</span></span></a>
+        <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>주요 경제지표 소개</b><span>입지계수·증가율·변이할당분석·산업연관분석까지 지표마다 계산 구조와 실제 수치, 전국 분포를 그림으로 풉니다.</span></span></a>
         <a class="tile" href="#books"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>연구보고서·저서</b><span>연구책임을 맡은 보고서와 공개 통계로 쓴 개인 저서입니다.</span></span></a>
         <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>개발자 및 관리자 소개</b><span>이 사이트를 만들고 운영하는 사람의 학력, 경력, 자격, 수상 이력입니다.</span></span></a>
         <a class="tile" href="#sources"><span class="ic"><svg><use href="#i-data"/></svg></span><span><b>자료 출처·관련 사이트</b><span>사용하는 공공데이터, 원자료 내려받기, 관련 기관 누리집입니다.</span></span></a>
@@ -148,12 +152,46 @@
   </section>
 </div>
 
-<!-- ───────────── 지표 해설 ───────────── -->
+<!-- ───────────── 인사말 ───────────── -->
+<div class="view" id="greeting" data-view="greeting" hidden>
+  <section class="block">
+    <div class="wrap greet">
+      <div class="greet-side">
+        <p class="eyebrow">인사말</p>
+        <h2>흩어진 지역산업 통계를<br>한곳에서, 같은 잣대로</h2>
+        <ul class="greet-keys">
+          <li><b>국가통계·공공기관 자료만</b>국가통계포털, 고용노동부, 관세청, 국민연금공단, 한국산업단지공단의 공개 자료</li>
+          <li><b>출처와 계산법 공개</b>모든 수치에 기관·통계명·기준연도를 적고 산식을 밝힙니다</li>
+          <li><b>새 통계는 정기 반영</b>원자료가 새로 공표되면 다시 받아 지도와 그래프에 반영합니다</li>
+        </ul>
+      </div>
+      <article class="greet-letter">
+        <p>안녕하십니까. 「박종혁 지역산업 빅데이터 DB·통계」를 찾아 주셔서 감사합니다.</p>
+        <p>지역산업 정책은 정확한 진단에서 출발합니다. 그러나 현장에서 필요한 통계는 여러 기관에 흩어져 있고, 조사 범위와 산업분류, 공표 시기가 서로 달라 같은 지역, 같은 업종을 두고도 숫자가 엇갈리기 쉽습니다. 보고서 한 편을 쓰기 위해 표를 내려받고 코드를 맞추는 데 많은 시간을 들이는 일도 흔합니다.</p>
+        <p>이 사이트는 그렇게 흩어진 공공데이터를 한데 모아, 전국 17개 시도와 시군구, 5극3특 권역을 같은 기준으로 비교할 수 있도록 만든 개인 비영리 데이터베이스입니다. 지도를 눌러 지역으로 들어가고, 업종을 대분류부터 세세분류까지 내려가며, 입지계수와 증가율, 변이할당분석 같은 지표를 기간을 바꿔 가며 직접 확인하실 수 있습니다.</p>
+        <p>숫자 하나에도 근거가 있어야 한다는 생각으로, 모든 수치에 출처와 기준연도를 적고 계산 방법을 공개했습니다. 통계마다 숫자가 다른 이유와 지표를 읽는 법도 함께 풀어 두었습니다.</p>
+        <p>지역산업 정책을 기획하는 공무원과 공공기관 담당자, 연구자와 기업인, 그리고 우리 지역 산업이 궁금한 시민 모두에게 쓸모 있는 기초자료가 되기를 바랍니다. 부족한 점이나 잘못된 수치를 발견하시면 언제든 알려 주십시오. 꼼꼼히 확인해 바로잡겠습니다.</p>
+        <p>감사합니다.</p>
+        <div class="greet-sign">
+          <img class="portrait" src="profile.jpg" width="148" height="204" alt="박종혁 사진" loading="lazy">
+          <div>
+            <span>개발자·관리자 · 행정학 박사</span>
+            <b>박종혁</b>
+            <a href="#about">개발자 및 관리자 소개 보기</a>
+          </div>
+        </div>
+        <p class="greet-note">이 사이트의 분석과 해설은 관리자 개인의 견해이며 소속 기관이나 관련 기관의 공식 입장과 다를 수 있습니다.</p>
+      </article>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────── 주요 경제지표 소개 ───────────── -->
 <div class="view" id="indicators" data-view="indicators" hidden>
   <section class="block">
     <div class="wrap">
       <div class="sec-head">
-        <h2>지표 해설</h2>
+        <h2>주요 경제지표 소개</h2>
         <p>지역 산업을 평가할 때 쓰는 질문과 대표 지표입니다. 먼저 숫자를 바꿔 가며 직접 계산해 보고, 아래 용어·지표 사전에서 KSIC 코드, 연평균 증가율(CAGR), 산업연관분석까지 산식과 예시를 확인할 수 있습니다.</p>
       </div>
       <div class="case-head"><h3>직접 계산해 보기</h3><p>숫자를 바꾸면 결과가 바로 바뀝니다.</p></div>
@@ -760,7 +798,7 @@
   <a href="#app" class="tab-app"><svg><use href="#i-phone"/></svg>앱 설치</a>
 </nav>
 
-<script src="assets/site.js?v=20261128m" defer></script>
-<script src="assets/explore.js?v=20261128m" defer></script>
+<script src="assets/site.js?v=20261128n" defer></script>
+<script src="assets/explore.js?v=20261128n" defer></script>
 </body>
 </html>

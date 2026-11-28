@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'analysis', 'indicators', 'books', 'about', 'app', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'sources'];
   var SITE = '박종혁 지역산업 빅데이터 DB·통계';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
@@ -43,7 +43,7 @@
       document.title = c.view === 'home' || !link ? SITE : link.textContent + ' · ' + SITE;
       shown = c.view;
     }
-    var keepScroll = c.view === 'analysis' && !!c.param && !changed;
+    var keepScroll = (c.view === 'analysis' || c.view === 'indicators') && !!c.param && !changed;
     if (c.target) {
       if (c.target.tagName === 'DETAILS') c.target.open = true;
       requestAnimationFrame(function () { c.target.scrollIntoView({ block: 'start' }); });
@@ -51,10 +51,18 @@
       window.scrollTo(0, 0);
     }
     if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
-    if (c.view === 'indicators') initCalcs();
+    if (c.view === 'indicators') { initCalcs(); if (window.GBI) window.GBI.show(c.param || ''); }
     if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
+  /* 머리글 높이(메뉴 줄 수에 따라 바뀜)를 고정 요소 위치에 반영 */
+  (function () {
+    var head = document.querySelector('.site-head');
+    if (!head) return;
+    function setH() { document.documentElement.style.setProperty('--head-h', Math.round(head.getBoundingClientRect().height) + 'px'); }
+    setH();
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(head); else window.addEventListener('resize', setH);
+  })();
 
   /* ───────── 자료 불러오기 ───────── */
   function load() {

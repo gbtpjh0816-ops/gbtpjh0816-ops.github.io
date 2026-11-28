@@ -864,7 +864,7 @@
     var r = BY[st.rid];
     var c = card(grid, 'rx-io', '산업연관분석', null, false);
     c.appendChild(el('p', null, '산업연관분석은 한 산업의 수요가 늘 때 지역 안팎에서 생산·부가가치·일자리가 얼마나 더 생기는지(유발계수)를 봅니다. 한국은행이 만드는 지역산업연관표는 시도 단위까지만 있어, 시군구는 소속 시도의 계수를 빌려 씁니다.'));
-    c.appendChild(el('p', 'note', (r.level === 2 ? BY[r.parent].name : r.level === 1 ? r.name : '17개 시도') + ' 유발계수 자료를 연결하고 있습니다. 계산 방법은 지표 해설의 산업연관분석 항목에서 먼저 볼 수 있습니다.'));
+    c.appendChild(el('p', 'note', (r.level === 2 ? BY[r.parent].name : r.level === 1 ? r.name : '17개 시도') + ' 유발계수 자료를 연결하고 있습니다. 계산 방법은 주요 경제지표 소개의 산업연관분석 항목에서 먼저 볼 수 있습니다.'));
     var a = el('a', 'btn ghost', '산업연관분석 해설 보기'); a.href = '#indicators'; c.appendChild(a);
   }
 
