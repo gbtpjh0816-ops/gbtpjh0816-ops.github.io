@@ -21,6 +21,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 매뉴얼 PDF는 서비스 워커를 거치지 않고 바로 받는다(용량이 커서 저장해 두지 않음).
+  if (url.pathname.startsWith("/manual/") && url.pathname.endsWith(".pdf")) return;
   // 화면(HTML)은 늘 새로 받아 오고, 연결이 끊겼을 때만 저장본을 보여 준다.
   // 첫 화면(/ 또는 /index.html)만 저장한다. 개인정보처리방침 같은 다른 문서가 첫 화면 저장본을 덮어쓰지 않게 한다.
   if (req.mode === "navigate") {
