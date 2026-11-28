@@ -115,6 +115,7 @@
     while (t[t.length - 1] < max) t.push(+(t[t.length - 1] + step).toFixed(6));
     return { max: t[t.length - 1], ticks: t };
   }
+  function josa(w) { var c = (w || '').charCodeAt((w || '').length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? '과' : '와'; }
   function pct(x, d) { return x == null || !isFinite(x) ? '–' : fmt(x, d == null ? 1 : d); }
 
   /* ───── 표·CSV ───── */
@@ -581,11 +582,13 @@
 
   function trend(grid) {
     var r = BY[st.rid], ds = st.ds, D = DS[ds], b = block(st.rid, ds), rid0 = refId(ds), rb = block(rid0, ds);
-    var yrs = FILES[st.rid].years[ds], isRef = st.rid === rid0;
-    var c = card(grid, 'rx-trend', '추이: ' + kname(st.node, ds), (isRef ? '' : refName(ds) + '와 견준 ') + '지수(첫해 = 100) · ' + yrs[0] + '~' + yrs[yrs.length - 1] + '년 · ' + D.name, true);
+    var allY = FILES[st.rid].years[ds], isRef = st.rid === rid0, ti0 = w0(allY), ti1 = endIdx(allY);
+    var yrs = allY.slice(ti0, ti1 + 1);
+    var cut = function (arr) { return arr ? arr.slice(ti0, ti1 + 1) : arr; };
+    var c = card(grid, 'rx-trend', '추이: ' + kname(st.node, ds), (isRef ? '' : refName(ds) + josa(refName(ds)) + ' 견준 ') + '지수(첫해 = 100) · ' + yrs[0] + '~' + yrs[yrs.length - 1] + '년(분석 기간) · ' + D.name, true);
     legend(c, isRef ? [['line a', fullName(r)]] : [['line a', fullName(r)], ['line b', refName(ds)]]);
     var panels = D.series.map(function (s, i) {
-      return { title: s, a: b[st.node] ? b[st.node][i] : [], b: isRef || !rb[st.node] ? null : rb[st.node][i], fmt: function (x) { return show(ds, i, x); } };
+      return { title: s, a: b[st.node] ? cut(b[st.node][i]) : [], b: isRef || !rb[st.node] ? null : cut(rb[st.node][i]), fmt: function (x) { return show(ds, i, x); } };
     });
     chartBox(c, function (box) { lines(box, panels, yrs, { aName: fullName(r), bName: refName(ds), aria: fullName(r) + ' ' + kname(st.node, ds) + ' 추이' }); });
     var head = ['연도'];
@@ -594,8 +597,8 @@
     function row(i, raw) {
       var out = [String(yrs[i])];
       var f = raw ? function (z) { return z; } : function (z) { return z == null ? '비공개' : fmt(z); };
-      D.series.forEach(function (s, k) { out.push(f(v(b, st.node, k, i))); });
-      if (!isRef) D.series.forEach(function (s, k) { out.push(f(v(rb, st.node, k, i))); });
+      D.series.forEach(function (s, k) { out.push(f(v(b, st.node, k, ti0 + i))); });
+      if (!isRef) D.series.forEach(function (s, k) { out.push(f(v(rb, st.node, k, ti0 + i))); });
       return out;
     }
     table(c, head, yrs.map(function (y, i) { return { cells: row(i, false) }; }));
@@ -1331,11 +1334,12 @@
 
     // 3) 5개년 추이 겹쳐 보기
     var node = st.node !== '0' && rb[st.node] ? st.node : '0';
-    hold.appendChild(el('h5', null, '종사자 추이(첫해 = 100): ' + kname(node, ds) + ' · ' + yrs[0] + '~' + yrs[last] + '년'));
+    hold.appendChild(el('h5', null, '종사자 추이(첫해 = 100): ' + kname(node, ds) + ' · ' + yrs[i0] + '~' + yrs[last] + '년(분석 기간)'));
     var lb = el('div', 'chart'); hold.appendChild(lb);
-    var series = ids.map(function (id, i) { return { name: names[i], cls: 'c' + (i + 1), raw: block(id, ds)[node] ? block(id, ds)[node][1] : yrs.map(function () { return null; }) }; });
-    series.push({ name: '전국', cls: 'nat', raw: rb[node][1] });
-    lb._draw = function () { multiLines(lb, series, yrs); }; requestAnimationFrame(function () { lb._w = lb.clientWidth; lb._draw(); }); if (ro) ro.observe(lb);
+    var series = ids.map(function (id, i) { return { name: names[i], cls: 'c' + (i + 1), raw: (block(id, ds)[node] ? block(id, ds)[node][1] : yrs.map(function () { return null; })).slice(i0, last + 1) }; });
+    series.push({ name: '전국', cls: 'nat', raw: rb[node][1].slice(i0, last + 1) });
+    var ySub = yrs.slice(i0, last + 1);
+    lb._draw = function () { multiLines(lb, series, ySub); }; requestAnimationFrame(function () { lb._w = lb.clientWidth; lb._draw(); }); if (ro) ro.observe(lb);
 
     var foot = el('div', 'rx-foot'); hold.appendChild(foot);
     csvButton(foot, '경쟁지역비교_' + names.join('_') + '_' + D.name, ['구분'].concat(names), function () { return rowsCsv; });
