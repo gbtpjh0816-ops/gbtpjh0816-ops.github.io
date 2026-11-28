@@ -14,6 +14,19 @@
   var SIDO = { '서울': [37.5665, 126.9780], '인천': [37.4563, 126.7052], '경기': [37.2894, 127.0535], '대전': [36.3504, 127.3845], '세종': [36.4800, 127.2890], '충북': [36.6357, 127.4917], '충남': [36.6588, 126.6728], '광주': [35.1595, 126.8526], '전북': [35.8203, 127.1088], '전남': [34.8161, 126.4629], '대구': [35.8714, 128.6014], '경북': [36.5760, 128.5056], '부산': [35.1796, 129.0756], '울산': [35.5384, 129.3114], '경남': [35.2383, 128.6924], '강원': [37.8854, 127.7298], '제주': [33.4996, 126.5312] };
   var FULL = { '서울': '서울특별시', '인천': '인천광역시', '경기': '경기도', '대전': '대전광역시', '세종': '세종특별자치시', '충북': '충청북도', '충남': '충청남도', '광주': '광주광역시', '전북': '전북특별자치도', '전남': '전라남도', '대구': '대구광역시', '경북': '경상북도', '부산': '부산광역시', '울산': '울산광역시', '경남': '경상남도', '강원': '강원특별자치도', '제주': '제주특별자치도' };
 
+  var SID = { '11': '서울', '21': '부산', '22': '대구', '23': '인천', '24': '광주', '25': '대전', '26': '울산', '29': '세종', '31': '경기', '32': '강원', '33': '충북', '34': '충남', '35': '전북', '36': '전남', '37': '경북', '38': '경남', '39': '제주' };
+  var cur = '';  // 지금 고른 시도 코드('' = 전국)
+  function sidoLL(id) { var c = SIDO[SID[id]]; return new kakao.maps.LatLng(c[0], c[1]); }
+  function sidoPicker(ctl, onPick, noAll) {
+    var l = el('label', null, '지역'), s = el('select');
+    if (!noAll) { var o0 = el('option', null, '전국'); o0.value = ''; s.appendChild(o0); }
+    Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === cur) o.selected = true; s.appendChild(o); });
+    s.addEventListener('change', function () { cur = s.value; onPick(); }); l.appendChild(s); ctl.appendChild(l); return s;
+  }
+  function bubble(pos, label, val, sub, onClick, mx, color) {
+    var sz = Math.round(30 + 56 * Math.sqrt(val / (mx || 1))), b = el('div', 'bub'); b.style.width = b.style.height = sz + 'px'; b.style.setProperty('--c', color || css('--accent'));
+    b.appendChild(document.createTextNode(label)); b.appendChild(el('small', null, sub)); if (onClick) b.addEventListener('click', onClick); overlay(pos, b, val); return b;
+  }
   function overlay(pos, node, z, yAnchor) { var o = new kakao.maps.CustomOverlay({ position: pos, content: node, yAnchor: yAnchor == null ? 0.5 : yAnchor, zIndex: z || 1, clickable: true }); o.setMap(map); layer.push(o); return o; }
   function setLegend(items) {
     var lg = $('#legend'); clear(lg);
@@ -24,48 +37,74 @@
   /* ───── 1. 산업단지 지도 ───── */
   function cxCore(name) { return name.replace(/(일반산업단지|지방산업단지|국가산업단지|도시첨단산업단지|농공단지|산업단지|외국인투자지역)$/, ''); }
   function findCx(c) {
+    // 카카오 장소 검색: 업종이 '산업단지'인 결과를 먼저 고르고, 없으면 이름을 줄여 다시 찾는다(받은 좌표는 저장하지 않음)
     return new Promise(function (res) {
       if (cxPos[c.i] !== undefined) return res(cxPos[c.i]);
-      ps.keywordSearch(c.name, function (docs, st) {
-        var core = cxCore(c.name).slice(0, 4), hit = null;
-        if (st === kakao.maps.services.Status.OK) hit = docs.filter(function (d) { return /^경북|^경상북도/.test(d.address_name) && d.place_name.replace(/\s/g, '').indexOf(core.slice(0, 2)) >= 0; })[0] || null;
-        cxPos[c.i] = hit ? new kakao.maps.LatLng(+hit.y, +hit.x) : null; cxAddr[c.i] = hit ? (hit.road_address_name || hit.address_name) : ''; res(cxPos[c.i]);
-      }, { size: 5 });
+      var sh = SID[c.sido], fu = FULL[sh] || '', core = cxCore(c.name);
+      var inSido = function (d) { return d.address_name.indexOf(sh) === 0 || d.address_name.indexOf(fu) === 0; };
+      var qs = [c.name, core + '산업단지', core + '산단', core + '농공단지'].filter(function (q, i, a) { return a.indexOf(q) === i; });
+      var fallback = null;
+      var next = function (k) {
+        if (k >= qs.length) { var f = fallback; cxPos[c.i] = f ? new kakao.maps.LatLng(+f.y, +f.x) : null; cxAddr[c.i] = f ? (f.road_address_name || f.address_name) : ''; return res(cxPos[c.i]); }
+        ps.keywordSearch(qs[k], function (docs, st) {
+          var ok = st === kakao.maps.services.Status.OK ? docs.filter(inSido) : [];
+          var best = ok.filter(function (d) { return /산업단지|농공단지|산단/.test(d.category_name || '') && d.place_name.replace(/\s/g, '').indexOf(core.slice(0, 2)) >= 0; })[0];
+          if (best) { cxPos[c.i] = new kakao.maps.LatLng(+best.y, +best.x); cxAddr[c.i] = best.road_address_name || best.address_name; return res(cxPos[c.i]); }
+          if (!fallback) fallback = ok.filter(function (d) { var pn = d.place_name.replace(/\s/g, ''); return pn.indexOf(core) >= 0 && /단지|산단/.test(pn); })[0] || null;
+          next(k + 1);
+        }, { size: 15 });
+      };
+      next(0);
     });
   }
   function drawCx() {
-    wipe(); $('#pv-h1').textContent = '경상북도 산업단지 지도';
-    $('#pv-lead').textContent = '원 하나가 산업단지 하나입니다. 색은 단지 유형, 크기는 등록공장 수입니다. 단지를 누르면 분양·입주·가동 현황과 로드뷰가 열립니다.';
-    var ctl = $('#pv-ctl'); clear(ctl);
-    map.setLevel(11); map.setCenter(new kakao.maps.LatLng(36.25, 128.75));
+    wipe(); var ctl = $('#pv-ctl'); clear(ctl); sidoPicker(ctl, drawCx);
     setLegend(['국가', '일반', '농공'].map(function (k) { return { label: KIND[k][0], color: css(KIND[k][1]) }; }).concat([{ label: '도시첨단·외국인투자 등', color: css('--k-etc') }]));
-    var list = D.cx.slice(), done = 0, max = Math.max.apply(null, list.map(function (c) { return c.n; }));
+    $('#src').textContent = '자료: 한국산업단지공단 「전국등록공장현황」(2024.12.31.) · 「전국산업단지현황통계」(' + qtxt(D.kicox.q) + ', 고용·생산·수출은 ' + qtxt(D.kicox.qy) + ') · 지도 © Kakao';
+    if (!cur) { // 전국: 시도별 산업단지 수·등록공장 수
+      $('#pv-h1').textContent = '전국 산업단지 지도';
+      $('#pv-lead').textContent = '시도마다 산업단지 수와 단지 안 등록공장 수를 원으로 보여 줍니다. 시도를 누르거나 위에서 고르면 그 시도의 단지가 하나씩 나옵니다.';
+      map.setLevel(13); map.setCenter(new kakao.maps.LatLng(36.2, 127.8));
+      var agg = {}; D.cx.forEach(function (c) { var a = agg[c.sido] = agg[c.sido] || { n: 0, f: 0 }; a.n++; a.f += c.n; });
+      var mx = Math.max.apply(null, Object.keys(agg).map(function (k) { return agg[k].f; }));
+      Object.keys(agg).forEach(function (k) { if (!SID[k]) return; bubble(sidoLL(k), SID[k], agg[k].f, fmt(agg[k].n) + '곳', function () { cur = k; drawCx(); }, mx); });
+      var s = $('#side'); clear(s); s.appendChild(el('h2', null, '시도별 산업단지'));
+      s.appendChild(el('p', 'sub', '전국 ' + fmt(D.cx.length) + '개 단지 · 단지 안 등록공장 많은 순 · 누르면 그 시도로'));
+      var ol = el('ol', 'rank'), ks = Object.keys(agg).filter(function (k) { return SID[k]; }).sort(function (a, b) { return agg[b].f - agg[a].f; });
+      ks.forEach(function (k, i) { var li = el('li'); li.appendChild(el('span', null, String(i + 1))); li.appendChild(el('span', null, FULL[SID[k]])); li.appendChild(el('em', null, fmt(agg[k].n) + '곳 · 공장 ' + fmt(agg[k].f)));
+        var bar = el('div', 'bar'), ib = el('i'); ib.style.width = (agg[k].f / mx * 100).toFixed(1) + '%'; bar.appendChild(ib); li.appendChild(bar); li.addEventListener('click', function () { cur = k; drawCx(); }); ol.appendChild(li); });
+      s.appendChild(ol); return;
+    }
+    $('#pv-h1').textContent = FULL[SID[cur]] + ' 산업단지 지도';
+    $('#pv-lead').textContent = '원 하나가 산업단지 하나입니다. 색은 단지 유형, 크기는 등록공장 수입니다. 단지를 누르면 분양·입주·가동 현황, 주소, 지도·위성·로드뷰가 열립니다.';
+    map.setLevel(cur.length === 2 && ['11', '21', '22', '23', '24', '25', '26', '29'].indexOf(cur) >= 0 ? 9 : 11); map.setCenter(sidoLL(cur));
+    var list = D.cx.filter(function (c) { return c.sido === cur; }), done = 0, max = Math.max.apply(null, list.map(function (c) { return c.n; }).concat([1])), my = cur;
     loading('산업단지 위치를 찾는 중입니다 (0/' + list.length + ')');
     var q = list.slice(), run = function () {
-      var c = q.shift(); if (!c) return Promise.resolve();
+      var c = q.shift(); if (!c || tab !== 'cx' || cur !== my) return Promise.resolve();
       return findCx(c).then(function (pos) {
-        done++; loading(done < list.length ? '산업단지 위치를 찾는 중입니다 (' + done + '/' + list.length + ')' : '');
-        if (!pos || tab !== 'cx') return run();
+        done++; if (cur === my) loading(done < list.length ? '산업단지 위치를 찾는 중입니다 (' + done + '/' + list.length + ')' : '');
+        if (!pos || tab !== 'cx' || cur !== my) return run();
         var sz = Math.round(12 + 34 * Math.sqrt(c.n / max)), d = el('div', 'dot');
         d.style.width = d.style.height = sz + 'px'; d.style.setProperty('--c', css(KIND[c.kind][1])); d.title = c.name + ' · 등록공장 ' + fmt(c.n) + '곳';
-        if (c.n >= 80) d.appendChild(el('span', 'dot-lab', cxCore(c.name)));
+        if (c.n >= Math.max(30, max * 0.15)) d.appendChild(el('span', 'dot-lab', cxCore(c.name)));
         d.addEventListener('click', function () { pickCx(c, d); });
         overlay(pos, d, c.n);
         c._node = d;
         return run();
       });
     };
-    Promise.all([run(), run(), run(), run(), run(), run()]).then(function () { loading(''); });
-    setTimeout(function () { if (tab === 'cx') loading(''); }, 15000); // 응답이 없는 검색이 있어도 안내는 15초 뒤 닫는다
+    Promise.all([run(), run(), run(), run(), run(), run()]).then(function () { if (cur === my) loading(''); });
+    setTimeout(function () { if (tab === 'cx' && cur === my) loading(''); }, 20000); // 응답이 없는 검색이 있어도 안내는 20초 뒤 닫는다
     cxSide();
-    $('#src').textContent = '자료: 한국산업단지공단 「전국등록공장현황」(2024.12.31.) · 「전국산업단지현황통계」(' + qtxt(D.kicox.q) + ', 고용·생산·수출은 ' + qtxt(D.kicox.qy) + ') · 지도 © Kakao';
   }
   function qtxt(q) { return q.slice(0, 4) + '년 ' + (+q.slice(4, 6)) + '월 말'; }
   function cxSide() {
     var s = $('#side'); clear(s);
+    var mine = D.cx.filter(function (c) { return c.sido === cur; });
     s.appendChild(el('h2', null, '등록공장이 많은 산업단지'));
-    s.appendChild(el('p', 'sub', '경북 ' + D.cx.length + '개 단지 가운데 상위 15곳 · 이름을 누르면 지도로 이동'));
-    var ol = el('ol', 'rank'), top = D.cx.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 15), mx = top[0].n;
+    s.appendChild(el('p', 'sub', FULL[SID[cur]] + ' ' + mine.length + '개 단지 가운데 상위 ' + Math.min(15, mine.length) + '곳 · 이름을 누르면 지도로 이동'));
+    var ol = el('ol', 'rank'), top = mine.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 15), mx = (top[0] || { n: 1 }).n;
     top.forEach(function (c, k) {
       var li = el('li'); li.appendChild(el('span', null, String(k + 1))); li.appendChild(el('span', null, c.name)); li.appendChild(el('em', null, fmt(c.n) + '곳'));
       var bar = el('div', 'bar'), i = el('i'); i.style.width = (c.n / mx * 100).toFixed(1) + '%'; bar.appendChild(i); li.appendChild(bar);
@@ -73,7 +112,7 @@
       ol.appendChild(li);
     });
     s.appendChild(ol);
-    var kc = {}; D.cx.forEach(function (c) { kc[c.kind] = (kc[c.kind] || 0) + 1; });
+    var kc = {}; mine.forEach(function (c) { kc[c.kind] = (kc[c.kind] || 0) + 1; });
     s.appendChild(el('p', 'note', '유형별 단지 수: ' + Object.keys(kc).map(function (k) { return KIND[k][0] + ' ' + kc[k]; }).join(', ') + '. 등록공장 수는 공장등록 주소의 단지명 기준이며 회사명은 법인만 공개 자료에 있습니다.'));
   }
   function pickCx(c, node) {
@@ -81,7 +120,7 @@
     var s = $('#side'); clear(s);
     var k = c.k != null ? D.kicox.rows[c.k] : null;
     var h = el('h2'); var t = el('span', 'tag', KIND[c.kind][0]); t.style.background = css(KIND[c.kind][1]); h.appendChild(t); h.appendChild(document.createTextNode(c.name)); s.appendChild(h);
-    s.appendChild(el('p', 'sub', '경상북도 ' + c.sgg + (k ? ' · 조성 ' + k.state : '')));
+    s.appendChild(el('p', 'sub', FULL[SID[c.sido]] + ' ' + (c.sgg !== FULL[SID[c.sido]] ? c.sgg : '') + (k ? ' · 조성 ' + k.state : '')));
     var kp = el('div', 'kpis');
     function add(label, val, small, wide) { var b = el('div', 'kpi' + (wide ? ' wide' : '')); b.appendChild(el('span', null, label)); b.appendChild(el('b', null, val)); if (small) b.appendChild(el('small', null, small)); kp.appendChild(b); }
     add('등록공장', fmt(c.n) + '곳', '법인 ' + fmt(c.corp) + '곳');
@@ -160,47 +199,52 @@
 
 
   /* ───── 기업·일자리: 국민연금 가입 사업장(가입자 10명 이상 법인) ───── */
-  var job = { sgg: '구미시', q: '' }, NPSIX = null, NPS = {};
+  var job = { sido: '37', sgg: '구미시', q: '' }, NPSIX = null, NPS = {};
+  function npsIx() { return NPSIX ? Promise.resolve(NPSIX) : fetch('../data/nps/companies-index.json').then(function (r) { return r.json(); }).then(function (d) { NPSIX = d; return d; }); }
   function drawJob() {
     wipe(); $('#pv-h1').textContent = '기업·일자리 찾기';
-    $('#pv-lead').textContent = '시군을 고르면 국민연금 가입자 수가 많은 법인 사업장 순으로 보입니다. 회사를 누르면 주소와 지도·위성·로드뷰, 주변 생활·교통 시설이 나옵니다.';
+    $('#pv-lead').textContent = '시도와 시군구를 고르면 국민연금 가입자 수가 많은 법인 사업장 순으로 보입니다. 회사를 누르면 주소와 지도·위성·로드뷰, 주변 생활·교통 시설이 나옵니다.';
     var ctl = $('#pv-ctl'); clear(ctl);
-    var l1 = el('label', null, '시군'), s1 = el('select');
-    D.fac.sgg.forEach(function (g) { var o = el('option', null, g.name); o.value = g.name; if (g.name === job.sgg) o.selected = true; s1.appendChild(o); });
-    l1.appendChild(s1); ctl.appendChild(l1);
+    if (cur && cur !== job.sido) { job.sido = cur; job.sgg = ''; }
+    var l0 = el('label', null, '시도'), s0 = el('select'); Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === job.sido) o.selected = true; s0.appendChild(o); }); l0.appendChild(s0); ctl.appendChild(l0);
+    var l1 = el('label', null, '시군구'), s1 = el('select'); l1.appendChild(s1); ctl.appendChild(l1);
     var q = el('input'); q.type = 'search'; q.placeholder = '회사 이름이나 업종으로 찾기'; q.value = job.q; ctl.appendChild(q);
     map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP); setLegend([{ label: '파란 표지 = 고른 회사', color: css('--accent') }]);
+    var full = function () { return FULL[SID[job.sido]]; };
     var list = function () {
-      var all = NPS[job.sgg] || [], s = $('#side'); clear(s);
+      var all = NPS[job.sido + job.sgg] || [], s = $('#side'); clear(s);
       var f = job.q ? all.filter(function (x) { return (x[0] + ' ' + x[1]).indexOf(job.q) >= 0; }) : all;
-      s.appendChild(el('h2', null, '경상북도 ' + job.sgg + ' 사업장'));
+      s.appendChild(el('h2', null, full() + ' ' + job.sgg + ' 사업장'));
       s.appendChild(el('p', 'sub', '국민연금 가입자 10명 이상 법인 ' + fmt(all.length) + '곳' + (job.q ? ' 가운데 ‘' + job.q + '’ ' + fmt(f.length) + '곳' : '') + ' · 가입자 많은 순'));
       var ul = el('ul', 'co');
       f.slice(0, 80).forEach(function (x) {
-        var li = el('li'); var em = el('em', null, fmt(x[2]) + '명'); li.appendChild(em); li.appendChild(el('b', null, x[0]));
+        var li = el('li'); li.appendChild(el('em', null, fmt(x[2]) + '명')); li.appendChild(el('b', null, x[0]));
         li.appendChild(el('span', null, x[1] + (x[5] ? ' · ' + x[5] + '년 설립' : '') + ' · 이번 달 입사 ' + fmt(x[3]) + '·퇴사 ' + fmt(x[4])));
         li.addEventListener('click', function () { pickCo(x); }); ul.appendChild(li);
       });
       s.appendChild(ul);
-      s.appendChild(el('p', 'note', '가입자 수는 국민연금 가입자 기준이라 실제 직원 수와 다를 수 있습니다. 입사·퇴사는 ' + (NPSYM || '') + ' 한 달 동안 새로 가입하거나 자격을 잃은 사람 수입니다.'));
+      s.appendChild(el('p', 'note', '가입자 수는 국민연금 가입자 기준이라 실제 직원 수와 다를 수 있습니다. 입사·퇴사는 ' + NPSYM + ' 한 달 동안 새로 가입하거나 자격을 잃은 사람 수입니다.'));
+    };
+    var fillSgg = function (ix) {
+      clear(s1); var pre = full() + '|', ks = Object.keys(ix).filter(function (k) { return k.indexOf(pre) === 0; }).map(function (k) { return k.slice(pre.length); }).sort();
+      if (!job.sgg || ks.indexOf(job.sgg) < 0) job.sgg = ks[0] || '';
+      ks.forEach(function (n) { var o = el('option', null, n); o.value = n; if (n === job.sgg) o.selected = true; s1.appendChild(o); });
     };
     var go = function () {
-      var key = '경상북도|' + job.sgg;
-      (NPSIX ? Promise.resolve(NPSIX) : fetch('../data/nps/companies-index.json').then(function (r) { return r.json(); }).then(function (d) { NPSIX = d; return d; }))
-        .then(function (ix) { if (NPS[job.sgg]) return; return fetch('../data/nps/companies/' + ix[key]).then(function (r) { return r.json(); }).then(function (d) { NPS[job.sgg] = d; }); })
-        .then(list);
+      npsIx().then(function (ix) { fillSgg(ix); var k = full() + '|' + job.sgg; if (NPS[job.sido + job.sgg] || !ix[k]) return; return fetch('../data/nps/companies/' + ix[k]).then(function (r) { return r.json(); }).then(function (d) { NPS[job.sido + job.sgg] = d; }); })
+        .then(function () { list(); gc.addressSearch(full() + ' ' + job.sgg, function (docs, st) { if (st === kakao.maps.services.Status.OK && docs[0]) { map.setLevel(8); map.setCenter(new kakao.maps.LatLng(+docs[0].y, +docs[0].x)); } }); });
     };
-    s1.addEventListener('change', function () { job.sgg = s1.value; job.q = ''; q.value = ''; go(); var g = D.fac.sgg.filter(function (x) { return x.name === job.sgg; })[0]; if (g) findSgg(g).then(function (p) { if (p) { map.setLevel(8); map.panTo(p); } }); });
+    s0.addEventListener('change', function () { job.sido = s0.value; cur = s0.value; job.sgg = ''; job.q = ''; q.value = ''; go(); });
+    s1.addEventListener('change', function () { job.sgg = s1.value; job.q = ''; q.value = ''; go(); });
     q.addEventListener('input', function () { job.q = q.value.trim(); list(); });
-    var g0 = D.fac.sgg.filter(function (x) { return x.name === job.sgg; })[0]; if (g0) findSgg(g0).then(function (p) { if (p) { map.setLevel(8); map.setCenter(p); } });
     go();
     $('#src').textContent = '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털, 가입자 10명 이상 법인) · 위치는 카카오 지도 장소 검색 · 지도 © Kakao';
   }
   var NPSYM = '2026년 10월';
   function pickCo(x) {
-    var s = $('#side'); clear(s);
+    var s = $('#side'); clear(s); var full = FULL[SID[job.sido]], sh = SID[job.sido];
     s.appendChild(el('h2', null, x[0]));
-    s.appendChild(el('p', 'sub', '경상북도 ' + job.sgg + ' · ' + x[1]));
+    s.appendChild(el('p', 'sub', full + ' ' + job.sgg + ' · ' + x[1]));
     var kp = el('div', 'kpis');
     function add(label, val, small) { var b = el('div', 'kpi'); b.appendChild(el('span', null, label)); b.appendChild(el('b', null, val)); if (small) b.appendChild(el('small', null, small)); kp.appendChild(b); }
     add('국민연금 가입자', fmt(x[2]) + '명', NPSYM);
@@ -210,8 +254,8 @@
     s.appendChild(kp);
     var wait = el('p', 'note', '카카오 지도에서 위치를 찾는 중입니다'); s.appendChild(wait);
     var nm = x[0].replace(/\(주\)|주식회사|\(유\)|유한회사|\(재\)|\(사\)/g, ' ').replace(/\s+/g, ' ').trim();
-    ps.keywordSearch(nm + ' ' + job.sgg.replace(/(시|군)$/, ''), function (docs, st) {
-      var d = st === kakao.maps.services.Status.OK ? docs.filter(function (d) { return /^경북|^경상북도/.test(d.address_name); })[0] : null;
+    ps.keywordSearch(nm + ' ' + job.sgg.replace(/(시|군|구)$/, ''), function (docs, st) {
+      var d = st === kakao.maps.services.Status.OK ? docs.filter(function (d) { return d.address_name.indexOf(sh) === 0 || d.address_name.indexOf(full) === 0; })[0] : null;
       if (!d) { wait.textContent = '카카오 지도에서 이 회사 위치를 찾지 못했습니다. 회사 이름을 바꿔 검색해 보세요.'; return; }
       wait.remove();
       var pos = new kakao.maps.LatLng(+d.y, +d.x); map.setLevel(5); map.panTo(pos);
@@ -220,53 +264,59 @@
     }, { size: 10 });
   }
 
-  /* ───── 2. 공장 분포 ───── */
+  /* ───── 2. 공장 분포(전국 → 시도 → 시군구) ───── */
   var facKey = -1;
   function findSgg(g) {
     return new Promise(function (res) {
       if (sgPos[g.id] !== undefined) return res(sgPos[g.id]);
-      gc.addressSearch('경상북도 ' + g.name, function (docs, st) { sgPos[g.id] = st === kakao.maps.services.Status.OK && docs[0] ? new kakao.maps.LatLng(+docs[0].y, +docs[0].x) : null; res(sgPos[g.id]); });
+      var full = FULL[SID[g.sido]] || '';
+      gc.addressSearch(g.id === '29' ? full : full + ' ' + g.name, function (docs, st) { sgPos[g.id] = st === kakao.maps.services.Status.OK && docs[0] ? new kakao.maps.LatLng(+docs[0].y, +docs[0].x) : null; res(sgPos[g.id]); });
     });
   }
   function facVal(g) { return facKey === -1 ? g.n : facKey === -2 ? g.corp : g.kw[facKey]; }
   function drawFac() {
-    wipe(); $('#pv-h1').textContent = '경상북도 시군별 등록공장';
-    $('#pv-lead').textContent = '시군마다 등록공장 수를 원의 크기로 보여 줍니다. 위의 품목군을 누르면 생산품 이름에 그 품목이 들어간 공장만 셉니다.';
-    var ctl = $('#pv-ctl'); clear(ctl);
+    wipe(); var ctl = $('#pv-ctl'); clear(ctl); sidoPicker(ctl, drawFac);
     [[-1, '전체'], [-2, '법인']].concat(D.fac.kw.map(function (k, i) { return [i, k]; })).forEach(function (o) {
       var b = el('button', 'chip', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', facKey === o[0] ? 'true' : 'false');
       b.addEventListener('click', function () { facKey = o[0]; drawFac(); }); ctl.appendChild(b);
     });
-    map.setLevel(11); map.setCenter(new kakao.maps.LatLng(36.25, 128.75));
-    setLegend([{ label: '원 크기 = 등록공장 수', color: css('--accent') }]);
-    var gs = D.fac.sgg.slice(), mx = Math.max.apply(null, gs.map(facVal)) || 1;
-    loading('시군 위치를 찾는 중입니다');
-    Promise.all(gs.map(findSgg)).then(function () {
-      loading(''); if (tab !== 'fac') return;
-      gs.forEach(function (g) {
-        var v = facVal(g), p = sgPos[g.id]; if (!p || !v) return;
-        var sz = Math.round(26 + 58 * Math.sqrt(v / mx)), b = el('div', 'bub');
-        b.style.width = b.style.height = sz + 'px'; b.style.setProperty('--c', css('--accent'));
-        b.appendChild(document.createTextNode(g.name.replace(/(시|군)$/, ''))); b.appendChild(el('small', null, fmt(v)));
-        b.title = g.name + ' ' + fmt(v) + '곳';
-        overlay(p, b, v);
-      });
-    });
-    var s = $('#side'); clear(s);
     var label = facKey === -1 ? '전체 등록공장' : facKey === -2 ? '법인 공장' : '‘' + D.fac.kw[facKey] + '’ 품목 공장';
-    s.appendChild(el('h2', null, '시군별 ' + label));
-    var tot = gs.reduce(function (t, g) { return t + facVal(g); }, 0);
-    s.appendChild(el('p', 'sub', '경북 합계 ' + fmt(tot) + '곳'));
-    var ol = el('ol', 'rank'); gs.sort(function (a, b) { return facVal(b) - facVal(a); });
-    gs.forEach(function (g, k) {
-      var v = facVal(g); var li = el('li'); li.appendChild(el('span', null, String(k + 1))); li.appendChild(el('span', null, g.name)); li.appendChild(el('em', null, fmt(v) + '곳 · ' + fmt(tot ? v / tot * 100 : 0, 1) + '%'));
-      var bar = el('div', 'bar'), i = el('i'); i.style.width = (v / mx * 100).toFixed(1) + '%'; bar.appendChild(i); li.appendChild(bar);
-      li.addEventListener('click', function () { var p = sgPos[g.id]; if (p) { map.setLevel(9); map.panTo(p); } });
-      ol.appendChild(li);
+    setLegend([{ label: '원 크기 = ' + label + ' 수', color: css('--accent') }]);
+    var all = D.fac.sgg, total = all.reduce(function (t, g) { return t + g.n; }, 0);
+    $('#src').textContent = '자료: 한국산업단지공단 「전국등록공장현황」(2024.12.31. 기준, 전국 ' + fmt(total + D.fac.unknown) + '곳 가운데 시군구가 확인된 ' + fmt(total) + '곳) · 원 위치는 시도·시군구청 소재지 · 지도 © Kakao';
+    var s = $('#side'); clear(s);
+    var rows, unitName, onRow;
+    if (!cur) {
+      $('#pv-h1').textContent = '전국 시도별 등록공장'; $('#pv-lead').textContent = '시도마다 등록공장 수를 원의 크기로 보여 줍니다. 시도를 누르면 시군구별로, 품목군을 누르면 생산품 이름에 그 품목이 들어간 공장만 셉니다.';
+      map.setLevel(13); map.setCenter(new kakao.maps.LatLng(36.2, 127.8));
+      var by = {}; all.forEach(function (g) { var a = by[g.sido] = by[g.sido] || { id: g.sido, name: FULL[SID[g.sido]], sido: g.sido, v: 0 }; a.v += facVal(g); });
+      rows = Object.keys(by).filter(function (k) { return SID[k]; }).map(function (k) { return by[k]; });
+      var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+      rows.forEach(function (r) { if (r.v) bubble(sidoLL(r.id), SID[r.id], r.v, fmt(r.v), function () { cur = r.id; drawFac(); }, mx); });
+      unitName = '시도'; onRow = function (r) { cur = r.id; drawFac(); };
+    } else {
+      $('#pv-h1').textContent = FULL[SID[cur]] + ' 시군구별 등록공장'; $('#pv-lead').textContent = '시군구마다 등록공장 수를 원의 크기로 보여 줍니다. 품목군을 누르면 생산품 이름에 그 품목이 들어간 공장만 셉니다.';
+      map.setLevel(['11', '21', '22', '23', '24', '25', '26', '29'].indexOf(cur) >= 0 ? 9 : 11); map.setCenter(sidoLL(cur));
+      rows = all.filter(function (g) { return g.sido === cur; }).map(function (g) { return { id: g.id, name: g.name, sido: g.sido, v: facVal(g), g: g }; });
+      var mx2 = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1])), my = cur;
+      loading('시군구 위치를 찾는 중입니다');
+      Promise.all(rows.map(function (r) { return findSgg(r.g); })).then(function () {
+        loading(''); if (tab !== 'fac' || cur !== my) return;
+        rows.forEach(function (r) { var p = sgPos[r.id]; if (p && r.v) bubble(p, r.name.replace(/(시|군|구)$/, '') || r.name, r.v, fmt(r.v), null, mx2); });
+      });
+      unitName = '시군구'; onRow = function (r) { var p = sgPos[r.id]; if (p) { map.setLevel(8); map.panTo(p); } };
+    }
+    var tot = rows.reduce(function (t, r) { return t + r.v; }, 0), mxr = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1]));
+    s.appendChild(el('h2', null, unitName + '별 ' + label));
+    s.appendChild(el('p', 'sub', (cur ? FULL[SID[cur]] : '전국') + ' 합계 ' + fmt(tot) + '곳'));
+    var ol = el('ol', 'rank'); rows.sort(function (a, b) { return b.v - a.v; });
+    rows.forEach(function (r, k) {
+      var li = el('li'); li.appendChild(el('span', null, String(k + 1))); li.appendChild(el('span', null, r.name)); li.appendChild(el('em', null, fmt(r.v) + '곳 · ' + fmt(tot ? r.v / tot * 100 : 0, 1) + '%'));
+      var bar = el('div', 'bar'), i = el('i'); i.style.width = (r.v / mxr * 100).toFixed(1) + '%'; bar.appendChild(i); li.appendChild(bar);
+      li.addEventListener('click', function () { onRow(r); }); ol.appendChild(li);
     });
     s.appendChild(ol);
     s.appendChild(el('p', 'note', '품목군은 공장등록 생산품 이름에 들어간 낱말로 센 값이라 한 공장이 두 품목군에 함께 들어갈 수 있습니다. 회사 이름은 표시하지 않습니다.'));
-    $('#src').textContent = '자료: 한국산업단지공단 「전국등록공장현황」(2024.12.31. 기준, 경북 ' + fmt(D.fac.sgg.reduce(function (t, g) { return t + g.n; }, 0)) + '곳) · 원 위치는 시군청 소재지 · 지도 © Kakao';
   }
 
   /* ───── 3. 산업연관 흐름 ───── */
@@ -325,6 +375,7 @@
     tab = t; document.querySelectorAll('.pv-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === t ? 'true' : 'false'); });
     $('#rv').hidden = true; loading('');
     if (marker) { marker.setMap(null); marker = null; } map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP);
+    if (t === 'io' && cur && SID[cur]) io.from = SID[cur];
     if (t === 'cx') drawCx(); else if (t === 'job') drawJob(); else if (t === 'fac') drawFac(); else drawIo();
     try { history.replaceState(null, '', '#' + t); } catch (e) { /* 무시 */ }
   }
