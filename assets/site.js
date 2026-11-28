@@ -1,9 +1,9 @@
-/* 박종혁의 지역산업 통계분석 — 화면 전환, 그래프, 계산기 */
+/* 박종혁의 지역산업 스마트 통계분석 — 화면 전환, 그래프, 계산기 */
 (function () {
   'use strict';
 
   var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'guide', 'privacy', 'sources'];
-  var SITE = '박종혁의 지역산업 통계분석';
+  var SITE = '박종혁의 지역산업 스마트 통계분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
 
@@ -451,7 +451,7 @@
       shareBtn.hidden = false;
       shareBtn.textContent = os === 'desktop' ? '휴대폰으로 보내기' : '링크 보내기';
       shareBtn.addEventListener('click', function () {
-        navigator.share({ title: '박종혁의 지역산업 통계분석', text: '전국·시도·시군구 지역산업 통계를 입체 지도로 봅니다.', url: SITE_URL }).catch(function () {});
+        navigator.share({ title: '박종혁의 지역산업 스마트 통계분석', text: '전국·시도·시군구 지역산업 통계를 입체 지도로 봅니다.', url: SITE_URL }).catch(function () {});
       });
     }
     if (copyBtn) copyBtn.addEventListener('click', function () {

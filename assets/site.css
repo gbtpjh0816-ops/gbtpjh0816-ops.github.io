@@ -98,6 +98,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .brand b { font-family: var(--f-display); font-size: 1.25rem; letter-spacing: 0.02em; }
 .brand span { font-family: var(--f-display); font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: 0.01em; white-space: nowrap; }
 @media (max-width: 420px) { .brand b { font-size: 1.1rem; } .brand span { font-size: 0.92rem; } }
+.nw { white-space: nowrap; }
 .nav { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; min-width: 0; }
 .nav-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 4px; max-width: 100%; }
 .nav-row:not(.main) a { font-size: 0.92rem; font-weight: 600; padding: 4px 11px; }

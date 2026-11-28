@@ -24,7 +24,7 @@ def twaManifest = [
     applicationId: 'kr.gbstatistics.app',
     hostName: 'gbstatistics.kr', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
-    name: '박종혁의 지역산업 통계분석', // The application name.
+    name: '박종혁의 지역산업 스마트 통계분석', // The application name.
     launcherName: '지역산업통계', // The name shown on the Android Launcher.
     themeColor: '#1D5674', // The color used for the status bar.
     themeColorDark: '#0E141A', // The color used for the dark status bar.
