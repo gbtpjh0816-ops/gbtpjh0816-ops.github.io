@@ -75,6 +75,8 @@
     if (!f || !f[ds]) return null;
     var b = f[ds];
     if (!b._kids) {
+      // 경상북도 사업체조사는 전체산업 총계를 'T'로 싣는다(한국표준산업분류의 T 대분류가 아님). 총계 '0'으로 옮기고 업종 목록에서 뺀다
+      if (!b['0'] && b.T && /전체/.test((KSIC && KSIC.T) || '전체')) { Object.defineProperty(b, '0', { value: b.T, enumerable: false }); Object.defineProperty(b, 'T', { value: b.T, enumerable: false }); }
       var kids = {};
       Object.keys(b).forEach(function (c) { if (c.charAt(0) === '_') return; var p = parentOf(c); if (p != null) (kids[p] = kids[p] || []).push(c); });
       Object.defineProperty(b, '_kids', { value: kids });
@@ -113,9 +115,14 @@
   function cagrW(arr, years) { var i = w0(years), e = endIdx(years); return cagr(arr.slice(i, e + 1), years.slice(i, e + 1)); }
   function cagr(arr, years) {
     var i0 = -1, i1 = -1;
-    for (var i = 0; i < arr.length; i++) if (arr[i] != null && arr[i] > 0) { if (i0 < 0) i0 = i; i1 = i; }
+    for (var i = 0; i < arr.length; i++) if (arr[i] != null) { if (i0 < 0) i0 = i; i1 = i; } // 비공개(빈칸)만 건너뛴다. 0은 실제 값
     if (i0 < 0 || i1 <= i0) return null;
-    return (Math.pow(arr[i1] / arr[i0], 1 / (years[i1] - years[i0])) - 1) * 100;
+    return growth(arr[i0], arr[i1], years[i1] - years[i0]);
+  }
+  // 연평균 증가율 공통 규칙: 시작값 0이면 산출 불가, 끝값 0이면 −100%
+  function growth(a, b, n) {
+    if (a == null || b == null || !(n > 0) || !(a > 0) || b < 0) return null;
+    return b === 0 ? -100 : (Math.pow(b / a, 1 / n) - 1) * 100;
   }
 
   /* ───── 숫자 표기 ───── */
@@ -393,7 +400,7 @@
     // 같은 지역으로 이어지는 화면: 세세분류 표, 보고서
     var lk = el('div', 'chips rx-links'); lk.appendChild(el('span', 'chips-l', '이 지역으로'));
     var la = el('a', null, '산업분류별 표(대·중·세세분류)'); la.href = '#analysis/ksic/' + r.id + '/' + (r.level === 2 ? 3 : 6) + '/' + (st.node && st.node !== '0' ? st.node.charAt(0) : (r.level === 2 ? '' : 'C')); lk.appendChild(la);
-    var lb = el('a', null, '항목을 골라 보고서 만들기'); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
+    var lb = el('a', null, '항목을 골라 보고서 만들기'); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
     var lr = el('button', 'btn primary rx-rep', '이 화면 전체를 보고서로 저장(한글, 그래프 포함)'); lr.type = 'button'; lk.appendChild(lr);
     lr.addEventListener('click', function () { busy(lr, regionReport(r)); });
     body.appendChild(lk);
@@ -699,8 +706,8 @@
       var nt = v(rb, '0', si, yi), nv = v(rb, st.node, si, yi);
       var gbsRoot = ds === 'gbs';
       var rows = Object.keys(cmp).map(function (id) {
-        var d = cmp[id], x = d[st.node] ? d[st.node][si] : null, tot = d['0'] ? d['0'][si] : null;
-        if (gbsRoot && tot == null) { tot = 0; Object.keys(d).forEach(function (k) { if (k.length === 1) tot += d[k][si] || 0; }); }
+        var d = cmp[id], x = d[st.node] ? d[st.node][si] : st.node === '0' && ds === 'gbs' && d.T ? d.T[si] : null, tot = d['0'] ? d['0'][si] : null;
+        if (gbsRoot && tot == null) { if (d.T) tot = d.T[si]; else { tot = 0; Object.keys(d).forEach(function (k) { if (k.length === 1) tot += d[k][si] || 0; }); } } // 경상북도 사업체조사의 총계는 'T'
         var l = x != null && tot && nv && nt ? (x / tot) / (nv / nt) : null;
         return { id: id, name: BY[id] ? BY[id].name : id, x: x, tot: tot, lq: l };
       }).filter(function (q) { return BY[q.id]; });
@@ -970,7 +977,7 @@
       var g = n0 && n1 != null ? n1 / n0 - 1 : null, rr = e0 && e1 != null ? e1 / e0 - 1 : null;
       var o = { k: k, e0: e0, e1: e1, lq0: lq(b, rb, k, si, i0), lq1: lq(b, rb, k, si, yi), share: n1 && e1 != null ? e1 / n1 * 100 : null,
         gr: cagrW(b[k][si], yrs), gn: rb[k] ? cagrW(rb[k][si], yrs) : null };
-      if (e0 != null && e1 != null && g != null && G != null && rr != null) { o.ns = e0 * G; o.im = e0 * (g - G); o.rs = e0 * (rr - g); o.dd = e1 - e0; }
+      if (e0 != null && e1 != null && g != null && G != null && rr != null) { o.ns = e0 * G; o.im = e0 * (g - G); o.rs = e0 * (rr - g); o.dd = e1 - e0; o.si = ssInt(o.ns, o.im, o.rs, o.dd); } // 세 효과를 합이 맞는 정수로(보고서 문장과 같은 값)
       if (ds === 'mmc') { var va = v(b, k, 3, yi), em = v(b, k, 1, yi), sh = v(b, k, 2, yi), n = v(b, k, 0, yi); o.pv = va != null && em ? va / em : null; o.vr = va != null && sh ? va / sh * 100 : null; o.sz = em != null && n ? em / n : null; }
       return o;
     });
@@ -985,11 +992,11 @@
     });
     var div = have.length > 1 ? ent / Math.log(have.length) : null;
     var refH = 0; have.forEach(function (o) { var q = (v(rb, o.k, si, yi) || 0) / (nsum || 1); refH += q * q; });
-    var rsTot = rows.reduce(function (t, o) { return t + (o.rs || 0); }, 0), imTot = rows.reduce(function (t, o) { return t + (o.im || 0); }, 0);
+    var rsTot = rows.reduce(function (t, o) { return t + (o.si ? o.si.rs : 0); }, 0), imTot = rows.reduce(function (t, o) { return t + (o.si ? o.si.im : 0); }, 0);
     var mini = el('div', 'stats rx-mini rx-kpis');
     [['특화 업종', fmt(spec), '개', '입지계수 1.25 이상·비중 1% 이상'], ['특화지수', fmt(kru, 2), '', '0이면 ' + refName(ds) + josa(refName(ds)) + ' 구조가 같음(최대 2)'],
       ['다양성', div == null ? '–' : fmt(div, 2), '', '1에 가까울수록 고르게 분산'], ['집중도(HHI)', fmt(hhi * 10000), '', refName(ds) + ' ' + fmt(refH * 10000) + ' · ' + LEVEL_OF(kids) + ' ' + have.length + '개 기준'],
-      ['산업구조효과', signed(Math.round(imTot)), D.unit[si], '업종 구성 덕분에 늘거나 준 몫 · ' + LEVEL_OF(kids) + ' 업종별 합'], ['지역할당효과', signed(Math.round(rsTot)), D.unit[si], '같은 업종 전국보다 더 늘거나 준 몫 · ' + LEVEL_OF(kids) + ' 업종별 합']].forEach(function (t) {
+      ['산업구조효과', imTot ? signed(imTot) : '0', D.unit[si], '업종 구성 덕분에 늘거나 준 몫 · ' + LEVEL_OF(kids) + ' 업종별 합'], ['지역할당효과', rsTot ? signed(rsTot) : '0', D.unit[si], '같은 업종의 ' + refName(ds) + ' 증감률과 견준 몫 · ' + LEVEL_OF(kids) + ' 업종별 합']].forEach(function (t) {
       var s = el('div', 'stat'); s.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s.appendChild(vv); s.appendChild(el('div', 'd', t[3])); mini.appendChild(s);
       if (t[0] === '집중도(HHI)') s.id = 'rx-hhi';
     });
@@ -1010,7 +1017,7 @@
         hs.sort(function (x, y) { return x.h - y.h; });
         var k = 0; hs.forEach(function (x, i) { if (x.id === st.rid) k = i + 1; });
         var tile = document.getElementById('rx-hhi'); if (!tile || !k) return;
-        var who = isGroup(r) ? hs.length + '개 권역' : r.level === 1 ? hs.length + '개 시도' : BY[par].name + ' ' + hs.length + '개 시군구';
+        var who = isGroup(r) ? '5극3특 ' + hs.length + '곳' : r.level === 1 ? hs.length + '개 시도' : BY[par].name + ' ' + hs.length + '개 시군구';
         tile.appendChild(el('div', 'd', who + ' 중 ' + k + '위(낮을수록 고르게 분산)'));
       }).catch(function () {});
     })();
@@ -1022,19 +1029,21 @@
       var top = ss.length > 16 ? ss.slice(0, 8).concat(ss.slice(-8)) : ss;
       chartBox(c, function (box) { divBars(box, top.map(function (o) {
         var nm = kname(o.k, ds);
-        return { label: nm, value: o.rs, tip: { title: nm + ' (' + kcode(o.k) + ')', rows: [['실제 증감', signed(Math.round(o.dd)) + D.unit[si]], ['국가성장효과', signed(Math.round(o.ns))], ['산업구조효과', signed(Math.round(o.im))], ['지역할당효과', signed(Math.round(o.rs))]] },
+        var z = function (x) { return x ? signed(x) : '0'; };
+        return { label: nm, value: o.si.rs, tip: { title: nm + ' (' + kcode(o.k) + ')', rows: [['실제 증감', z(o.si.d) + D.unit[si]], [refId(ds) === '00' ? '국가성장효과' : '기준지역(' + refName(ds) + ') 성장효과', z(o.si.ns)], ['산업구조효과', z(o.si.im)], ['지역할당효과', z(o.si.rs)]] },
           onClick: kidsOf(b, o.k).length ? function () { st.node = o.k; rerender('rx-kpi'); } : null };
-      }), { fmt: function (x) { return signed(Math.round(x)); }, aria: '업종별 지역할당효과' }); });
-      c.appendChild(el('p', 'note', '실제 증감 = 국가성장효과(전국 전체가 자란 만큼) + 산업구조효과(그 업종이 전국에서 자란 정도) + 지역할당효과(이 지역만의 몫). 아래 단계 업종별로 계산하므로, 같은 업종이라도 어느 단계로 나눴느냐에 따라 합계가 달라집니다. ' + (ss.length > 16 ? '위아래 8개씩만 그렸고 전체는 표에 있습니다.' : '')));
+      }), { fmt: function (x) { return x ? signed(x) : '0'; }, aria: '업종별 지역할당효과' }); });
+      c.appendChild(el('p', 'note', '실제 증감 = ' + (refId(ds) === '00' ? '국가성장효과(전국 전체가 자란 만큼)' : '기준지역 성장효과(' + refName(ds) + ' 전체가 자란 만큼)') + ' + 산업구조효과(그 업종이 ' + refName(ds) + '에서 자란 정도) + 지역할당효과(같은 업종의 ' + refName(ds) + ' 증감률과 이 지역 증감률의 차이에 해당하는 몫, 원인을 뜻하지는 않음). 세 효과는 합이 실제 증감과 같도록 정수로 나눴습니다. 아래 단계 업종별로 계산하므로, 같은 업종이라도 어느 단계로 나눴느냐에 따라 합계가 달라집니다. ' + (ss.length > 16 ? '위아래 8개씩만 그렸고 전체는 표에 있습니다.' : '')));
     }
-    var head = ['업종(코드)', '입지계수 ' + y0, '입지계수 ' + y1, refName(ds) + ' 내 점유율(%)', '지역 증가율(%)', refName(ds) + ' 증가율(%)', '격차(%p)', '실제 증감', '국가성장효과', '산업구조효과', '지역할당효과'];
+    var head = ['업종(코드)', '입지계수 ' + y0, '입지계수 ' + y1, refName(ds) + ' 내 점유율(%)', '지역 증가율(%)', refName(ds) + ' 증가율(%)', '격차(%p)', '실제 증감', refId(ds) === '00' ? '국가성장효과' : '기준지역 성장효과', '산업구조효과', '지역할당효과'];
     if (ds === 'mmc') head.push('1인당 부가가치(백만 원)', '부가가치율(%)', '사업체당 종사자(명)');
     function f2(x, d) { return x == null || !isFinite(x) ? '–' : fmt(x, d); }
-    function sg(x, d) { return x == null || !isFinite(x) ? '–' : signed(x, d); }
+    function sg(x, d) { return x == null || !isFinite(x) ? '–' : sgn(x, d); }
+    function sz(x) { return x ? signed(x) : '0'; }
     var sorted = rows.slice().sort(function (a, b2) { return (b2.e1 || -1) - (a.e1 || -1); });
     table(c, head, sorted.map(function (o) {
       var cells = [kname(o.k, ds) + ' (' + kcode(o.k) + ')', f2(o.lq0, 2), f2(o.lq1, 2), f2(o.share, 1), sg(o.gr, 1), sg(o.gn, 1), sg(o.gr != null && o.gn != null ? o.gr - o.gn : null, 1),
-        sg(o.dd == null ? null : Math.round(o.dd)), sg(o.ns == null ? null : Math.round(o.ns)), sg(o.im == null ? null : Math.round(o.im)), sg(o.rs == null ? null : Math.round(o.rs))];
+        o.si ? sz(o.si.d) : '–', o.si ? sz(o.si.ns) : '–', o.si ? sz(o.si.im) : '–', o.si ? sz(o.si.rs) : '–'];
       if (ds === 'mmc') cells.push(f2(o.pv, 1), f2(o.vr, 1), f2(o.sz, 1));
       return { cells: cells, go: kidsOf(b, o.k).length || st.lvl ? function () { st.node = o.k; st.lvl = null; rerender('rx-kpi'); } : null };
     }), { limit: 1500 });
@@ -1100,11 +1109,12 @@
     var n = v(nb, m.node, m.si, last), nt = v(nb, '0', m.si, last);
     var lqv = x != null && t && n && nt ? (x / t) / (n / nt) : null;
     var ser = cmpRow ? cmpRow[cmpRow.length - 1] : null, ie = endIdx(yrsDs), e1 = ser && ser.length ? ser[ie] : null, e0 = ser && ser.length ? ser[i0] : null;
-    var g = e0 > 0 && e1 > 0 && yrsDs[ie] > yrsDs[i0] ? (Math.pow(e1 / e0, 1 / (yrsDs[ie] - yrsDs[i0])) - 1) * 100 : null;
+    var g = growth(e0, e1, yrsDs[ie] - yrsDs[i0]);
     return { x: x, t: t, lq: lqv, g: g, e1: e1 };
   }
   function gbsRoot(d) {
     if (d['0']) return d['0'];
+    if (d.T && /전체/.test((KSIC && KSIC.T) || '')) return d.T; // 경상북도 사업체조사의 총계 행
     var out = null;
     Object.keys(d).forEach(function (k) {
       if (k.length !== 1) return;
@@ -1831,9 +1841,9 @@
     function item(title, desc, onGo) { var a = el('button', 'smart-item'); a.type = 'button'; a.appendChild(el('b', null, title)); a.appendChild(el('span', null, desc)); a.addEventListener('click', onGo); list.appendChild(a); }
     reps.forEach(function (rp) {
       var o = rp.o, r = o.r;
-      item(ipName(r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name) + ' 분석 화면', DS[o.ds].name + ' 기준 그래프·지도·추이·비교 표', function () { st.ds = o.ds; st.node = o.node; st.lvl = null; st.mm = 'lq'; go(r.id); });
+      item(ipName(r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name) + ' 분석 화면', DS[o.ds].name + ' 기준 그래프·지도·추이·비교 표', function () { st.ds = o.ds; st.node = o.node; st.lvl = null; st.mm = 'lq'; st.y0 = o.Y0; st.y1 = o.Y1; go(r.id); });
       var lvN = o.node === '0' ? 1 : o.node.length === 1 ? 3 : Math.min(6, o.node.length + 1);
-      item(ipName(r) + ' 산업분류별 표', (o.node === '0' ? '대분류' : kLvName(lvN) || '세세분류') + ' 단계의 모든 업종 값과 나무지도', function () { location.hash = 'analysis/ksic/' + r.id + '/' + (lvN || 6) + '/' + (o.node === '0' ? '' : o.node.charAt(0)); });
+      item(ipName(r) + ' 산업분류별 표', (o.node === '0' ? '대분류' : kLvName(lvN) || '세세분류') + ' 단계의 모든 업종 값과 나무지도', function () { kst.y1 = o.Y1; if (kDsList(r.id).indexOf(o.ds) >= 0) kst.ds = o.ds; location.hash = 'analysis/ksic/' + r.id + '/' + (lvN || 6) + '/' + (o.node === '0' ? '' : o.node.charAt(0)); });
     });
     if (reps.length >= 2) {
       var lvl = reps.every(function (rp) { return rp.o.r.level === 2; }) ? 'sgg' : 'sido', ok = reps.filter(function (rp) { return lvl === 'sgg' ? rp.o.r.level === 2 : rp.o.r.level === 1; });
@@ -1845,11 +1855,11 @@
   function smBlocks(reps, style) {
     var o0 = reps[0].o, names = reps.map(function (rp) { return ipName(rp.o.r); }), I = o0.node === '0' ? '전체 산업' : o0.name;
     var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
-    var B = [{ t: 'title', text: names.join('·') + ' ' + I + ' 통계 분석(' + o0.Y0 + '~' + o0.Y1 + '년)' }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) · 공표 통계를 정해진 계산식으로 정리' }];
+    var B = [{ t: 'title', text: names.join('·') + ' ' + I + ' 통계 분석(' + per(o0) + ')' }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) · 공표 통계를 정해진 계산식으로 정리' }];
     if (reps.length >= 2) {
       B.push({ t: 'h', text: '비교 요약' });
       B.push({ t: 'table', head: ['지역', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], widths: [3, 2, 2, 1.5, 2, 2],
-        rows: reps.map(function (rp) { var o = rp.o; return [ipName(o.r) + (o.node !== o0.node ? '(' + o.name + ')' : ''), o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : signed(o.cg, 1), o.ss ? signed(Math.round(o.ss.rs)) : '–']; }) });
+        rows: reps.map(function (rp) { var o = rp.o; return [ipName(o.r) + (o.node !== o0.node ? '(' + o.name + ')' : ''), o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : sgr(o.cg), o.ssi ? (o.ssi.rs ? signed(o.ssi.rs) : '0') : '–']; }) });
     }
     var RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
     reps.forEach(function (rp, ri) {
@@ -1874,11 +1884,11 @@
   function smSheets(reps, style) {
     var B = smBlocks(reps, style), lines = B.filter(function (b) { return b.text && b.t !== 'table' && b.t !== 'fig'; }).map(function (b) { return b.text; });
     var sh = [{ name: '보고서', lines: lines }];
-    if (reps.length >= 2) sh.push({ name: '비교 요약', head: ['지역', '업종', '기간', '종사자(명)', '사업체(개)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '기준 지역 연평균(%)', '국가성장효과(명)', '산업구조효과(명)', '지역할당효과(명)'],
-      rows: reps.map(function (rp) { var o = rp.o, r2 = function (x, d) { return x == null ? null : +x.toFixed(d); }; return [ipName(o.r), (o.node === '0' ? '전체 산업' : o.name + '(' + kcode(o.node) + ')'), o.Y0 + '~' + o.Y1, o.e1, o.n1, r2(o.natSh, 2), r2(o.lq1, 3), r2(o.cg, 2), r2(o.ncg, 2), o.ss ? Math.round(o.ss.ns) : null, o.ss ? Math.round(o.ss.im) : null, o.ss ? Math.round(o.ss.rs) : null]; }) });
+    if (reps.length >= 2) sh.push({ name: '비교 요약', head: ['지역', '업종', '기간', '종사자(명)', '사업체(개)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '기준 지역', '기준 지역 연평균(%)', '국가·기준지역 성장효과(명)', '산업구조효과(명)', '지역할당효과(명)'],
+      rows: reps.map(function (rp) { var o = rp.o, r2 = function (x, d) { return x == null ? null : +x.toFixed(d); }; return [ipName(o.r), (o.node === '0' ? '전체 산업' : o.name + '(' + kcode(o.node) + ')'), per(o), o.e1, o.n1, r2(o.natSh, 2), r2(o.lq1, 3), r2(o.cg, 2), o.refName, r2(o.ncg, 2), o.ssi ? o.ssi.ns : null, o.ssi ? o.ssi.im : null, o.ssi ? o.ssi.rs : null]; }) });
     sh.push({ name: '근거 수치', head: ['지역', '항목', '값', '계산식·자료'], rows: [].concat.apply([], reps.map(function (rp) { return rp.ev.map(function (x) { return [ipName(rp.o.r)].concat(x); }); })) });
     var kidRows = [];
-    reps.forEach(function (rp) { var o = rp.o, b = block(o.r.id, o.ds); kidsOf(b, o.node).forEach(function (c) { var e = v(b, c, 1, o.i1), n = v(b, c, 0, o.i1), e0 = v(b, c, 1, o.i0); kidRows.push([ipName(o.r), kcode(c), kname(c, o.ds), n == null ? '비공개' : n, e == null ? '비공개' : e, e != null && o.e1 ? +(e / o.e1 * 100).toFixed(2) : null, e0 == null ? null : e0, e != null && e0 ? +((Math.pow(e / e0, 1 / Math.max(1, o.Y1 - o.Y0)) - 1) * 100).toFixed(2) : null]); }); });
+    reps.forEach(function (rp) { var o = rp.o, b = block(o.r.id, o.ds); kidsOf(b, o.node).forEach(function (c) { var e = v(b, c, 1, o.i1), n = v(b, c, 0, o.i1), e0 = v(b, c, 1, o.i0); kidRows.push([ipName(o.r), kcode(c), kname(c, o.ds), n == null ? '비공개' : n, e == null ? '비공개' : e, e != null && o.e1 ? +(e / o.e1 * 100).toFixed(2) : null, e0 == null ? null : e0, (function (g) { return g == null ? null : +g.toFixed(2); })(growth(e0, e, o.Y1 - o.Y0))]); }); });
     if (kidRows.length) sh.push({ name: '세부 업종', head: ['지역', '코드', '산업명', '사업체(개)', '종사자(명)', '업종 안 비중(%)', reps[0].o.Y0 + '년 종사자(명)', '연평균 증가율(%)'], rows: kidRows });
     return sh;
   }
@@ -1986,9 +1996,16 @@
       Promise.all(regs.map(function (r) { return FILES[r.id] || region(r.id); })).then(function () {
         return Promise.all(regs.map(function (r) { return ipCalc(r, SM.code || '0', yq); }));
       }).then(function (res) {
-        reps = res.filter(Boolean).map(function (o) { return ipWrite(o, SM.parts); });
-        if (!reps.length) { out.textContent = ''; out.appendChild(el('p', 'note', '이 조건에 맞는 공표 통계를 찾지 못했습니다.')); return; }
+        reps = res.filter(function (o) { return o && !o.fail; }).map(function (o) { return ipWrite(o, SM.parts); });
+        var miss = regs.filter(function (r, i) { return !res[i]; }).map(function (r) { return ipName(r); });
+        var fails = res.filter(function (o) { return o && o.fail; }).map(function (o) { return o.fail; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
+        var IN = SM.code && SM.code !== '0' ? kname(SM.code, 'est') : '전체 산업';
+        var notes = (SM.notes || []).slice();
+        if (miss.length) notes.push(miss.join(', ') + '에서는 ' + jo(IN, '과', '와') + ' 그 상위 업종 통계가 공표되지 않아 ' + (reps.length ? '보고서에서 뺐습니다.' : '보고서를 만들 수 없습니다. 시도 단위로 바꾸거나 위 단계 업종을 고르세요.'));
+        notes = notes.concat(fails);
+        if (!reps.length) { out.textContent = ''; notes.forEach(function (t) { out.appendChild(el('p', 'note warn', t)); }); return; }
         drawOut();
+        notes.slice().reverse().forEach(function (t) { out.insertBefore(el('p', 'note warn', t), out.firstChild); });
         if (scroll && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }).catch(function (e) { out.textContent = '보고서를 만들지 못했습니다. (' + e.message + ')'; });
     }
@@ -2014,21 +2031,29 @@
       if (reps.length >= 2) {
         var c = el('section', 'chart-card wide'); out.appendChild(c);
         var ct = el('div', 'card-top'); ct.appendChild(el('h4', null, '비교 요약')); c.appendChild(ct);
-        var rows = reps.map(function (rp) { var o = rp.o; return { cells: [ipName(o.r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name), o.Y0 + '~' + o.Y1, o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : signed(o.cg, 1), o.ss ? signed(Math.round(o.ss.rs)) : '–'] }; });
+        var rows = reps.map(function (rp) { var o = rp.o; return { cells: [ipName(o.r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name), per(o), o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : sgr(o.cg), o.ssi ? (o.ssi.rs ? signed(o.ssi.rs) : '0') : '–'] }; });
         table(c, ['지역·업종', '기간', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], rows, { text: 2 });
-        var okL = reps.filter(function (rp) { return rp.o.lq1 != null; });
-        // 비교 그래프: 입지계수·연평균 증가율
-        if (okL.length >= 2) {
-          var two = el('div', 'ks-two'); c.appendChild(two);
-          [['lq1', '입지계수', function (x) { return fmt(x, 2); }], ['cg', '연평균 증가율(%)', function (x) { return signed(x, 1); }]].forEach(function (m) {
+        // 비교 그래프: 입지계수(전체 산업은 모두 1이라 뺌)·연평균 증가율
+        var MS = [['lq1', '입지계수', function (x) { return fmt(x, 2); }], ['cg', '연평균 증가율(%)', function (x) { return sgr(x); }]].filter(function (m) {
+          return reps.filter(function (rp) { return rp.o[m[0]] != null && !(m[0] === 'lq1' && (rp.o.node === '0' || rp.o.isRef)); }).length >= 2;
+        });
+        if (MS.length) {
+          var two = el('div', MS.length > 1 ? 'ks-two' : ''); c.appendChild(two);
+          MS.forEach(function (m) {
             var l = reps.filter(function (rp) { return rp.o[m[0]] != null; }), w = el('div'); two.appendChild(w); w.appendChild(el('p', 'cmp-t', m[1]));
             if (!l.length) return;
             var mx = Math.max.apply(null, l.map(function (rp) { return Math.abs(rp.o[m[0]]); })), ax = axis(mx || 1, 4);
-            chartBox(w, function (bx) { V.barChart(bx, l.map(function (rp) { var x = rp.o[m[0]]; return { label: rp.o.r.name, value: Math.max(0, x), cls: x >= 0 ? 'm-a' : 'm-m', aria: rp.o.r.name + ' ' + m[2](x), tip: { title: ipName(rp.o.r), rows: [[m[1], m[2](x)]] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: function (x) { return fmt(x, 1); }, valFmt: function (x) { return m[2](x); }, aria: m[1] }); });
+            chartBox(w, function (bx) {
+              if (m[0] === 'cg') { // 증가율은 0을 가운데 두고 감소(음수)도 그대로 그린다
+                divBars(bx, l.map(function (rp) { var x = rp.o.cg; return { label: rp.o.r.name, value: x, tip: { title: ipName(rp.o.r), rows: [[m[1], sgr(x) + '%']] } }; }), { fmt: function (x) { return sgr(x) + '%'; }, aria: m[1] });
+                return;
+              }
+              V.barChart(bx, l.map(function (rp) { var x = rp.o[m[0]]; return { label: rp.o.r.name, value: x, cls: 'm-a', aria: rp.o.r.name + ' ' + m[2](x), tip: { title: ipName(rp.o.r), rows: [[m[1], m[2](x)]] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: function (x) { return fmt(x, 1); }, valFmt: function (x) { return m[2](x); }, aria: m[1] });
+            });
           });
-          if (reps.some(function (rp) { return rp.o.cg < 0; })) c.appendChild(el('p', 'note', '증가율 막대는 0 미만이면 0으로 그렸고, 실제 값은 숫자와 표에 있습니다.'));
+
         }
-        var mixed = reps.some(function (rp) { return rp.o.ds !== reps[0].o.ds || rp.o.node !== reps[0].o.node || rp.o.Y0 !== reps[0].o.Y0; });
+        var mixed = reps.some(function (rp) { return rp.o.ds !== reps[0].o.ds || rp.o.node !== reps[0].o.node || rp.o.Y0 !== reps[0].o.Y0 || rp.o.Y1 !== reps[0].o.Y1 || rp.o.ref !== reps[0].o.ref; });
         c.appendChild(el('p', 'note', mixed ? '지역마다 쓴 통계나 업종 단계·기간이 달라(시도는 전국사업체조사, 시군구는 사업체노동실태현황·경상북도 사업체조사 등) 직접 견줄 때는 주의가 필요합니다.' : reps.length + '개 지역 모두 같은 통계(' + DS[reps[0].o.ds].name + ')·같은 업종 단계·같은 기간으로 계산했습니다.'));
         src(c, '자료: ' + reps[0].src.join('; '));
         pngButton(c);
@@ -2044,6 +2069,14 @@
       var nt = norm(text), regs = findRegions(text), inds = ipInds(text, regs), yq = ipYears(text);
       var pos = function (r) { var c = [r.name, r.short, r.name.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구)$/, '')].filter(Boolean).map(function (x) { return nt.indexOf(norm(x)); }).filter(function (i) { return i >= 0; }); return c.length ? Math.min.apply(null, c) : 999; };
       regs.sort(function (a, b) { return pos(a) - pos(b); });
+      SM.notes = [];
+      if (!regs.length && !inds.length) { // 아무것도 알아보지 못하면 보고서를 만들지 않는다
+        out.textContent = '';
+        out.appendChild(el('p', 'note warn', '‘' + text + '’에서 지역과 업종을 찾지 못했습니다. 지역(예: 구미, 경상북도, 대경권)과 업종(예: 반도체, 자동차부품, 제조업)을 함께 적거나, 아래 ①~④에서 차례로 고르세요.'));
+        return;
+      }
+      if (!regs.length) SM.notes.push('지역을 찾지 못해 전국으로 분석했습니다. 다른 지역은 ①에서 고르세요.');
+      if (!inds.length) SM.notes.push('업종을 적지 않았거나 찾지 못해 전체 산업으로 분석했습니다. 다른 업종은 ②에서 고르세요.');
       SM.regs = (regs.length ? regs : [BY['00']]).slice(0, 4).map(function (r) { return r.id; });
       SM.code = inds[0] || '0'; SM.y0 = yq.y0 || (yq.span && yq.y1 ? yq.y1 - yq.span : null); SM.y1 = yq.y1 || null;
       if (yq.span && !yq.y0) { var ly = Math.max.apply(null, (IDX.years.est || [])); SM.y0 = (SM.y1 || ly) - yq.span; }
@@ -2053,7 +2086,7 @@
     btn.addEventListener('click', function () { fromText(inp.value); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fromText(inp.value); } });
     document.title = '스마트 분석 · 박종혁의 지역산업 스마트 통계분석';
-    if (q && /^r:/.test(q)) { smParse(q); drawWz(); make(false); }
+    if (q && /^r:/.test(q)) { smParse(q); SM.notes = []; drawWz(); make(false); }
     else if (q) { inp.value = q; drawWz(); fromText(q); }
     else { if (!SM.regs.length) { SM.regs = ['37']; SM.act = '37'; SM.code = 'C'; } drawWz(); }
   }
@@ -2092,21 +2125,67 @@
   function ipYears(t) {
     var m = t.match(/(20\d{2})\s*년?\s*(?:~|-|–|—|부터|에서)\s*(20\d{2})/);
     if (m) return { y0: +m[1], y1: +m[2] };
-    m = t.match(/최근\s*(\d{1,2})\s*년/); if (m) return { span: +m[1] };
+    m = t.match(/최근\s*(\d{1,2})\s*년/) || t.match(/(?:^|[^\d])(\d{1,2})\s*년\s*(?:간|동안)?(?:\s|$)/); if (m) return { span: +m[1] };
     m = t.match(/(20\d{2})\s*년/); if (m) return { y1: +m[1] };
     return {};
   }
   function ipDs(r, code) {
-    var cand = r.level === 2 ? ['moel', 'gbs', 'mmc'] : ['est', 'mmc', 'moel'];
+    // 경상북도 사업체조사는 경상북도 시군에만 쓴다(대구 군위군은 2023년 7월 대구로 옮겨 기준 지역이 맞지 않음)
+    var cand = r.level === 2 ? (r.parent === '37' ? ['moel', 'gbs', 'mmc'] : ['moel', 'mmc']) : ['est', 'mmc', 'moel'];
     for (var c = code; c != null; c = parentOf(c)) {
+      if (c === '0' && code !== '0') return null; // 이 업종과 그 상위 업종이 모두 공표되지 않음(전체 산업으로 바꿔 쓰지 않음)
       for (var i = 0; i < cand.length; i++) { var b = block(r.id, cand[i]); if (b && b[c]) return { ds: cand[i], node: c, exact: c === code }; }
       if (c === '0') break;
     }
     return null;
   }
   function ipName(r) { return r.id === '00' ? '전국' : fullName(r); }
+  function per(o) { return o.Y0 === o.Y1 ? o.Y1 + '년' : o.Y0 + '~' + o.Y1 + '년'; } // 한 해면 '2020년', 여러 해면 '2020~2023년'
   function pc(x) { return fmt(x, 1) + '%'; }
+  /* 문장 숫자 규칙: 문장에 보이는 값끼리 서로 맞게 한다(반올림 때문에 생기는 모순 방지) */
+  function shown(x, d) { return +fmt(x, d).replace(/,/g, ''); } // 화면에 보이는 값 그대로의 숫자
+  function decOf(x) { return x !== 0 && shown(Math.abs(x), 1) === 0 ? 2 : 1; } // 0.0으로 보이면 한 자리 더
+  function sgn(x, d) { return shown(Math.abs(x), d) === 0 ? fmt(0, d) : signed(x, d); } // 0에는 부호를 붙이지 않음
+  function sgr(x) { return sgn(x, decOf(x)); }
+  function pcA(x) { // 비중·변화율(부호 없음, % 포함): 0.0%로 보이면 둘째 자리, 그래도 0이면 '0.01% 미만'
+    var a = Math.abs(x); if (a === 0 || shown(a, 1) !== 0) return fmt(a, 1) + '%';
+    return shown(a, 2) !== 0 ? fmt(a, 2) + '%' : '0.01% 미만';
+  }
+  // 두 값을 견줄 때 같은 자릿수로 보여 주고, 보이는 값이 같으면 자릿수를 늘린다. cmp는 보이는 값끼리의 대소
+  function pair(a, b, d, max) {
+    var k = Math.max(d, decOf(a), decOf(b)); max = max || 2;
+    while (k < max && shown(a, k) === shown(b, k) && a !== b) k++;
+    var A = shown(a, k), B = shown(b, k), p = Math.pow(10, k);
+    return { k: k, a: A, b: B, cmp: A > B ? 1 : A < B ? -1 : 0, gap: Math.round(A * p - B * p) / p };
+  }
+  // 합계가 맞는 정수 반올림(최대 나머지 방식)
+  function intSplit(xs, tot) {
+    var fl = xs.map(function (x) { return Math.floor(x); }), rest = tot - fl.reduce(function (s, x) { return s + x; }, 0);
+    var ord = xs.map(function (x, i) { return [x - Math.floor(x), i]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+    for (var j = 0; j < ord.length && rest > 0; j++, rest--) fl[ord[j][1]]++;
+    for (j = ord.length - 1; j >= 0 && rest < 0; j--, rest++) fl[ord[j][1]]--;
+    return fl;
+  }
+  // 변이할당 세 효과를 정수로: 세 값의 합이 실제 증감과 똑같도록
+  function ssInt(ns, im, rs, d) { var t = Math.round(d), r = intSplit([ns, im, rs], t); return { ns: r[0], im: r[1], rs: r[2], d: t }; }
+  // 비중(%)을 소수 첫째 자리로: 나열한 값 전체의 합이 반올림 뒤에도 맞도록
+  function pctSplit(vals, total) {
+    var xs = vals.map(function (x) { return x / total * 1000; });
+    return intSplit(xs, Math.round(xs.reduce(function (s, x) { return s + x; }, 0))).map(function (x) { return x / 10; });
+  }
+  // 순위 문장: 동점은 공동 순위, 비공개 지역이 있으면 '공표된'을 붙인다
+  function rankTxt(rk, which) {
+    var k = rk && rk[which]; if (!k) return '';
+    var some = rk.n < rk.all, unit = rk.kind === '5극3특' ? '5극3특 ' + (some ? '가운데 공표된 ' : '') + rk.n + '곳' : (some ? '공표된 ' : '') + rk.n + '개 ' + rk.kind;
+    return unit + ' 중 ' + (rk['t' + which] ? '공동 ' : '') + k + '위';
+  }
   function seriesOf(row) { return row ? row[row.length - 1] : null; }
+  // 비교 파일의 지역 전체 합계: '0' 행, 없으면 경상북도 사업체조사의 총계 'T' 행, 그것도 없으면 대분류 합
+  function cmpTot(d, yi) {
+    var row = d['0'] || (d.T && /전체/.test((KSIC && KSIC.T) || '') ? d.T : null);
+    if (row) return seriesOf(row)[yi];
+    return Object.keys(d).filter(function (k) { return k.length === 1 && k !== 'T'; }).reduce(function (s, k) { var x = seriesOf(d[k]); return s + (x && x[yi] != null ? x[yi] : 0); }, 0);
+  }
 
   // 한 지역·한 업종의 수치를 모두 계산한다. 비동기: 비교 순위·지역 분포 파일을 함께 읽는다
   function ipCalc(r, code, yq) {
@@ -2114,14 +2193,20 @@
     if (!pick) return Promise.resolve(null);
     var ds = pick.ds, node = pick.node, ref = refId(ds), ys = IDX.years[ds];
     return (FILES[ref] ? Promise.resolve() : region(ref)).then(function () {
-      var b = block(r.id, ds), rb = block(ref, ds), i, i1 = ys.length - 1, i0;
-      if (yq.y1) { i1 = 0; for (i = ys.length - 1; i >= 0; i--) if (ys[i] <= yq.y1) { i1 = i; break; } }
-      while (i1 > 0 && v(b, node, 1, i1) == null) i1--;
-      if (yq.y0) { i0 = i1; for (i = 0; i <= i1; i++) if (ys[i] >= yq.y0) { i0 = i; break; } } else i0 = Math.max(0, i1 - (yq.span || 5));
+      var b = block(r.id, ds), rb = block(ref, ds), i, n = ys.length, i1 = n - 1, i0, rq0 = yq.y0 || null, rq1 = yq.y1 || null;
+      var span = DS[ds].name + ' 공표 연도는 ' + ys[0] + '~' + ys[n - 1] + '년';
+      // 기간 검사: 거꾸로 된 기간, 자료가 전혀 없는 기간은 계산하지 않는다
+      if (rq0 && rq1 && rq0 > rq1) return { fail: '시작 연도(' + rq0 + '년)가 끝 연도(' + rq1 + '년)보다 늦습니다. 기간을 다시 고르세요.', r: r };
+      if ((rq1 && rq1 < ys[0]) || (rq0 && rq0 > ys[n - 1])) return { fail: '요청 기간(' + (rq0 && rq1 && rq0 === rq1 ? rq0 : (rq0 || '') + '~' + (rq1 || '')) + '년)에는 공표된 자료가 없습니다(' + span + ').', r: r };
+      if (rq1) for (i = n - 1; i >= 0; i--) if (ys[i] <= rq1) { i1 = i; break; }
+      var want1 = i1;
+      while (i1 > 0 && v(b, node, 1, i1) == null) i1--; // 끝 해가 비공개면 앞 해로(알림)
+      if (v(b, node, 1, i1) == null || (rq0 && ys[i1] < rq0)) return { fail: ipName(r) + ' ' + jo(node === '0' ? '전체 산업' : kname(node, ds), '은', '는') + ' 요청 기간에 공표된 값이 없습니다(' + span + ').', r: r };
+      if (rq0) { i0 = i1; for (i = 0; i <= i1; i++) if (ys[i] >= rq0) { i0 = i; break; } } else i0 = Math.max(0, i1 - (yq.span || 5));
       var want0 = i0;
-      while (i0 < i1 && (v(b, node, 1, i0) == null || !v(b, node, 1, i0))) i0++;
+      while (i0 < i1 && v(b, node, 1, i0) == null) i0++; // 시작 해가 비공개면 뒤 해로(알림). 0은 실제 값이라 그대로 둔다
       var o = { r: r, code: code, ds: ds, node: node, exact: pick.exact, ref: ref, refName: ref === '00' ? '전국' : BY[ref].name, ys: ys, i0: i0, i1: i1, Y0: ys[i0], Y1: ys[i1],
-        name: kname(node, ds), req: yq, moved: i0 > want0 ? ys[want0] : null };
+        name: kname(node, ds), req: yq, moved: i0 > want0 ? ys[want0] : null, moved1: i1 < want1 ? ys[want1] : null };
       o.e1 = v(b, node, 1, i1); o.e0 = v(b, node, 1, i0); o.n1 = v(b, node, 0, i1); o.t1 = v(b, '0', 1, i1);
       o.nE1 = v(rb, node, 1, i1); o.nE0 = v(rb, node, 1, i0); o.nT1 = v(rb, '0', 1, i1); o.nT0 = v(rb, '0', 1, i0);
       o.isRef = r.id === ref;
@@ -2132,27 +2217,34 @@
       if (o.nE1 && o.nT1) o.refSh = o.nE1 / o.nT1 * 100;
       o.lq1 = lq(b, rb, node, 1, i1); o.lq0 = lq(b, rb, node, 1, i0);
       var yrs = o.Y1 - o.Y0;
-      if (yrs > 0 && o.e0 > 0 && o.e1 > 0) o.cg = (Math.pow(o.e1 / o.e0, 1 / yrs) - 1) * 100;
-      if (yrs > 0 && o.nE0 > 0 && o.nE1 > 0) o.ncg = (Math.pow(o.nE1 / o.nE0, 1 / yrs) - 1) * 100;
+      o.cg = growth(o.e0, o.e1, yrs); o.ncg = growth(o.nE0, o.nE1, yrs); // 시작값 0은 산출 불가, 끝값 0은 −100%
+      if (o.cg == null) delete o.cg; if (o.ncg == null) delete o.ncg;
       if (yrs > 0 && o.e0 > 0 && o.nE0 > 0 && o.nT0 > 0 && node !== '0' && !o.isRef) {
         var G = o.nT1 / o.nT0 - 1, g = o.nE1 / o.nE0 - 1, rr = o.e1 / o.e0 - 1;
         o.ss = { ns: o.e0 * G, im: o.e0 * (g - G), rs: o.e0 * (rr - g), d: o.e1 - o.e0, r: rr, g: g };
+        o.ssi = ssInt(o.ss.ns, o.ss.im, o.ss.rs, o.ss.d);
       }
       // 하위 업종
       o.kids = kidsOf(b, node).map(function (k) { return [k, v(b, k, 1, i1)]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
+      if (o.kids.length && o.e1) { var kp = pctSplit(o.kids.map(function (x) { return x[1]; }), o.e1); o.kids.forEach(function (x, j) { x[2] = kp[j]; }); }
       // 제조업 생산성(광업·제조업조사)
       if (node.charAt(0) === 'C' && FILES[r.id].mmc) {
         var mb = block(r.id, 'mmc'), mrb = block('00', 'mmc'), mc = null;
         for (var c = node; c && c !== '0'; c = parentOf(c)) if (mb[c] && mrb[c]) { mc = c; break; }
         if (mc) {
-          var my = IDX.years.mmc, mi = my.length - 1;
-          for (i = my.length - 1; i >= 0; i--) if (my[i] <= o.Y1 && v(mb, mc, 2, i) != null) { mi = i; break; }
-          o.mmc = { node: mc, name: kname(mc, 'mmc'), Y: my[mi], e: v(mb, mc, 1, mi), ship: v(mb, mc, 2, mi), va: v(mb, mc, 3, mi), nE: v(mrb, mc, 1, mi), nShip: v(mrb, mc, 2, mi), nVa: v(mrb, mc, 3, mi) };
+          var my = IDX.years.mmc, mi = -1;
+          for (i = my.length - 1; i >= 0; i--) if (my[i] <= o.Y1 && my[i] >= o.Y0 && v(mb, mc, 2, i) != null) { mi = i; break; }
+          if (mi >= 0) o.mmc = { node: mc, name: kname(mc, 'mmc'), Y: my[mi], e: v(mb, mc, 1, mi), ship: v(mb, mc, 2, mi), va: v(mb, mc, 3, mi), nE: v(mrb, mc, 1, mi), nShip: v(mrb, mc, 2, mi), nVa: v(mrb, mc, 3, mi) };
         }
       }
       // 수출(시도·권역·전국): 업종별 수출은 없어 전체 산업·제조업일 때만
       if ((node === '0' || node === 'C') && FILES[r.id].trade && r.level < 2) {
-        var tr = FILES[r.id].trade, N0 = FILES['00'].trade, ty = IDX.years.trade, ti = ty.length - 1, ts = Math.max(0, ti - 5);
+        var tr = FILES[r.id].trade, N0 = FILES['00'].trade, ty = IDX.years.trade, ti = -1, ts = -1;
+        for (i = ty.length - 1; i >= 0; i--) if (ty[i] <= o.Y1) { ti = i; break; }
+        for (i = 0; i < ty.length; i++) if (ty[i] >= o.Y0) { ts = i; break; }
+        if (ti < 0 || ts < 0 || ts > ti || ty[ti] < o.Y0) tr = null;
+      }
+      if (tr) {
         var sumT = function (t, k) { var s = 0; Object.keys(t.hs).forEach(function (h) { s += t.hs[h][0][k] || 0; }); return s; };
         var top = Object.keys(tr.hs).map(function (h) { return [h, tr.hs[h][0][ti] || 0]; }).sort(function (a, c) { return c[1] - a[1]; }).slice(0, 3);
         o.trade = { Y: ty[ti], Ys: ty[ts], x: sumT(tr, ti), xs: sumT(tr, ts), n: sumT(N0, ti), ns: sumT(N0, ts), top: top.map(function (t) { return [tr.names[t[0]] || t[0], t[1]]; }) };
@@ -2160,16 +2252,22 @@
       var jobs = [];
       // 같은 단위 지역 가운데 순위
       var par = isGroup(r) ? 'kw' : r.level === 1 ? '00' : r.level === 2 ? r.parent : null;
-      if (par && !(ds === 'gbs' && r.level !== 2)) jobs.push(get(cmpFile(ds, par, node)).then(function (cmp) {
-        var rows = [];
+      // 세분 업종(-x 파일)에는 지역 전체 합계가 없어 기본 파일에서 합계를 함께 읽는다
+      if (par && !(ds === 'gbs' && r.level !== 2)) jobs.push(Promise.all([get(cmpFile(ds, par, node)), node.length >= 4 ? get(cmpFile(ds, par, '0')).catch(function () { return null; }) : null]).then(function (two) {
+        var cmp = two[0], cmpT = two[1] || cmp, rows = [];
         Object.keys(cmp).forEach(function (id) {
           var d = cmp[id], se = seriesOf(d[node]); if (!se || se[i1] == null) return;
-          var tot = d['0'] ? seriesOf(d['0'])[i1] : Object.keys(d).filter(function (k) { return k.length === 1; }).reduce(function (s, k) { var x = seriesOf(d[k]); return s + (x && x[i1] != null ? x[i1] : 0); }, 0);
+          var dt = cmpT[id] || d, tot = cmpTot(dt, i1);
           rows.push({ id: id, e: se[i1], s: tot ? se[i1] / tot : null });
         });
-        var byE = rows.slice().sort(function (a, c) { return c.e - a.e; }), byS = rows.filter(function (x) { return x.s != null; }).sort(function (a, c) { return c.s - a.s; });
-        var k1 = 0, k2 = 0; byE.forEach(function (x, j) { if (x.id === r.id) k1 = j + 1; }); byS.forEach(function (x, j) { if (x.id === r.id) k2 = j + 1; });
-        if (k1) o.rank = { n: rows.length, e: k1, s: k2, kind: par === '00' ? '시도' : par === 'kw' ? '권역' : '시군구', parent: par };
+        // 순위는 동점을 같은 순위로 매긴다(1 + 나보다 큰 지역 수)
+        var me = rows.filter(function (x) { return x.id === r.id; })[0], k1 = 0, k2 = 0, t1 = 0, t2 = 0;
+        if (me) {
+          rows.forEach(function (x) { if (x.e > me.e) k1++; else if (x.e === me.e && x.id !== me.id) t1++; });
+          if (me.s != null) rows.forEach(function (x) { if (x.s == null) return; if (x.s > me.s) k2++; else if (x.s === me.s && x.id !== me.id) t2++; });
+          o.rank = { n: rows.length, all: Object.keys(cmp).length, e: k1 + 1, s: me.s != null ? k2 + 1 : 0, te: t1 > 0, ts: t2 > 0,
+            kind: par === '00' ? '시도' : par === 'kw' ? '5극3특' : '시군구', parent: par };
+        }
         var refS = o.nE1 && o.nT1 ? o.nE1 / o.nT1 : null;
         o.peers = rows.map(function (x) { return { id: x.id, e: x.e, lq: refS && x.s != null ? x.s / refS : null }; });
       }).catch(function () {}));
@@ -2183,9 +2281,12 @@
             var ids = Object.keys(cmp).filter(function (id) { return !isGroup(r) || r.members.indexOf(id) >= 0; });
             var nd = null; for (var c = node; c != null; c = parentOf(c)) { if (ids.some(function (id) { return cmp[id][c]; })) { nd = c; break; } if (c === '0') break; }
             if (!nd || (nd !== node && k < tries.length - 1)) return next(k + 1);
-            var yy = IDX.years[dsx], rows = ids.map(function (id) { var x = cmp[id][nd]; return [id, x ? x[1] : null]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
+            // 분석 기간의 끝 해(그 통계에 없으면 기간 안의 가장 최근 해)로 본다
+            var yy = IDX.years[dsx], ky = -1; for (var q = yy.length - 1; q >= 0; q--) if (yy[q] <= o.Y1) { ky = q; break; }
+            if (ky < 0 || yy[ky] < o.Y0) return next(k + 1);
+            var rows = ids.map(function (id) { var x = cmp[id][nd], se = x && x[2]; return [id, se ? se[ky] : null]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
             var sum = rows.reduce(function (s, x) { return s + x[1]; }, 0);
-            if (rows.length >= 2 && sum) o.dist = { ds: dsx, node: nd, Y: yy[yy.length - 1], rows: rows, sum: sum };
+            if (rows.length >= 2 && sum) { var dp2 = pctSplit(rows.map(function (x) { return x[1]; }), sum); rows.forEach(function (x, j) { x[2] = dp2[j]; }); o.dist = { ds: dsx, node: nd, Y: yy[ky], rows: rows, sum: sum }; }
           }).catch(function () { return next(k + 1); });
         };
         jobs.push(next(0));
@@ -2203,137 +2304,165 @@
     var SKEY = { '규모와 위상': 'size', '추이': 'trend', '특화도와 성장성': 'lq', '증감 요인(변이할당분석)': 'ss', '생산성': 'prod', '세부 업종 구성': 'kids', '지역 분포': 'dist', '수출': 'trade' };
     function sec(h) { curKey = SKEY[h.replace(/\(.*$/, '')] || SKEY[h] || null; var s = { h: h, list: [], key: curKey }; if (!P || !curKey || P[curKey]) secs.push(s); return s; }
     function item(s, g, p, sub) { s.list.push({ g: g, p: p, sub: sub || [] }); }
-    var dsNote = DS[o.ds].name + ' ' + o.Y0 + '~' + o.Y1 + '년';
+    var dsNote = DS[o.ds].name + ' ' + per(o);
     if (!o.exact) warn.push(jo(kname(o.code, 'est'), '은', '는') + ' ' + R + ' 단위에서 공표되지 않아 상위 업종인 ' + o.name + '(' + kcode(o.node) + ') 기준으로 해석했습니다.');
     if (o.moved) warn.push(o.name + '의 ' + o.moved + '~' + (o.Y0 - 1) + '년 값은 ' + DS[o.ds].name + '에서 공표되지 않았거나 비공개라 ' + o.Y0 + '년부터 계산했습니다.');
-    else if (o.req.y0 && o.req.y0 < o.Y0) warn.push(DS[o.ds].name + ' 자료가 ' + o.ys[0] + '년부터라 ' + o.Y0 + '년부터 계산했습니다.');
-    if (o.req.y1 && o.req.y1 > o.Y1) warn.push(DS[o.ds].name + '의 마지막 공표 연도가 ' + o.Y1 + '년이라 ' + o.Y1 + '년까지 계산했습니다.');
+    else if (o.req.y0 && o.req.y0 < o.Y0) warn.push('요청한 시작 연도는 ' + o.req.y0 + '년이나 ' + DS[o.ds].name + ' 자료가 ' + o.ys[0] + '년부터라 ' + o.Y0 + '년부터 계산했습니다.');
+    if (o.moved1) warn.push(o.name + '의 ' + (o.Y1 + 1 === o.moved1 ? o.moved1 + '년' : (o.Y1 + 1) + '~' + o.moved1 + '년') + ' 값은 ' + DS[o.ds].name + '에서 비공개라 ' + o.Y1 + '년까지 계산했습니다.');
+    else if (o.req.y1 && o.req.y1 > o.Y1) warn.push('요청한 끝 연도는 ' + o.req.y1 + '년이나 ' + DS[o.ds].name + '의 마지막 공표 연도가 ' + o.Y1 + '년이라 ' + o.Y1 + '년까지 계산했습니다.');
+    if (o.Y0 === o.Y1) warn.push('분석 기간이 ' + o.Y1 + '년 한 해라 증감·연평균 증가율·변이할당분석은 계산하지 않았습니다.');
 
     // 1. 규모와 위상
     var s1 = sec('규모와 위상');
-    if (o.e1 != null) {
-      var rk = o.rank && o.rank.e ? o.rank.n + '개 ' + o.rank.kind + ' 중 ' + o.rank.e + '위' : '';
-      var shTxt = !o.isRef && o.natSh != null ? ref + ' ' + I + ' 종사자의 ' + pc(o.natSh) : '';
-      item(s1, o.Y1 + '년 ' + RI + ' 종사자는 ' + fmt(o.e1) + '명, 사업체는 ' + fmt(o.n1) + '개' + (shTxt ? '로 ' + shTxt + '를 차지' : '임') + (rk ? '(' + rk + ')' : ''),
-        o.Y1 + '년 ' + RI + '의 종사자는 ' + fmt(o.e1) + '명, 사업체는 ' + fmt(o.n1) + '개' + (shTxt ? '로 ' + shTxt + '를 차지' + (rk ? '하며, ' + rk.replace(' 중 ', ' 가운데 ') + '이다.' : '한다.') : rk ? '로 ' + rk.replace(' 중 ', ' 가운데 ') + '이다.' : '이다.'));
+    if (o.e1 === 0) {
+      item(s1, o.Y1 + '년 ' + RI + ' 종사자는 0명, 사업체는 ' + fmt(o.n1 || 0) + '개로 집계됨', o.Y1 + '년 ' + RI + '의 종사자는 0명, 사업체는 ' + fmt(o.n1 || 0) + '개로 집계된다.');
+      ev.push(['종사자(' + o.Y1 + '년)', '0명', dsNote]);
+    } else if (o.e1 != null) {
+      var rk = rankTxt(o.rank, 'e');
+      var shTxt = !o.isRef && o.natSh != null ? ref + ' ' + I + ' 종사자의 ' + pcA(o.natSh) : '', shJo = shTxt ? jo(shTxt, '을', '를') : ''; // '0.01% 미만을' / '0.5%를'
+      item(s1, o.Y1 + '년 ' + RI + ' 종사자는 ' + fmt(o.e1) + '명, 사업체는 ' + fmt(o.n1) + '개' + (shTxt ? '로 ' + shJo + ' 차지' : '임') + (rk ? '(' + rk + ')' : ''),
+        o.Y1 + '년 ' + RI + '의 종사자는 ' + fmt(o.e1) + '명, 사업체는 ' + fmt(o.n1) + '개' + (shTxt ? '로 ' + shJo + ' 차지' + (rk ? '하며, ' + rk.replace(' 중 ', ' 가운데 ') + '이다.' : '한다.') : rk ? '로 ' + rk.replace(' 중 ', ' 가운데 ') + '이다.' : '이다.'));
       ev.push(['종사자(' + o.Y1 + '년)', fmt(o.e1) + '명', dsNote]);
       ev.push(['사업체(' + o.Y1 + '년)', fmt(o.n1) + '개', dsNote]);
-      if (shTxt) ev.push([ref + ' 대비 비중', pc(o.natSh), fmt(o.e1) + ' ÷ ' + fmt(o.nE1) + '(' + ref + ' ' + I + ')']);
-      if (rk) ev.push(['종사자 순위', rk, '같은 단위 지역의 ' + o.Y1 + '년 종사자 비교']);
-      if (o.node !== '0' && o.regSh != null && o.refSh != null) {
-        item(s1, '- ' + R + ' 전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + pc(o.regSh) + '로 ' + ref + ' 평균(' + pc(o.refSh) + ')보다 ' + (o.regSh >= o.refSh ? '높음' : '낮음'),
-          R + ' 전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + pc(o.regSh) + '로, ' + ref + ' 평균(' + pc(o.refSh) + ')보다 ' + (o.regSh >= o.refSh ? '높다.' : '낮다.'));
-        ev.push(['지역 안 비중', pc(o.regSh), fmt(o.e1) + ' ÷ ' + fmt(o.t1) + '(' + R + ' 전체 산업)']);
+      if (shTxt) ev.push([ref + ' 대비 비중', pcA(o.natSh), fmt(o.e1) + ' ÷ ' + fmt(o.nE1) + '(' + ref + ' ' + I + ')']);
+      if (rk) ev.push(['종사자 순위', rk, '같은 단위 지역의 ' + o.Y1 + '년 종사자 비교' + (o.rank.te ? '(같은 값은 공동 순위)' : '')]);
+      if (o.node !== '0' && o.regSh != null) {
+        if (o.isRef || o.refSh == null) { // 기준 지역(전국 등) 자신은 견줄 대상이 없다
+          item(s1, '- 전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + pcA(o.regSh),
+            '전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + pcA(o.regSh) + '이다.');
+        } else {
+          var pr = pair(o.regSh, o.refSh, 1);
+          var w1 = pr.cmp > 0 ? ['높음', '높다.'] : pr.cmp < 0 ? ['낮음', '낮다.'] : ['같음', '같다.'];
+          item(s1, '- ' + R + ' 전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + fmt(pr.a, pr.k) + '%로 ' + ref + ' 평균(' + fmt(pr.b, pr.k) + '%)' + (pr.cmp ? '보다 ' : '과 ') + w1[0],
+            R + ' 전체 종사자(' + fmt(o.t1) + '명) 가운데 ' + I + ' 비중은 ' + fmt(pr.a, pr.k) + '%로, ' + ref + ' 평균(' + fmt(pr.b, pr.k) + '%)' + (pr.cmp ? '보다 ' : '과 ') + w1[1]);
+        }
+        ev.push(['지역 안 비중', pcA(o.regSh), fmt(o.e1) + ' ÷ ' + fmt(o.t1) + '(' + R + ' 전체 산업)']);
       }
     } else warn.push(o.Y1 + '년 ' + RI + ' 종사자는 비공개라 문장에서 뺐습니다.');
 
     // 2. 추이
+    var gp = null;
     if (o.e0 != null && o.e1 != null && o.Y1 > o.Y0) {
       var s2 = sec('추이(' + o.Y0 + '~' + o.Y1 + '년)'), d = o.e1 - o.e0, dp = o.e0 ? d / o.e0 * 100 : null, up = d > 0 ? '증가' : d < 0 ? '감소' : '변동 없음';
-      item(s2, '종사자는 ' + o.Y0 + '년 ' + fmt(o.e0) + '명에서 ' + o.Y1 + '년 ' + fmt(o.e1) + '명으로 ' + fmt(Math.abs(d)) + '명(' + fmt(Math.abs(dp), 1) + '%) ' + up + (o.cg != null ? ', 연평균 증가율 ' + signed(o.cg, 1) + '%' : ''),
-        '종사자는 ' + o.Y0 + '년 ' + fmt(o.e0) + '명에서 ' + o.Y1 + '년 ' + fmt(o.e1) + '명으로 ' + fmt(Math.abs(d)) + '명(' + fmt(Math.abs(dp), 1) + '%) ' + (d > 0 ? '늘었으며' : d < 0 ? '줄었으며' : '변동이 없었으며') + (o.cg != null ? ', 연평균 증가율은 ' + signed(o.cg, 1) + '%이다.' : '.'));
-      ev.push(['종사자 증감', signed(d) + '명 (' + signed(dp, 1) + '%)', fmt(o.e1) + ' − ' + fmt(o.e0)]);
-      if (o.cg != null) ev.push(['연평균 증가율', signed(o.cg, 2) + '%', '(' + fmt(o.e1) + ' ÷ ' + fmt(o.e0) + ')^(1/' + (o.Y1 - o.Y0) + ') − 1']);
+      var dpt = dp == null || d === 0 ? '' : '(' + pcA(dp) + ')';
+      item(s2, '종사자는 ' + o.Y0 + '년 ' + fmt(o.e0) + '명에서 ' + o.Y1 + '년 ' + fmt(o.e1) + '명으로 ' + (d ? fmt(Math.abs(d)) + '명' + dpt + ' ' + up : '변동 없음') + (o.cg != null ? ', 연평균 증가율 ' + sgr(o.cg) + '%' : o.e0 === 0 && o.e1 > 0 ? '(시작 연도 0명이라 연평균 증가율은 산출하지 않음)' : ''),
+        '종사자는 ' + o.Y0 + '년 ' + fmt(o.e0) + '명에서 ' + o.Y1 + '년 ' + fmt(o.e1) + '명으로 ' + (d ? fmt(Math.abs(d)) + '명' + dpt + ' ' + (d > 0 ? '늘었으며' : '줄었으며') : '변동이 없었으며') + (o.cg != null ? ', 연평균 증가율은 ' + sgr(o.cg) + '%이다.' : o.e0 === 0 && o.e1 > 0 ? '. 시작 연도 값이 0명이라 연평균 증가율은 산출하지 않았다.' : '.'));
+      ev.push(['종사자 증감', signed(d) + '명' + (dp == null ? '' : ' (' + (d > 0 ? '+' : d < 0 ? '−' : '') + pcA(dp) + ')'), fmt(o.e1) + ' − ' + fmt(o.e0)]);
+      if (o.cg != null) ev.push(['연평균 증가율', sgn(o.cg, 2) + '%', '(' + fmt(o.e1) + ' ÷ ' + fmt(o.e0) + ')^(1/' + (o.Y1 - o.Y0) + ') − 1']);
       if (!o.isRef && o.cg != null && o.ncg != null) {
-        var gap = o.cg - o.ncg, dg = fmt(o.cg, 1) === fmt(o.ncg, 1) && Math.abs(gap) >= 0.005 ? 2 : 1; // 반올림하면 같아 보일 때는 소수 둘째 자리까지
-        var gtx = Math.abs(gap) < 0.005 ? '같음' : fmt(Math.abs(gap), dg) + '%p ' + (gap > 0 ? '높음' : '낮음'), gtp = Math.abs(gap) < 0.005 ? '같다.' : fmt(Math.abs(gap), dg) + '%p ' + (gap > 0 ? '높다.' : '낮다.');
-        item(s2, '- 같은 기간 ' + ref + ' ' + I + ' 연평균 증가율은 ' + signed(o.ncg, dg) + '%' + (dg === 2 ? '(' + R + ' ' + signed(o.cg, 2) + '%)' : '') + '로, ' + jo(R, '이', '가') + ' ' + gtx,
-          '같은 기간 ' + ref + ' ' + I + '의 연평균 증가율은 ' + signed(o.ncg, dg) + '%' + (dg === 2 ? '(' + R + ' ' + signed(o.cg, 2) + '%)' : '') + '로, ' + jo(R, '이', '가') + ' ' + gtp);
-        ev.push([ref + ' 연평균 증가율', signed(o.ncg, 2) + '%', '(' + fmt(o.nE1) + ' ÷ ' + fmt(o.nE0) + ')^(1/' + (o.Y1 - o.Y0) + ') − 1']);
-        ev.push(['성장격차', signed(gap, 2) + '%p', '지역 − ' + ref]);
+        gp = pair(o.cg, o.ncg, 1); // 문장에 보이는 두 증가율로 격차를 잰다
+        var more = gp.k > decOf(o.cg) ? '(' + R + ' ' + sgn(gp.a, gp.k) + '%)' : '';
+        var gtx = gp.cmp === 0 ? ['같음', '같다.'] : [fmt(Math.abs(gp.gap), gp.k) + '%p ' + (gp.cmp > 0 ? '높음' : '낮음'), fmt(Math.abs(gp.gap), gp.k) + '%p ' + (gp.cmp > 0 ? '높다.' : '낮다.')];
+        item(s2, '- 같은 기간 ' + ref + ' ' + I + ' 연평균 증가율은 ' + sgn(gp.b, gp.k) + '%' + more + '로, ' + jo(R, '이', '가') + ' ' + gtx[0],
+          '같은 기간 ' + ref + ' ' + I + '의 연평균 증가율은 ' + sgn(gp.b, gp.k) + '%' + more + '로, ' + jo(R, '이', '가') + ' ' + gtx[1]);
+        ev.push([ref + ' 연평균 증가율', sgn(o.ncg, 2) + '%', '(' + fmt(o.nE1) + ' ÷ ' + fmt(o.nE0) + ')^(1/' + (o.Y1 - o.Y0) + ') − 1']);
+        ev.push(['성장격차', (gp.cmp > 0 ? '+' : gp.cmp < 0 ? '−' : '') + fmt(Math.abs(gp.gap), gp.k) + '%p', '지역 ' + sgn(gp.a, gp.k) + '% − ' + ref + ' ' + sgn(gp.b, gp.k) + '%']);
       }
     }
 
-    // 3. 특화도와 성장성
-    if (o.node !== '0' && !o.isRef && o.lq1 != null) {
-      var s3 = sec('특화도와 성장성'), l = o.lq1;
-      var lw = l >= 1.25 ? ['높아 특화 업종에 해당', '높아 특화 업종에 해당하며', '높아 특화 업종에 해당한다.'] : l >= 1 ? ['다소 높은 수준', '다소 높은 수준이며', '다소 높은 수준이다.'] : l >= 0.75 ? ['다소 낮은 수준', '다소 낮은 수준이며', '다소 낮은 수준이다.'] : ['크게 낮은 수준', '크게 낮은 수준이며', '크게 낮은 수준이다.'];
-      var rk2 = o.rank && o.rank.s ? o.rank.n + '개 ' + o.rank.kind + ' 중 ' + o.rank.s + '위' : '';
-      item(s3, '입지계수(LQ)는 ' + euro(fmt(l, 2)) + ' ' + ref + ' 평균(1.00)보다 ' + lw[0] + (rk2 ? '(' + rk2 + ')' : ''),
-        '입지계수(LQ)는 ' + euro(fmt(l, 2)) + ' ' + ref + ' 평균(1.00)보다 ' + (rk2 ? lw[1] + ', ' + rk2.replace(' 중 ', ' 가운데 ') + '이다.' : lw[2]));
+    // 3. 특화도와 성장성(입지계수 구간은 지도 색 구간과 같다: 0.80·0.95·1.05·1.25)
+    if (o.node !== '0' && !o.isRef && o.lq1 != null && o.e1 > 0) {
+      var s3 = sec('특화도와 성장성'), l = o.lq1, L2 = shown(l, 2), L0 = o.lq0 != null ? shown(o.lq0, 2) : null;
+      var LW = L2 >= 1.25 ? ['보다 높아 특화 업종에 해당', '보다 높아 특화 업종에 해당하며', '보다 높아 특화 업종에 해당한다.']
+        : L2 >= 1.05 ? ['보다 다소 높은 수준', '보다 다소 높은 수준이며', '보다 다소 높은 수준이다.']
+        : L2 >= 0.95 ? ['과 비슷한 수준', '과 비슷한 수준이며', '과 비슷한 수준이다.']
+        : L2 >= 0.8 ? ['보다 다소 낮은 수준', '보다 다소 낮은 수준이며', '보다 다소 낮은 수준이다.']
+        : ['보다 크게 낮은 수준', '보다 크게 낮은 수준이며', '보다 크게 낮은 수준이다.'];
+      var rk2 = rankTxt(o.rank, 's');
+      item(s3, '입지계수(LQ)는 ' + euro(fmt(l, 2)) + ' ' + ref + ' 평균(1.00)' + LW[0] + (rk2 ? '(' + rk2 + ')' : ''),
+        '입지계수(LQ)는 ' + euro(fmt(l, 2)) + ' ' + ref + ' 평균(1.00)' + (rk2 ? LW[1] + ', 입지계수 순위는 ' + rk2.replace(' 중 ', ' 가운데 ') + '이다.' : LW[2]));
       ev.push(['입지계수(' + o.Y1 + '년)', fmt(l, 2), '(' + fmt(o.e1) + '/' + fmt(o.t1) + ') ÷ (' + fmt(o.nE1) + '/' + fmt(o.nT1) + ')']);
-      if (rk2) ev.push(['입지계수 순위', rk2, '같은 단위 지역의 업종 비중 비교']);
-      if (o.lq0 != null && o.Y1 > o.Y0) {
-        var a0 = fmt(o.lq0, 2), a1 = fmt(l, 2), same = a0 === a1;
-        item(s3, '- ' + o.Y0 + '년 ' + (same ? jo(a0, '과', '와') + ' 같은 수준을 유지' : a0 + '에서 ' + o.Y1 + '년 ' + euro(a1) + ' ' + (l > o.lq0 ? '상승' : '하락')),
-          (same ? o.Y0 + '년(' + a0 + ')과 같은 수준을 유지했다.' : o.Y0 + '년 ' + a0 + '에서 ' + o.Y1 + '년 ' + euro(a1) + ' ' + (l > o.lq0 ? '높아졌다.' : '낮아졌다.')));
+      if (rk2) ev.push(['입지계수 순위', rk2, '같은 단위 지역의 업종 비중 비교' + (o.rank.ts ? '(같은 값은 공동 순위)' : '')]);
+      if (L0 != null && o.Y1 > o.Y0) {
+        var a0 = fmt(L0, 2), a1 = fmt(L2, 2);
+        item(s3, '- ' + o.Y0 + '년 ' + (L0 === L2 ? jo(a0, '과', '와') + ' 같은 수준을 유지' : a0 + '에서 ' + o.Y1 + '년 ' + euro(a1) + ' ' + (L2 > L0 ? '상승' : '하락')),
+          (L0 === L2 ? o.Y0 + '년(' + a0 + ')과 같은 수준을 유지했다.' : o.Y0 + '년 ' + a0 + '에서 ' + o.Y1 + '년 ' + euro(a1) + ' ' + (L2 > L0 ? '높아졌다.' : '낮아졌다.')));
       }
-      if (o.cg != null && o.ncg != null) {
-        var gp = o.cg - o.ncg, q = l >= 1 ? (gp >= 0 ? 0 : 1) : (gp >= 0 ? 2 : 3);
-        var QN = ['특화·성장우위', '특화·성장열위', '비특화·성장우위', '비특화·성장열위'];
-        var how = '(연평균 ' + R + ' ' + signed(o.cg, 1) + '%, ' + ref + ' ' + signed(o.ncg, 1) + '%' + (o.cg < 0 && o.ncg < 0 ? (gp >= 0 ? ', 감소 폭이 더 작음' : ', 감소 폭이 더 큼') : o.cg >= 0 && o.ncg < 0 ? ', ' + jo(ref, '은', '는') + ' 줄었으나 ' + jo(R, '은', '는') + ' 늘어남' : o.cg < 0 && o.ncg >= 0 ? ', ' + jo(ref, '은', '는') + ' 늘었으나 ' + jo(R, '은', '는') + ' 줄어듦' : '') + ')';
-        var QG = ['집적도가 높고 종사자 증가율도 ' + ref + '보다 높아' + how + ' 현재의 강점이 유지되는 업종으로 볼 수 있음',
-          '집적도는 높으나 종사자 증가율이 ' + ref + '보다 낮아' + how + ' 경쟁력 점검이 필요한 업종으로 볼 수 있음',
-          '집적도는 낮으나 종사자 증가율이 ' + ref + '보다 높아' + how + ' 성장 가능성을 살펴볼 업종으로 볼 수 있음',
-          '집적도와 종사자 증가율이 모두 ' + ref + '보다 낮은 업종임' + how];
-        var QP = ['집적도가 높고 종사자 증가율도 ' + ref + '보다 높아' + how + ', 현재의 강점이 유지되는 업종으로 볼 수 있다.',
-          '집적도는 높으나 종사자 증가율이 ' + ref + '보다 낮아' + how + ', 경쟁력 점검이 필요한 업종으로 볼 수 있다.',
-          '집적도는 낮으나 종사자 증가율이 ' + ref + '보다 높아' + how + ', 성장 가능성을 살펴볼 업종으로 볼 수 있다.',
-          '집적도와 종사자 증가율이 모두 ' + ref + '보다 낮은 업종이다' + how + '.'];
+      // 업종 유형: 입지계수 1.00과 성장격차 0%p로 나눈다(보이는 값 기준). '특화'(1.25 이상)와 헷갈리지 않게 '집적'으로 부른다
+      if (gp && gp.cmp !== 0) {
+        var hi = L2 >= 1, gu = gp.cmp > 0, q = hi ? (gu ? 0 : 1) : (gu ? 2 : 3), A = gp.a, B2 = gp.b;
+        var QN = ['집적 우위·성장 우위', '집적 우위·성장 열위', '집적 열위·성장 우위', '집적 열위·성장 열위'];
+        var how = '(연평균 ' + R + ' ' + sgn(A, gp.k) + '%, ' + ref + ' ' + sgn(B2, gp.k) + '%' + (A < 0 && B2 < 0 ? (gu ? ', 감소 폭이 더 작음' : ', 감소 폭이 더 큼') : A >= 0 && B2 < 0 ? ', ' + jo(ref, '은', '는') + ' 줄었으나 ' + jo(R, '은', '는') + ' 늘어남' : A < 0 && B2 >= 0 ? ', ' + jo(ref, '은', '는') + ' 늘었으나 ' + jo(R, '은', '는') + ' 줄어듦' : '') + ')';
+        var lqTx = hi ? '입지계수가 1.00 이상' : '입지계수가 1.00 미만';
+        var QG = [lqTx + '이고 종사자 증가율도 ' + ref + '보다 높아' + how + ' 현재의 강점이 이어지는 업종으로 볼 수 있음',
+          lqTx + '이나 종사자 증가율이 ' + ref + '보다 낮아' + how + ' 경쟁력 점검이 필요한 업종으로 볼 수 있음',
+          lqTx + '이나 종사자 증가율이 ' + ref + '보다 높아' + how + ' 성장 가능성을 살펴볼 업종으로 볼 수 있음',
+          lqTx + '이고 종사자 증가율도 ' + ref + '보다 낮은 업종임' + how];
+        var QP = [lqTx + '이고 종사자 증가율도 ' + ref + '보다 높아' + how + ', 현재의 강점이 이어지는 업종으로 볼 수 있다.',
+          lqTx + '이나 종사자 증가율이 ' + ref + '보다 낮아' + how + ', 경쟁력 점검이 필요한 업종으로 볼 수 있다.',
+          lqTx + '이나 종사자 증가율이 ' + ref + '보다 높아' + how + ', 성장 가능성을 살펴볼 업종으로 볼 수 있다.',
+          lqTx + '이고 종사자 증가율도 ' + ref + '보다 낮은 업종이다' + how + '.'];
         item(s3, '입지계수(1.00 기준)와 성장격차(0%p 기준)로 나누면 ‘' + QN[q] + '’ 업종: ' + QG[q],
           '입지계수(1.00 기준)와 성장격차(0%p 기준)로 나누면 ‘' + QN[q] + '’ 업종에 해당한다. ' + QP[q]);
-        ev.push(['업종 유형', QN[q], '입지계수 ' + fmt(l, 2) + ', 성장격차 ' + signed(gp, 2) + '%p']);
+        ev.push(['업종 유형', QN[q], '입지계수 ' + fmt(L2, 2) + ', 성장격차 ' + (gu ? '+' : '−') + fmt(Math.abs(gp.gap), gp.k) + '%p']);
       }
     }
 
-    // 4. 변이할당
+    // 4. 변이할당(세 효과는 합이 실제 증감과 같게 정수로 나눔)
     if (o.ss) {
-      var s4 = sec('증감 요인(변이할당분석)'), ss = o.ss, R0 = function (x) { return signed(Math.round(x)); };
-      var rsHow = '같은 업종이 ' + ref + '에서 ' + signed(ss.g * 100, 1) + '% 변할 때 ' + jo(R, '은', '는') + ' ' + signed(ss.r * 100, 1) + '% 변해' +
-        (ss.rs >= 0 ? (ss.g >= 0 ? ' 더 빠르게 늘었고,' : ss.r >= 0 ? ' ' + jo(ref, '과', '와') + ' 달리 늘었고,' : ' 덜 줄었고,') : (ss.g <= 0 ? ' 더 많이 줄었고,' : ss.r >= 0 ? ' 덜 늘었고,' : ' ' + jo(ref, '과', '와') + ' 달리 줄었고,'));
-      item(s4, o.Y0 + '~' + o.Y1 + '년 종사자 증감(' + R0(ss.d) + '명)은 국가성장효과 ' + R0(ss.ns) + '명, 산업구조효과 ' + R0(ss.im) + '명, 지역할당효과 ' + R0(ss.rs) + '명으로 분해됨',
-        o.Y0 + '~' + o.Y1 + '년 종사자 증감(' + R0(ss.d) + '명)을 나누면 국가성장효과 ' + R0(ss.ns) + '명, 산업구조효과 ' + R0(ss.im) + '명, 지역할당효과 ' + R0(ss.rs) + '명이다.',
-        [[(ss.rs >= 0 ? '지역할당효과가 양(+)으로, ' : '지역할당효과가 음(−)으로, ') + rsHow + (ss.rs >= 0 ? ' 지역 고유 요인이 긍정적으로 작용함' : ' 지역 고유 요인이 부정적으로 작용함'),
-          (ss.rs >= 0 ? '지역할당효과가 양(+)이라는 것은 ' : '지역할당효과가 음(−)이라는 것은 ') + rsHow + (ss.rs >= 0 ? ' 지역 고유 요인이 긍정적으로 작용했다는 뜻이다.' : ' 지역 고유 요인이 부정적으로 작용했다는 뜻이다.')],
-         [ss.im >= 0 ? '산업구조효과가 양(+)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 빠르게 성장함' : '산업구조효과가 음(−)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 더디게 성장(또는 감소)함',
-          ss.im >= 0 ? '산업구조효과는 양(+)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 빠르게 성장했음을 보여 준다.' : '산업구조효과는 음(−)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 더디게 성장(또는 감소)했음을 보여 준다.']]);
-      ev.push(['국가성장효과', R0(ss.ns) + '명', fmt(o.e0) + ' × ' + ref + ' 전 산업 증가율 ' + signed((o.nT1 / o.nT0 - 1) * 100, 2) + '%']);
-      ev.push(['산업구조효과', R0(ss.im) + '명', fmt(o.e0) + ' × (' + ref + ' 업종 증가율 − 전 산업 증가율)']);
-      ev.push(['지역할당효과', R0(ss.rs) + '명', fmt(o.e0) + ' × (지역 업종 증가율 − ' + ref + ' 업종 증가율)']);
+      var s4 = sec('증감 요인(변이할당분석)'), ss = o.ss, si4 = o.ssi, Rn = function (x) { return x === 0 ? '0' : signed(x); };
+      var NG = o.ref === '00' ? '국가성장효과' : '기준지역(' + ref + ') 성장효과'; // 기준 지역이 경상북도이면 국가성장효과라 부르지 않는다
+      var gr = pair(ss.r * 100, ss.g * 100, 1, 3), sgnR = si4.rs > 0 ? 1 : si4.rs < 0 ? -1 : 0;
+      // 지역할당효과는 같은 업종의 기준 지역 증감률과의 차이일 뿐 원인을 보여 주지 않으므로, 관측 사실만 쓴다
+      var rsHow = o.Y0 + '~' + o.Y1 + '년 누적으로 같은 업종이 ' + ref + '에서 ' + sgn(gr.b, gr.k) + '% 변할 때 ' + jo(R, '은', '는') + ' ' + sgn(gr.a, gr.k) + '% 변해 ' + ref + ' 같은 업종의 증감률을 ' + (sgnR > 0 ? '웃돌았음' : sgnR < 0 ? '밑돌았음' : '따라감');
+      var rsP = o.Y0 + '~' + o.Y1 + '년 누적으로 같은 업종이 ' + ref + '에서 ' + sgn(gr.b, gr.k) + '% 변할 때 ' + jo(R, '은', '는') + ' ' + sgn(gr.a, gr.k) + '% 변해 ' + ref + ' 같은 업종의 증감률을 ' + (sgnR > 0 ? '웃돌았다는 뜻이다.' : sgnR < 0 ? '밑돌았다는 뜻이다.' : '따라갔다는 뜻이다.') + (sgnR ? ' 차이가 생긴 원인은 이 계산만으로는 알 수 없어 별도 확인이 필요하다.' : '');
+      var rsEnd = [sgnR ? '(차이의 원인은 별도 확인 필요)' : '', ''];
+      var rsHead = sgnR > 0 ? ['지역할당효과가 양(+)으로, ', '지역할당효과가 양(+)이라는 것은 '] : sgnR < 0 ? ['지역할당효과가 음(−)으로, ', '지역할당효과가 음(−)이라는 것은 '] : ['지역할당효과가 0으로, ', '지역할당효과가 0이라는 것은 '];
+      var imT = si4.im > 0 ? ['산업구조효과가 양(+)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 빠르게 성장함', '산업구조효과는 양(+)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 빠르게 성장했음을 보여 준다.']
+        : si4.im < 0 ? ['산업구조효과가 음(−)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 더디게 성장(또는 감소)함', '산업구조효과는 음(−)으로, 이 업종이 ' + ref + '에서 전 산업 평균보다 더디게 성장(또는 감소)했음을 보여 준다.']
+        : ['산업구조효과가 0으로, 이 업종이 ' + ref + '에서 전 산업과 같은 비율로 변함', '산업구조효과는 0으로, 이 업종이 ' + ref + '에서 전 산업과 같은 비율로 변했음을 보여 준다.'];
+      item(s4, o.Y0 + '~' + o.Y1 + '년 종사자 증감(' + Rn(si4.d) + '명)은 ' + NG + ' ' + Rn(si4.ns) + '명, 산업구조효과 ' + Rn(si4.im) + '명, 지역할당효과 ' + Rn(si4.rs) + '명으로 분해됨',
+        o.Y0 + '~' + o.Y1 + '년 종사자 증감(' + Rn(si4.d) + '명)을 나누면 ' + NG + ' ' + Rn(si4.ns) + '명, 산업구조효과 ' + Rn(si4.im) + '명, 지역할당효과 ' + Rn(si4.rs) + '명이다.',
+        [[rsHead[0] + rsHow + rsEnd[0], rsHead[1] + rsP], imT]);
+      ev.push([NG, Rn(si4.ns) + '명', fmt(o.e0) + ' × ' + ref + ' 전 산업 증가율 ' + sgn((o.nT1 / o.nT0 - 1) * 100, 2) + '%']);
+      ev.push(['산업구조효과', Rn(si4.im) + '명', fmt(o.e0) + ' × (' + ref + ' 업종 증가율 − 전 산업 증가율)']);
+      ev.push(['지역할당효과', Rn(si4.rs) + '명', fmt(o.e0) + ' × (지역 업종 증가율 − ' + ref + ' 업종 증가율)']);
     }
 
     // 5. 제조업 생산성
     var m = o.mmc;
     if (m && m.ship != null && m.va != null && m.e) {
       src.mmc = 1;
-      var s5 = sec('생산성(' + m.Y + '년, 광업·제조업조사)'), vp = m.va / m.e, nvp = m.nVa / m.nE, vr = m.va / m.ship * 100, nvr = m.nVa / m.nShip * 100;
+      var pv = null, s5 = sec('생산성(' + m.Y + '년, 광업·제조업조사)'), vp = m.va / m.e, nvp = m.nVa / m.nE, vr = m.va / m.ship * 100, nvr = m.nVa / m.nShip * 100;
       var MI = m.node === 'C' ? '제조업' : m.name;
       if (m.node !== o.node) warn.push('광업·제조업조사는 ' + R + '에서 ' + (o.node.length > m.node.length ? '이 업종까지 내려가 공표되지 않아' : '이 업종이 공표되지 않아') + ' 생산성은 상위 업종인 ' + MI + ' 기준입니다.');
-      var shS = !o.isRef ? '으로 전국의 각각 ' + pc(m.ship / m.nShip * 100) + ', ' + pc(m.va / m.nVa * 100) + '를 차지' : '임';
+      var shS = !o.isRef ? '으로 전국의 각각 ' + pcA(m.ship / m.nShip * 100) + ', ' + jo(pcA(m.va / m.nVa * 100), '을', '를') + ' 차지' : '임';
       item(s5, m.Y + '년 ' + R + ' ' + MI + ' 출하액은 ' + money(m.ship) + ', 부가가치는 ' + money(m.va) + shS,
-        m.Y + '년 ' + R + ' ' + MI + '의 출하액은 ' + money(m.ship) + ', 부가가치는 ' + money(m.va) + (!o.isRef ? '으로 전국의 각각 ' + pc(m.ship / m.nShip * 100) + ', ' + pc(m.va / m.nVa * 100) + '를 차지한다.' : '이다.'));
+        m.Y + '년 ' + R + ' ' + MI + '의 출하액은 ' + money(m.ship) + ', 부가가치는 ' + money(m.va) + (!o.isRef ? '으로 전국의 각각 ' + pcA(m.ship / m.nShip * 100) + ', ' + jo(pcA(m.va / m.nVa * 100), '을', '를') + ' 차지한다.' : '이다.'));
       if (!o.isRef) {
-        item(s5, '- 종사자 1인당 부가가치는 ' + fmt(vp, 0) + '백만 원으로 전국(' + fmt(nvp, 0) + '백만 원)의 ' + fmt(vp / nvp * 100, 0) + '% 수준',
-          '종사자 1인당 부가가치는 ' + fmt(vp, 0) + '백만 원으로 전국(' + fmt(nvp, 0) + '백만 원)의 ' + fmt(vp / nvp * 100, 0) + '% 수준이다.');
-        item(s5, '- 부가가치율(부가가치 ÷ 출하액)은 ' + pc(vr) + '로 전국(' + pc(nvr) + ')보다 ' + (vr >= nvr ? '높음' : '낮음'),
-          '부가가치율(부가가치 ÷ 출하액)은 ' + pc(vr) + '로 전국(' + pc(nvr) + ')보다 ' + (vr >= nvr ? '높다.' : '낮다.'));
+        var vpS = shown(vp, 0), nvpS = shown(nvp, 0), vq = nvpS ? fmt(vpS / nvpS * 100, 0) : '–'; // 보이는 두 값으로 비율
+        item(s5, '- 종사자 1인당 부가가치는 ' + fmt(vpS) + '백만 원으로 전국(' + fmt(nvpS) + '백만 원)의 ' + vq + '% 수준',
+          '종사자 1인당 부가가치는 ' + fmt(vpS) + '백만 원으로 전국(' + fmt(nvpS) + '백만 원)의 ' + vq + '% 수준이다.');
+        pv = pair(vr, nvr, 1); var w5 = pv.cmp > 0 ? ['보다 높음', '보다 높다.'] : pv.cmp < 0 ? ['보다 낮음', '보다 낮다.'] : ['과 같음', '과 같다.'];
+        item(s5, '- 부가가치율(부가가치 ÷ 출하액)은 ' + fmt(pv.a, pv.k) + '%로 전국(' + fmt(pv.b, pv.k) + '%)' + w5[0],
+          '부가가치율(부가가치 ÷ 출하액)은 ' + fmt(pv.a, pv.k) + '%로 전국(' + fmt(pv.b, pv.k) + '%)' + w5[1]);
       }
       ev.push(['출하액(' + m.Y + '년)', money(m.ship), '광업·제조업조사 ' + MI]);
       ev.push(['부가가치(' + m.Y + '년)', money(m.va), '광업·제조업조사 ' + MI]);
-      ev.push(['1인당 부가가치', fmt(vp, 1) + '백만 원', money(m.va) + ' ÷ ' + fmt(m.e) + '명']);
-      ev.push(['부가가치율', pc(vr), money(m.va) + ' ÷ ' + money(m.ship)]);
+      ev.push(['1인당 부가가치', fmt(vp, 1) + '백만 원', '부가가치 ' + fmt(m.va) + '백만 원 ÷ 종사자 ' + fmt(m.e) + '명']);
+      ev.push(['부가가치율', pv ? fmt(pv.a, pv.k) + '%' : pc(vr), '부가가치 ' + fmt(m.va) + '백만 원 ÷ 출하액 ' + fmt(m.ship) + '백만 원']);
     } else if (m && (m.ship == null || m.va == null)) warn.push(m.Y + '년 ' + R + ' ' + m.name + ' 출하액·부가가치는 비공개라 문장에서 뺐습니다.');
 
-    // 6. 세부 업종 구성
+    // 6. 세부 업종 구성(비중은 합이 맞게 반올림)
     if (o.kids.length >= 2 && o.e1) {
       var s6 = sec('세부 업종 구성'), kk = o.kids.slice(0, 3), lv = LEVEL_OF(o.kids.map(function (x) { return x[0]; }));
-      var lst = kk.map(function (x) { return kname(x[0], o.ds) + '(' + pc(x[1] / o.e1 * 100) + ')'; }).join(', ');
+      var lst = kk.map(function (x) { return kname(x[0], o.ds) + '(' + fmt(x[2], 1) + '%)'; }).join(', ');
       item(s6, (o.node === '0' ? '산업 대분류' : I + ' 안에서는 ' + lv) + ' 기준 ' + lst + ' 순으로 종사자가 많음',
         (o.node === '0' ? '산업 대분류로 보면 ' : I + ' 안에서는 ' + lv + ' 기준으로 ') + lst + ' 순으로 종사자가 많다.');
-      kk.forEach(function (x) { ev.push([kname(x[0], o.ds) + ' 비중', pc(x[1] / o.e1 * 100), fmt(x[1]) + ' ÷ ' + fmt(o.e1)]); });
+      kk.forEach(function (x) { ev.push([kname(x[0], o.ds) + ' 비중', fmt(x[2], 1) + '%', fmt(x[1]) + ' ÷ ' + fmt(o.e1)]); });
     }
 
-    // 7. 지역 분포
+    // 7. 지역 분포(비중은 합이 맞게 반올림, 상위 3곳 합은 보이는 세 값의 합)
     if (o.dist) {
       src[o.dist.ds] = 1;
       var s7 = sec('지역 분포'), dd = o.dist, top3 = dd.rows.slice(0, 3);
-      var lst2 = top3.map(function (x) { return (BY[x[0]] ? BY[x[0]].name : x[0]) + '(' + pc(x[1] / dd.sum * 100) + ')'; }).join(', ');
+      var lst2 = top3.map(function (x) { return (BY[x[0]] ? BY[x[0]].name : x[0]) + '(' + fmt(x[2], 1) + '%)'; }).join(', ');
       var dI = dd.node === '0' ? '전체 산업' : kname(dd.node, dd.ds);
       item(s7, dd.Y + '년 ' + DS[dd.ds].name + ' 기준 ' + R + ' 안에서는 ' + lst2 + ' 순으로 ' + dI + ' 종사자가 많음',
         dd.Y + '년 ' + DS[dd.ds].name + ' 기준으로 ' + R + ' 안에서는 ' + lst2 + ' 순으로 ' + dI + ' 종사자가 많다.');
-      var c3 = top3.reduce(function (s, x) { return s + x[1]; }, 0) / dd.sum * 100;
-      if (dd.rows.length > 3) item(s7, '- 상위 3곳이 ' + pc(c3) + '를 차지', '상위 3곳이 ' + pc(c3) + '를 차지한다.');
-      if (dd.rows.length > 3) ev.push(['상위 3곳 비중', pc(c3), DS[dd.ds].name + ' ' + dd.Y + '년, 공표된 하위 지역 합계 ' + fmt(dd.sum) + '명 기준']);
+      var c3 = Math.round(top3.reduce(function (s, x) { return s + x[2] * 10; }, 0)) / 10;
+      if (dd.rows.length > 3) item(s7, '- 상위 3곳이 ' + fmt(c3, 1) + '%를 차지', '상위 3곳이 ' + fmt(c3, 1) + '%를 차지한다.');
+      if (dd.rows.length > 3) ev.push(['상위 3곳 비중', fmt(c3, 1) + '%', DS[dd.ds].name + ' ' + dd.Y + '년, 공표된 하위 지역 합계 ' + fmt(dd.sum) + '명 기준']);
     }
 
     // 8. 수출
@@ -2341,23 +2470,27 @@
     if (t && t.x) {
       src.trade = 1;
       var s8 = sec('수출(' + t.Y + '년, 관세청)'), xb = function (x) { return x >= 1e5 ? fmt(x / 1e5, 1) + '억 달러' : fmt(x / 1e3, 1) + '백만 달러'; };
-      var tg = t.xs > 0 ? (Math.pow(t.x / t.xs, 1 / (t.Y - t.Ys)) - 1) * 100 : null, ntg = t.ns > 0 ? (Math.pow(t.n / t.ns, 1 / (t.Y - t.Ys)) - 1) * 100 : null;
-      var tl = t.top.map(function (x) { return x[0] + '(' + pc(x[1] / t.x * 100) + ')'; }).join(', ');
-      item(s8, t.Y + '년 ' + R + ' 수출액은 ' + xb(t.x) + (o.r.id !== '00' ? '로 전국의 ' + pc(t.x / t.n * 100) + '를 차지' : '임') + '하며, 주요 품목은 ' + tl,
-        t.Y + '년 ' + R + '의 수출액은 ' + xb(t.x) + (o.r.id !== '00' ? '로 전국의 ' + pc(t.x / t.n * 100) + '를 차지하며' : '이며') + ', 주요 품목은 ' + tl + '이다.');
-      if (tg != null) item(s8, '- ' + t.Ys + '~' + t.Y + '년 연평균 수출 증가율 ' + signed(tg, 1) + '%' + (o.r.id !== '00' && ntg != null ? '(전국 ' + signed(ntg, 1) + '%)' : ''),
-        t.Ys + '~' + t.Y + '년 연평균 수출 증가율은 ' + signed(tg, 1) + '%' + (o.r.id !== '00' && ntg != null ? '로 전국(' + signed(ntg, 1) + '%)보다 ' + (tg >= ntg ? '높다.' : '낮다.') : '이다.'));
+      var tg = growth(t.xs, t.x, t.Y - t.Ys), ntg = growth(t.ns, t.n, t.Y - t.Ys);
+      var tl = t.top.map(function (x) { return x[0] + '(' + pcA(x[1] / t.x * 100) + ')'; }).join(', ');
+      item(s8, t.Y + '년 ' + R + ' 수출액은 ' + xb(t.x) + (o.r.id !== '00' ? '로 전국의 ' + jo(pcA(t.x / t.n * 100), '을', '를') + ' 차지하며' : '이며') + ', 주요 품목은 ' + tl,
+        t.Y + '년 ' + R + '의 수출액은 ' + xb(t.x) + (o.r.id !== '00' ? '로 전국의 ' + jo(pcA(t.x / t.n * 100), '을', '를') + ' 차지하며' : '이며') + ', 주요 품목은 ' + tl + '이다.');
+      if (tg != null) {
+        var tp = o.r.id !== '00' && ntg != null ? pair(tg, ntg, 1) : null;
+        item(s8, '- ' + t.Ys + '~' + t.Y + '년 연평균 수출 증가율 ' + (tp ? sgn(tp.a, tp.k) : sgr(tg)) + '%' + (tp ? '(전국 ' + sgn(tp.b, tp.k) + '%)' : ''),
+          t.Ys + '~' + t.Y + '년 연평균 수출 증가율은 ' + (tp ? sgn(tp.a, tp.k) + '%로 전국(' + sgn(tp.b, tp.k) + '%)' + (tp.cmp > 0 ? '보다 높다.' : tp.cmp < 0 ? '보다 낮다.' : '과 같다.') : sgr(tg) + '%이다.'));
+      }
       ev.push(['수출액(' + t.Y + '년)', xb(t.x), '관세청 시도별 품목별 수출입실적 합계']);
     }
 
     var srcs = [];
-    if (src.est) srcs.push(DS_SRC.est + ' ' + o.Y0 + '~' + o.Y1 + '년' + (o.Y1 === 2024 ? '(2024년 확정치)' : ''));
-    if (src.gbs && (o.ds === 'gbs' || !P || P.dist)) srcs.push(DS_SRC.gbs + (o.ds === 'gbs' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
-    if (src.moel && (o.ds === 'moel' || !P || P.dist)) srcs.push(DS_SRC.moel + (o.ds === 'moel' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
+    var dY = function (k) { return o.ds === k ? ' ' + per(o) : o.dist && o.dist.ds === k ? ' ' + o.dist.Y + '년(지역 분포)' : ''; };
+    if (src.est) srcs.push(DS_SRC.est + ' ' + per(o) + (o.Y1 === 2024 ? '(2024년 확정치)' : ''));
+    if (src.gbs && (o.ds === 'gbs' || !P || P.dist)) srcs.push(DS_SRC.gbs + dY('gbs'));
+    if (src.moel && (o.ds === 'moel' || !P || P.dist)) srcs.push(DS_SRC.moel + dY('moel'));
     if (src.mmc && (!P || P.prod)) srcs.push(DS_SRC.mmc + (m ? ' ' + m.Y + '년' : ''));
-    if (src.trade && (!P || P.trade)) srcs.push('관세청 「시도별 품목별 수출입실적」' + (t ? ' ' + t.Ys + '~' + t.Y + '년' : ''));
-    var basis = '판단 기준: 입지계수 1.25 이상은 특화, 1.00 이상은 평균보다 높음. 성장격차는 지역과 ' + ref + '의 연평균 증가율 차이. 변이할당은 업종을 한 단위로 본 값.';
-    return { title: RI + ' 통계 해석(' + o.Y0 + '~' + o.Y1 + '년)', secs: secs, ev: ev, src: srcs, basis: basis, warn: warn, o: o };
+    if (src.trade && (!P || P.trade)) srcs.push('관세청 「시도별 품목별 수출입실적」' + (t ? ' ' + (t.Ys === t.Y ? t.Y : t.Ys + '~' + t.Y) + '년' : ''));
+    var basis = '판단 기준: 입지계수는 1.25 이상 특화, 1.05~1.25 다소 높음, 0.95~1.05 평균과 비슷, 0.80~0.95 다소 낮음, 0.80 미만 크게 낮음(지도 색 구간과 같음). 업종 유형은 입지계수 1.00과 성장격차 0%p로 나눔. 성장격차는 문장에 보이는 지역과 ' + ref + '의 연평균 증가율 차이. 변이할당은 업종을 한 단위로 본 값이며 세 효과는 합이 실제 증감과 같도록 정수로 나눔. 지역할당효과는 같은 업종의 기준 지역 증감률과의 차이로, 원인을 뜻하지 않음. 연평균 증가율은 시작 연도 값이 0이면 산출하지 않고 끝 연도 값이 0이면 −100%. 순위는 같은 값이면 공동 순위.';
+    return { title: RI + ' 통계 해석(' + per(o) + ')', secs: secs, ev: ev, src: srcs, basis: basis, warn: warn, o: o };
   }
 
   // 보고서 그림: 'fig' 자리에 화면의 그래프 카드를 문서용 그림(흰 바탕)으로 바꿔 넣는다
@@ -2380,9 +2513,9 @@
   function regionReport(r) {
     var code = st.node || '0';
     return ipCalc(r, code, { y0: st.y0, y1: st.y1 }).then(function (o) {
-      var rp = o ? ipWrite(o, null) : null, d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+      var rp = o && !o.fail ? ipWrite(o, null) : null, d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
       var I = code === '0' ? '' : ' ' + kname(code, 'est');
-      var B = [{ t: 'title', text: fullName(r) + I + ' 산업 분석 보고서' + (rp ? '(' + rp.o.Y0 + '~' + rp.o.Y1 + '년)' : '') },
+      var B = [{ t: 'title', text: fullName(r) + I + ' 산업 분석 보고서' + (rp ? '(' + per(rp.o) + ')' : '') },
         { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) · 분석 화면의 그래프와 공표 통계를 정해진 계산식으로 정리' }];
       if (rp) {
         B.push({ t: 'h', text: 'Ⅰ. 분석 요약' });
@@ -2416,13 +2549,14 @@
     var pl = (o.peers || []).filter(function (x) { return x.lq != null && BY[x.id]; }).sort(function (a, b) { return b.lq - a.lq; });
     if (pl.length >= 3 && !o.isRef && o.node !== '0') {
       var show = pl.length > 20 ? pl.slice(0, 20) : pl, ax = axis(show[0].lq, 4);
-      fc('lq', (o.rank && o.rank.kind === '시도' ? '17개 시도' : o.rank && o.rank.kind === '권역' ? '8개 권역' : (BY[o.rank && o.rank.parent] ? BY[o.rank.parent].name + ' 시군구' : '같은 단위 지역')) + ' ' + I + ' 입지계수(' + o.Y1 + '년)', '1.00보다 크면 ' + o.refName + '보다 이 업종 비중이 높음 · 진한 막대가 ' + R, function (bx) {
+      fc('lq', (o.rank && o.rank.kind === '시도' ? '17개 시도' : o.rank && o.rank.kind === '5극3특' ? '5극3특 8곳' : (BY[o.rank && o.rank.parent] ? BY[o.rank.parent].name + ' 시군구' : '같은 단위 지역')) + ' ' + I + ' 입지계수(' + o.Y1 + '년)', '1.00보다 크면 ' + o.refName + '보다 이 업종 비중이 높음 · 진한 막대가 ' + R, function (bx) {
         V.barChart(bx, show.map(function (x) { return { label: BY[x.id].short || BY[x.id].name, value: x.lq, cls: x.id === o.r.id ? 'm-a' : 'm-m', strong: x.id === o.r.id, aria: BY[x.id].name + ' ' + fmt(x.lq, 2), tip: { title: BY[x.id].name, rows: [['입지계수', fmt(x.lq, 2)], ['종사자', fmt(x.e) + '명']] } }; }), { max: ax.max, ticks: ax.ticks, ref: 1, tickFmt: function (x) { return fmt(x, 1); }, valFmt: function (x) { return fmt(x, 2); }, aria: '지역별 입지계수' });
       }, '자료: ' + srcEst + ' ' + o.Y1 + '년');
     }
     if (o.ss) {
-      fc('ss', R + ' ' + I + ' 종사자 증감 분해(' + o.Y0 + '~' + o.Y1 + '년, 변이할당분석)', '실제 증감 = 국가성장효과 + 산업구조효과 + 지역할당효과', function (bx) {
-        divBars(bx, [['실제 증감', o.ss.d], ['국가성장효과', o.ss.ns], ['산업구조효과', o.ss.im], ['지역할당효과', o.ss.rs]].map(function (x) { return { label: x[0], value: x[1], tip: { title: x[0], rows: [['종사자', signed(Math.round(x[1])) + '명']] } }; }), { fmt: function (x) { return signed(Math.round(x)) + '명'; }, aria: '변이할당분석' });
+      var NGf = o.ref === '00' ? '국가성장효과' : '기준지역(' + o.refName + ') 성장효과';
+      fc('ss', R + ' ' + I + ' 종사자 증감 분해(' + o.Y0 + '~' + o.Y1 + '년, 변이할당분석)', '실제 증감 = ' + NGf + ' + 산업구조효과 + 지역할당효과', function (bx) {
+        divBars(bx, [['실제 증감', o.ssi.d], [NGf, o.ssi.ns], ['산업구조효과', o.ssi.im], ['지역할당효과', o.ssi.rs]].map(function (x) { return { label: x[0], value: x[1], tip: { title: x[0], rows: [['종사자', (x[1] ? signed(x[1]) : '0') + '명']] } }; }), { fmt: function (x) { return (x ? signed(x) : '0') + '명'; }, aria: '변이할당분석' });
       }, '자료: ' + srcEst + ' ' + o.Y0 + '~' + o.Y1 + '년(업종 하나를 한 단위로 본 값)');
     }
     if (o.kids && o.kids.length >= 2 && o.e1) {
@@ -2533,15 +2667,18 @@
     var all = Object.keys(b).filter(function (c) { return c !== '0' && c.length === kst.lv && (!kst.dae || (c.indexOf(kst.dae) === 0 && c.length > kst.dae.length)); });
     var rows = all.map(function (c) {
       // 소분류 이하는 2023년부터 공표된 경우가 많아, 값이 있는 첫해를 기준으로 증가율을 낸다
-      var j0 = i0; while (j0 < i1 && !(v(b, c, 1, j0) > 0)) j0++;
+      var j0 = i0; while (j0 < i1 && v(b, c, 1, j0) == null) j0++; // 공표 전(빈칸)만 건너뛴다. 0은 실제 값
       var e1 = v(b, c, 1, i1), e0 = v(b, c, 1, j0), n1 = v(b, c, 0, i1), ne1 = v(rb, c, 1, i1), ne0 = v(rb, c, 1, j0), yrs = ys[i1] - ys[j0];
       var o = { c: c, name: kname(c, ds), e1: e1, e0: e0, n1: n1, ne1: ne1, y0: ys[j0] };
       o.sh = e1 != null && t1 ? e1 / t1 * 100 : null;
       o.nsh = !isRef && e1 != null && ne1 ? e1 / ne1 * 100 : null;
       o.lq = isRef ? null : lq(b, rb, c, 1, i1);
-      o.cg = yrs > 0 && e0 > 0 && e1 > 0 ? (Math.pow(e1 / e0, 1 / yrs) - 1) * 100 : null;
-      o.ncg = yrs > 0 && ne0 > 0 && ne1 > 0 ? (Math.pow(ne1 / ne0, 1 / yrs) - 1) * 100 : null;
+      o.cg = growth(e0, e1, yrs); o.ncg = growth(ne0, ne1, yrs); // 시작값 0은 산출 불가, 끝값 0은 −100%
       o.rs = !isRef && G != null && e0 > 0 && e1 != null && ne0 > 0 && ne1 != null ? e0 * ((e1 / e0 - 1) - (ne1 / ne0 - 1)) : null;
+      if (o.rs != null) { // 스마트 분석 보고서와 같은 정수 값(세 효과의 합이 실제 증감과 같도록 나눈 값)
+        var nTj = v(rb, '0', 1, j0), Gj = nT1 && nTj ? nT1 / nTj - 1 : G;
+        o.rsi = ssInt(e0 * Gj, e0 * ((ne1 / ne0 - 1) - Gj), o.rs, e1 - e0).rs;
+      }
       return o;
     });
     var late = rows.filter(function (o) { return o.y0 > ys[i0]; }).length;
@@ -2733,8 +2870,8 @@
       function cells(o) {
         var x = [kcode(o.c), o.name].concat(kst.dae || kst.lv === 1 ? [] : [o.c.charAt(0)]).concat([o.n1 == null ? '비공개' : fmt(o.n1), o.e1 == null ? '비공개' : fmt(o.e1), o.sh == null ? '–' : fmt(o.sh, 2)]);
         if (!K.isRef) x.push(o.nsh == null ? '–' : fmt(o.nsh, 1), o.lq == null ? '–' : fmt(o.lq, 2));
-        x.push(o.cg == null ? '–' : signed(o.cg, 1), o.ncg == null ? '–' : signed(o.ncg, 1));
-        if (!K.isRef) x.push(o.rs == null ? '–' : signed(Math.round(o.rs)));
+        x.push(o.cg == null ? '–' : sgn(o.cg, 1), o.ncg == null ? '–' : sgn(o.ncg, 1));
+        if (!K.isRef) x.push(o.rsi == null ? '–' : o.rsi ? signed(o.rsi) : '0');
         return x;
       }
       function fill() { tbox.textContent = ''; tv = table(tbox, head, sorted().map(function (o) { return { cells: cells(o), go: function () { kst.sel = o.c; showDetail(o); } }; }), { text: 2, page: 20, limit: 1500 }); }
@@ -2770,7 +2907,7 @@
           cb.textContent = '';
           var rr = Object.keys(cmp).map(function (id) {
             var d = cmp[id], se = d[o.c] ? d[o.c][d[o.c].length - 1] : null, e = se ? se[K.i1] : null;
-            var tt = d['0'] ? d['0'][d['0'].length - 1][K.i1] : Object.keys(d).filter(function (k) { return k.length === 1; }).reduce(function (s, k) { var x = d[k][d[k].length - 1]; return s + (x && x[K.i1] != null ? x[K.i1] : 0); }, 0);
+            var tt = cmpTot(d, K.i1);
             var ne = v(K.rb, o.c, 1, K.i1), nt = v(K.rb, '0', 1, K.i1);
             return { id: id, e: e, lq: e != null && tt && ne && nt ? (e / tt) / (ne / nt) : null };
           }).filter(function (x) { return x.e != null && BY[x.id]; });
