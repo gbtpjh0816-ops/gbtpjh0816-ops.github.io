@@ -201,12 +201,12 @@ def _total_code(m, obj):
     return cand[0]["ITM_ID"]
 
 
-def _generic(org, tbl, years, want_items, keep_obj_words, name):
+def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남자", "여자", "남)", "여)", "(남", "(여")):
     """지역·산업은 전부, 나머지 분류는 '전체'로 받아 긴 표로 저장한다."""
     m = meta(org, tbl)
     objs = _objs(m)
     items = [x for x in m if x["OBJ_ID"] == "ITEM"]
-    items = [x for x in items if any(w in x["ITM_NM"] for w in want_items)]
+    items = [x for x in items if any(w in x["ITM_NM"] for w in want_items) and not any(w in x["ITM_NM"] for w in drop_words)]
     seen, picked = set(), []
     for x in items:
         if x["ITM_ID"] not in seen:
@@ -267,7 +267,7 @@ def moel_hist():
     recs = []
     for tbl, y0, y1 in (("DT_118N_SAUP78", 2012, 2016), ("DT_118N_SAUP75", 2012, 2016), ("DT_118N_SAUP57", 2007, 2011),
                         ("DT_118N_SAUP54", 2007, 2011), ("DT_118N_SAUP37", 2004, 2006), ("DT_118N_SAUP34", 2004, 2006)):
-        recs += _generic("118", tbl, range(y0, y1 + 1), ["사업체수", "종사자수_계", "총종사자"], ["지역", "시군구", "산업"], "moel_hist")
+        recs += _generic("118", tbl, range(y0, y1 + 1), ["사업체수", "종사자"], ["지역", "시군구", "산업"], "moel_hist")
     _write_long("moel_hist_2004_2016.csv", recs)
 
 
