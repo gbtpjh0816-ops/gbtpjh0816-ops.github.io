@@ -48,11 +48,13 @@ def walk(parent, depth=0, out=None):
 
 def main():
     res = {"search": {}, "tree": {}}
-    for w in ["시도 산업 사업체구분별 사업체수 종사자수", "시도별 산업별 사업체수 종사자수 2006", "산업세세분류별 사업체수 종사자수 시도",
+    for w in ["산업단지 현황 분양 입주업체 가동업체", "산업단지별 생산 수출 고용", "전국산업단지현황", "국가산업단지 단지별 입주업체 생산액",
+              "농공단지 현황 입주업체", "산업단지 분양률 미분양",
+              "시도 산업 사업체구분별 사업체수 종사자수", "시도별 산업별 사업체수 종사자수 2006", "산업세세분류별 사업체수 종사자수 시도",
               "시군구 산업대분류별 사업체수 종사자수", "시군구별 산업별 사업체수 종사자수", "광업제조업조사 시군구 산업별 주요지표",
               "광업 제조업 시군구 산업중분류 주요지표", "광업제조업조사 시도 산업세세분류", "전국사업체조사 9차", "전국사업체조사 10차 시군구"]:
         res["search"][w] = search(w)
-    for parent in ("J2_17", "J1_8"):
+    for parent in ():
         res["tree"][parent] = walk(parent)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
