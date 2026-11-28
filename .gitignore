@@ -1,2 +1,9 @@
 __pycache__/
 *.pyc
+tools/manual/shots/
+tools/manual/pdf/
+tools/manual/manual.html
+tools/manual/chapters.json
+tools/manual/toc.json
+tools/check/sim_out/*
+!tools/check/sim_out/codes.json
