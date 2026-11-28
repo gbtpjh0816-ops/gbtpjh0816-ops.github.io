@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129a5">
+<link rel="stylesheet" href="assets/site.css?v=20261129a6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -682,7 +682,8 @@
           <div class="g-num">05</div>
           <div class="g-body">
             <h3>지표 보기<small>입지계수·증가율·변이할당</small></h3>
-            <div class="g-text"><p>‘분석지표’ 카드에서 고른 업종의 입지계수, 점유율, 연평균 증가율, 성장격차, 변이할당분석 결과를 한 번에 봅니다. 아래로 내리면 추이 그래프, 업종 포트폴리오, 지역 비교, 수출 품목, 기업 현황이 이어집니다.</p>
+            <div class="g-text"><p>‘분석지표’ 카드에서 고른 업종의 입지계수, 점유율, 연평균 증가율, 성장격차, 변이할당분석 결과를 한 번에 봅니다. 아래로 내리면 추이 그래프, 20년 추이, 업종 포트폴리오, 지역 비교, 수출 품목, 기업 현황이 이어집니다.</p>
+<p>‘20년 추이’ 카드는 고른 업종(대분류·중분류)을 2004~2024년으로 보여 줍니다. 조사 방식이나 산업분류가 바뀐 해는 점선으로 표시하고, 옛 기준(회색)과 지금 기준(색)을 하나로 잇지 않고 나란히 그립니다.</p>
 <p>지표의 뜻과 계산법이 궁금하면 <a href="#indicators">주요 경제지표 소개</a>를 엽니다. 카드를 누르면 계산 구조, 실제 수치 계산, 값 읽는 법, 17개 시도 분포가 그림으로 펼쳐집니다.</p></div>
             <figure class="g-fig"><img src="guide/kpi.webp?v=4" width="1048" height="1000" alt="분석지표 카드" loading="lazy"><figcaption>분석지표 카드</figcaption></figure><figure class="g-fig"><img src="guide/indicator.webp?v=4" width="1048" height="1137" alt="주요 경제지표 소개에서 입지계수를 펼친 화면" loading="lazy"><figcaption>주요 경제지표 소개: 카드를 누르면 반 페이지 크기로 펼쳐집니다.</figcaption></figure>
           </div>
@@ -753,6 +754,7 @@
 <li><b>스마트 분석으로 보고서 만들기</b> — 같은 지역·업종·기간으로 스마트 분석이 열립니다.</li>
 <li><b>CSV 내려받기</b> — 표 아래 단추로 표를 엑셀에서 열 수 있는 파일로 받습니다.</li>
 <li><b>한글 보고서의 짜임</b> — 분석 요약(개조식), 문장에 쓴 수치와 계산식, 그래프 순서입니다. 그래프마다 아래에 ‘주:’(계산식)와 ‘자료: 기관 「통계명」 기준연도’가 한 줄씩 붙고, 한 쪽에 그래프 두 개씩 놓입니다.</li>
+<li><b>20년 추이</b> — ‘20년 추이’ 카드는 고른 업종(대분류·중분류)을 2004~2024년으로 보여 줍니다. 조사 방식이나 산업분류가 바뀐 해는 점선으로 표시하고, 옛 기준(회색)과 지금 기준(색)을 하나로 잇지 않고 나란히 그립니다.</li>
 <li><b>원자료 내려받기</b> — <a href="#sources">자료 출처</a> 아래쪽에서 이 사이트가 쓰는 원자료를 파일마다 CSV로, 또는 전체를 ZIP 한 개로 받습니다.</li>
 <li>그래프와 표마다 아래에 <b>‘자료:’ 줄</b>로 기관, 통계 이름, 기준 연도가 적혀 있고, <a href="#sources">자료 출처</a>에서 통계별 조사 범위와 자동 갱신 현황을 봅니다.</li></ul></div>
             <figure class="g-fig"><img src="guide/links.webp?v=4" width="1048" height="37" alt="이 지역으로: 산업분류별 표, 스마트 분석으로 보고서 만들기, 이 화면 전체를 보고서로 저장" loading="lazy"><figcaption>지역 분석 화면 위쪽의 보고서 단추</figcaption></figure>
@@ -823,7 +825,10 @@
           <thead><tr><th>기관</th><th>통계(통계표)</th><th>기간·범위</th><th>쓰임</th></tr></thead>
           <tbody>
             <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지<br><small>전국사업체조사 2024년 확정치(국가통계포털 2025-12-29 갱신) · 전국 종사자 25,641,480명. 그 전에 나온 잠정 보도자료 수치와 다를 수 있습니다.</small></td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
-            <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」</td><td>2020~2024년 · 시도는 소분류, 시군구는 중분류까지</td><td>제조업 사업체·종사자·출하액·부가가치, 1인당 부가가치</td></tr>
+            <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」</td><td>2016~2024년 · 시도는 소분류, 시군구는 중분류까지<br><small>2016~2019년은 국가데이터처가 같은 조사를 제11차 산업분류로 다시 분류해 공표한 표(DT_1FS1101_R)</small></td><td>제조업 사업체·종사자·출하액·부가가치, 1인당 부가가치</td></tr>
+            <tr><td>국가데이터처</td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수('06~)」<br><small>조사기반 · 제10차 산업분류로 소급</small></td><td>2006~2020년 · 전국·17개 시도 · 대분류·중분류<br><small>2020년부터의 등록기반 값과 잇지 않고 ‘20년 추이’에 나란히 표시. 제10차와 제11차에서 범위가 다른 방송업(J60)·보험 및 연금업(K65)은 제외</small></td><td>20년 추이</td></tr>
+            <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」<br><small>제10차 산업분류(DT_1FS1001)</small></td><td>2007~2016년 · 시도·시군구 · 대분류·중분류<br><small>2010년 값은 이 통계표에 없음. 통합된 옛 시군(마산·진해→창원, 청원→청주 등)은 지금 시에 더함</small></td><td>20년 추이</td></tr>
+            <tr><td>고용노동부</td><td>사업체노동실태현황(2004~2016년 통계표)<br><small>제8차(2004~2006)·제9차(2007~2016) 산업분류</small></td><td>2004~2016년 · 시도·시군구 · 전체 산업과 제조업</td><td>20년 추이</td></tr>
             <tr><td>고용노동부</td><td>사업체노동실태현황 「시군구별 산업별 규모별 사업체수 및 종사자수」<br><small>9개도·8개시 표, 2024년부터 제11차 산업분류</small></td><td>2017~2024년 · 전국 시군구 · 대분류와 제조업 중분류</td><td>시군구 산업 구조·추이·분석지표·경쟁 지역 비교</td></tr>
             <tr><td>경상북도</td><td>경상북도 사업체조사 「산업소분류별/시군별 사업체수 및 종사자수」</td><td>2020~2023년 · 경북 22개 시군 · 소분류까지<br><small>2024년 기준 국가통계포털 미공표(2026년 11월 확인). 일부 시군은 누리집에 결과표 게시. 국가통계포털에 공표되면 매월 자동 갱신 때 함께 받습니다.</small></td><td>경북 시군 소분류 분석</td></tr>
             <tr><td>관세청</td><td>시도별 품목별 수출입실적(공공데이터포털 오픈API)</td><td>2020~2025년 · 17개 시도 · HS 2단위</td><td>수출 품목, 현시비교우위(RCA)</td></tr>
@@ -843,7 +848,6 @@
       <div class="table-wrap"><table class="src-table" id="src-raw"><thead><tr><th>기관</th><th>통계</th><th>범위</th><th>기간</th><th>행 수</th><th>내려받기</th></tr></thead><tbody><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div>
       <h3 class="src-sub">연결 준비 중인 자료</h3>
       <ul class="src-list">
-        <li>국가데이터처 시도별 사업체조사(조사기반) 2006~2020년, 광업·제조업조사 2007~2019년, 고용노동부 사업체노동실태현황 2004~2016년 — 20년 추이용. 산업분류 개정(2008·2017·2024년)과 조사 방식 전환(2020년)을 표시해 이어 붙입니다.</li>
         <li>한국은행 지역산업연관표 — 시도별 생산·부가가치·취업 유발계수.</li>
         <li>한국산업단지공단 산업단지 현황(분양·입주·가동업체, 생산·수출·고용) — 입지정보 화면용.</li>
         <li>국토교통부 브이월드 주소 좌표 오픈API — 공장 위치 지도용.</li>
@@ -883,8 +887,8 @@
   <a href="#manual" class="tab-man"><svg><use href="#i-doc"/></svg>매뉴얼</a>
 </nav>
 
-<script src="assets/site.js?v=20261129a5" defer></script>
-<script src="assets/explore.js?v=20261129a5" defer></script>
-<script src="assets/indicators.js?v=20261129a5" defer></script>
+<script src="assets/site.js?v=20261129a6" defer></script>
+<script src="assets/explore.js?v=20261129a6" defer></script>
+<script src="assets/indicators.js?v=20261129a6" defer></script>
 </body>
 </html>

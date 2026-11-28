@@ -1115,3 +1115,7 @@ footer a { color: var(--muted); }
   #src-raw tbody td:nth-child(5) { grid-column: 2; font-size: 0.85rem; color: var(--muted); }
   #src-raw tbody td.num::after { content: "행"; }
 }
+/* 20년 추이 */
+.chart .brk { stroke: var(--viz-axis); stroke-width: 1; stroke-dasharray: 4 3; }
+.long-fam + .long-fam { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.long-h { margin: 0 0 8px; font-size: 0.95rem; font-weight: 700; color: var(--ink); }

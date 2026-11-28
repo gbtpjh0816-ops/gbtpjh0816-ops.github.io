@@ -12,7 +12,7 @@
     est: { name: '전국사업체조사', org: '국가데이터처', tbl: 'DT_1K52F01', series: ['사업체수', '종사자수'], unit: ['개', '명'],
       scope: '1인 이상 모든 사업체 · 산업 세세분류까지' },
     mmc: { name: '광업·제조업조사', org: '국가데이터처', tbl: 'DT_1FS1101', series: ['사업체수', '종사자수', '출하액', '부가가치'], unit: ['개', '명', '백만 원', '백만 원'],
-      scope: '종사자 10명 이상 광업·제조업 사업체 · 세세분류까지' },
+      scope: '종사자 10명 이상 광업·제조업 사업체 · 세세분류까지 · 2016~2019년은 제11차 산업분류로 다시 분류해 공표한 표(DT_1FS1101_R)' },
     moel: { name: '사업체노동실태현황', org: '고용노동부', tbl: 'DT_118N_SAUPM78', series: ['사업체수', '종사자수'], unit: ['개', '명'],
       scope: '임금근로자 등이 1명 이상 있는 사업체(자영업자·무급가족만 있는 곳과 공공행정 제외) · 대분류와 제조업 중분류' },
     gbs: { name: '경상북도 사업체조사', org: '경상북도', tbl: 'DT_H10005', series: ['사업체수', '종사자수'], unit: ['개', '명'],
@@ -538,6 +538,7 @@
       if (st.rid !== refId(st.ds)) { parts.push(['rx-kpi', '분석지표']); indicators(grid); }
       parts.push(['rx-trend', '추이']);
       trend(grid);
+      if (longTrend(grid)) parts.push(['rx-long', '20년 추이']);
       if (st.rid !== refId(st.ds)) { parts.push(['rx-port', '포트폴리오']); portfolio(grid); }
       parts.push(['rx-peer', '지역 비교']);
       peers(grid);
@@ -770,6 +771,98 @@
     csvButton(foot, fullName(r) + '_' + kname(st.node, ds) + '_추이', head, function () { return yrs.map(function (y, i) { return row(i, true); }); });
     src(foot, '자료: ' + D.org + ' 「' + D.name + '」. 지수는 값이 있는 첫해를 100으로 둔 값입니다.');
     rmeta(c, '지수는 값이 있는 첫해를 100으로 둔 값' + (isRef ? '' : ', 비교 대상은 ' + refName(ds) + ' 같은 업종'), D.org + ' 「' + D.name + '」 ' + (yrs[0] === yrs[yrs.length - 1] ? yrs[0] : yrs[0] + '~' + yrs[yrs.length - 1]) + '년', yrs[yrs.length - 1]);
+  }
+
+  /* ───── 20년 추이: 기준(조사 방식·산업분류)이 다른 옛 통계를 지금 통계와 잇지 않고 나란히 그린다 ───── */
+  function longFams(rid, node) {
+    var F = FILES[rid] || {}, L = F.long || {}, LY = IDX.long_years || {}, fams = [];
+    if (!node || node === '@' || node.length > 3) return fams;
+    var row = function (blk) { return blk && blk[node] ? blk[node] : null; };
+    if (row(L.esh) && row(F.est)) fams.push({ key: 'est', title: '전국사업체조사(종사자 1명 이상)', segs: [
+      { years: LY.esh, row: row(L.esh), label: '조사기반 · 제10차 산업분류', cls: 'm' },
+      { years: F.years.est, row: row(F.est), label: '등록기반 · 제11차 산업분류', cls: 'a' }],
+      brk: [[F.years.est[0], '등록기반 전환']], note: '2020년부터 행정자료를 쓰는 등록기반으로 바뀌어, 2020년은 두 방식의 값이 함께 있고 서로 다름. 증감은 같은 방식 안에서만 견줌' });
+    if (node !== '0' && row(L.mmh) && row(F.mmc)) fams.push({ key: 'mmc', title: '광업·제조업조사(종사자 10명 이상)', segs: [
+      { years: LY.mmh, row: row(L.mmh), label: '제10차 산업분류', cls: 'm' },
+      { years: F.years.mmc, row: row(F.mmc), label: '제11차 산업분류', cls: 'a' }],
+      brk: [[F.years.mmc[0], '제11차 분류']], note: '2016년은 두 산업분류로 함께 집계된 해. 2010년 값은 국가통계포털 이 통계표에 없음' });
+    if (row(L.moh) && row(F.moel)) fams.push({ key: 'moel', title: '사업체노동실태현황(고용노동부)', segs: [
+      { years: LY.moh, row: row(L.moh), label: '제8·9차 산업분류', cls: 'm' },
+      { years: F.years.moel, row: row(F.moel), label: '제10·11차 산업분류', cls: 'a' }],
+      brk: [[LY.moh[0] <= 2007 ? 2007 : null, '제9차'], [F.years.moel[0], '통계표 변경']].filter(function (x) { return x[0]; }),
+      note: '2004~2006년은 제8차, 2007~2016년은 제9차, 2017년부터는 다른 통계표(제10차, 2024년부터 제11차)라 이어지는 해의 증감은 그대로 읽지 않음' });
+    return fams;
+  }
+  function longChart(box, fam, si, name) {
+    V.fresh(box);
+    var W = box.clientWidth; if (!W) return;
+    var H = 280, Lm = 64, Rm = 18, Tp = 30, B = 30;
+    var y0 = Infinity, y1 = -Infinity, vmax = 0;
+    fam.segs.forEach(function (sg) { y0 = Math.min(y0, sg.years[0]); y1 = Math.max(y1, sg.years[sg.years.length - 1]); sg.row[si].forEach(function (x) { if (x != null) vmax = Math.max(vmax, x); }); });
+    if (!vmax) return;
+    var step = Math.pow(10, Math.floor(Math.log10(vmax / 4))), m = vmax / 4 / step; step *= m > 5 ? 10 : m > 2 ? 5 : m > 1 ? 2 : 1;
+    var top = Math.ceil(vmax * 1.05 / step) * step;
+    var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': name });
+    function X(y) { return Lm + (y1 === y0 ? 0 : (y - y0) * (W - Lm - Rm) / (y1 - y0)); }
+    function Y(x) { return Tp + (top - x) / top * (H - Tp - B); }
+    for (var t = 0; t <= top + 1e-9; t += step) { S('line', { x1: Lm, x2: W - Rm, y1: Y(t), y2: Y(t), 'class': t === 0 ? 'axis' : 'grid' }, svg); T(svg, Lm - 6, Y(t) + 4, fmt(t), '', 'end'); }
+    var every = (W - Lm - Rm) / (y1 - y0 || 1) < 34 ? ((W - Lm - Rm) / (y1 - y0 || 1) < 18 ? 4 : 2) : 1;
+    var xl = [];
+    for (var yy = y0; yy <= y1; yy++) if ((yy - y0) % every === 0 || yy === y1) xl.push(yy);
+    if (xl.length > 1 && X(xl[xl.length - 1]) - X(xl[xl.length - 2]) < 36) xl.splice(xl.length - 2, 1); // 마지막 해와 붙는 바로 앞 눈금은 뺀다
+    xl.forEach(function (yy) { T(svg, X(yy), H - 6, String(yy), '', 'middle'); });
+    fam.brk.forEach(function (b) {
+      if (b[0] <= y0 || b[0] > y1) return;
+      S('line', { x1: X(b[0]), x2: X(b[0]), y1: Tp - 6, y2: H - B, 'class': 'brk' }, svg);
+      T(svg, X(b[0]) + 4, Tp - 10, b[1], 'quad', 'start');
+    });
+    fam.segs.forEach(function (sg) {
+      var d = '', pen = false;
+      sg.years.forEach(function (yy, i) { var x = sg.row[si][i]; if (x == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(yy) + ',' + Y(x); pen = true; });
+      S('path', { d: d, 'class': 'l-' + sg.cls }, svg);
+      sg.years.forEach(function (yy, i) { var x = sg.row[si][i]; if (x != null) S('circle', { cx: X(yy), cy: Y(x), r: 3, 'class': 'm-' + sg.cls }, svg); });
+    });
+    var hair = S('line', { x1: 0, x2: 0, y1: Tp, y2: H - B, 'class': 'hair', visibility: 'hidden' }, svg);
+    var w = (W - Lm - Rm) / (y1 - y0 || 1);
+    for (var yh = y0; yh <= y1; yh++) (function (yr) {
+      var hit = S('rect', { x: X(yr) - w / 2, y: Tp, width: w, height: H - Tp - B, 'class': 'hit', tabindex: 0, 'aria-label': name + ' ' + yr + '년' }, svg);
+      V.bindTip(box, hit, function () {
+        var rows = [];
+        fam.segs.forEach(function (sg) { var i = sg.years.indexOf(yr); if (i < 0) return; var x = sg.row[si][i]; rows.push([sg.label, x == null ? '–' : show(fam.key, si, x)]); });
+        return { title: yr + '년', rows: rows.length ? rows : [['', '자료 없음']] };
+      }, function () { hair.setAttribute('x1', X(yr)); hair.setAttribute('x2', X(yr)); hair.setAttribute('visibility', 'visible'); }, function () { hair.setAttribute('visibility', 'hidden'); });
+    })(yh);
+    box.appendChild(svg);
+  }
+  function longTrend(grid) {
+    var r = BY[st.rid], fams = longFams(st.rid, st.node);
+    if (!fams.length) return false;
+    var allY = [];
+    fams.forEach(function (f) { f.segs.forEach(function (sg) { allY = allY.concat(sg.years); }); });
+    var ya = Math.min.apply(null, allY), yb = Math.max.apply(null, allY);
+    var c = card(grid, 'rx-long', '20년 추이: ' + kname(st.node, st.ds), ya + '~' + yb + '년 · 기준이 바뀐 해는 점선 · 옛 기준(회색)과 지금 기준(색)을 잇지 않고 나란히', true);
+    var srcs = [];
+    fams.forEach(function (f) {
+      var si = f.key === 'mmc' ? st.si : Math.min(st.si, 1), D = DS[f.key];
+      var sub = el('div', 'long-fam'); c.appendChild(sub);
+      sub.appendChild(el('h4', 'long-h', f.title + ' · ' + D.series[si] + '(' + D.unit[si] + ')'));
+      legend(sub, f.segs.map(function (sg) { return ['line ' + sg.cls, sg.label + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년']; }));
+      chartBox(sub, function (box) { longChart(box, f, si, fullName(r) + ' ' + kname(st.node, st.ds) + ' ' + f.title + ' ' + D.series[si] + ' 20년 추이'); });
+      sub.appendChild(el('p', 'note', f.note + '.'));
+      var ys = [];
+      f.segs.forEach(function (sg) { sg.years.forEach(function (y) { if (ys.indexOf(y) < 0) ys.push(y); }); });
+      ys.sort();
+      var head = ['연도'].concat(f.segs.map(function (sg) { return sg.label; }));
+      var rowOf = function (y, raw) { return [String(y)].concat(f.segs.map(function (sg) { var i = sg.years.indexOf(y); var x = i < 0 ? null : sg.row[si][i]; return raw ? (i < 0 ? '' : x) : (i < 0 ? '' : x == null ? '–' : fmt(x)); })); };
+      table(sub, head, ys.map(function (y) { return { cells: rowOf(y, false) }; }));
+      var foot = el('div', 'rx-foot'); sub.appendChild(foot);
+      csvButton(foot, fullName(r) + '_' + kname(st.node, st.ds) + '_' + D.name + '_20년', head, function () { return ys.map(function (y) { return rowOf(y, true); }); });
+      var fy0 = Math.min.apply(null, ys), fy1 = Math.max.apply(null, ys);
+      srcs.push(D.org + ' 「' + D.name + '」 ' + fy0 + '~' + fy1 + '년(' + f.segs.map(function (sg) { return sg.label.split(' · ')[0] + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년'; }).join(', ') + ')');
+    });
+    src(c, '자료: ' + srcs.join(', ') + '. 옛 기준 값은 국가통계포털이 공표한 그대로이며, 지역 경계는 지금 시군구 기준(통합된 옛 시군은 더함).');
+    rmeta(c, '옛 기준과 지금 기준을 잇지 않고 나란히 표시, 기준이 바뀐 해는 점선', srcs.join(', '), yb);
+    return true;
   }
 
   function portfolio(grid) {
@@ -2317,7 +2410,8 @@
       var r6 = el('div', 'wz-row'); b3.appendChild(r6); r6.appendChild(el('span', 'wz-l', '끝'));
       chip(r6, '마지막 해', !SM.y1, function () { SM.y1 = null; drawWz(); });
       yl.forEach(function (y) { if (!SM.y0 || y > SM.y0) chip(r6, y + '년', SM.y1 === y, function () { SM.y1 = y; drawWz(); }); });
-      b3.appendChild(el('p', 'note', '전국사업체조사·광업·제조업조사는 2020~2024년, 고용노동부 사업체노동실태현황은 2017~2024년, 경상북도 사업체조사는 2020~2023년입니다(2024년 기준은 국가통계포털 미공표, 2026년 11월 확인). 자료가 없는 해를 고르면 가능한 해로 맞추고 보고서에 적습니다.'));
+      var yr = function (k) { var a = IDX.years[k] || []; return a.length ? a[0] + '~' + a[a.length - 1] + '년' : '–'; };
+      b3.appendChild(el('p', 'note', '전국사업체조사는 ' + yr('est') + ', 광업·제조업조사는 ' + yr('mmc') + ', 고용노동부 사업체노동실태현황은 ' + yr('moel') + ', 경상북도 사업체조사는 ' + yr('gbs') + '입니다(경상북도 2024년 기준은 국가통계포털 미공표, 2026년 11월 확인). 자료가 없는 해를 고르면 가능한 해로 맞추고 보고서에 적습니다.'));
       // 4. 경제지표
       var b4 = step(4, '경제지표', IP_PARTS.filter(function (x) { return SM.parts[x[0]]; }).length + '개 · ' + (SM.style === 'g' ? '개조식' : '서술형'));
       var r7 = el('div', 'wz-row'); b4.appendChild(r7);

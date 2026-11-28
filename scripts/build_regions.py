@@ -119,6 +119,13 @@ for y, sc, _sn, code, nm, itm, _in, v in est_rows:
 
 # ── 3. 광업·제조업조사: 전국·시도·시군구 × 광업·제조업 세세분류 × 2020~(받은 마지막 해) ─────────
 mmc_rows = list(rd(RAW / "mmc_sigungu_2020_2024.csv.gz"))
+# 2016~2019년: 국가데이터처가 같은 조사를 제11차 산업분류로 다시 분류해 공표한 표(DT_1FS1101_R). 코드·이름·지역 체계가 2020년 이후 표와 같다.
+mmc_hist_path = RAW / "mmc_hist_2007_2020.csv.gz"
+if mmc_hist_path.exists():
+    cur_y = {int(r[0]) for r in mmc_rows}
+    for y, tbl, itm, _iname, unit, v, _o1, rc, rn, _o2, code, nm in rd(mmc_hist_path):
+        if tbl == "DT_1FS1101_R" and int(y) not in cur_y:
+            mmc_rows.append([y, rc, rn, code, nm, itm, _iname, unit, v])
 MMC_Y = sorted({int(r[0]) for r in mmc_rows})
 MMC_I = {"T01": 0, "T02": 1, "T04": 2, "T06": 3}
 for y, rc, _rn, code, nm, itm, _in, _unit, v in mmc_rows:
@@ -308,6 +315,119 @@ for rid, b in fac.items():
                          "in_complex": sum(b["cx"].values()), "sub": dict(b["sub"]),
                          "file": f"data/region/f/{rid}.json" if rid in fac_lists else None}
 
+# ── 9-1. 20년 추이용 옛 통계: 기준(조사 방식·산업분류)이 달라 지금 통계에 이어 붙이지 않고 'long'에 따로 둔다 ─────
+#   esh: 전국사업체조사(조사기반, 제10차 산업분류로 소급) 2006~2020 · 전국·17개 시도 · 대분류·중분류
+#   mmh: 광업·제조업조사(제10차 산업분류, DT_1FS1001) 2007~2016 · 전국·시도·시군구 · 대분류·중분류(2010년은 조사 없음)
+#   moh: 고용노동부 사업체노동실태현황(제8·9차 산업분류) 2004~2016 · 시도·시군구 · 전체 산업과 제조업
+LONG_Y = {}
+POISON = set()  # 옛 시군을 더할 때 한 곳이라도 비공개면 합계도 비공개
+
+
+def _nm(s):
+    return re.sub(r"[\s·ㆍ,()（）;]", "", s or "")
+
+
+def put_long(rid, ds, code, si, yi, v, ns, ny, add=False):
+    d = R[rid].setdefault("long", {}).setdefault(ds, {})
+    row = d.get(code)
+    if row is None:
+        row = d[code] = [[None] * ny for _ in range(ns)]
+    if v is None:
+        if add:
+            POISON.add((rid, ds, code, si, yi))
+        return
+    if add and row[si][yi] is not None:
+        row[si][yi] += v
+    elif row[si][yi] is None:
+        row[si][yi] = v
+
+
+esh_rows = [r for p in (RAW / "est_hist_2006_2020.csv.gz", RAW / "est_hist_fill_2006_2020.csv.gz") if p.exists() for r in rd(p)]
+if esh_rows:
+    ESH_Y = sorted({int(r[0]) for r in esh_rows})
+    LONG_Y["esh"] = ESH_Y
+    for y, _t, _ic, iname, _u, v, _o1, rc, _rn, _o2, code, nm, _o3, _bc, bn in esh_rows:
+        if len(code) > 3 or bn != "계":
+            continue
+        if code != "0" and _nm(nm) != _nm(ksic.get(code)):  # 제10차와 제11차에서 이름(범위)이 다른 업종은 잇지 않는다(J60·K65)
+            continue
+        rid = "00" if rc == "00" else rc
+        if rid not in regions or rid in ("29",) and int(y) < 2012:
+            continue
+        put_long(rid, "esh", code, 0 if iname == "사업체수" else 1, ESH_Y.index(int(y)), num(v), 2, len(ESH_Y))
+
+mmh_rows = [r for r in rd(RAW / "mmc_hist_2007_2020.csv.gz") if r[1] == "DT_1FS1001" and int(r[0]) <= 2016] if (RAW / "mmc_hist_2007_2020.csv.gz").exists() else []
+if mmh_rows:
+    # 어떤 해에는 시 합계 줄 없이 일반구 줄만 있다(예: 2007년 청주시 = 상당구 + 흥덕구). 그때는 일반구를 더해 시 합계 줄을 만든다.
+    code_name = {r[7]: r[8] for r in mmh_rows if len(r[7]) == 5 and r[7][-1] == "0"}
+    have = {(r[0], r[2], r[10], r[7]) for r in mmh_rows}
+    gu = collections.defaultdict(list)
+    for r in mmh_rows:
+        if len(r[7]) == 5 and r[7][-1] != "0" and r[7][:4] + "0" in code_name and (r[0], r[2], r[10], r[7][:4] + "0") not in have:
+            gu[(r[0], r[2], r[10], r[7][:4] + "0")].append(num(r[5]))
+    for (y, itm, code, pc), vals in gu.items():
+        v = None if any(x is None for x in vals) else sum(vals)
+        mmh_rows.append([y, "DT_1FS1001", itm, "", "", "" if v is None else str(v), "", pc, code_name[pc], "", code, ksic.get(code, "")])
+    MMH_Y = list(range(min(int(r[0]) for r in mmh_rows), max(int(r[0]) for r in mmh_rows) + 1))  # 빠진 해(2010)도 자리를 둔다
+    LONG_Y["mmh"] = MMH_Y
+    for y, _t, itm, _iname, _u, v, _o1, rc, _rn, _o2, code, nm, *_ in mmh_rows:
+        if len(code) > 3 or itm not in MMC_I:
+            continue
+        if code != "0" and _nm(nm) != _nm(ksic.get(code)):
+            continue
+        if rc == "37510":
+            rid = GUNWI
+        elif len(rc) == 5 and rc[-1] != "0":
+            continue
+        elif len(rc) == 5 and rc not in regions:
+            rid = resolve(rc[:2], _rn)  # 옛 시군(마산·진해→창원 등)은 이름으로 지금 시에 더한다
+        else:
+            rid = rc
+        if not rid or rid not in regions:
+            continue
+        put_long(rid, "mmh", code, MMC_I[itm], MMH_Y.index(int(y)), num(v), 4, len(MMH_Y), add=len(rc) == 5)
+
+moh_path = RAW / "moel_hist_2004_2016.csv.gz"
+if moh_path.exists():
+    moh_rows = list(rd(moh_path))
+    MOH_Y = sorted({int(r[0]) for r in moh_rows})
+    # 통합된 뒤에도 빈 줄로 남은 옛 시군(예: 2010~2013년 마산시·진해시)은 건너뛴다(전체 산업 값이 비어 있는 줄)
+    dead = {(r[0], r[7]) for r in moh_rows if (r[10].endswith(".0") or r[10].endswith("_9S0")) and num(r[5]) is None}
+    LONG_Y["moh"] = MOH_Y
+    for y, _t, itm, _iname, _u, v, _o1, zc, zn, _o2, ic, _inm, *_ in moh_rows:
+        ind = ic.split(".")[-1] if "." in ic else re.sub(r"^.*_9S", "", ic)
+        if int(y) <= 2006:  # 제8차 분류: C는 광업, D가 제조업(제9차 이후 C)
+            if ind == "C":
+                continue
+            if ind == "D":
+                ind = "C"
+        if ind not in ("0", "C"):
+            continue
+        if (y, zc) in dead:
+            continue
+        tail = zc.split("_")[-1]
+        if "ZONE_" in zc and tail.startswith("07"):
+            tail = tail[2:]
+        sido = tail[:2]
+        rid = sido if len(tail) == 2 else resolve(sido, zn)
+        if not rid or rid not in regions:
+            continue
+        # 옛 시군(마산·진해→창원, 청원→청주)은 지금 시에 더한다
+        put_long(rid, "moh", ind, 0 if itm.endswith("ED_1") else 1, MOH_Y.index(int(y)), num(v), 2, len(MOH_Y), add=len(tail) > 2)
+    for rid_, ds_, code_, si_, yi_ in POISON:
+        R[rid_]["long"][ds_][code_][si_][yi_] = None
+    nat = {}
+    for c, _, _ in SIDO:
+        for code_, series in R[c].get("long", {}).get("moh", {}).items():
+            acc = nat.setdefault(code_, [[None] * len(MOH_Y) for _ in range(2)])
+            for si in range(2):
+                for yi in range(len(MOH_Y)):
+                    v = series[si][yi]
+                    if v is not None:
+                        acc[si][yi] = (acc[si][yi] or 0) + v
+    R["00"].setdefault("long", {})["moh"] = nat
+
+
 # ── 10. 5극3특 권역(초광역권): 소속 시도를 더한다 ───────────────────────────────────────
 GROUPS = [("sudo", "수도권", ["11", "23", "31"]), ("dongnam", "동남권", ["21", "26", "38"]),
           ("daegyeong", "대경권", ["22", "37"]), ("jungbu", "중부권", ["25", "29", "33", "34"]),
@@ -346,6 +466,10 @@ for gid, gname, members in GROUPS:
         bl = [R[m][ds] for m in members if ds in R[m]]
         if bl:
             G[ds] = add_blocks(bl)
+    for ds in LONG_Y:
+        bl = [R[m]["long"][ds] for m in members if ds in R[m].get("long", {})]
+        if len(bl) == len(members):
+            G.setdefault("long", {})[ds] = add_blocks(bl)
     tr = [R[m]["trade"] for m in members if "trade" in R[m]]
     if tr:
         G["trade"] = {"hs": add_blocks([t["hs"] for t in tr]), "names": {k: v for t in tr for k, v in t["names"].items()},
@@ -395,7 +519,7 @@ for rid, meta in regions.items():
     if meta["level"] == 2 and not data:
         continue
     blk = {**meta, "years": {k: years[k] for k in years if k in data}}
-    for k in ("est", "mmc", "moel", "gbs", "trade", "nps", "listed", "factory", "listed_by_sido"):
+    for k in ("est", "mmc", "moel", "gbs", "trade", "nps", "listed", "factory", "listed_by_sido", "long"):
         if k in data:
             blk[k] = data[k]
     dump(OUT / "r" / f"{rid}.json", blk)
@@ -457,6 +581,7 @@ fetch_log = json.loads((RAW / "fetch_log.json").read_text(encoding="utf-8")) if 
 dump(OUT / "index.json", {
     "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     "years": years,
+    "long_years": LONG_Y,
     "kosis_tables": fetch_log.get("tables", {}),
     "nps": nps.get("meta", {}),
     "regions": sorted(index, key=lambda r: r["id"]),
