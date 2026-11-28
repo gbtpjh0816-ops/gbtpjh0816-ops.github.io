@@ -1,6 +1,6 @@
 {
- "started": "2026-11-28T12:15:36.248803+00:00",
- "calls": 841,
+ "started": "2026-11-28T16:05:08.612125+00:00",
+ "calls": 1057,
  "tables": {
   "DT_1K52F01(분류목록)": {
    "org": "국가데이터처",
@@ -265,8 +265,8 @@
   },
   "DT_1FS1101_R": {
    "org": "101",
-   "rows": 0,
-   "last_change": "",
+   "rows": 116064,
+   "last_change": "2026-03-11",
    "objs": [
     "시도별",
     "산업별"
@@ -280,8 +280,8 @@
   },
   "DT_1FS1001": {
    "org": "101",
-   "rows": 0,
-   "last_change": "",
+   "rows": 380344,
+   "last_change": "2022-08-30",
    "objs": [
     "시도별",
     "산업별"
@@ -376,77 +376,22 @@
     "사업체수",
     "총종사자수_계"
    ]
+  },
+  "DT_1K52C01": {
+   "org": "101",
+   "rows": 74304,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
   }
  },
- "errors": [
-  "DT_1FS1101_R 2016 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2016 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2016 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2016 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2017 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2017 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2017 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2017 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2018 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2018 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2018 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2018 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2019 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2019 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2019 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1101_R 2019 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2007 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2007 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2007 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2007 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2008 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2008 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2008 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2008 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2009 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2009 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2009 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2009 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2011 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2011 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2011 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2011 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2012 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2012 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2012 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2012 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2013 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2013 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2013 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2013 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2014 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2014 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2014 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2014 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2015 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2015 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2015 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2015 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2016 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2016 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2016 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2016 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2017 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2017 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2017 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2017 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2018 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2018 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2018 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2018 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2019 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2019 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2019 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2019 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2020 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2020 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2020 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
-  "DT_1FS1001 2020 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다."
- ],
- "finished": "2026-11-28T15:50:23.802176+00:00"
+ "errors": [],
+ "finished": "2026-11-28T17:45:49.311831+00:00"
 }
