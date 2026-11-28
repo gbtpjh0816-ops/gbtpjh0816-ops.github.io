@@ -118,6 +118,13 @@
     mctx.font = (weight || 400) + ' ' + (size || 12) + 'px "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     return mctx.measureText(s).width;
   }
+  // 그림(PNG)·한글 보고서로 옮길 때는 시스템 글꼴(맑은 고딕 등)로 그려져 글자가 더 넓을 수 있어, 두 글꼴 중 넓은 폭을 쓴다
+  var EXPORT_FONT = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+  function twx(s, size, weight) {
+    var a = tw(s, size, weight);
+    mctx.font = (weight || 400) + ' ' + (size || 12) + 'px ' + EXPORT_FONT;
+    return Math.max(a, mctx.measureText(s).width);
+  }
   function hbar(x0, y, w, h, r) {
     if (w <= 0.5) return '';
     r = Math.min(r, w, h / 2);
@@ -172,7 +179,7 @@
   function barChart(box, items, o) {
     fresh(box);
     var W = box.clientWidth; if (!W) return;
-    var need = Math.max.apply(null, items.map(function (i) { return tw(i.label, 12, i.strong ? 600 : 400); })) + 14;
+    var need = Math.max.apply(null, items.map(function (i) { return twx(i.label, 12, i.strong ? 600 : 400); })) + 16;
     var narrow = need > W * 0.42 || W < 300;
     var labelW = narrow ? 0 : need;
     var valW = o.valW || Math.max(44, Math.max.apply(null, items.map(function (i) { return tw(o.valFmt(i.value), 12, 600); })) + 12);
@@ -215,7 +222,7 @@
     fresh(box);
     var W = box.clientWidth; if (!W) return;
     var narrow = W < 520;
-    var labelW = narrow ? 0 : Math.min(Math.max.apply(null, items.map(function (i) { return tw(i.label); })) + 14, W * 0.38);
+    var labelW = narrow ? 0 : Math.min(Math.max.apply(null, items.map(function (i) { return twx(i.label); })) + 16, W * 0.38);
     var rowH = narrow ? 38 : 24, top = 8, axisH = 22, R = 16;
     var plotX = labelW + 6, plotW = W - plotX - R;
     function x(v) { return plotX + v / o.max * plotW; }
@@ -474,7 +481,7 @@
     }
   })();
 
-  window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
+  window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, twx: twx, EXPORT_FONT: EXPORT_FONT, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
     fresh: fresh, niceTicks: niceTicks, barChart: barChart, dotChart: dotChart, bubbleChart: bubbleChart, route: route };
   route();
   load();
