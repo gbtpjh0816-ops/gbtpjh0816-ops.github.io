@@ -189,9 +189,12 @@
     function x(v) { return plotX + v / max * plotW; }
     var H = top + items.length * rowH + axisH;
     var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.aria });
+    var lastR = -1e9; // 눈금 글자가 좁은 화면에서 서로 붙으면 건너뛴다(선은 그대로)
     o.ticks.forEach(function (t) {
       S('line', { x1: x(t), x2: x(t), y1: top - 4, y2: H - axisH + 2, 'class': 'grid' }, svg);
-      T(svg, x(t), H - 6, o.tickFmt(t), '', 'middle');
+      var lb = o.tickFmt(t), lw = tw(lb, 12);
+      if (x(t) - lw / 2 < lastR + 8) return;
+      T(svg, x(t), H - 6, lb, '', 'middle'); lastR = x(t) + lw / 2;
     });
     items.forEach(function (it, i) {
       var y0 = top + i * rowH;
@@ -228,9 +231,12 @@
     function x(v) { return plotX + v / o.max * plotW; }
     var H = top + items.length * rowH + axisH;
     var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.aria });
+    var lastR = -1e9;
     o.ticks.forEach(function (t) {
       S('line', { x1: x(t), x2: x(t), y1: top - 2, y2: H - axisH + 2, 'class': 'grid' }, svg);
-      T(svg, x(t), H - 6, o.tickFmt(t), '', 'middle');
+      var lb = o.tickFmt(t), lw = tw(lb, 12);
+      if (x(t) - lw / 2 < lastR + 8) return;
+      T(svg, x(t), H - 6, lb, '', 'middle'); lastR = x(t) + lw / 2;
     });
     items.forEach(function (it, i) {
       var y0 = top + i * rowH, cy = narrow ? y0 + 26 : y0 + rowH / 2;
@@ -295,11 +301,11 @@
     order.forEach(function (it) {
       if (labelled >= (W < 520 ? 5 : 8)) return;
       var cx = X(it.lq), cy = Y(it.diff), r = rad(it.size), w = tw(it.short) + 4;
-      var cands = [[cx + r + 4, cy + 4, 'start'], [cx - r - 4, cy + 4, 'end'], [cx, cy - r - 6, 'middle'], [cx, cy + r + 14, 'middle'],
+      var cands = [[cx + r + 4, cy + 4, 'start'], [cx - r - 4, cy + 4, 'end'], [cx, cy - r - 7, 'middle'], [cx, cy + r + 15, 'middle'],
         [cx + r + 4, cy - 12, 'start'], [cx + r + 4, cy + 20, 'start'], [cx - r - 4, cy - 12, 'end'], [cx - r - 4, cy + 20, 'end']];
       for (var c = 0; c < cands.length; c++) {
         var p = cands[c], x1 = p[2] === 'start' ? p[0] : p[2] === 'end' ? p[0] - w : p[0] - w / 2;
-        var bx = { x1: x1, x2: x1 + w, y1: p[1] - 11, y2: p[1] + 3 };
+        var bx = { x1: x1 - 2, x2: x1 + w + 2, y1: p[1] - 13, y2: p[1] + 5 };
         if (bx.x1 < L || bx.x2 > W - R || bx.y1 < Tp || bx.y2 > H - B) continue;
         if (hits(bx)) continue;
         T(svg, p[0], p[1], it.short, 'ink', p[2]);

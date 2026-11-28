@@ -358,7 +358,7 @@
     V.fresh(box);
     var W = box.clientWidth; if (!W) return;
     var cols = W < 560 || panels.length === 1 ? 1 : 2, gap = 24;
-    var pw = (W - gap * (cols - 1)) / cols, ph = 180;
+    var pw = (W - gap * (cols - 1)) / cols, ph = 192;
     var H = Math.ceil(panels.length / cols) * (ph + 26);
     var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.aria });
     function idx(a) { var b0 = null; return a.map(function (x) { if (x == null || x <= 0) return null; if (b0 == null) b0 = x; return x / b0 * 100; }); }
@@ -371,7 +371,7 @@
     lo = Math.floor((lo - span * 0.08) / step) * step; hi = Math.ceil((hi + span * 0.08) / step) * step;
     panels.forEach(function (p, k) {
       var ox = (k % cols) * (pw + gap), oy = Math.floor(k / cols) * (ph + 26);
-      var L = 36, R = 46, Tp = 24, B = 22;
+      var L = 36, R = 46, Tp = 32, B = 28;
       var g = S('g', { transform: 'translate(' + ox + ',' + oy + ')' }, svg);
       T(g, 0, 14, p.title, 'strong');
       function X(i) { return L + (years.length === 1 ? 0 : i * (pw - L - R) / (years.length - 1)); }
@@ -390,7 +390,7 @@
         S('path', { d: d, 'class': 'l-' + s[0] }, g);
         for (var i = s[1].length - 1; i >= 0; i--) if (s[1][i] != null) { S('circle', { cx: X(i), cy: Y(s[1][i]), r: 4, 'class': 'm-' + s[0] + ' ring' }, g); ends.push([Y(s[1][i]), fmt(s[1][i], 1), X(i)]); break; }
       });
-      if (ends.length === 2 && Math.abs(ends[0][0] - ends[1][0]) < 14) { var up = ends[0][0] <= ends[1][0] ? 0 : 1; ends[up][0] -= 7; ends[1 - up][0] += 7; }
+      if (ends.length === 2 && Math.abs(ends[0][0] - ends[1][0]) < 18) { var up = ends[0][0] <= ends[1][0] ? 0 : 1, mid = (ends[0][0] + ends[1][0]) / 2; ends[up][0] = mid - 9; ends[1 - up][0] = mid + 9; }
       ends.forEach(function (e) { T(g, e[2] + 8, e[0] + 4, e[1], 'ink'); });
       var hair = S('line', { x1: 0, x2: 0, y1: Tp, y2: ph - B, 'class': 'hair', visibility: 'hidden' }, g);
       var w = years.length > 1 ? (pw - L - R) / (years.length - 1) : pw - L - R;
@@ -1588,7 +1588,7 @@
   function multiLines(box, series, years) {
     V.fresh(box);
     var W = box.clientWidth; if (!W) return;
-    var H = 260, L = 40, R = 96, Tp = 14, B = 24;
+    var H = 266, L = 40, R = 96, Tp = 14, B = 30;
     function idx(a) { var b0 = null; return a.map(function (x) { if (x == null || x <= 0) return null; if (b0 == null) b0 = x; return x / b0 * 100; }); }
     series.forEach(function (s) { s.ix = idx(s.raw); });
     // 오른쪽 끝 이름표: 가장 긴 이름표 폭만큼 자리를 둔다(그림 파일 글꼴 기준)
@@ -1614,7 +1614,7 @@
     });
     // 이름표가 겹치지 않게 16px 간격으로 벌리고(아래로 넘치면 위로 되밀기), 선 끝과 이름표를 가는 선으로 잇는다
     ends.sort(function (a, b) { return a.y - b.y; });
-    var GAP = 16; ends.forEach(function (e) { e.ly = e.y; });
+    var GAP = 17; ends.forEach(function (e) { e.ly = e.y; });
     for (var k = 1; k < ends.length; k++) if (ends[k].ly - ends[k - 1].ly < GAP) ends[k].ly = ends[k - 1].ly + GAP;
     for (k = ends.length - 1; k >= 0; k--) { var lim = k === ends.length - 1 ? H - B : ends[k + 1].ly - GAP; if (ends[k].ly > lim) ends[k].ly = lim; }
     ends.forEach(function (e) {

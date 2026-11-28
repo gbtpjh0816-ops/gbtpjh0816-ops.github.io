@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129a2';
+  var VER = '20261129a3';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
@@ -85,10 +85,12 @@
     var x0 = lw, x1 = w - vw - dx;
     function X(v) { return x0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (x1 - x0); }
     var svg = svgIn(box, w, h, o.aria);
+    var lastR = -1e9; // 좁은 화면에서 눈금 글자가 붙으면 건너뛴다(선은 그대로)
     ticks(lo, hi, o.nt || 4).forEach(function (t) {
-      var x = X(t);
+      var x = X(t), lb = o.tick ? o.tick(t) : fmt(t, o.td || 0), lwd = tw(lb, 12);
       S('line', { x1: x, x2: x, y1: top - 6, y2: top + rows.length * rh, 'class': 'grid' }, svg);
-      T(svg, x, top - 10, o.tick ? o.tick(t) : fmt(t, o.td || 0), '', 'middle');
+      if (x - lwd / 2 < lastR + 8) return;
+      T(svg, x, top - 10, lb, '', 'middle'); lastR = x + lwd / 2;
     });
     var xb = X(base);
     rows.forEach(function (r, i) {

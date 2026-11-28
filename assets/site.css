@@ -781,22 +781,22 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .ip-close { grid-column: 2; grid-row: 1 / 4; align-self: start; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
 .ip-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 28px; align-items: start; }
 @media (max-width: 900px) { .ip-grid { grid-template-columns: minmax(0, 1fr); } }
-.ip-text { display: grid; gap: 18px; min-width: 0; }
+.ip-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 .ip-def { font-size: 1rem; line-height: 1.85; }
 .ip-blk h4, .ip-vh h4 { margin: 0 0 8px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); }
 .ip-c { font-size: 0.92rem; line-height: 1.75; min-width: 0; }
 .ip-c ul { margin: 0; padding-left: 1.1em; display: grid; gap: 5px; color: var(--muted); }
-.ip-viz { min-width: 0; display: grid; gap: 12px; align-content: start; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.ip-viz { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
 .ip-vh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .ip-vh h4 { margin: 0; color: var(--ink); font-size: 0.95rem; letter-spacing: 0; }
 .ip-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
-.ip-charts { display: grid; gap: 18px; min-width: 0; }
+.ip-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 .ip-take { font-size: 0.9rem; font-weight: 600; line-height: 1.6; }
 .ip-go { font-size: 0.88rem; font-weight: 600; justify-self: start; }
 .fx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 0.92rem; padding: 12px 14px; background: var(--accent-soft); border-radius: 10px; overflow-x: auto; }
 .fx > b { font-weight: 700; white-space: nowrap; }
 .fx i { font-style: normal; color: var(--muted); font-weight: 600; }
-.fxs { display: grid; gap: 8px; }
+.fxs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .frac { display: inline-grid; grid-template-rows: auto auto; text-align: center; vertical-align: middle; }
 .frac > span { padding: 2px 6px; white-space: nowrap; }
 .frac > span:first-child { border-bottom: 1px solid currentColor; }
@@ -808,8 +808,9 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .fxnote { margin-top: 8px; font-size: 0.84rem; color: var(--muted); line-height: 1.6; }
 .sig { font-size: 1.3em; line-height: 1; }
 .paren { font-size: 1.6em; font-weight: 300; line-height: 1; }
-.fxt { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.fxt { width: 100%; min-width: 0; border-collapse: collapse; font-size: 0.86rem; }
 .fxt th, .fxt td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fxt td { overflow-wrap: anywhere; }
 .fxt th { white-space: nowrap; color: var(--ink); background: var(--accent-soft); }
 .kchain { display: flex; flex-wrap: wrap; gap: 6px; }
 .kchain span { position: relative; display: grid; gap: 0; text-align: center; font-size: 0.78rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; box-shadow: 0 3px 0 var(--line); }
