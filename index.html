@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128n">
+<link rel="stylesheet" href="assets/site.css?v=20261128o">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -192,9 +192,11 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>주요 경제지표 소개</h2>
-        <p>지역 산업을 평가할 때 쓰는 질문과 대표 지표입니다. 먼저 숫자를 바꿔 가며 직접 계산해 보고, 아래 용어·지표 사전에서 KSIC 코드, 연평균 증가율(CAGR), 산업연관분석까지 산식과 예시를 확인할 수 있습니다.</p>
+        <p>지역산업을 진단할 때 쓰는 대표 지표 25가지입니다. 지표마다 계산 구조와 국가통계로 한 실제 계산, 값 읽는 법, 17개 시도 분포를 그림으로 풀었고, 아래에서 숫자를 바꿔 직접 계산해 볼 수도 있습니다.</p>
       </div>
-      <div class="case-head"><h3>직접 계산해 보기</h3><p>숫자를 바꾸면 결과가 바로 바뀝니다.</p></div>
+      <div class="ind-atlas" id="ind-atlas" aria-live="polite"><p class="note">지표를 불러오는 중입니다.</p></div>
+
+      <div class="case-head calc-head" id="calcs"><h3>직접 계산해 보기</h3><p>숫자를 바꾸면 결과가 바로 바뀝니다.</p></div>
       <div class="calcs">
         <div class="calc" id="calc-lq">
           <span class="q">이 지역에 이 산업이 얼마나 모여 있는가</span>
@@ -235,255 +237,6 @@
           <div class="legend"><span><i class="s1"></i>최초 수요 1.000</span><span><i class="s2"></i>1차 0.300</span><span><i class="s3"></i>2차 0.084</span><span><i class="s4"></i>3차 0.023</span><span><i class="s5"></i>이후 0.008</span></div>
           <div class="out">1.416<small>억 원 = 생산유발계수</small></div>
           <p class="why">단계마다 앞 단계의 재료 구매가 다시 재료 구매를 부르며 점점 작아지고, 그 합이 레온티에프 역행렬의 열 합계와 같아집니다. 설명을 위한 가상 수치입니다.</p>
-        </div>
-      </div>
-
-      <div class="groups">
-        <div class="group">
-          <span class="q">이 지역에 이 산업이 많이 모여 있는가</span>
-          <h3>특화·집적</h3>
-          <p>입지계수, 전국 대비 점유율, 산업 집중도로 지역이 왜 이 산업을 해야 하는지 보여 줍니다.</p>
-          <code>LQ = (지역 산업 ÷ 지역 전체) ÷ (전국 산업 ÷ 전국 전체)</code>
-        </div>
-        <div class="group">
-          <span class="q">커지고 있는가, 지역의 실력 때문인가</span>
-          <h3>성장성</h3>
-          <p>변이할당분석으로 일자리 증감을 국가 성장, 업종 구조, 지역 경쟁력 몫으로 나눕니다.</p>
-          <code>지역할당효과 = 기준연도 종사자 × (지역 증가율 − 전국 증가율)</code>
-        </div>
-        <div class="group">
-          <span class="q">한 사람이 얼마나 많은 가치를 만드는가</span>
-          <h3>생산성</h3>
-          <p>일자리 수가 아니라 질을 봅니다. 제조업은 광업제조업조사로 시군 단위까지 산출합니다.</p>
-          <code>노동생산성 = 부가가치 ÷ 종사자 수</code>
-        </div>
-        <div class="group">
-          <span class="q">새 기술을 만들 힘이 있는가</span>
-          <h3>혁신역량</h3>
-          <p>특허, 기업부설연구소, 정부 연구개발 투자로 앞으로의 경쟁력을 가늠합니다.</p>
-          <code>특허 밀도 = 특허 건수 ÷ 종사자 수 × 1,000</code>
-        </div>
-        <div class="group">
-          <span class="q">키우면 다른 산업에도 효과가 퍼지는가</span>
-          <h3>파급효과</h3>
-          <p>한국은행 지역산업연관표로 생산·부가가치·취업 유발 효과를 계산합니다.</p>
-          <code>생산유발계수 = (I − A)⁻¹ 의 열 합계</code>
-        </div>
-        <div class="group matrix-card">
-          <span class="q">네 가지 업종 유형</span>
-          <h3>포트폴리오 매트릭스</h3>
-          <div class="matrix" role="img" aria-label="입지계수와 증가율로 나눈 네 가지 업종 유형">
-            <span class="ylab">증가율 ↑ 전국보다 높음</span>
-            <div class="cell"><b>성장유망</b><span>신규 육성</span></div>
-            <div class="cell lead"><b>선도</b><span>집중 육성</span></div>
-            <div class="cell"><b>정체</b><span>구조조정 검토</span></div>
-            <div class="cell"><b>성숙</b><span>고도화·전환</span></div>
-            <span class="xlab">입지계수 1 미만 ← → 1 이상</span>
-          </div>
-        </div>
-      </div>
-
-
-      <div class="dict" id="dictionary">
-        <div class="dict-head">
-          <h3>용어·지표 사전</h3>
-          <p>항목을 누르면 정의, 산식, 예시가 펼쳐집니다.</p>
-        </div>
-        <div class="dict-cols">
-          <div class="dict-cat">
-            <h4>기초 용어</h4>
-            <details class="term">
-              <summary>KSIC 코드 <small>한국표준산업분류</small></summary>
-              <div class="term-body">
-                <p>한국표준산업분류(KSIC, Korean Standard Industrial Classification)는 모든 사업체를 주된 경제활동에 따라 나눈 국가 표준 분류입니다. 국가데이터처가 관리하며 지금은 제11차 개정(2024년 7월 1일 시행)을 씁니다. 사업체·고용 통계와 정부 지원사업의 대상 업종이 모두 이 코드로 정해집니다.</p>
-                <div class="mini-wrap">
-                  <table class="mini">
-                    <thead><tr><th>단계</th><th>자릿수</th><th>예시</th><th>분류명</th></tr></thead>
-                    <tbody>
-                      <tr><td>대분류</td><td>영문 1자(A~U)</td><td class="num">C</td><td>제조업</td></tr>
-                      <tr><td>중분류</td><td>2자리</td><td class="num">30</td><td>자동차 및 트레일러 제조업</td></tr>
-                      <tr><td>소분류</td><td>3자리</td><td class="num">303</td><td>자동차 신품 부품 제조업</td></tr>
-                      <tr><td>세분류</td><td>4자리</td><td class="num">3033</td><td>자동차용 신품 동력 전달장치 및 전기장치 제조업</td></tr>
-                      <tr><td>세세분류</td><td>5자리</td><td class="num">30332</td><td>자동차용 신품 전기장치 제조업</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p>자릿수가 늘수록 업종이 좁아집니다. 같은 ‘자동차’라도 중분류 30 전체를 보느냐 소분류 303(부품)만 보느냐에 따라 숫자가 크게 달라지므로, 표마다 어느 단계의 코드인지 함께 적습니다.</p>
-                <p class="ex">개정 때 코드가 바뀌거나 나뉘기도 합니다. 여러 해를 잇는 분석은 국가데이터처의 신구 분류 연계표로 코드를 맞춘 뒤 계산합니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>통계마다 숫자가 다른 이유</summary>
-              <div class="term-body">
-                <p>전국사업체조사는 종사자 1명 이상 사업체를, 광업·제조업조사는 종사자 10명 이상 사업체를 조사합니다. 고용보험 통계는 피보험자만 셉니다. 조사 대상과 기준 시점이 달라 같은 업종이라도 종사자 수가 다르게 나옵니다.</p>
-                <p class="ex">그래서 한 지표 안에서는 한 가지 통계만 쓰고, 어느 통계를 썼는지 표 아래에 적습니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>비공개(X) 값</summary>
-              <div class="term-body">
-                <p>사업체 수가 적어 개별 기업의 실적이 드러날 수 있는 칸은 통계법에 따라 공표되지 않습니다. 이 칸은 0이 아니므로 추정하거나 0으로 바꾸지 않고 ‘비공개’로 둡니다.</p>
-              </div>
-            </details>
-
-            <h4>특화·집적</h4>
-            <details class="term">
-              <summary>입지계수 <small>LQ</small></summary>
-              <div class="term-body">
-                <p>지역 안에서 그 산업이 차지하는 비중을 전국의 같은 비중과 견준 값입니다.</p>
-                <p class="eqn">LQ = (지역 해당 산업 종사자 ÷ 지역 전체 종사자) ÷ (전국 해당 산업 종사자 ÷ 전국 전체 종사자)</p>
-                <p class="ex">지역 일자리 중 자동차가 10%, 전국은 5%라면 LQ = 10% ÷ 5% = 2.0으로, 전국 평균의 두 배만큼 몰려 있다는 뜻입니다. 실무에서는 1.25 이상을 뚜렷한 특화로 보는 경우가 많습니다.</p>
-                <ul><li>종사자가 아주 적은 업종은 몇 명의 변화로도 값이 크게 흔들리므로 절대 규모와 함께 봅니다.</li></ul>
-              </div>
-            </details>
-            <details class="term">
-              <summary>전국 대비 점유율</summary>
-              <div class="term-body">
-                <p class="eqn">점유율 = 지역 해당 산업 종사자 ÷ 전국 해당 산업 종사자 × 100</p>
-                <p>입지계수가 ‘지역 안에서 얼마나 큰가’라면 점유율은 ‘전국 무대에서 얼마나 큰가’입니다. 입지계수가 높아도 점유율이 낮으면 소규모 특화로 봅니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>허핀달-허쉬만 지수 <small>HHI</small></summary>
-              <div class="term-body">
-                <p>한 산업이 전국 몇몇 지역에 얼마나 몰려 있는지를 나타냅니다.</p>
-                <p class="eqn">HHI = Σ(시군구별 점유율 %)²</p>
-                <p class="ex">한 곳에 100% 몰리면 10,000으로 가장 크고, 고르게 퍼질수록 작아집니다. 점유율 30%는 900, 5%는 25로 계산되어 큰 지역의 영향이 두드러집니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>현시비교우위지수 <small>RCA</small></summary>
-              <div class="term-body">
-                <p>입지계수와 같은 계산을 일자리 대신 수출액으로 한 값입니다.</p>
-                <p class="eqn">RCA = (지역 해당 품목 수출 ÷ 지역 전체 수출) ÷ (전국 해당 품목 수출 ÷ 전국 전체 수출)</p>
-                <p class="ex">1보다 크면 그 품목에 수출 경쟁력이 있다고 봅니다. 수출 통계는 품목 분류(HS 코드) 기준이므로 산업분류 연계표를 거쳐 업종과 맞춥니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>산업다양성 지수 <small>엔트로피</small></summary>
-              <div class="term-body">
-                <p class="eqn">엔트로피 지수 = −Σ(업종별 종사자 비중 × ln 업종별 종사자 비중)</p>
-                <p>모든 일자리가 한 업종에 있으면 0이고, 여러 업종에 고르게 나뉠수록 커집니다. 값이 클수록 특정 업종의 위기에 지역 전체가 덜 흔들립니다.</p>
-              </div>
-            </details>
-
-            <h4>성장성</h4>
-            <details class="term">
-              <summary>연평균 증가율 <small>CAGR</small></summary>
-              <div class="term-body">
-                <p>연평균 증가율(CAGR, Compound Annual Growth Rate)은 시작 연도부터 마지막 연도까지 해마다 같은 비율로 늘었다고 볼 때의 연간 증가율입니다. 기간이 서로 다른 업종이나 지역도 같은 잣대로 비교할 수 있습니다.</p>
-                <p class="eqn">CAGR = (마지막 연도 값 ÷ 시작 연도 값)<sup>1 ÷ 경과 연수</sup> − 1</p>
-                <p class="ex">종사자가 2004년 1,000명에서 2024년 2,000명이 되었다면 경과 연수는 20년이고, CAGR = 2<sup>1/20</sup> − 1 ≈ 3.5%입니다. ‘20년간 100% 증가’를 20으로 나눈 5%와는 다릅니다. 엑셀에서는 =RRI(20, 1000, 2000)으로 같은 값을 얻습니다.</p>
-                <ul>
-                  <li>경과 연수는 자료 개수가 아니라 연도 차이(2024 − 2004 = 20)입니다.</li>
-                  <li>중간 연도의 오르내림은 반영하지 않으므로 연도별 추이와 함께 봅니다.</li>
-                  <li>시작 값이 0이거나 비공개이면 계산하지 않습니다.</li>
-                </ul>
-              </div>
-            </details>
-            <details class="term">
-              <summary>변이할당분석 <small>Shift-Share</small></summary>
-              <div class="term-body">
-                <p>지역 산업의 종사자 증감을 세 몫으로 나눕니다. 세 효과를 더하면 실제 증감과 같습니다.</p>
-                <p class="eqn">국가성장효과 = 기준연도 종사자 × 전국 전체 증가율</p>
-                <p class="eqn">산업구조효과 = 기준연도 종사자 × (전국 해당 산업 증가율 − 전국 전체 증가율)</p>
-                <p class="eqn">지역할당효과 = 기준연도 종사자 × (지역 해당 산업 증가율 − 전국 해당 산업 증가율)</p>
-                <p class="ex">일자리가 1,000개 늘었는데 국가성장효과 +300, 산업구조효과 +200, 지역할당효과 +500이라면 증가분의 절반은 그 지역이 같은 업종의 전국 평균보다 빠르게 성장한 몫입니다.</p>
-                <ul><li>지역할당효과는 통계적 분해값으로, 특정 정책의 인과효과를 뜻하지는 않습니다.</li></ul>
-              </div>
-            </details>
-          </div>
-
-          <div class="dict-cat">
-            <h4>산업연관분석 · 파급효과</h4>
-            <details class="term">
-              <summary>산업연관표와 투입계수</summary>
-              <div class="term-body">
-                <p>산업연관표는 한 해 동안 산업끼리 주고받은 재화와 서비스를 한 장의 표로 정리한 것입니다. 한국은행이 전국 산업연관표와 17개 시도의 지역산업연관표를 작성합니다.</p>
-                <p>표의 각 열을 그 산업의 총산출로 나누면, 그 산업이 1원어치를 만들 때 다른 산업에서 사 오는 몫인 투입계수가 됩니다. 투입계수를 모은 표를 A라고 씁니다.</p>
-                <p class="eqn">투입계수 a<sub>ij</sub> = j산업이 i산업에서 사 온 중간재 ÷ j산업 총산출</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>생산유발계수</summary>
-              <div class="term-body">
-                <p>어떤 산업의 최종수요가 1원 늘 때 모든 산업에서 직간접으로 늘어나는 생산의 합입니다. 재료를 만들기 위한 재료, 다시 그 재료의 재료로 이어지는 연쇄를 레온티에프 역행렬 한 번으로 계산합니다.</p>
-                <p class="eqn">생산유발계수 = (I − A)<sup>−1</sup> 의 열 합계</p>
-                <p>두 산업만 있는 경제로 예를 듭니다. 자동차 1원을 만들 때 자동차 0.10원·철강 0.20원을, 철강 1원을 만들 때 자동차 0.02원·철강 0.25원을 사 온다고 하면 역행렬은 다음과 같습니다.</p>
-                <div class="mini-wrap">
-                  <table class="mini">
-                    <thead><tr><th>구분</th><th class="num">자동차 수요 1원</th><th class="num">철강 수요 1원</th></tr></thead>
-                    <tbody>
-                      <tr><td>자동차 생산</td><td class="num">1.118</td><td class="num">0.030</td></tr>
-                      <tr><td>철강 생산</td><td class="num">0.298</td><td class="num">1.341</td></tr>
-                      <tr><td>생산유발계수(열 합계)</td><td class="num">1.416</td><td class="num">1.371</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p class="ex">자동차 수요가 1억 원 늘면 자동차 1.12억 원, 철강 0.30억 원 등 경제 전체에서 약 1.42억 원의 생산이 일어납니다. 처음 1억 원에 재료 구매 0.30억 원, 그 재료를 만들기 위한 구매 0.08억 원이 차례로 더해진 결과입니다. 설명을 위한 가상 수치입니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>부가가치유발계수</summary>
-              <div class="term-body">
-                <p>최종수요 1원이 경제 전체에 만들어 내는 부가가치(임금, 영업잉여 등)의 크기입니다. 산업별 부가가치율을 레온티에프 역행렬에 곱해 구합니다.</p>
-                <p class="ex">0.7이면 1억 원의 수요가 7천만 원의 부가가치를 만든다는 뜻입니다. 생산유발계수가 커도 이 값이 작으면 재료를 지역이나 나라 밖에서 많이 사 오는 구조입니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>취업유발계수와 고용유발계수</summary>
-              <div class="term-body">
-                <p>최종수요 10억 원이 늘 때 경제 전체에서 직간접으로 생기는 일자리 수(명)입니다. 산출액 10억 원당 취업자 수인 취업계수에 레온티에프 역행렬을 곱해 구합니다.</p>
-                <p class="ex">취업유발계수는 자영업자와 무급가족종사자를 포함하고, 고용유발계수는 임금근로자만 셉니다. 일자리 정책의 근거로 가장 많이 인용되는 값입니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>영향력계수와 감응도계수</summary>
-              <div class="term-body">
-                <p class="eqn">영향력계수 = 해당 산업 역행렬 열 합계 ÷ 전 산업 열 합계 평균</p>
-                <p class="eqn">감응도계수 = 해당 산업 역행렬 행 합계 ÷ 전 산업 행 합계 평균</p>
-                <p>영향력계수는 그 산업이 커질 때 다른 산업을 얼마나 끌어올리는지(후방연쇄효과), 감응도계수는 다른 산업이 커질 때 그 산업이 얼마나 함께 커지는지(전방연쇄효과)를 보여 줍니다. 두 값 모두 1보다 크면 다른 산업과 강하게 얽힌 산업입니다.</p>
-                <p class="ex">위 예에서 자동차의 영향력계수는 1.02, 철강의 감응도계수는 1.18입니다. 자동차는 다른 산업을 끌어올리는 쪽, 철강은 다른 산업이 커질 때 함께 커지는 쪽입니다.</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>지역산업연관표를 쓸 때 유의점</summary>
-              <div class="term-body">
-                <ul>
-                  <li>지역산업연관표는 시도 단위로 작성되므로, 시군구 분석에는 소속 시도의 계수를 씁니다.</li>
-                  <li>지역 안의 유발효과는 다른 지역에서 사 오는 몫이 빠지므로 전국표로 계산한 값보다 작게 나옵니다.</li>
-                  <li>계수는 표가 작성된 해의 산업 구조를 전제로 하므로, 기술이나 공급망이 크게 바뀐 업종은 해석에 주의합니다.</li>
-                </ul>
-              </div>
-            </details>
-
-            <h4>생산성</h4>
-            <details class="term">
-              <summary>노동생산성과 부가가치율</summary>
-              <div class="term-body">
-                <p class="eqn">노동생산성 = 부가가치 ÷ 종사자 수</p>
-                <p class="eqn">부가가치율 = 부가가치 ÷ 출하액 × 100</p>
-                <p>일자리의 양이 아니라 질을 봅니다. 시군구·업종별 부가가치는 광업·제조업조사(종사자 10명 이상)에만 있으므로 제조업에 한해 계산합니다.</p>
-              </div>
-            </details>
-
-            <h4>종합평가</h4>
-            <details class="term">
-              <summary>Z점수와 가중합산</summary>
-              <div class="term-body">
-                <p>입지계수(2.0)와 증가율(3.5%)처럼 단위가 다른 지표는 그대로 더할 수 없으므로, 평균에서 얼마나 떨어져 있는지로 바꾼 뒤 더합니다.</p>
-                <p class="eqn">Z점수 = (해당 값 − 평균) ÷ 표준편차</p>
-                <p class="eqn">종합점수 = Σ(지표군 가중치 × 지표군 Z점수 평균)</p>
-              </div>
-            </details>
-            <details class="term">
-              <summary>AHP <small>계층화 분석법</small></summary>
-              <div class="term-body">
-                <p>여러 기준의 중요도를 전문가 판단으로 정하는 방법입니다. 기준을 둘씩 짝지어 ‘특화도가 성장성보다 얼마나 중요한가’를 1(같음)부터 9(절대적으로 중요)까지로 묻고, 그 답으로 기준별 가중치를 계산합니다.</p>
-                <p class="ex">응답이 앞뒤가 맞는지 재는 일관성 비율이 0.1 이하인 응답만 씁니다.</p>
-              </div>
-            </details>
-          </div>
         </div>
       </div>
 
@@ -798,7 +551,8 @@
   <a href="#app" class="tab-app"><svg><use href="#i-phone"/></svg>앱 설치</a>
 </nav>
 
-<script src="assets/site.js?v=20261128n" defer></script>
-<script src="assets/explore.js?v=20261128n" defer></script>
+<script src="assets/site.js?v=20261128o" defer></script>
+<script src="assets/explore.js?v=20261128o" defer></script>
+<script src="assets/indicators.js?v=20261128o" defer></script>
 </body>
 </html>
