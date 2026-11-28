@@ -1,6 +1,6 @@
 /* 박종혁의 지역산업 스마트 통계분석: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v27";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128z2", "assets/site.js?v=20261128z2", "assets/explore.js?v=20261128z2", "assets/indicators.js?v=20261128z2", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
+const CACHE = "gbstat-v28";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128z3", "assets/site.js?v=20261128z3", "assets/explore.js?v=20261128z3", "assets/indicators.js?v=20261128z3", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 매뉴얼 PDF는 서비스 워커를 거치지 않고 바로 받는다(용량이 커서 저장해 두지 않음).
+  if (url.pathname.startsWith("/manual/") && url.pathname.endsWith(".pdf")) return;
   // 화면(HTML)은 늘 새로 받아 오고, 연결이 끊겼을 때만 저장본을 보여 준다.
   // 첫 화면(/ 또는 /index.html)만 저장한다. 개인정보처리방침 같은 다른 문서가 첫 화면 저장본을 덮어쓰지 않게 한다.
   if (req.mode === "navigate") {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'guide', 'privacy', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
   var SITE = '박종혁의 지역산업 스마트 통계분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
