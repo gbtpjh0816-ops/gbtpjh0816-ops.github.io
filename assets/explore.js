@@ -2033,6 +2033,63 @@
       var b = el('div', 'wz-b'); s.appendChild(b); wz.appendChild(s); return b;
     }
     function chip(parent, label, on, fn, cls) { var b = el('button', 'wz-c' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', fn); parent.appendChild(b); return b; }
+    // 업종코드표: 코드·업종명·전국 종사자·고른 첫 지역 종사자(공표 여부). 줄을 누르면 그 업종을 고른다
+    function codeTable(host, nb, code) {
+      SM.ctSet = SM.ctSet || {};
+      if (code && code !== '0') KLV.forEach(function (l) { if (l[0] < code.length) SM.ctSet[kAnc(code, l[0])] = 1; });
+      var box = el('div', 'ct'); host.appendChild(box);
+      var tools = el('div', 'ct-tools'); box.appendChild(tools);
+      var qi = el('input'); qi.type = 'search'; qi.value = SM.ctQ || ''; qi.placeholder = '코드나 업종 이름으로 거르기 — 예: 303, 2927, 반도체'; qi.setAttribute('aria-label', '업종코드표 거르기'); tools.appendChild(qi);
+      var all = Object.keys(nb).filter(function (c) { return c !== '0' && c.charAt(0) !== '_'; });
+      tools.appendChild(el('span', 'ct-cnt', KLV.map(function (l) { return l[1] + ' ' + fmt(all.filter(function (c) { return c.length === l[0]; }).length); }).join(' · ')));
+      var r0 = SM.regs.length ? BY[SM.regs[0]] : null, ey = IDX.years.est, ei = ey.length - 1;
+      if (!r0) box.classList.add('nor');
+      var head = el('div', 'ct-row ct-head'); box.appendChild(head);
+      head.appendChild(el('span', 'ct-k', '코드 · 업종명')); head.appendChild(el('span', 'ct-n', '전국 종사자(' + ey[ei] + '년)'));
+      if (r0) head.appendChild(el('span', 'ct-r', ipName(r0) + ' 종사자'));
+      var list = el('div', 'ct-list'); list.setAttribute('role', 'list'); box.appendChild(list);
+      function lastVal(b, c, ys) { for (var i = ys.length - 1; i >= 0; i--) { var x = v(b, c, 1, i); if (x != null) return [x, ys[i]]; } return null; }
+      function regCell(c) {
+        if (!r0) return null;
+        if (!FILES[r0.id]) return el('span', 'ct-r muted', '…');
+        var pk = ipDs(r0, c);
+        if (!pk) return el('span', 'ct-r muted', '미공표');
+        if (!pk.exact) return el('span', 'ct-r muted', '상위 ' + kcode(pk.node) + '로 분석');
+        var lv = lastVal(block(r0.id, pk.ds), c, IDX.years[pk.ds]), sp = el('span', 'ct-r', lv ? fmt(lv[0]) + (lv[1] !== ey[ei] ? '(' + lv[1] + ')' : '') : '비공개');
+        sp.title = DS[pk.ds].name + (lv ? ' ' + lv[1] + '년' : ''); return sp;
+      }
+      function row(c, depth, path) {
+        var kids = kidsOf(nb, c), r = el('div', 'ct-row' + (c === code ? ' on' : '')); r.setAttribute('role', 'listitem'); r.style.setProperty('--d', depth);
+        if (kids.length && !path) {
+          var tg = el('button', 'ct-tg', SM.ctSet[c] ? '−' : '+'); tg.type = 'button'; tg.setAttribute('aria-expanded', SM.ctSet[c] ? 'true' : 'false'); tg.setAttribute('aria-label', kname(c, 'est') + (SM.ctSet[c] ? ' 접기' : ' 펼치기'));
+          tg.addEventListener('click', function () { if (SM.ctSet[c]) delete SM.ctSet[c]; else SM.ctSet[c] = 1; render(); }); r.appendChild(tg);
+        } else r.appendChild(el('span', 'ct-tg ct-leaf'));
+        var pb = el('button', 'ct-pick'); pb.type = 'button'; pb.setAttribute('aria-pressed', c === code ? 'true' : 'false');
+        pb.appendChild(el('b', 'ct-code', kcode(c))); pb.appendChild(el('span', 'ct-name', kname(c, 'est')));
+        pb.appendChild(el('small', 'ct-lv', kLvName(c.length) + (path ? ' · ' + path : '')));
+        pb.addEventListener('click', function () { SM.code = c; drawWz(); });
+        r.appendChild(pb);
+        var nv = v(nb, c, 1, ei); r.appendChild(el('span', 'ct-n', nv == null ? '비공개' : fmt(nv)));
+        var rc = regCell(c); if (rc) r.appendChild(rc);
+        list.appendChild(r);
+      }
+      function walk(c, depth) { kidsOf(nb, c).forEach(function (k) { row(k, depth); if (SM.ctSet[k]) walk(k, depth + 1); }); }
+      function render() {
+        list.textContent = '';
+        var q = norm(qi.value);
+        if (!q) { walk('0', 0); }
+        else {
+          var hit = all.filter(function (c) { return kcode(c).toLowerCase().indexOf(q) === 0 || norm(kname(c, 'est')).indexOf(q) >= 0; }).sort();
+          if (!hit.length) list.appendChild(el('p', 'note', '맞는 업종이 없습니다.'));
+          hit.slice(0, 300).forEach(function (c) { row(c, 0, c.length > 1 ? KLV.filter(function (l) { return l[0] < c.length; }).map(function (l) { return kcode(kAnc(c, l[0])); }).join(' › ') : ''); });
+          if (hit.length > 300) list.appendChild(el('p', 'note', '맞는 업종 ' + fmt(hit.length) + '개 가운데 300개만 보입니다. 더 자세히 적어 거르세요.'));
+        }
+        var on = list.querySelector('.ct-row.on'); if (on) list.scrollTop = Math.max(0, on.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - list.clientHeight / 3);
+      }
+      qi.addEventListener('input', function () { SM.ctQ = qi.value; render(); });
+      if (r0 && !FILES[r0.id]) region(r0.id).then(render, function () { /* 지역 자료를 못 읽어도 코드표는 쓴다 */ });
+      render();
+    }
     function drawWz() {
       wz.textContent = '';
       // 1. 지역
@@ -2053,6 +2110,12 @@
       var q2 = el('div', 'wz-row'); b2.appendChild(q2); q2.appendChild(el('span', 'wz-l', '자주 찾는 업종'));
       QUICK_IND.forEach(function (x) { chip(q2, x[1], code === x[0], function () { SM.code = x[0]; drawWz(); }); });
       var nb = block('00', 'est');
+      // 업종코드표에서 고르기(대분류~세세분류를 코드 순서로 펼쳐 보고 눌러서 고른다)
+      var ctr = el('div', 'wz-row'); b2.appendChild(ctr);
+      var ctb = el('button', 'wz-ctbtn', SM.ctOpen ? '업종코드표 닫기' : '업종코드표에서 고르기'); ctb.type = 'button'; ctb.setAttribute('aria-expanded', SM.ctOpen ? 'true' : 'false'); ctr.appendChild(ctb);
+      ctr.appendChild(el('span', 'note', '한국표준산업분류(제11차) 코드 순서로 대분류부터 세세분류까지 펼쳐 봅니다.'));
+      ctb.addEventListener('click', function () { SM.ctOpen = !SM.ctOpen; drawWz(); });
+      if (SM.ctOpen) codeTable(b2, nb, code);
       // 대분류 → 중분류 → 소분류 → 세분류 → 세세분류를 한 줄의 고르기 칸으로
       var lvRow = el('div', 'wz-lv'), chain = []; b2.appendChild(lvRow);
       KLV.forEach(function (l, li) {
