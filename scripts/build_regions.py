@@ -259,6 +259,23 @@ for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"
     fac["00"]["sub"][sc] += 1
     if rid and corp == "1":
         fac_lists[rid].append([name, cx, prod])
+# 산업단지별 묶음
+cx_all = collections.defaultdict(lambda: {"n": 0, "corp": 0, "rid": collections.Counter(), "prod": collections.Counter(), "list": []})
+for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"):
+    if not cx:
+        continue
+    c = cx_all[cx]
+    c["n"] += 1
+    c["corp"] += int(corp)
+    sc = SIDO_CODE.get(sido)
+    rid = resolve(sc, sgg) if sc else None
+    c["rid"][rid or sc or ""] += 1
+    if corp == "1":
+        c["list"].append([name, prod])
+    for w in re.split(r"[,·/()\s]+", prod or ""):
+        w = w.strip()
+        if len(w) >= 2 and not w.isdigit():
+            c["prod"][w] += 1
 for rid, b in fac.items():
     R[rid]["factory"] = {"n": b["n"], "corp": b["corp"], "complex": b["cx"].most_common(20),
                          "in_complex": sum(b["cx"].values()), "sub": dict(b["sub"]),
@@ -391,6 +408,18 @@ for ds in ("est", "moel", "mmc", "gbs"):
         dump(OUT / "c" / f"{ds}-{par}.json", base)
         if any(len(d) > 1 for d in deep.values()):
             dump(OUT / "c" / f"{ds}-{par}-x.json", deep)
+
+# 산업단지 목록과 단지별 법인 공장
+(OUT / "cx").mkdir(parents=True, exist_ok=True)
+for p in (OUT / "cx").glob("*.json"):
+    p.unlink()
+cx_index = []
+for i, (nm, c) in enumerate(sorted(cx_all.items(), key=lambda kv: -kv[1]["n"])):
+    rid = c["rid"].most_common(1)[0][0]
+    cx_index.append([nm, rid, c["n"], c["corp"], [w for w, _ in c["prod"].most_common(8)]])
+    dump(OUT / "cx" / f"{i}.json", {"name": nm, "rid": rid, "n": c["n"], "corp": c["corp"], "regions": dict(c["rid"]),
+                                    "prod": c["prod"].most_common(30), "list": sorted(c["list"])})
+dump(OUT / "cx" / "index.json", cx_index)
 
 fetch_log = json.loads((RAW / "fetch_log.json").read_text(encoding="utf-8")) if (RAW / "fetch_log.json").exists() else {}
 dump(OUT / "index.json", {
