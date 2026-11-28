@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: api-probe
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 응답 형식 확인
+      - name: 응답 형식 확인 (국민연금·관세청)
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python -u scripts/probe_nps_api.py
@@ -27,5 +27,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw/nps_api_probe.json
-          if git diff --cached --quiet; then echo "변경 없음"; else git commit -m "국민연금 API 응답 확인" && git pull --rebase origin main && git push; fi
+          git add data/raw/api_probe.json
+          if git diff --cached --quiet; then echo "변경 없음"; else git commit -m "공공데이터 API 응답 확인" && git pull --rebase origin main && git push; fi

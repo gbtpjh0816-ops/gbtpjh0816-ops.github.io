@@ -2,6 +2,11 @@ name: 통계 자료 갱신
 
 on:
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: "받을 자료만 고르기(비우면 전부): ksic_names establishments_sido mining_manufacturing moel_establishments gyeongbuk_sigun"
+        required: false
+        default: ""
   schedule:
     - cron: "17 18 1 * *"   # 매월 2일 03:17(한국 시각)
 
@@ -26,6 +31,7 @@ jobs:
       - name: 시군구 통계 내려받기
         env:
           KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+          JOBS: ${{ inputs.jobs }}
         run: python -u scripts/fetch_kosis.py
       - name: 바뀐 자료 저장
         run: |

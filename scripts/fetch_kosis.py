@@ -183,7 +183,12 @@ def gyeongbuk_sigun():
 def main():
     if not KEY:
         sys.exit("KOSIS_KEY is empty")
-    for job in (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun):
+    jobs = (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun)
+    wanted = os.environ.get("JOBS", "").replace(",", " ").split()
+    if wanted:
+        jobs = tuple(j for j in jobs if j.__name__ in wanted)
+    print("jobs:", ", ".join(j.__name__ for j in jobs))
+    for job in jobs:
         try:
             job()
         except Exception as e:  # noqa: BLE001
@@ -191,7 +196,14 @@ def main():
             print(f"ERROR {job.__name__}: {e}", file=sys.stderr)
     log["finished"] = datetime.now(timezone.utc).isoformat()
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "fetch_log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    path = OUT / "fetch_log.json"
+    if wanted and path.exists():  # 일부만 받은 경우 앞선 기록의 표 정보를 이어 붙인다
+        try:
+            old = json.loads(path.read_text(encoding="utf-8"))
+            log["tables"] = {**old.get("tables", {}), **log["tables"]}
+        except ValueError:
+            pass
+    path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     if log["errors"]:
         print("finished with errors", file=sys.stderr)
 
