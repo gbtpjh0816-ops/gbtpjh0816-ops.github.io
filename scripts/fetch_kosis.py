@@ -203,7 +203,11 @@ def _total_code(m, obj):
 
 def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남자", "여자", "남)", "여)", "(남", "(여")):
     """지역·산업은 전부, 나머지 분류는 '전체'로 받아 긴 표로 저장한다."""
-    m = meta(org, tbl)
+    try:
+        m = meta(org, tbl)
+    except RuntimeError as e:  # 분류 목록이 너무 커 끊기면 전부 받아서 거른다
+        log["errors"].append(f"{tbl} meta: {e}")
+        return _generic_all(org, tbl, years, want_items, keep_obj_words, drop_words)
     objs = _objs(m)
     items = [x for x in m if x["OBJ_ID"] == "ITEM"]
     items = [x for x in items if any(w in x["ITM_NM"] for w in want_items) and not any(w in x["ITM_NM"] for w in drop_words)]
@@ -238,6 +242,41 @@ def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남
         print(f"  {tbl} {y}: {len(recs)} rows so far")
     log["tables"][tbl] = {"org": org, "rows": len(recs), "last_change": last_change, "objs": [obj_names.get(o, "") for o in objs],
                           "items": [x["ITM_NM"] for x in picked]}
+    return recs
+
+
+def _generic_all(org, tbl, years, want_items, keep_obj_words, drop_words):
+    """분류 목록 없이 모든 항목·분류를 받아, 지역·산업 밖의 분류는 '전체'만 남긴다."""
+    totals = ("전체", "계", "합계", "총계", "전규모", "전산업", "전체산업")
+    recs = []
+    for y in years:
+        for n_obj in (3, 4, 2):
+            try:
+                data = rows(org, tbl, "ALL", ["ALL"] * n_obj, str(y), str(y))
+                break
+            except RuntimeError as e:
+                data = None
+                err = e
+        if data is None:
+            log["errors"].append(f"{tbl} {y} all: {err}")
+            continue
+        for d in data:
+            nm = d.get("ITM_NM", "")
+            if not any(w in nm for w in want_items) or any(w in nm for w in drop_words) or d.get("DT") in ("", None):
+                continue
+            ok, dims = True, []
+            for k in ("C1", "C2", "C3", "C4"):
+                if not d.get(k):
+                    continue
+                on = d.get(k + "_OBJ_NM", "")
+                if not any(w in on for w in keep_obj_words) and d.get(k + "_NM", "").replace(" ", "") not in totals:
+                    ok = False
+                    break
+                dims += [on, d[k], d.get(k + "_NM", "")]
+            if ok:
+                recs.append([d["PRD_DE"], tbl, d["ITM_ID"], nm, d.get("UNIT_NM", ""), d["DT"]] + dims)
+        print(f"  {tbl} {y} (all): {len(recs)} rows so far")
+    log["tables"][tbl] = {"org": org, "rows": len(recs), "mode": "all"}
     return recs
 
 
