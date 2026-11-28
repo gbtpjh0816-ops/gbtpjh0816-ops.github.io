@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'analysis', 'indicators', 'books', 'about', 'sources'];
+  var VIEWS = ['home', 'analysis', 'indicators', 'books', 'about', 'app', 'sources'];
   var SITE = '박종혁 지역산업 빅데이터 DB·통계';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
@@ -390,19 +390,73 @@
 
   /* ───────── 앱 설치 ───────── */
   (function () {
-    var btn = document.getElementById('install-app'), hint = document.getElementById('ios-hint');
+    var SITE_URL = 'https://gbstatistics.kr/';
     var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    var deferred = null;
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (btn && !standalone) btn.hidden = false; });
-    if (btn) btn.addEventListener('click', function () {
-      if (!deferred) return;
-      deferred.prompt();
-      deferred.userChoice.then(function () { deferred = null; btn.hidden = true; });
-    });
-    window.addEventListener('appinstalled', function () { if (btn) btn.hidden = true; });
     var ua = navigator.userAgent || '';
     var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (hint && ios && !standalone) hint.hidden = false;
+    var android = /Android/i.test(ua);
+    var samsung = /SamsungBrowser/i.test(ua);
+    var inApp = /KAKAOTALK|NAVER\(inapp|FBAN|FBAV|Instagram|Line\/|DaumApps|everytimeApp/i.test(ua);
+    var os = ios ? 'ios' : android ? 'android' : 'desktop';
+    var deferred = null, installed = false;
+    var installBtn = $('#app-install'), state = $('#app-state'), shareBtn = $('#app-share'), copyBtn = $('#app-copy'), urlEl = $('#app-url');
+
+    function say(msg, ok) { if (!state) return; state.textContent = msg; state.classList.toggle('ok', !!ok); }
+    function setState() {
+      if (standalone) return say('지금 앱으로 열려 있습니다. 설치가 끝난 상태입니다.', true);
+      if (installed) return say('설치했습니다. 홈 화면(PC는 바탕화면·시작 메뉴)의 ‘지역산업 빅데이터’ 아이콘으로 여세요.', true);
+      if (inApp) return say('카카오톡·네이버 같은 앱 안에서 연 화면에서는 설치가 되지 않습니다. 화면 위나 아래 메뉴에서 ‘다른 브라우저로 열기’를 누른 뒤 다시 들어와 설치하세요.');
+      if (deferred) return say('이 기기에 바로 설치할 수 있습니다. 아래 ‘이 기기에 설치’ 버튼을 누르세요.');
+      if (ios) return say('아이폰·아이패드는 사파리의 공유 버튼에서 ‘홈 화면에 추가’를 눌러 설치합니다. 아래 순서를 따라 하세요.');
+      if (android) return say(samsung ? '삼성 인터넷은 아래쪽 ≡ 메뉴에서 ‘현재 페이지 추가 → 홈 화면’을 누르면 설치됩니다.' : '크롬 오른쪽 위 ⋮ 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 누르면 설치됩니다.');
+      say('휴대폰에 설치하려면 QR 코드를 휴대폰 카메라로 비추세요. 이 PC에 설치하려면 주소창 오른쪽의 설치 아이콘을 누르세요.');
+    }
+    // 지금 쓰는 기기 안내를 맨 위로
+    var devs = $('.app-devices');
+    if (devs) {
+      $$('.app-dev', devs).forEach(function (a) { a.classList.toggle('mine', a.getAttribute('data-os') === os); });
+      var mine = $('.app-dev.mine', devs);
+      if (mine) devs.insertBefore(mine, devs.firstChild);
+    }
+    // 휴대폰에서는 QR 안내 대신 주소만
+    var qr = $('.app-qr');
+    if (qr && os !== 'desktop') { var q = $('.qr', qr); if (q) q.style.display = 'none'; var b = $('b', qr); if (b) b.textContent = '사이트 주소'; var t = $('p', qr); if (t) t.textContent = '이 주소를 카카오톡이나 문자로 보내면 다른 휴대폰에서도 같은 방법으로 설치할 수 있습니다.'; qr.style.gridTemplateColumns = 'minmax(0, 1fr)'; }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e;
+      if (installBtn && !standalone) installBtn.hidden = false;
+      setState();
+    });
+    if (installBtn) installBtn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function (c) {
+        deferred = null; installBtn.hidden = true;
+        if (c && c.outcome === 'accepted') installed = true;
+        setState();
+      });
+    });
+    window.addEventListener('appinstalled', function () { installed = true; if (installBtn) installBtn.hidden = true; setState(); });
+
+    if (shareBtn && navigator.share) {
+      shareBtn.hidden = false;
+      shareBtn.textContent = os === 'desktop' ? '휴대폰으로 보내기' : '링크 보내기';
+      shareBtn.addEventListener('click', function () {
+        navigator.share({ title: '박종혁 지역산업 빅데이터 DB·통계', text: '전국·시도·시군구 지역산업 통계를 입체 지도로 봅니다.', url: SITE_URL }).catch(function () {});
+      });
+    }
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      function selectIt() {
+        if (!urlEl) return;
+        var r = document.createRange(); r.selectNodeContents(urlEl);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        copyBtn.textContent = '주소를 선택했습니다';
+      }
+      try { navigator.clipboard.writeText(SITE_URL).then(function () { copyBtn.textContent = '복사했습니다'; }, selectIt); } catch (e) { selectIt(); }
+      setTimeout(function () { copyBtn.textContent = '주소 복사'; }, 2200);
+    });
+    setState();
+
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }

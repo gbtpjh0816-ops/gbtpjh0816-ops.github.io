@@ -29,5 +29,60 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "categories": [
+    "business",
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "전국 분석",
+      "short_name": "전국",
+      "url": "./#analysis/00",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "경북 분석",
+      "short_name": "경북",
+      "url": "./#analysis/37",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "대구 분석",
+      "short_name": "대구",
+      "url": "./#analysis/22",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "스마트 분석",
+      "short_name": "스마트",
+      "url": "./#analysis/smart",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

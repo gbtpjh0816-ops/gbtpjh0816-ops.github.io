@@ -17,10 +17,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128k">
+<link rel="stylesheet" href="assets/site.css?v=20261128m">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share-ios" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 10H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-formula" viewBox="0 0 24 24"><path d="M17 4H7l6 8-6 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -36,8 +38,8 @@
       <div class="nav-row">
         <a href="#home">홈</a>
         <a href="#indicators">지표 해설</a>
-        <a href="#books">연구보고서·저서</a>
         <a href="#about">개발자 및 관리자 소개</a>
+        <a href="#books">연구보고서·저서</a>
         <a href="#sources">자료 출처</a>
       </div>
       <div class="nav-row main">
@@ -48,6 +50,7 @@
         <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
         <a href="#analysis/smart" data-fam="smart">스마트 분석</a>
         <a href="#analysis/vs-sido" data-fam="vs-sido vs-sgg">비교분석</a>
+        <a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 다운로드</a>
       </div>
     </nav>
   </div>
@@ -65,9 +68,8 @@
         <div class="actions">
           <a class="btn primary" href="#analysis">지역산업 분석 보기</a>
           <a class="btn ghost" href="#indicators">지표 해설 보기</a>
-          <button class="btn ghost" type="button" id="install-app" hidden>앱으로 설치</button>
+          <a class="btn ghost" href="#app" id="install-app">앱 다운로드</a>
         </div>
-        <p class="ios-hint" id="ios-hint" hidden>아이폰·아이패드에서는 사파리 아래쪽 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 고르면 앱처럼 쓸 수 있습니다.</p>
         <p class="hero-note">공공기관의 공식 누리집이 아니며, 공개된 공공데이터를 바탕으로 개인이 운영하는 비영리 사이트입니다.</p>
       </div>
       <div class="stack">
@@ -618,6 +620,78 @@
   </section>
 </div>
 
+<!-- ───────────── 앱 다운로드 ───────────── -->
+<div class="view" id="app" data-view="app" hidden>
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>앱 다운로드</h2>
+        <p>앱스토어를 거치지 않고 이 사이트를 스마트폰·태블릿·PC에 앱으로 설치합니다. 설치하면 홈 화면 아이콘으로 바로 열리고, 주소창 없이 전체 화면으로 보입니다.</p>
+      </div>
+      <div class="app-grid">
+        <div class="app-panel">
+          <p class="app-state" id="app-state">이 기기에 맞는 설치 방법을 확인하고 있습니다.</p>
+          <div class="actions app-actions">
+            <button class="btn primary" type="button" id="app-install" hidden><svg aria-hidden="true"><use href="#i-phone"/></svg>이 기기에 설치</button>
+            <button class="btn ghost" type="button" id="app-share" hidden>휴대폰으로 보내기</button>
+            <button class="btn ghost" type="button" id="app-copy">주소 복사</button>
+          </div>
+          <div class="app-qr">
+            <svg class="qr" viewBox="0 0 33 33" role="img" aria-label="gbstatistics.kr 주소 QR 코드" shape-rendering="crispEdges"><rect width="33" height="33" fill="#fff"/><path fill="#111" d="M4 4h7v1h-7zM12 4h1v1h-1zM15 4h2v1h-2zM18 4h1v1h-1zM22 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM16 6h2v1h-2zM19 6h1v1h-1zM22 6h1v1h-1zM24 6h3v1h-3zM28 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h2v1h-2zM17 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h3v1h-3zM28 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM16 8h3v1h-3zM22 8h1v1h-1zM24 8h3v1h-3zM28 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h3v1h-3zM16 9h2v1h-2zM20 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h7v1h-7zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h2v1h-2zM4 12h1v1h-1zM6 12h1v1h-1zM10 12h2v1h-2zM13 12h1v1h-1zM16 12h1v1h-1zM19 12h1v1h-1zM23 12h1v1h-1zM26 12h1v1h-1zM28 12h1v1h-1zM5 13h3v1h-3zM9 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h3v1h-3zM22 13h2v1h-2zM25 13h1v1h-1zM27 13h2v1h-2zM4 14h2v1h-2zM7 14h1v1h-1zM9 14h5v1h-5zM16 14h1v1h-1zM18 14h2v1h-2zM21 14h2v1h-2zM25 14h2v1h-2zM28 14h1v1h-1zM4 15h2v1h-2zM7 15h3v1h-3zM14 15h2v1h-2zM18 15h1v1h-1zM22 15h2v1h-2zM25 15h1v1h-1zM4 16h1v1h-1zM10 16h1v1h-1zM13 16h2v1h-2zM16 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM22 16h2v1h-2zM28 16h1v1h-1zM6 17h2v1h-2zM9 17h1v1h-1zM11 17h1v1h-1zM14 17h1v1h-1zM16 17h2v1h-2zM19 17h5v1h-5zM27 17h2v1h-2zM4 18h2v1h-2zM8 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM16 18h1v1h-1zM19 18h4v1h-4zM25 18h2v1h-2zM28 18h1v1h-1zM9 19h1v1h-1zM12 19h2v1h-2zM15 19h2v1h-2zM20 19h6v1h-6zM4 20h3v1h-3zM10 20h2v1h-2zM16 20h1v1h-1zM19 20h6v1h-6zM27 20h1v1h-1zM12 21h2v1h-2zM17 21h1v1h-1zM19 21h2v1h-2zM24 21h1v1h-1zM28 21h1v1h-1zM4 22h7v1h-7zM12 22h1v1h-1zM14 22h3v1h-3zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM14 23h1v1h-1zM18 23h3v1h-3zM24 23h1v1h-1zM4 24h1v1h-1zM6 24h3v1h-3zM10 24h1v1h-1zM15 24h2v1h-2zM19 24h6v1h-6zM27 24h1v1h-1zM4 25h1v1h-1zM6 25h3v1h-3zM10 25h1v1h-1zM13 25h2v1h-2zM18 25h2v1h-2zM21 25h1v1h-1zM24 25h1v1h-1zM26 25h2v1h-2zM4 26h1v1h-1zM6 26h3v1h-3zM10 26h1v1h-1zM12 26h1v1h-1zM15 26h1v1h-1zM18 26h3v1h-3zM23 26h3v1h-3zM27 26h2v1h-2zM4 27h1v1h-1zM10 27h1v1h-1zM13 27h4v1h-4zM20 27h2v1h-2zM23 27h2v1h-2zM4 28h7v1h-7zM12 28h2v1h-2zM16 28h1v1h-1zM18 28h1v1h-1zM20 28h3v1h-3zM25 28h1v1h-1zM28 28h1v1h-1z"/></svg>
+            <div>
+              <b>휴대폰 카메라로 비추기</b>
+              <p>PC 화면의 QR 코드를 휴대폰 카메라로 비추면 사이트가 바로 열립니다. 열린 화면에서 아래 순서대로 설치하세요.</p>
+              <p class="app-url" id="app-url">https://gbstatistics.kr/</p>
+            </div>
+          </div>
+        </div>
+        <div class="app-devices">
+          <article class="app-dev" data-os="android">
+            <h3>안드로이드 휴대폰·태블릿</h3>
+            <p class="app-dev-sub">삼성 갤럭시, LG 등 · 크롬</p>
+            <ol>
+              <li>크롬으로 <b>gbstatistics.kr</b>을 엽니다.</li>
+              <li>화면 아래에 설치 안내가 뜨면 <b>설치</b>를 누릅니다. 안내가 없으면 오른쪽 위 <b>⋮</b> 메뉴에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.</li>
+              <li>홈 화면에 생긴 <b>지역산업 빅데이터</b> 아이콘으로 엽니다.</li>
+            </ol>
+            <p class="app-dev-note">삼성 인터넷: 아래쪽 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b></p>
+          </article>
+          <article class="app-dev" data-os="ios">
+            <h3>아이폰·아이패드</h3>
+            <p class="app-dev-sub">사파리</p>
+            <ol>
+              <li>사파리로 <b>gbstatistics.kr</b>을 엽니다.</li>
+              <li>아래쪽(아이패드는 위쪽) <b>공유</b> 버튼 <svg class="app-ico" aria-label="공유 아이콘"><use href="#i-share-ios"/></svg>을 누릅니다.</li>
+              <li>목록을 올려 <b>홈 화면에 추가</b>를 누르고, 오른쪽 위 <b>추가</b>를 누릅니다.</li>
+            </ol>
+            <p class="app-dev-note">아이폰 크롬에서도 공유 버튼에 <b>홈 화면에 추가</b>가 보이면 같은 방법으로 설치됩니다.</p>
+          </article>
+          <article class="app-dev" data-os="desktop">
+            <h3>PC</h3>
+            <p class="app-dev-sub">크롬 · 엣지</p>
+            <ol>
+              <li>주소창 오른쪽에 뜨는 <b>설치</b> 아이콘을 누르거나, 이 화면의 <b>이 기기에 설치</b> 버튼을 누릅니다.</li>
+              <li>아이콘이 없으면 크롬은 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치</b>, 엣지는 <b>…</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>를 고릅니다.</li>
+              <li>바탕화면과 시작 메뉴에 생긴 아이콘으로 엽니다.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+      <div class="app-perks">
+        <h3>앱으로 쓰면</h3>
+        <ul>
+          <li><b>한 번에 실행</b>홈 화면·바탕화면 아이콘을 누르면 바로 열립니다.</li>
+          <li><b>전체 화면</b>주소창 없이 지도와 그래프를 넓게 봅니다.</li>
+          <li><b>약한 인터넷에서도</b>한 번 열어 본 화면과 자료는 기기에 저장해 두어, 연결이 끊겨도 마지막으로 본 내용을 다시 엽니다.</li>
+          <li><b>자동 갱신</b>새 통계가 올라오면 다음에 열 때 반영됩니다. 따로 업데이트할 필요가 없습니다.</li>
+          <li><b>바로 가기</b>안드로이드에서는 아이콘을 길게 누르면 전국·경북·대구·스마트 분석으로 바로 들어갑니다.</li>
+        </ul>
+        <p class="app-dev-note">지우기: 홈 화면 아이콘을 길게 누른 뒤 삭제(안드로이드는 제거)를 고르면 됩니다.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
 <!-- ───────────── 자료 출처 ───────────── -->
 <div class="view" id="sources" data-view="sources" hidden>
   <section class="block">
@@ -683,9 +757,10 @@
   <a href="#indicators"><svg><use href="#i-formula"/></svg>지표</a>
   <a href="#books"><svg><use href="#i-book"/></svg>보고서·저서</a>
   <a href="#about"><svg><use href="#i-user"/></svg>소개</a>
+  <a href="#app" class="tab-app"><svg><use href="#i-phone"/></svg>앱 설치</a>
 </nav>
 
-<script src="assets/site.js?v=20261128k" defer></script>
-<script src="assets/explore.js?v=20261128k" defer></script>
+<script src="assets/site.js?v=20261128m" defer></script>
+<script src="assets/explore.js?v=20261128m" defer></script>
 </body>
 </html>

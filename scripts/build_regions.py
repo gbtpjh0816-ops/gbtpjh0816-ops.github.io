@@ -103,19 +103,22 @@ for code in ksic:
     if code != "0" and len(code) > 1:
         num2code[code[1:]] = code
 
-# ── 2. 전국사업체조사: 전국·시도 × 모든 산업분류 × 2020~2024 ──────────────────────────
-EST_Y = [2020, 2021, 2022, 2023, 2024]
-for y, sc, _sn, code, nm, itm, _in, v in rd(RAW / "establishments_sido_2020_2024.csv.gz"):
+# ── 2. 전국사업체조사: 전국·시도 × 모든 산업분류 × 2020~(받은 마지막 해) ──────────────────
+# 연도는 받은 자료에서 읽는다(새 해 자료가 공표되면 매월 자동 갱신 때 저절로 늘어난다).
+est_rows = list(rd(RAW / "establishments_sido_2020_2024.csv.gz"))
+EST_Y = sorted({int(r[0]) for r in est_rows})
+for y, sc, _sn, code, nm, itm, _in, v in est_rows:
     rid = "00" if sc == "00" else sc
     if rid not in regions:
         continue
     ksic.setdefault(code, nm)
-    put("est", rid, code, 0 if itm == "T1" else 1, EST_Y.index(int(y)), num(v), 2, 5)
+    put("est", rid, code, 0 if itm == "T1" else 1, EST_Y.index(int(y)), num(v), 2, len(EST_Y))
 
-# ── 3. 광업·제조업조사: 전국·시도·시군구 × 광업·제조업 세세분류 × 2020~2024 ─────────────
-MMC_Y = [2020, 2021, 2022, 2023, 2024]
+# ── 3. 광업·제조업조사: 전국·시도·시군구 × 광업·제조업 세세분류 × 2020~(받은 마지막 해) ─────────
+mmc_rows = list(rd(RAW / "mmc_sigungu_2020_2024.csv.gz"))
+MMC_Y = sorted({int(r[0]) for r in mmc_rows})
 MMC_I = {"T01": 0, "T02": 1, "T04": 2, "T06": 3}
-for y, rc, _rn, code, nm, itm, _in, _unit, v in rd(RAW / "mmc_sigungu_2020_2024.csv.gz"):
+for y, rc, _rn, code, nm, itm, _in, _unit, v in mmc_rows:
     if rc == "37510":
         rid = GUNWI
     elif len(rc) == 5:
@@ -127,12 +130,13 @@ for y, rc, _rn, code, nm, itm, _in, _unit, v in rd(RAW / "mmc_sigungu_2020_2024.
     if rid not in regions or itm not in MMC_I:
         continue
     ksic.setdefault(code, nm)
-    put("mmc", rid, code, MMC_I[itm], MMC_Y.index(int(y)), num(v), 4, 5)
+    put("mmc", rid, code, MMC_I[itm], MMC_Y.index(int(y)), num(v), 4, len(MMC_Y))
 
-# ── 4. 고용노동부 사업체노동실태현황: 시도·시군구 × 대분류·제조업 중분류 × 2017~2024 ─────
-MOEL_Y = list(range(2017, 2025))
+# ── 4. 고용노동부 사업체노동실태현황: 시도·시군구 × 대분류·제조업 중분류 × 2017~(받은 마지막 해) ─
 zone_names = {}
 moel_rows = list(rd(RAW / "moel_sigungu_2017_2024.csv.gz"))
+MOEL_Y = sorted({int(r[0]) for r in moel_rows})
+NMY = len(MOEL_Y)
 for y, grp, zc, zn, _up, *_ in moel_rows:
     zone_names[(y, grp, zc)] = zn
 for y, grp, zc, zn, up, ic, inm, itm, _iname, v in moel_rows:
@@ -148,14 +152,14 @@ for y, grp, zc, zn, up, ic, inm, itm, _iname, v in moel_rows:
     if not rid or rid not in regions:
         continue
     si = 0 if itm.endswith("ED_1") else 1
-    put("moel", rid, code, si, MOEL_Y.index(int(y)), num(v), 2, 8)
+    put("moel", rid, code, si, MOEL_Y.index(int(y)), num(v), 2, NMY)
 # 전국 = 17개 시도 합계
 nat = {}
 for c, _, _ in SIDO:
     for code, series in R[c].get("moel", {}).items():
-        acc = nat.setdefault(code, [[None] * 8 for _ in range(2)])
+        acc = nat.setdefault(code, [[None] * NMY for _ in range(2)])
         for si in range(2):
-            for yi in range(8):
+            for yi in range(NMY):
                 v = series[si][yi]
                 if v is not None:
                     acc[si][yi] = (acc[si][yi] or 0) + v

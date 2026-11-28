@@ -24,6 +24,9 @@ DATA_URL = "https://kosis.kr/openapi/Param/statisticsParameterData.do"
 META_URL = "https://kosis.kr/openapi/statisticsData.do"
 PAUSE = 1.6
 log = {"started": datetime.now(timezone.utc).isoformat(), "calls": 0, "tables": {}, "errors": []}
+# 받을 마지막 해: 지난해까지 시도한다. 아직 공표되지 않은 해는 "조회 결과 없음"으로 빈 채 넘어가고,
+# 공표되면 매월 자동 갱신 때 저절로 들어온다.
+LAST = datetime.now(timezone.utc).year - 1
 
 
 def call(url, params, tries=5):
@@ -54,12 +57,28 @@ def meta(org, tbl):
                            "format": "json", "jsonVD": "Y"})
 
 
-def rows(org, tbl, itm, objs, start, end):
+def rows(org, tbl, itm, objs, start, end, tries=5):
     p = {"method": "getList", "apiKey": KEY, "format": "json", "jsonVD": "Y", "prdSe": "Y",
          "startPrdDe": start, "endPrdDe": end, "orgId": org, "tblId": tbl, "itmId": itm}
     for i in range(1, 9):
         p[f"objL{i}"] = objs[i - 1] if i <= len(objs) else ""
-    return call(DATA_URL, p)
+    return call(DATA_URL, p, tries)
+
+
+VERIFIED = 2024  # 여기까지는 공표를 확인한 해
+
+
+def ready(org, tbl, itm, objs, year):
+    """새 해 자료가 공표됐는지 작은 조회 한 번으로 확인한다. 아직이면 그 해는 건너뛴다."""
+    if year <= VERIFIED:
+        return True
+    try:
+        ok = bool(rows(org, tbl, itm, objs, str(year), str(year), tries=2))
+    except Exception as e:  # noqa: BLE001
+        print(f"  {tbl} {year}: 확인 실패({e}) - 건너뜀", file=sys.stderr)
+        ok = False
+    print(f"  {tbl} {year}: {'공표됨' if ok else '아직 없음'}")
+    return ok
 
 
 def write(name, header, records):
@@ -75,7 +94,9 @@ def establishments_sido():
     """전국사업체조사: 전국·17개 시도 × 모든 산업분류(세세분류까지) × 사업체수·종사자수."""
     org, tbl = "101", "DT_1K52F01"
     recs, last_change = [], ""
-    for year in range(2020, 2025):
+    for year in range(2020, LAST + 1):
+        if not ready(org, tbl, "T1", ["00", "0", "0"], year):
+            continue
         for itm in ("T1", "T2"):
             data = rows(org, tbl, itm, ["ALL", "ALL", "0"], str(year), str(year))
             for d in data:
@@ -97,7 +118,9 @@ def mining_manufacturing():
     groups = {i: codes_all[i:i + size] for i in range(0, len(codes_all), size)}
     items = ["T01", "T02", "T04", "T06"]
     recs, last_change = [], ""
-    for year in range(2020, 2025):
+    for year in range(2020, LAST + 1):
+        if not ready(org, tbl, "T01", ["00", "ALL"], year):
+            continue
         for itm in items:
             for top, codes in groups.items():
                 data = rows(org, tbl, itm, ["+".join(codes), "ALL"], str(year), str(year))
@@ -117,7 +140,7 @@ def mining_manufacturing():
 def moel_establishments():
     org = "118"
     plan = [("DT_118N_SAUPN78", 2017, 2023, "9개도"), ("DT_118N_SAUPN75", 2017, 2023, "8개시"),
-            ("DT_118N_SAUPM78", 2024, 2024, "9개도"), ("DT_118N_SAUPM75", 2024, 2024, "8개시")]
+            ("DT_118N_SAUPM78", 2024, LAST, "9개도"), ("DT_118N_SAUPM75", 2024, LAST, "8개시")]
     recs = []
     for tbl, y0, y1, group in plan:
         m = meta(org, tbl)
@@ -134,6 +157,8 @@ def moel_establishments():
         parents = {x["ITM_ID"]: x.get("UP_ITM_ID") or "" for x in m if x["OBJ_ID"] == zone}
         n, last_change = 0, ""
         for year in range(y0, y1 + 1):
+            if not ready(org, tbl, "16118ED_1", obj_l, year):
+                continue
             for itm in ("16118ED_1", "16118ED_9A"):
                 data = rows(org, tbl, itm, obj_l, str(year), str(year))
                 for d in data:
@@ -169,7 +194,9 @@ def gyeongbuk_sigun():
         if x["OBJ_ID"] != "ITEM" and x["OBJ_ID"] not in objs:
             objs.append(x["OBJ_ID"])
     recs, last_change = [], ""
-    for year in range(2020, 2025):
+    for year in range(2020, LAST + 1):
+        if not ready(org, tbl, items[0], ["ALL"] * len(objs), year):
+            continue
         for itm in items:
             data = rows(org, tbl, itm, ["ALL"] * len(objs), str(year), str(year))
             for d in data:
