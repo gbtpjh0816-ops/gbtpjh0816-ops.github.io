@@ -925,9 +925,18 @@ footer a { color: var(--muted); }
 .treemap .tm-c rect.tm-on { stroke: var(--ink); stroke-width: 2.5; }
 .treemap .ch-n3 { fill: var(--ch-n3); } .treemap .ch-n2 { fill: var(--ch-n2); } .treemap .ch-n1 { fill: var(--ch-n1); } .treemap .ch-mid { fill: var(--ch-mid); }
 .treemap .ch-p1 { fill: var(--ch-p1); } .treemap .ch-p2 { fill: var(--ch-p2); } .treemap .ch-p3 { fill: var(--ch-p3); } .treemap .ch-na { fill: var(--ch-na); }
-.treemap text { font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.treemap .tm-v { font-size: 10px; fill: var(--muted); }
-.treemap .tm-h { font-size: 11px; font-weight: 700; }
+.treemap text { font-size: 12.5px; font-weight: 600; pointer-events: none; }
+/* 칸 색이 진하면 흰 글자, 옅으면 검은 글자. 흰 띠(테두리)는 쓰지 않아 글자가 밝게 번지지 않게 */
+.treemap .tm-lt { fill: #0d1620; }
+.treemap .tm-dk { fill: #ffffff; }
+.treemap .tm-v { font-size: 11px; font-weight: 500; opacity: 0.85; }
+.treemap .tm-hb { fill: var(--ink); opacity: 0.88; cursor: pointer; }
+.treemap .tm-gh:hover .tm-hb, .treemap .tm-gh:focus .tm-hb { opacity: 1; fill: var(--accent); }
+.treemap .tm-gh:focus { outline: none; }
+.treemap .tm-h, .treemap .tm-z { font-size: 12.5px; font-weight: 700; fill: var(--surface); }
+.tm-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.9rem; margin: 4px 0 8px; }
+.tm-crumb b { color: var(--accent); }
+.tm-crumb .tm-up { font-size: 0.8rem; padding: 4px 12px; margin-left: 8px; }
 .ks-sum .stat { min-width: 0; }
 .ks-sum .stat .v { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .ks-sum .stat .v { font-size: 1.15rem; } }
