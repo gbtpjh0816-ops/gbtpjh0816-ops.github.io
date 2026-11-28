@@ -377,11 +377,10 @@ def main():
         except Exception as e:  # noqa: BLE001
             LOG["jobs"][j]["error"] = safe(e)
         print(j, json.dumps({k: v for k, v in LOG["jobs"][j].items() if k != "sample"}, ensure_ascii=False)[:600], flush=True)
-    LOG["finished"] = datetime.now(timezone.utc).isoformat()
-    old = json.load(open(OUT / "log.json", encoding="utf-8")) if (OUT / "log.json").exists() else {}
-    old.update({j: LOG["jobs"][j] for j in LOG["jobs"]})
-    old["_last"] = LOG["finished"]
-    json.dump(old, open(OUT / "log.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    # 작업마다 따로 기록(여러 작업이 동시에 돌아도 같은 파일을 고치지 않게)
+    for j, v in LOG["jobs"].items():
+        v["finished"] = datetime.now(timezone.utc).isoformat()
+        json.dump(v, open(OUT / ("log_" + j + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":

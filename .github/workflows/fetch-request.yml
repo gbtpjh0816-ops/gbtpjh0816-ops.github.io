@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: fetch-request
+  group: fetch-request-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

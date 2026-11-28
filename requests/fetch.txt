@@ -1,2 +1,3 @@
 # 받을 자료(띄어 적기). 이 파일을 고쳐 올리면 GitHub 작업이 자료를 받는다
 kosis_probe kosis_living icbnd
+# 다시 받기 표시 2
