@@ -1084,9 +1084,13 @@ footer a { color: var(--muted); }
 .gp-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .gp-l { font-size: 0.8rem; font-weight: 700; color: var(--ochre); margin-right: 2px; }
 .gp-chip { display: inline-flex; align-items: center; gap: 2px; font-size: 0.82rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; color: var(--ink); }
-.gp-chip b { font-family: var(--f-mono); font-weight: 600; color: var(--accent); }
+.gp-chip { max-width: 100%; }
+.gp-chip b { font-family: var(--f-mono); font-weight: 600; color: var(--accent); white-space: nowrap; margin-right: 4px; }
 .gp-chip button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.95rem; cursor: pointer; padding: 0 5px; line-height: 1; }
 .gp-chip button:hover { color: var(--ink); }
 .gp-clr { border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 2px 4px; }
 .gp-sum { margin: 10px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
-.gp .note { margin: 6px 0 0; }
+.gp-est { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 0.86rem; color: var(--ink); cursor: pointer; }
+.gp-est input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ochre); }
+.gp-est span { min-width: 0; }
+.gp .note { margin: 6px 0 0; font-size: 0.8rem; line-height: 1.55; }
