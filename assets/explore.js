@@ -403,7 +403,7 @@
     // 같은 지역으로 이어지는 화면: 세세분류 표, 보고서
     var lk = el('div', 'chips rx-links'); lk.appendChild(el('span', 'chips-l', '이 지역으로'));
     var la = el('a', null, '산업분류별 표(대·중·세세분류)'); la.href = '#analysis/ksic/' + r.id + '/' + (r.level === 2 ? 3 : 6) + '/' + (st.node && st.node !== '0' ? st.node.charAt(0) : (r.level === 2 ? '' : 'C')); lk.appendChild(la);
-    var lb = el('a', null, '항목을 골라 보고서 만들기'); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
+    var lb = el('a', 'rx-smart'), lbi = S('svg', { 'aria-hidden': 'true' }, lb); S('use', { href: '#i-spark' }, lbi); lb.appendChild(document.createTextNode('스마트 분석으로 보고서 만들기')); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
     var lr = el('button', 'btn primary rx-rep', '이 화면 전체를 보고서로 저장(한글, 그래프 포함)'); lr.type = 'button'; lk.appendChild(lr);
     lr.addEventListener('click', function () { busy(lr, regionReport(r)); });
     body.appendChild(lk);

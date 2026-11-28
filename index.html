@@ -33,11 +33,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128z5">
+<link rel="stylesheet" href="assets/site.css?v=20261128z6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3.5l1.7 4.8 4.8 1.7-4.8 1.7L10 16.5l-1.7-4.8L3.5 10l4.8-1.7zM18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2.8H7.2A2.2 2.2 0 0 0 5 5v14a2.2 2.2 0 0 0 2.2 2.2h9.6A2.2 2.2 0 0 0 19 19V7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2.8v5h5M12 10.5v6.2m-2.6-2.6 2.6 2.6 2.6-2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-share-ios" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 10H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -64,7 +65,7 @@
     <nav class="nav nav-main" aria-label="분석 메뉴">
       <div class="nav-row main">
         <a href="#indicators">주요 경제지표 소개</a>
-        <a href="#analysis/smart" data-fam="smart">스마트 분석</a>
+        <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
         <a href="#analysis/00" data-fam="00">전국 분석</a>
         <a href="#analysis/37" data-fam="37">경북 분석</a>
         <a href="#analysis/22" data-fam="22">대구 분석</a>
@@ -88,6 +89,7 @@
         <h1>박종혁의<br><em>지역산업 <span class="nw">스마트 통계분석</span></em></h1>
         <p class="lead">어려운 통계를 누구나 읽을 수 있게. 지역산업을 국가데이터처(옛&nbsp;통계청)·고용노동부·관세청 등이 공개한 통계로 분석하고, 지표의 뜻과 계산법을 함께 풀어 씁니다. 숫자마다 출처와 기준 연도를 적습니다.</p>
         <div class="actions">
+          <a class="btn smart" href="#analysis/smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
           <a class="btn primary" href="#analysis">지역산업 분석 보기</a>
           <a class="btn ghost" href="#indicators">주요 경제지표 보기</a>
           <a class="btn ghost" href="#app" id="install-app">앱 설치</a>
@@ -117,6 +119,38 @@
     </div>
   </section>
 
+  <section class="block sf-band" aria-labelledby="sf-title">
+    <div class="wrap">
+      <div class="sf">
+        <div class="sf-text">
+          <p class="sf-badge"><svg aria-hidden="true"><use href="#i-spark"/></svg>대표 기능</p>
+          <h2 id="sf-title">스마트 분석</h2>
+          <p class="sf-lead">지역·업종·기간·경제지표를 차례로 고르면, 국가 공식 통계를 정해진 계산식으로 정리한 보고서 문장과 근거 수치가 바로 나옵니다. 그래프와 계산식 표가 들어간 한글 파일로 저장해 업무 보고서에 그대로 씁니다.</p>
+          <ol class="sf-steps" aria-label="스마트 분석 순서">
+            <li><b>1</b>지역</li><li><b>2</b>업종</li><li><b>3</b>기간</li><li><b>4</b>경제지표</li><li><b>5</b>보고서</li>
+          </ol>
+          <ul class="sf-out" aria-label="결과물">
+            <li>한글 보고서(.hwpx)</li><li>엑셀(.xlsx)</li><li>문장 복사</li><li>최대 4개 지역 비교</li>
+          </ul>
+          <div class="actions">
+            <a class="btn smart" href="#analysis/smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석 시작</a>
+          </div>
+          <p class="sf-try"><span>바로 해 보기</span><a href="#analysis/smart/%EA%B5%AC%EB%AF%B8%20%EB%B0%98%EB%8F%84%EC%B2%B4">구미 반도체</a><a href="#analysis/smart/%EA%B2%BD%EB%B6%81%20%EC%9E%90%EB%8F%99%EC%B0%A8%EB%B6%80%ED%92%88">경북 자동차부품</a><a href="#analysis/smart/%EA%B5%AC%EB%AF%B8%20%EC%B0%BD%EC%9B%90%20%ED%8F%89%ED%83%9D%20%EB%B9%84%EA%B5%90">구미·창원·평택 비교</a><a href="#analysis/smart/%EB%8C%80%EA%B2%BD%EA%B6%8C%20%EB%A1%9C%EB%B4%87">대경권 로봇</a></p>
+        </div>
+        <div class="sf-doc" aria-hidden="true">
+          <p class="sf-doc-k">한글 보고서 구성</p>
+          <p class="sf-doc-h">Ⅰ. 분석 요약</p>
+          <ul class="sf-doc-l"><li>□ 규모와 위상</li><li>□ 추이</li><li>□ 특화도와 성장성</li><li>□ 증감 요인(변이할당분석)</li><li>□ 생산성</li><li>□ 세부 업종 구성</li><li>□ 지역 분포</li><li>□ 수출</li></ul>
+          <p class="sf-doc-h">Ⅱ. 문장에 쓴 수치와 계산식</p>
+          <div class="sf-doc-t"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="sf-doc-h">Ⅲ. 그래프</p>
+          <div class="sf-doc-g"><i style="height:78%"></i><i style="height:54%"></i><i style="height:92%"></i><i style="height:40%"></i><i style="height:66%"></i><i style="height:30%"></i></div>
+          <p class="sf-doc-f">모든 그래프에 주·자료 표기</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="block">
     <div class="wrap">
       <div class="case-head">
@@ -132,6 +166,7 @@
       <div class="case-head"><h3>둘러보기</h3><p>메뉴를 누르면 해당 화면으로 넘어갑니다.</p></div>
       <div class="tiles">
         <a class="tile" href="#greeting"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>인사말</b><span>이 사이트를 왜 만들었고 어떤 원칙으로 운영하는지 말씀드립니다.</span></span></a>
+        <a class="tile tile-smart" href="#analysis/smart"><span class="ic"><svg><use href="#i-spark"/></svg></span><span><b>스마트 분석</b><span>지역·업종·기간·지표를 고르면 근거 수치와 그래프가 들어간 한글 보고서를 만들어 줍니다.</span></span></a>
         <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>전국·시도·시군구를 골라 산업 구조, 특화도, 추이, 수출, 기업을 그래프와 표로 봅니다.</span></span></a>
         <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>주요 경제지표 소개</b><span>입지계수·증가율·변이할당분석·산업연관분석까지 지표마다 계산 구조와 실제 수치, 전국 분포를 그림으로 풉니다.</span></span></a>
         <a class="tile" href="#books"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>연구보고서·저서</b><span>연구책임을 맡은 보고서와 공개 통계로 쓴 개인 저서입니다.</span></span></a>
@@ -706,10 +741,10 @@
             <h3>그림·보고서·자료 내려받기<small>실무 자료로 바로 쓰려면</small></h3>
             <div class="g-text"><ul><li><b>그림 저장</b> — 그래프 카드 오른쪽 위 ‘그림 저장’을 누르면 제목·범례·출처가 들어간 그림(PNG)으로 저장됩니다.</li>
 <li><b>이 화면 전체를 보고서로 저장</b> — 지역 분석 화면 위쪽 단추를 누르면 요약 문장, 화면의 모든 그래프, 근거 수치가 들어간 한글 파일(.hwpx)이 만들어집니다.</li>
-<li><b>항목을 골라 보고서 만들기</b> — 같은 지역·업종·기간으로 스마트 분석이 열립니다.</li>
+<li><b>스마트 분석으로 보고서 만들기</b> — 같은 지역·업종·기간으로 스마트 분석이 열립니다.</li>
 <li><b>CSV 내려받기</b> — 표 아래 단추로 표를 엑셀에서 열 수 있는 파일로 받습니다.</li>
 <li>그래프와 표마다 아래에 <b>‘자료:’ 줄</b>로 기관, 통계 이름, 기준 연도가 적혀 있고, <a href="#sources">자료 출처</a>에서 통계별 조사 범위와 자동 갱신 현황을 봅니다.</li></ul></div>
-            <figure class="g-fig"><img src="guide/links.webp?v=3" width="1048" height="37" alt="이 지역으로: 산업분류별 표, 항목을 골라 보고서 만들기, 이 화면 전체를 보고서로 저장" loading="lazy"><figcaption>지역 분석 화면 위쪽의 보고서 단추</figcaption></figure>
+            <figure class="g-fig"><img src="guide/links.webp?v=3" width="1048" height="37" alt="이 지역으로: 산업분류별 표, 스마트 분석으로 보고서 만들기, 이 화면 전체를 보고서로 저장" loading="lazy"><figcaption>지역 분석 화면 위쪽의 보고서 단추</figcaption></figure>
           </div>
         </section>
         <section class="g-step" id="g-app">
@@ -833,8 +868,8 @@
   <a href="#manual" class="tab-man"><svg><use href="#i-doc"/></svg>매뉴얼</a>
 </nav>
 
-<script src="assets/site.js?v=20261128z5" defer></script>
-<script src="assets/explore.js?v=20261128z5" defer></script>
-<script src="assets/indicators.js?v=20261128z5" defer></script>
+<script src="assets/site.js?v=20261128z6" defer></script>
+<script src="assets/explore.js?v=20261128z6" defer></script>
+<script src="assets/indicators.js?v=20261128z6" defer></script>
 </body>
 </html>

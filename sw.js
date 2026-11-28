@@ -1,6 +1,6 @@
 /* 박종혁의 지역산업 스마트 통계분석: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v30";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128z5", "assets/site.js?v=20261128z5", "assets/explore.js?v=20261128z5", "assets/indicators.js?v=20261128z5", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg",
+const CACHE = "gbstat-v31";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128z6", "assets/site.js?v=20261128z6", "assets/explore.js?v=20261128z6", "assets/indicators.js?v=20261128z6", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
