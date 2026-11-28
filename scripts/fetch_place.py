@@ -15,6 +15,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_probe2  국가통계포털 지역 지표(고용률·재정자립도·지역내총생산 등) 통계표 찾기(목록만)
   kosis_pop     국가통계포털 인구·지역소멸 핵심 통계표 받기(KOSIS_TABLES 목록)
   nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
+  ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
 import csv
 import gzip
@@ -495,7 +496,49 @@ def job_nps_closed():
     LOG["jobs"]["nps_closed"].update(file=nm, head=h[:30], rows=n, closed=len(keep_c), decline=len(keep_d))
 
 
+GE_PAGE = "https://www.motir.go.kr/kor/article/ATCLc01b2801b/71410/view"
+
+
+def hwpx_text(b):
+    """한글(hwpx) 본문을 문단은 줄바꿈, 표 칸은 ' | '로 이어 글자만 뽑는다."""
+    z = zipfile.ZipFile(io.BytesIO(b))
+    out = []
+    for n in sorted(z.namelist()):
+        if re.search(r"section\d+\.xml$", n):
+            x = z.read(n).decode("utf-8", "replace")
+            x = re.sub(r"<hp:p[ >]", "\n<hp:p ", x)
+            x = re.sub(r"<hp:tc[ >]", " | <hp:tc ", x)
+            x = re.sub(r"<[^>]+>", "", x)
+            out.append("\n".join(s.strip() for s in re.sub(r"[ \t]+", " ", x).split("\n") if s.strip()))
+    return "\n".join(out)
+
+
+def job_ge_notice():
+    """산업통상부 공고 제2026-690호(5극3특 권역별 성장엔진 산업 공고) 첨부: 붙임1 산업 정의·핵심 품목, 붙임2 산업별 KSIC 코드."""
+    html = http(GE_PAGE)
+    links = []
+    for m in re.finditer(r'href="(/attach/down/[^"]+)"[^>]*>(.*?)</a>', html, re.S):
+        nm = re.sub(r"<[^>]+>|\s+", " ", m.group(2)).strip()
+        if m.group(1) not in [l[0] for l in links]:
+            links.append((m.group(1), nm))
+    d = OUT / "ge_notice"
+    d.mkdir(exist_ok=True)
+    got = []
+    for i, (u, nm) in enumerate(links):
+        b = http("https://www.motir.go.kr" + u, raw=True, timeout=300)
+        kind = "hwpx" if b[:2] == b"PK" else "pdf" if b[:4] == b"%PDF" else "hwp" if b[:4] == b"\xd0\xcf\x11\xe0" else "bin"
+        (d / ("file%d.%s" % (i + 1, kind))).write_bytes(b)
+        rec = {"n": i + 1, "name": nm, "kind": kind, "bytes": len(b), "url": "https://www.motir.go.kr" + u}
+        if kind == "hwpx":
+            t = hwpx_text(b)
+            (d / ("file%d.txt" % (i + 1))).write_text(t, encoding="utf-8")
+            rec["chars"] = len(t)
+        got.append(rec)
+    LOG["jobs"]["ge_notice"].update(page=GE_PAGE, files=got)
+
+
 RUN = {
+    "ge_notice": job_ge_notice,
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
     "library": lambda: std_api("tn_pubr_public_lbrry_api", "library"),
