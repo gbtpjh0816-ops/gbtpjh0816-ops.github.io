@@ -316,7 +316,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .tabbar a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
   .tabbar a.tab-app { color: var(--accent); }
 }
-@media (display-mode: standalone) { .tabbar a.tab-app, .nav-row.main a.nav-app { display: none; } }
+@media (display-mode: standalone) { .tabbar a.tab-app, .nav-row.main a.nav-app { display: none; } .tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 /* 앱 다운로드 */
 .app-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr); gap: 24px; align-items: start; }
@@ -833,3 +833,10 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .g-fig figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
 .g-faq { display: grid; gap: 8px; }
 .g-mail { font-family: var(--f-mono); user-select: all; background: var(--surface); border: 1px solid var(--line); padding: 1px 8px; border-radius: 6px; }
+
+/* 개인정보처리방침 */
+.policy { max-width: 46em; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: clamp(22px, 4vw, 40px); box-shadow: var(--shadow); display: grid; gap: 10px; line-height: 1.85; }
+.policy-lead { font-family: var(--f-display); font-size: 1.15rem; font-weight: 700; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.policy h3 { font-size: 1rem; margin-top: 12px; }
+.policy p { color: var(--ink); }
+footer a { color: var(--muted); }

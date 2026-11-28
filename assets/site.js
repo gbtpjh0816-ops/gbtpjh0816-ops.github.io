@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'guide', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'books', 'about', 'app', 'guide', 'privacy', 'sources'];
   var SITE = '박종혁 지역산업 빅데이터 DB·통계';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;

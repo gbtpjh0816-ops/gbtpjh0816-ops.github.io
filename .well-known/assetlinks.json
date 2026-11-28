@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.gbstatistics.app",
+      "sha256_cert_fingerprints": [
+        "72:A3:A7:47:5B:D0:FA:5F:0F:B8:FA:D7:07:70:22:B9:EC:29:24:9D:AE:47:41:B0:F4:8E:C4:9B:D0:78:52:D1"
+      ]
+    }
+  }
+]
