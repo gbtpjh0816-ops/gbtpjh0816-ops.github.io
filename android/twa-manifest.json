@@ -1,8 +1,8 @@
 {
   "packageId": "kr.gbstatistics.app",
   "host": "gbstatistics.kr",
-  "name": "박종혁 지역산업 빅데이터 DB·통계",
-  "launcherName": "지역산업 빅데이터",
+  "name": "박종혁의 지역산업 통계분석",
+  "launcherName": "지역산업통계",
   "display": "standalone",
   "themeColor": "#1D5674",
   "themeColorDark": "#0E141A",
