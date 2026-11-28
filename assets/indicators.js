@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261128s';
+  var VER = '20261128t';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
@@ -517,7 +517,7 @@
         var lo = Math.floor(Math.min(588, hs[0]) / 100) * 100, hi = Math.ceil(hs[hs.length - 1] / 100) * 100;
         return { segs: [{ from: lo, to: q(0.25), label: '덜 몰린 25%', cls: 'b-n1' }, { from: q(0.25), to: q(0.75), label: '가운데 50%', cls: 'b-p1' }, { from: q(0.75), to: hi, label: '많이 몰린 25%', cls: 'b-p2' }],
           marks: [{ v: hhi(st.hhi), label: iname(st.hhi) + ' ' + fmt(hhi(st.hhi)) }], cd: 0,
-          note: '정해진 기준선 대신 제조업 중분류 ' + hs.length + '개 업종의 시도 집중도 분포(사분위)로 나눴습니다. 기업결합 심사용 기준(1,500·2,500)은 시장 점유율용이라 지역 분포에는 쓰지 않습니다. 17개 시도에 똑같이 나뉘면 588입니다.' };
+          note: '정해진 기준선 대신 제조업 중분류 ' + hs.length + '개 업종의 시도 집중도를 낮은 순으로 줄 세워 네 구간(사분위)으로 나눴습니다. 17개 시도에 똑같이 나뉘면 588입니다.' };
       },
       notes: ['지역 단위(시도·시군구)를 잘게 나눌수록 값이 작아지므로 같은 단위끼리만 비교합니다.', '비공개 칸이 있는 업종은 계산하지 않습니다.', '집중도가 높은 산업은 특정 지역의 정책·기업 변화가 전국 산업에 큰 영향을 줍니다.'],
       viz: { title: '제조업 중분류별 시도 집중도', ctl: ['hhi'], draw: function (box) {
@@ -611,26 +611,27 @@
       }, src: SRC_EST } },
 
     { id: 'shift', cat: 'grow', abbr: 'SS', name: '변이할당분석', q: '늘어난 일자리는 지역의 실력 때문인가',
-      head: function () { var o = shiftOne('C', st.reg); return [sg(o.rs), SN[st.reg] + ' 제조업 지역경쟁효과(명)']; },
-      def: '지역 산업의 종사자 증감을 세 몫으로 나눕니다. 나라 전체가 커진 몫(국가성장효과), 성장 업종을 많이 가진 덕분인 몫(산업구조효과), 같은 업종의 전국보다 잘하거나 못한 몫(지역경쟁효과, 지역할당효과라고도 함)입니다. 세 효과를 더하면 실제 증감과 같습니다.',
+      head: function () { var s = shift(st.reg); return [sg(s.tot.rs), SN[st.reg] + ' 제조업 지역할당효과(명) · 제조업 중분류 ' + s.rows.length + '개 합 기준']; },
+      def: '지역 산업의 종사자 증감을 세 몫으로 나눕니다. 나라 전체가 커진 몫(국가성장효과), 성장 업종을 많이 가진 덕분인 몫(산업구조효과), 같은 업종의 전국보다 잘하거나 못한 몫(지역할당효과)입니다. 세 효과를 더하면 실제 증감과 같습니다.',
       fx: function () {
-        return '<div class="fxs">' + fx('국가성장효과', '<span>e<sub>0</sub></span><i>×</i><span>G</span>') + fx('산업구조효과', '<span>e<sub>0</sub></span><i>×</i><span>(g<sub>i</sub> − G)</span>') + fx('지역경쟁효과', '<span>e<sub>0</sub></span><i>×</i><span>(r<sub>i</sub> − g<sub>i</sub>)</span>') + '</div>' +
+        return '<div class="fxs">' + fx('국가성장효과', '<span>e<sub>0</sub></span><i>×</i><span>G</span>') + fx('산업구조효과', '<span>e<sub>0</sub></span><i>×</i><span>(g<sub>i</sub> − G)</span>') + fx('지역할당효과', '<span>e<sub>0</sub></span><i>×</i><span>(r<sub>i</sub> − g<sub>i</sub>)</span>') + '</div>' +
           '<p class="fxnote">e<sub>0</sub> 기준연도 지역 업종 종사자 · G 전국 전 산업 증가율 · g<sub>i</sub> 전국 해당 업종 증가율 · r<sub>i</sub> 지역 해당 업종 증가율</p>';
       },
       ex: function () {
         var o = shiftOne('C', st.reg), s = shift(st.reg), t = s.tot;
-        return SN[st.reg] + ' 제조업 ' + YRS[0] + '년 ' + fmt(o.e0) + '명 → ' + YRS[YI] + '년 ' + fmt(o.e1) + '명, ' + sg(o.e1 - o.e0) + '명 = 국가성장 ' + sg(o.ns) + ' + 산업구조 ' + sg(o.im) + ' + 지역경쟁 <b>' + sg(o.rs) + '</b> (전국 전 산업 증가율 G = ' + pct(o.G, 2) + ')' +
-          '<p class="fxnote">제조업을 한 업종으로 본 값입니다. 같은 기간을 제조업 중분류 ' + s.rows.length + '개로 나눠 계산해 더하면 산업구조 ' + sg(t.im) + ', 지역경쟁 ' + sg(t.rs) + '으로 달라집니다(어느 단계로 나눴는지에 따라 몫이 옮겨 가기 때문). 분석 화면에서 업종을 ‘전체 산업’으로 두면 앞의 값이, ‘제조업’으로 두면 뒤의 값이 나옵니다.</p>';
+        return SN[st.reg] + ' 제조업 ' + YRS[0] + '년 ' + fmt(t.e0) + '명 → ' + YRS[YI] + '년 ' + fmt(t.e1) + '명, ' + sg(t.e1 - t.e0) + '명 = 국가성장 ' + sg(t.ns) + ' + 산업구조 ' + sg(t.im) + ' + 지역할당 <b>' + sg(t.rs) + '</b> (제조업 중분류 ' + s.rows.length + '개 합 기준, 전국 전 산업 증가율 G = ' + pct(t.e0 ? t.ns / t.e0 : o.G, 2) + ')' +
+          '<p class="fxnote">분석 화면의 대분류 기준 값(' + sg(o.rs) + '명)과 다른 것은 업종을 잘게 나눌수록 산업구조효과가 ' + (t.im >= o.im ? '커지기' : '작아지기') + ' 때문입니다(대분류 기준 산업구조 ' + sg(o.im) + '명, 중분류 합 ' + sg(t.im) + '명). 분석 화면에서 업종을 ‘전체 산업’으로 두면 대분류 기준 값이, ‘제조업’으로 두면 중분류 합이 나옵니다.</p>';
       },
-      notes: ['지역경쟁효과는 통계적 분해값으로, 특정 정책의 인과효과를 뜻하지는 않습니다.', '업종을 어느 단계로 나눠 계산하느냐에 따라 산업구조효과와 지역경쟁효과의 몫이 달라지므로, 분류 단계를 함께 적습니다.', '기준연도와 마지막 연도를 바꾸면 결과가 달라지므로 기간을 함께 적습니다.'],
+      notes: ['지역할당효과는 통계적 분해값으로, 특정 정책의 인과효과를 뜻하지는 않습니다.', '업종을 어느 단계로 나눠 계산하느냐에 따라 산업구조효과와 지역할당효과의 몫이 달라지므로, 분류 단계를 함께 적습니다.', '기준연도와 마지막 연도를 바꾸면 결과가 달라지므로 기간을 함께 적습니다.'],
       viz: { title: '제조업 종사자 증감 분해', ctl: ['reg'], draw: function (box) {
         var s = shift(st.reg), o = shiftOne('C', st.reg);
-        waterfall(box, [{ label: YRS[0] + '년\n종사자', v: o.e0, kind: 'total' }, { label: '국가성장\n효과', v: o.ns }, { label: '산업구조\n효과', v: o.im }, { label: '지역경쟁\n효과', v: o.rs }, { label: YRS[YI] + '년\n종사자', v: o.e1, kind: 'total' }], { aria: '변이할당분석 폭포 그래프' });
+        var t = s.tot;
+        waterfall(box, [{ label: YRS[0] + '년\n종사자', v: t.e0, kind: 'total' }, { label: '국가성장\n효과', v: t.ns }, { label: '산업구조\n효과', v: t.im }, { label: '지역할당\n효과', v: t.rs }, { label: YRS[YI] + '년\n종사자', v: t.e1, kind: 'total' }], { aria: '변이할당분석 폭포 그래프(제조업 중분류 합 기준)' });
         var b2 = el('div', 'chart'); box.parentNode.appendChild(b2);
         var rows = s.rows.slice().sort(function (a, b) { return b.rs - a.rs; }), pick = rows.slice(0, 5).concat(rows.slice(-5));
-        bars3d(b2, pick.map(function (r) { return { label: SHORT[r.c], v: r.rs, tip: { title: r.c.slice(1) + ' ' + SHORT[r.c], rows: [['지역경쟁', sg(r.rs) + '명'], ['산업구조', sg(r.im) + '명'], ['국가성장', sg(r.ns) + '명'], ['실제 증감', sg(r.e1 - r.e0) + '명']] } }; }),
-          { sign: true, fmt: function (v) { return sg(v) + '명'; }, tick: function (t) { return sg(t); }, valW: 70, rowH: 20, maxLabel: 140, name: '지역경쟁효과' });
-        return '위: 제조업을 한 업종으로 본 분해(물결 표시는 세로축 아래쪽을 줄여 그렸다는 뜻). 아래: 중분류별 지역경쟁효과가 가장 큰 5개와 가장 작은 5개 업종(중분류 합 ' + sg(s.tot.rs) + '명).';
+        bars3d(b2, pick.map(function (r) { return { label: SHORT[r.c], v: r.rs, tip: { title: r.c.slice(1) + ' ' + SHORT[r.c], rows: [['지역할당', sg(r.rs) + '명'], ['산업구조', sg(r.im) + '명'], ['국가성장', sg(r.ns) + '명'], ['실제 증감', sg(r.e1 - r.e0) + '명']] } }; }),
+          { sign: true, fmt: function (v) { return sg(v) + '명'; }, tick: function (t) { return sg(t); }, valW: 70, rowH: 20, maxLabel: 140, name: '지역할당효과' });
+        return '위: 제조업 중분류 ' + s.rows.length + '개로 나눠 계산해 더한 분해(물결 표시는 세로축 아래쪽을 줄여 그렸다는 뜻). 아래: 중분류별 지역할당효과가 가장 큰 5개와 가장 작은 5개 업종.';
       }, src: SRC_EST }, go: ['#analysis/37', '분석 화면에서 기간을 바꿔 변이할당분석 보기'] },
 
     /* ── 생산성·규모 ── */

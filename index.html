@@ -10,17 +10,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="박종혁의 지역산업 통계분석">
 <meta property="og:title" content="박종혁의 지역산업 통계분석">
-<meta property="og:description" content="공공데이터로 읽는 지역산업 · 전국·시도·시군구·읍면동 산업 통계를 입체 지도와 그래프로">
+<meta property="og:description" content="공공데이터로 지역산업을 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트">
 <meta property="og:url" content="https://gbstatistics.kr/">
-<meta property="og:image" content="https://gbstatistics.kr/og.png">
+<meta property="og:image" content="https://gbstatistics.kr/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="박종혁의 지역산업 통계분석 — 5극3특 권역과 17개 시도 입체 지도">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="박종혁의 지역산업 통계분석">
-<meta name="twitter:description" content="공공데이터로 읽는 지역산업 · 전국·시도·시군구·읍면동 산업 통계를 입체 지도와 그래프로">
-<meta name="twitter:image" content="https://gbstatistics.kr/og.png">
+<meta name="twitter:description" content="공공데이터로 지역산업을 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트">
+<meta name="twitter:image" content="https://gbstatistics.kr/og-image.png">
 <meta name="theme-color" content="#1D5674">
 <meta name="application-name" content="지역산업통계">
 <meta name="apple-mobile-web-app-title" content="지역산업통계">
@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261128s">
+<link rel="stylesheet" href="assets/site.css?v=20261128t">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -118,7 +118,7 @@
     <div class="wrap">
       <div class="case-head">
         <h3>분석 사례 · 경상북도 제조업</h3>
-        <p>국가데이터처 「전국사업체조사」 2024년 기준 종사자수</p>
+        <p>국가데이터처 「전국사업체조사」 2024년 기준 종사자수 · 전국사업체조사 2024년 확정치(국가통계포털 2025-12-29 갱신)</p>
       </div>
       <div class="stats" data-stats></div>
     </div>
@@ -148,16 +148,6 @@
         <h2>지역산업 분석</h2>
         <p>전국·5극3특 권역·시도·시군구를 지도나 목록에서 고르면 산업 구조와 특화도, 5개년 추이, 분석지표, 지역 비교, 수출, 기업 자료를 그래프와 표로 보여 줍니다. 막대를 누르면 산업분류를 대분류에서 세세분류까지 따라 내려가고, 모든 표는 CSV로 내려받을 수 있습니다.</p>
       </div>
-      <nav class="rx-tabs" aria-label="분석 화면 바로가기">
-        <a href="#analysis/00" data-fam="00">전국 분석</a>
-        <a href="#analysis/37" data-fam="37">경북 분석</a>
-        <a href="#analysis/22" data-fam="22">대구 분석</a>
-        <a href="#analysis/5g3t" data-fam="5g3t">5극3특 분석</a>
-        <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
-        <a href="#analysis/smart" data-fam="smart">스마트 분석</a>
-        <a href="#analysis/vs-sido" data-fam="vs-sido" class="sub">광역 비교분석</a>
-        <a href="#analysis/vs-sgg" data-fam="vs-sgg" class="sub">시군 비교분석</a>
-      </nav>
       <div class="rx-pick" role="search" aria-label="지역 고르기">
         <label><span>시도</span><select id="rx-sido"></select></label>
         <label><span>시군구</span><select id="rx-sgg"><option value="">시도를 먼저 고르세요</option></select></label>
@@ -400,7 +390,7 @@
         </div>
         <dl class="cv">
           <div class="row"><dt>학력</dt><dd class="list"><div><span>영남대학교 대학원 행정학 박사(2026)</span><small>지역개발 및 부동산학</small></div><div><span>영남대학교 대학원 행정학 석사(2022)</span><small>지역개발 및 부동산학</small></div><div><span>영남대학교 경제학사(2010)</span><small>경제금융 전공</small></div></dd></div>
-          <div class="row"><dt>경력</dt><dd class="list timeline"><div class="now"><span>경북테크노파크 산업정책기획실 선임연구원</span><small>2026.01 ~ 현재</small></div><div><span>경북테크노파크 혁신사업기획센터(옛 혁신사업기획팀) 전임·선임연구원</span><small>2021.03 ~ 2025.12 · 2023.11 선임연구원 승진</small></div><div><span>경북테크노파크 혁신성장지원팀(옛 입주기업지원팀) 주임·전임연구원</span><small>2019.01 ~ 2021.02</small></div><div><span>경북테크노파크 기술사업화팀 사원·주임</span><small>2016.01 입사 · 2016.10 ~ 2018.12</small></div><div><span>대한민국 육군 소대장·부중대장(중위)</span><small>2010.03 ~ 2012.06</small></div><div class="duty"><span>주요 업무</span><small>기술사업화, 지역혁신클러스터육성, 혁신사업 기획. 지역기업혁신성장 바우처지원, 사업화신속지원(Fast-Track) 등 산업통상부·중소벤처기업부 정책지정사업 수행</small></div></dd></div>
+          <div class="row"><dt>경력</dt><dd class="list timeline"><div class="now"><span>경북테크노파크 산업정책기획실 선임연구원</span><small>2026.01 ~ 현재</small></div><div><span>경북테크노파크 혁신사업기획센터(옛 혁신사업기획팀) 전임·선임연구원</span><small>2021.03 ~ 2025.12 · 2023.11 선임연구원 승진</small></div><div><span>경북테크노파크 혁신성장지원팀(옛 입주기업지원팀) 주임·전임연구원</span><small>2019.01 ~ 2021.02</small></div><div><span>경북테크노파크 기술사업화팀 사원·주임</span><small>2016.01 ~ 2018.12 · 2016.10 주임 승진</small></div><div><span>대한민국 육군 소대장·부중대장(중위)</span><small>2010.03 ~ 2012.06</small></div><div class="duty"><span>주요 업무</span><small>기술사업화, 지역혁신클러스터육성, 혁신사업 기획. 지역기업혁신성장 바우처지원, 사업화신속지원(Fast-Track) 등 산업통상부·중소벤처기업부 정책지정사업 수행</small></div></dd></div>
           <div class="row"><dt>자격</dt><dd class="cols"><span>기술거래사(2022)</span><span>창업지도사(2019)</span><span>기술경영사(2018)</span><span>기술평가사(2017)</span><span>펀드투자상담사(2013)</span><span>유통관리사(2011)</span></dd></div>
           <div class="row"><dt>수상</dt><dd class="list">
             <span class="grp">정부·지자체</span>
@@ -682,10 +672,10 @@
         <table class="src-table">
           <thead><tr><th>기관</th><th>통계(통계표)</th><th>기간·범위</th><th>쓰임</th></tr></thead>
           <tbody>
-            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지<br><small>2024년은 국가통계포털에 2025년 12월 29일 반영된 값(전국 종사자 25,641,480명)으로, 그 전에 나온 보도자료 수치와 다를 수 있습니다.</small></td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
+            <tr><td>국가데이터처<br><small>(옛&nbsp;통계청)</small></td><td>전국사업체조사 「시도·산업·사업체구분별 사업체수, 종사자수」<br><small>등록기반 · 제11차 산업분류</small></td><td>2020~2024년 · 전국·17개 시도 · 산업 세세분류까지<br><small>전국사업체조사 2024년 확정치(국가통계포털 2025-12-29 갱신) · 전국 종사자 25,641,480명. 그 전에 나온 잠정 보도자료 수치와 다를 수 있습니다.</small></td><td>시도·권역 산업 구조, 입지계수, 변이할당, 세세분류 지도</td></tr>
             <tr><td>국가데이터처</td><td>광업·제조업조사 「시도(시군구)/산업분류별 주요지표(10명 이상)」</td><td>2020~2024년 · 시도는 소분류, 시군구는 중분류까지</td><td>제조업 사업체·종사자·출하액·부가가치, 1인당 부가가치</td></tr>
             <tr><td>고용노동부</td><td>사업체노동실태현황 「시군구별 산업별 규모별 사업체수 및 종사자수」<br><small>9개도·8개시 표, 2024년부터 제11차 산업분류</small></td><td>2017~2024년 · 전국 시군구 · 대분류와 제조업 중분류</td><td>시군구 산업 구조·추이·분석지표·경쟁 지역 비교</td></tr>
-            <tr><td>경상북도</td><td>경상북도 사업체조사 「산업소분류별/시군별 사업체수 및 종사자수」</td><td>2020~2023년 · 경북 22개 시군 · 소분류까지</td><td>경북 시군 소분류 분석</td></tr>
+            <tr><td>경상북도</td><td>경상북도 사업체조사 「산업소분류별/시군별 사업체수 및 종사자수」</td><td>2020~2023년 · 경북 22개 시군 · 소분류까지<br><small>2024년 기준 국가통계포털 미공표(2026년 11월 확인). 공표되면 매월 자동 갱신 때 함께 받습니다.</small></td><td>경북 시군 소분류 분석</td></tr>
             <tr><td>관세청</td><td>시도별 품목별 수출입실적(공공데이터포털 오픈API)</td><td>2020~2025년 · 17개 시도 · HS 2단위</td><td>수출 품목, 현시비교우위(RCA)</td></tr>
             <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(공공데이터포털)</td><td>2026년 10월 자료(2026.11.23. 공개) · 행정동 단위</td><td>읍면동 지도, 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
             <tr><td>금융감독원</td><td>전자공시시스템(DART) 오픈API 기업개황</td><td>2026년 11월 조회 · 상장기업 2,770곳</td><td>상장기업 업종·본사 소재지</td></tr>
@@ -738,8 +728,8 @@
   <a href="#app" class="tab-app"><svg><use href="#i-phone"/></svg>앱 설치</a>
 </nav>
 
-<script src="assets/site.js?v=20261128s" defer></script>
-<script src="assets/explore.js?v=20261128s" defer></script>
-<script src="assets/indicators.js?v=20261128s" defer></script>
+<script src="assets/site.js?v=20261128t" defer></script>
+<script src="assets/explore.js?v=20261128t" defer></script>
+<script src="assets/indicators.js?v=20261128t" defer></script>
 </body>
 </html>

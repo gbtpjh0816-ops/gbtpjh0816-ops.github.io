@@ -1,6 +1,6 @@
 /* 박종혁의 지역산업 통계분석: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v19";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128s", "assets/site.js?v=20261128s", "assets/explore.js?v=20261128s", "assets/indicators.js?v=20261128s", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
+const CACHE = "gbstat-v20";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261128t", "assets/site.js?v=20261128t", "assets/explore.js?v=20261128t", "assets/indicators.js?v=20261128t", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 

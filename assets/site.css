@@ -847,10 +847,13 @@ footer a { color: var(--muted); }
 .tbl-more { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
 .tbl-more:hover { border-color: var(--accent); }
 
-/* 분석 화면: PC는 위 메뉴와 겹치는 단추를 숨기고, 비교분석에서만 광역·시군 단추를 둔다. 휴대폰은 위 메뉴가 없어 모두 보인다 */
-@media (min-width: 721px) {
-  .rx-tabs a:not(.sub) { display: none; }
-  .rx-tabs:not(.vs-on) { display: none; }
+/* 분석 메뉴는 머리글 한 곳에만 둔다. 휴대폰에서는 분석·지표 화면일 때 머리글 아래에 한 줄로 밀어 보는 줄로 보인다 */
+@media (max-width: 720px) {
+  html[data-view="analysis"] .site-head .nav-main, html[data-view="indicators"] .site-head .nav-main { display: block; min-width: 0; margin: 6px 0 -2px; }
+  html[data-view="analysis"] .site-head .nav-main .nav-row, html[data-view="indicators"] .site-head .nav-main .nav-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .site-head .nav-main .nav-row::-webkit-scrollbar { display: none; }
+  .site-head .nav-main a { font-size: 0.85rem; padding: 5px 11px; }
+  .site-head .nav-main a.nav-app { display: none; }
 }
 #analysis > section.block { padding-block: 36px 64px; }
 #analysis .sec-head { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; margin-bottom: 20px; }

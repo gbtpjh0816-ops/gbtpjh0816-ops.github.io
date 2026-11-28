@@ -268,6 +268,23 @@ for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"
     if rid and corp == "1":
         fac_lists[rid].append([name, cx, prod])
 # 산업단지별 묶음
+NOT_PROD = re.compile(r"임대|(창고|창고업|보관|보관업|운수|운송업|물류|물류서비스|연구|연구개발|연구개발업|연구소|개발|개발업|개발및공급|"
+                      r"설계|용역|컨설팅|서비스|판매|도매|소매|유통|시공|공사|공사업|감리|측량|검사|분석|정비|수리|수리업)$")
+GENERIC = {"기타", "제품", "부품", "제조", "제조업", "기타제품", "기타부품", "산업용", "외", "등", "일체", "기타제조"}
+
+
+def prod_name(pn):
+    """등록공장 생산품 이름 하나를 정리한다. 생산품이 아니면 빈 문자열."""
+    pn = re.sub(r"\s+", "", pn).strip(".-()[]")
+    pn = re.sub(r"(외(\d+종)?|등\d+종)$", "", pn)     # 제오라이트외 → 제오라이트, 볼트외3종 → 볼트(가로등은 그대로)
+    pn = re.sub(r"(제조업|제조|생산)$", "", pn)          # 무선통신장비제조 → 무선통신장비
+    if len(pn) < 2 or pn.isdigit() or re.fullmatch(r"\d+종", pn) or pn in GENERIC:
+        return ""
+    if NOT_PROD.search(pn) and not re.search(r"(건조|제작|제조)및?(수리|정비)$", pn):
+        return ""
+    return pn[:24]
+
+
 cx_all = collections.defaultdict(lambda: {"n": 0, "corp": 0, "rid": collections.Counter(), "prod": collections.Counter(), "list": []})
 for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"):
     if not cx:
@@ -280,11 +297,12 @@ for sido, sgg, name, cx, prod, corp in rd(ROOT / "data/factory/factories.csv.gz"
     c["rid"][rid or sc or ""] += 1
     if corp == "1":
         c["list"].append([name, prod])
-    # 생산품은 단어로 쪼개지 않고 신고된 이름 그대로 센다(쪼개면 '수산물로', '8종' 같은 조각이 생긴다)
+    # 생산품은 단어로 쪼개지 않고 신고된 이름 그대로 센다(쪼개면 '수산물로', '8종' 같은 조각이 생긴다).
+    # 생산품이 아닌 값(건물임대·연구개발·소프트웨어개발·수리·창고업 등)은 빼고, 끝의 '외'·'등'은 떼어 낸다(prod_name).
     for pn in re.split(r"[,/;·]+", prod or ""):
-        pn = re.sub(r"\s+", " ", pn).strip(" .")
-        if len(pn) >= 2 and not pn.isdigit():
-            c["prod"][pn.replace(" ", "")[:24]] += 1  # '자동차 부품'과 '자동차부품'을 같은 것으로
+        pn = prod_name(pn)
+        if pn:
+            c["prod"][pn] += 1
 for rid, b in fac.items():
     R[rid]["factory"] = {"n": b["n"], "corp": b["corp"], "complex": b["cx"].most_common(20),
                          "in_complex": sum(b["cx"].values()), "sub": dict(b["sub"]),
@@ -343,6 +361,10 @@ for gid, gname, members in GROUPS:
                      "new": sum(b["new"] for b in nb), "lost": sum(b["lost"] for b in nb),
                      "ind": sorted([[k, v[0], v[1]] for k, v in ind.items()], key=lambda x: -x[1])[:40],
                      "partial_ind": True}]
+        shown = {x[0] for x in G["nps"][0]["ind"]}
+        gfx = sorted([f for b in nb for f in b.get("fix", []) if f[0] in shown], key=lambda f: -f[3])
+        if gfx:
+            G["nps"][0]["fix"] = gfx
     G["listed"] = [x for m in members for x in R[m].get("listed", [])]
     fb = [R[m]["factory"] for m in members if "factory" in R[m]]
     if fb:

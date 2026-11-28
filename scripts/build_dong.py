@@ -2,7 +2,7 @@
 
 - 경계: admdongkor ver20251231(통계 기준연도와 같은 옛 구 체계), mapshaper로 줄인 dong.json
 - 사업장: 국민연금 가입 사업장 내역(2026-10)의 고객행정동주소코드. 새 행정코드(2026년 개편)는 이름으로 옛 동에 맞춘다.
-- 업종코드 401000(원자료 이름 '태양력 발전업')은 전력회사 전체가 쓰는 코드라 '전기업(발전·송배전 등)'으로 표시한다.
+- 업종: scripts/nps_fix.csv 보정표의 사업장만 보정 업종으로 집계하고 원자료 업종은 함께 남긴다(scripts/nps_fix.py).
 실행: python scripts/build_dong.py <지도 폴더> <국민연금 CSV> <2026년 행정동 경계> data/region/dong
 """
 import collections
@@ -11,6 +11,10 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nps_fix  # noqa: E402
+
+FIX = nps_fix.load()
 M = Path(sys.argv[1])
 CSV = Path(sys.argv[2])
 NEW = Path(sys.argv[3])
@@ -67,7 +71,7 @@ with open(CSV, encoding="cp949", errors="replace", newline="") as fh:
         if not adm:
             miss[code[:5]] += 1
             continue
-        a = agg.setdefault(adm, {"n": 0, "emp": 0, "corp": 0, "new": 0, "lost": 0, "ind": collections.Counter(), "indn": collections.Counter(), "top": []})
+        a = agg.setdefault(adm, {"n": 0, "emp": 0, "corp": 0, "new": 0, "lost": 0, "ind": collections.Counter(), "indn": collections.Counter(), "top": [], "fix": []})
         emp = int(row[ix["가입자수"]] or 0)
         a["n"] += 1
         a["emp"] += emp
@@ -75,15 +79,14 @@ with open(CSV, encoding="cp949", errors="replace", newline="") as fh:
         a["lost"] += int(row[ix["상실가입자수"]] or 0)
         corp = row[i_kind] == "1"
         a["corp"] += corp
-        ind = row[ix["사업장업종코드명"]].strip() or "업종 미상"
-        if row[ix["사업장업종코드"]] in ("999999", "000000"):
-            ind = "업종 미상"
-        elif row[ix["사업장업종코드"]] == "401000":
-            ind = "전기업(발전·송배전 등)"
+        nm = row[ix["사업장명"]].strip()
+        ind, raw = nps_fix.apply(FIX, nm, row[ix["사업장업종코드"]].strip(), row[ix["사업장업종코드명"]].strip() or "업종 미상")
         a["ind"][ind] += emp
         a["indn"][ind] += 1
+        if raw:
+            a["fix"].append([ind, nm, raw, emp])
         if corp and emp >= 10:
-            a["top"].append([row[ix["사업장명"]].strip(), ind, emp])
+            a["top"].append([nm, ind, emp] + ([raw] if raw else []))
 print("dongs with data", len(agg), "unmatched rows", sum(miss.values()), miss.most_common(8))
 
 # 시군구별 파일
@@ -141,9 +144,12 @@ for rid, feats in groups.items():
         items.append({"id": p["adm"], "name": p["dong"], "d": "".join(parts), "x": lx, "y": ly})
         a = agg.get(p["adm"])
         if a:
+            top10 = a["ind"].most_common(10)
+            shown = {k for k, _ in top10}
+            fx = sorted([f for f in a["fix"] if f[0] in shown], key=lambda f: -f[3])[:8]
             data[p["adm"]] = [a["n"], a["emp"], a["corp"], a["new"], a["lost"],
-                              [[k, v, a["indn"][k]] for k, v in a["ind"].most_common(10)],
-                              sorted(a["top"], key=lambda t: -t[2])[:10]]
+                              [[k, v, a["indn"][k]] for k, v in top10],
+                              sorted(a["top"], key=lambda t: -t[2])[:10]] + ([fx] if fx else [])
     json.dump({"w": W, "h": H, "ym": "2026-10", "items": items, "nps": data}, open(OUT / f"{rid}.json", "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
     n_files += 1

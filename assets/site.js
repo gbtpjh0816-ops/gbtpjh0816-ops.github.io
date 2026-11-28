@@ -29,6 +29,7 @@
     var c = current();
     var changed = c.view !== shown;
     if (changed) {
+      document.documentElement.setAttribute('data-view', c.view);
       $$('.view').forEach(function (v) {
         var on = v.getAttribute('data-view') === c.view;
         v.hidden = !on;
