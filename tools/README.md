@@ -20,3 +20,7 @@
 - `pagesim.py` — 한글 보고서(.hwpx)를 A4로 그려 쪽마다 채움 비율 확인
 - `csp.js` — 보안 정책(Content-Security-Policy) 점검: 모든 화면을 열고 저장 단추(그림·CSV·한글·엑셀·원자료)를 눌러 막힌 것이 없는지, 바깥에서 끼워 넣은 스크립트는 막히는지 확인(`BASE` 환경변수로 실제 주소도 시험 가능)
 - `mktpl.py` — 한글 보고서 서식 파일(`assets/report-template.hwpx`)의 글자·문단 모양 만들기
+
+## preview/ — 시안 화면 자료
+
+- `python3 tools/preview/build_preview.py 산업연관.json` — `preview/data.json` 만들기(경북 산업단지·산업단지공단 분기 통계·시군별 등록공장 수·한국은행 2020년 지역산업연관표 유발계수). 지도 위치는 화면에서 카카오 지도 검색으로 찾고 저장하지 않습니다.
