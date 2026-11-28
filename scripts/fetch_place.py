@@ -11,6 +11,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   icbnd     국토교통부 산업단지 경계도면(파일, SHP) — 위경도로 바꿔 단순화한 GeoJSON
   busstop   국토교통부 전국 버스정류장 위치정보(파일)
   kosis_living  국가통계포털에서 '생활인구' 통계표 찾기(목록만)
+  kosis_probe   국가통계포털에서 인구·이동·고용·인구감소지역 관련 통계표 찾기(목록만)
 """
 import csv
 import gzip
@@ -332,6 +333,24 @@ def job_kosis_living():
     LOG["jobs"]["kosis_living"]["found"] = {k: (len(v) if isinstance(v, list) else v) for k, v in out.items()}
 
 
+PROBE = ["주민등록인구 시군구 연령", "행정구역(시군구)별 5세별 주민등록인구", "시군구별 이동자수", "연령별 시군구 인구이동", "지역별고용조사 시군 고용률",
+         "시군별 경제활동인구", "생활인구", "체류인구", "인구감소지역", "외국인주민 시군구", "시군구 출생아수", "사업체노동력조사 시도 임금", "일자리행정통계 시군구",
+         "고령인구비율 시군구", "소멸위험"]
+
+
+def job_kosis_probe():
+    out = {}
+    for q in PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=60" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            out[q] = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE") if k in r} for r in d] if isinstance(d, list) else d
+        except Exception as e:  # noqa: BLE001
+            out[q] = {"error": safe(e)}
+    json.dump(out, open(OUT / "kosis_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["kosis_probe"]["found"] = {k: (len(v) if isinstance(v, list) else v) for k, v in out.items()}
+
+
 RUN = {
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
@@ -342,6 +361,7 @@ RUN = {
     "icbnd": job_icbnd,
     "busstop": job_busstop,
     "kosis_living": job_kosis_living,
+    "kosis_probe": job_kosis_probe,
 }
 
 

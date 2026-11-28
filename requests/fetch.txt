@@ -1,2 +1,2 @@
 # 받을 자료(띄어 적기). 이 파일을 고쳐 올리면 GitHub 작업이 자료를 받는다
-lawd school library hosp busstop icbnd kosis_living stores rtms
+kosis_probe kosis_living icbnd
