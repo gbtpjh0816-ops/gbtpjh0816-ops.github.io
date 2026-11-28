@@ -930,3 +930,16 @@ footer a { color: var(--muted); }
 .ks-sum .stat { min-width: 0; }
 .ks-sum .stat .v { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .ks-sum .stat .v { font-size: 1.15rem; } }
+.wz-lv { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 900px) { .wz-lv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .wz-lv { grid-template-columns: minmax(0, 1fr); } }
+.wz-sel { display: grid; gap: 3px; min-width: 0; font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+.wz-sel select { font: inherit; font-size: 0.86rem; font-weight: 500; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; width: 100%; min-width: 0; }
+.wz-sel.on span { color: var(--accent); }
+.wz-sel.on select { border-color: var(--accent); background: var(--accent-soft); }
+.wz-find input { width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.wz-now { font-size: 0.88rem; font-weight: 700; color: var(--accent); margin: 2px 0 0; }
+.rx-links .rx-rep { font-size: 0.82rem; padding: 6px 14px; margin-left: 4px; }
+.ip-fh { margin: 16px 0 4px; font-size: 0.95rem; }
+.ip-figs { margin-top: 6px; }
+.ip-figs .chart-card { box-shadow: none; }
