@@ -184,7 +184,7 @@
       S('rect', { x: 0, y: y0, width: W, height: rowH, 'class': 'hit' }, g);
       bindTip(box, g, it.tip);
       if (it.onClick) {
-        g.classList.add('link');
+        g.classList.add('golink');
         g.setAttribute('role', 'button');
         g.addEventListener('click', it.onClick);
         g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.onClick(); } });
@@ -268,7 +268,7 @@
       S('circle', { cx: cx, cy: cy, r: r, 'class': 'bub m-b' }, g);
       S('circle', { cx: cx, cy: cy, r: Math.max(r + 6, 12), 'class': 'hit' }, g);
       bindTip(box, g, it.tip);
-      if (it.onClick) { g.classList.add('link'); g.setAttribute('role', 'button'); g.addEventListener('click', it.onClick); g.addEventListener('keydown', function (e) { if (e.key === 'Enter') it.onClick(); }); }
+      if (it.onClick) { g.classList.add('golink'); g.setAttribute('role', 'button'); g.addEventListener('click', it.onClick); g.addEventListener('keydown', function (e) { if (e.key === 'Enter') it.onClick(); }); }
       placed.push({ x1: cx - r, x2: cx + r, y1: cy - r, y2: cy + r });
     });
     var labelled = 0;

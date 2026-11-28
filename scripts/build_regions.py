@@ -366,8 +366,8 @@ for ds in ("est", "moel", "mmc", "gbs"):
     first = max(0, last - 4)  # 5개년 창의 첫해
 
     def latest(block):
-        """[마지막 해 계열값들..., 5개년 첫해 종사자수]"""
-        return {code: [s[last] for s in series] + [series[1][first]] for code, series in block.items()
+        """[마지막 해 계열값들..., 종사자수 전체 연도]"""
+        return {code: [s[last] for s in series] + [series[1]] for code, series in block.items()
                 if any(s[last] is not None for s in series)}
 
     for rid, meta in regions.items():
@@ -385,7 +385,12 @@ for ds in ("est", "moel", "mmc", "gbs"):
         if merged:
             kids[gid] = merged
     for par, obj in kids.items():
-        dump(OUT / "c" / f"{ds}-{par}.json", obj)
+        # 소분류 이하가 있으면 따로 둬서 처음 여는 파일을 가볍게 한다(전체 합계 '0'은 양쪽에 둔다)
+        base = {rid: {k: x for k, x in d.items() if len(k) <= 3} for rid, d in obj.items()}
+        deep = {rid: {k: x for k, x in d.items() if len(k) >= 4 or k == "0"} for rid, d in obj.items()}
+        dump(OUT / "c" / f"{ds}-{par}.json", base)
+        if any(len(d) > 1 for d in deep.values()):
+            dump(OUT / "c" / f"{ds}-{par}-x.json", deep)
 
 fetch_log = json.loads((RAW / "fetch_log.json").read_text(encoding="utf-8")) if (RAW / "fetch_log.json").exists() else {}
 dump(OUT / "index.json", {
