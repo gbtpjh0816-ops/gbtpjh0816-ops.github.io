@@ -36,7 +36,7 @@
         v.classList.remove('enter');
         if (on) { void v.offsetWidth; v.classList.add('enter'); }
       });
-      $$('.nav a, .tabbar a').forEach(function (a) {
+      $$('.nav a, .nav button[data-fam], .tabbar a').forEach(function (a) {
         if (a.getAttribute('href') === '#' + c.view) {
           a.setAttribute('aria-current', 'page');
           var row = a.parentNode; // 휴대폰: 한 줄 메뉴에서 지금 화면 단추가 가려지지 않게 옆으로 민다
@@ -66,6 +66,22 @@
     function setH() { document.documentElement.style.setProperty('--head-h', Math.round(head.getBoundingClientRect().height) + 'px'); }
     setH();
     if (window.ResizeObserver) new ResizeObserver(setH).observe(head); else window.addEventListener('resize', setH);
+  })();
+  /* 지역통계 분석 펼침 메뉴: 단추를 누르면 열고 닫는다. 메뉴를 고르거나 바깥을 누르거나 Esc를 누르면 닫는다 */
+  (function () {
+    $$('.nav-grp').forEach(function (g) {
+      var btn = $('.nav-grp-btn', g);
+      if (!btn) return;
+      function set(open) { g.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+      btn.addEventListener('click', function () { g.classList.remove('shut'); set(!g.classList.contains('open')); });
+      $$('.nav-sub a', g).forEach(function (a) {
+        a.addEventListener('click', function () { set(false); g.classList.add('shut'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+      });
+      g.addEventListener('mouseleave', function () { g.classList.remove('shut'); });
+      document.addEventListener('click', function (e) { if (!g.contains(e.target)) set(false); });
+      g.addEventListener('keydown', function (e) { if (e.key === 'Escape' && g.classList.contains('open')) { set(false); btn.focus(); } });
+      g.addEventListener('focusout', function (e) { if (!g.contains(e.relatedTarget)) set(false); });
+    });
   })();
 
   /* ───────── 자료 불러오기 ───────── */

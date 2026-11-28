@@ -37,8 +37,8 @@
   ],
   "shortcuts": [
     {
-      "name": "전국 분석",
-      "short_name": "전국",
+      "name": "지역통계 분석",
+      "short_name": "지역통계",
       "url": "./#analysis/00",
       "icons": [
         {
@@ -48,7 +48,7 @@
       ]
     },
     {
-      "name": "경북 분석",
+      "name": "경상북도 분석",
       "short_name": "경북",
       "url": "./#analysis/37",
       "icons": [
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "name": "대구 분석",
+      "name": "대구광역시 분석",
       "short_name": "대구",
       "url": "./#analysis/22",
       "icons": [

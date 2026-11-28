@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129a9">
+<link rel="stylesheet" href="assets/site.css?v=20261129b1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -68,11 +68,16 @@
       <div class="nav-row main">
         <a href="#indicators">주요 경제지표 소개</a>
         <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
-        <a href="#analysis/00" data-fam="00">전국 분석</a>
-        <a href="#analysis/37" data-fam="37">경북 분석</a>
-        <a href="#analysis/22" data-fam="22">대구 분석</a>
-        <a href="#analysis/5g3t" data-fam="5g3t">5극3특 분석</a>
-        <a href="#analysis/daegyeong" data-fam="daegyeong">대경권 분석</a>
+        <div class="nav-grp">
+          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t" aria-expanded="false" aria-controls="nav-sub-region">지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub" id="nav-sub-region">
+            <a href="#analysis/00" data-fam="00"><b>지역통계 분석</b><span>전국·시도·시군구</span></a>
+            <a href="#analysis/37" data-fam="37"><b>경상북도 분석</b><span>도 전체와 22개 시군</span></a>
+            <a href="#analysis/22" data-fam="22"><b>대구광역시 분석</b><span>시 전체와 9개 구·군</span></a>
+            <a href="#analysis/daegyeong" data-fam="daegyeong"><b>대경권 분석</b><span>대구와 경북을 합친 권역</span></a>
+            <a href="#analysis/5g3t" data-fam="5g3t"><b>5극3특 분석</b><span>5대 초광역권과 3대 특별자치도</span></a>
+          </div>
+        </div>
         <a href="#analysis/ksic" data-fam="ksic">산업분류별 분석</a>
         <a href="#analysis/vs-sido" data-fam="vs-sido vs-sgg">광역·시군 비교분석</a>
         <span class="nav-pair"><a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a><a href="#manual" class="nav-man" title="사용 매뉴얼 내려받기(PDF)"><svg aria-hidden="true"><use href="#i-doc"/></svg>매뉴얼</a></span>
@@ -658,10 +663,11 @@
             <h3>메뉴 구성<small>어디에 무엇이 있는가</small></h3>
             <div class="g-text"><p>위쪽 메뉴는 두 줄입니다.</p>
 <ul><li><b>윗줄</b> — 홈, 인사말, 개발자 및 관리자 소개, 연구보고서·저서, 사용 안내, 자료 출처</li>
-<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 스마트 분석, 전국 분석, 경북 분석, 대구 분석, 5극3특 분석, 대경권 분석, 산업분류별 분석, 광역·시군 비교분석, 앱 설치, 매뉴얼</li></ul>
-<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치 · 매뉴얼)을 누릅니다. 휴대폰의 분석 화면 위쪽에는 같은 분석 메뉴가 단추로 나옵니다.</p>
+<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 스마트 분석, 지역통계 분석, 산업분류별 분석, 광역·시군 비교분석, 앱 설치, 매뉴얼</li></ul>
+<p><b>지역통계 분석</b>을 누르거나 마우스를 올리면 아래로 지역통계 분석(전국·시도·시군구), 경상북도 분석, 대구광역시 분석, 대경권 분석, 5극3특 분석이 펼쳐집니다.</p>
+<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치 · 매뉴얼)을 누릅니다. 휴대폰의 분석 화면 위쪽에는 같은 분석 메뉴가 한 줄로 나오며, 지역통계 분석의 다섯 메뉴도 펼치지 않고 바로 보입니다.</p>
 <p>‘스마트 분석’은 이 사이트의 대표 기능이라 메뉴와 첫 화면 단추가 금색입니다. 지역 분석 화면 위쪽의 ‘스마트 분석으로 보고서 만들기’를 눌러도 그 지역·업종·기간으로 바로 열립니다.</p></div>
-            <figure class="g-fig"><img src="guide/menu.webp?v=4" width="1200" height="92" alt="두 줄로 된 위쪽 메뉴" loading="lazy"><figcaption>PC 화면 위쪽 메뉴. 아랫줄이 분석 메뉴입니다.</figcaption></figure>
+            <figure class="g-fig"><img src="guide/menu.webp?v=5" width="1200" height="109" alt="두 줄로 된 위쪽 메뉴. 아랫줄에 지역통계 분석 펼침 메뉴가 있다" loading="lazy"><figcaption>PC 화면 위쪽 메뉴. 아랫줄이 분석 메뉴입니다.</figcaption></figure>
           </div>
         </section>
         <section class="g-step" id="g-region">
@@ -905,8 +911,8 @@
   <a href="#manual" class="tab-man"><svg><use href="#i-doc"/></svg>매뉴얼</a>
 </nav>
 
-<script src="assets/site.js?v=20261129a9" defer></script>
-<script src="assets/explore.js?v=20261129a9" defer></script>
-<script src="assets/indicators.js?v=20261129a9" defer></script>
+<script src="assets/site.js?v=20261129b1" defer></script>
+<script src="assets/explore.js?v=20261129b1" defer></script>
+<script src="assets/indicators.js?v=20261129b1" defer></script>
 </body>
 </html>

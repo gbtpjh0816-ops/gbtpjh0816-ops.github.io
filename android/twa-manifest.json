@@ -24,19 +24,19 @@
   "appVersionCode": 2,
   "shortcuts": [
     {
-      "name": "전국 분석",
+      "name": "지역통계 분석",
       "shortName": "전국",
       "url": "https://gbstatistics.kr/#analysis/00",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"
     },
     {
-      "name": "경북 분석",
+      "name": "경상북도 분석",
       "shortName": "경북",
       "url": "https://gbstatistics.kr/#analysis/37",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"
     },
     {
-      "name": "대구 분석",
+      "name": "대구광역시 분석",
       "shortName": "대구",
       "url": "https://gbstatistics.kr/#analysis/22",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"

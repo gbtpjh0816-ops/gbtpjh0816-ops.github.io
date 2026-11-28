@@ -436,7 +436,7 @@
     document.querySelectorAll('[data-fam]').forEach(function (a) {
       if (a.getAttribute('data-fam').split(' ').indexOf(f) >= 0) {
         a.setAttribute('aria-current', 'page');
-        var row = a.parentNode; // 휴대폰: 한 줄 메뉴에서 지금 화면 단추가 보이게 옆으로 민다
+        var row = (a.closest && a.closest('.nav-row')) || a.parentNode; // 휴대폰: 한 줄 메뉴에서 지금 화면 단추가 보이게 옆으로 민다
         if (row && row.scrollWidth > row.clientWidth + 2) { var ra = a.getBoundingClientRect(), rr = row.getBoundingClientRect(); row.scrollLeft += (ra.left - rr.left) - (rr.width - ra.width) / 2; }
       } else a.removeAttribute('aria-current');
     });
