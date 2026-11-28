@@ -1,6 +1,6 @@
 {
- "started": "2026-11-28T05:51:14.469998+00:00",
- "calls": 0,
+ "started": "2026-11-28T12:15:36.248803+00:00",
+ "calls": 841,
  "tables": {
   "DT_1K52F01(분류목록)": {
    "org": "국가데이터처",
@@ -45,8 +45,408 @@
    "org": "경상북도",
    "rows": 61180,
    "last_change": "2024-12-27"
+  },
+  "INH_1K52C01_11": {
+   "org": "101",
+   "rows": 18194,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_21": {
+   "org": "101",
+   "rows": 17970,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_22": {
+   "org": "101",
+   "rows": 17570,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_23": {
+   "org": "101",
+   "rows": 17940,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_24": {
+   "org": "101",
+   "rows": 17224,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_25": {
+   "org": "101",
+   "rows": 17288,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_26": {
+   "org": "101",
+   "rows": 16992,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_29": {
+   "org": "101",
+   "rows": 14570,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_31": {
+   "org": "101",
+   "rows": 0,
+   "last_change": "",
+   "objs": [],
+   "items": []
+  },
+  "INH_1K52C01_32": {
+   "org": "101",
+   "rows": 17580,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_33": {
+   "org": "101",
+   "rows": 17976,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_34": {
+   "org": "101",
+   "rows": 18086,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_35": {
+   "org": "101",
+   "rows": 18138,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_36": {
+   "org": "101",
+   "rows": 17718,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "INH_1K52C01_37": {
+   "org": "101",
+   "rows": 0,
+   "last_change": "",
+   "objs": [],
+   "items": []
+  },
+  "INH_1K52C01_38": {
+   "org": "101",
+   "rows": 0,
+   "last_change": "",
+   "objs": [],
+   "items": []
+  },
+  "INH_1K52C01_39": {
+   "org": "101",
+   "rows": 15586,
+   "last_change": "2022-12-27",
+   "objs": [
+    "행정구역별",
+    "산업별",
+    "사업체구분별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수"
+   ]
+  },
+  "DT_1FS1101_R": {
+   "org": "101",
+   "rows": 0,
+   "last_change": "",
+   "objs": [
+    "시도별",
+    "산업별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수",
+    "출하액",
+    "부가가치"
+   ]
+  },
+  "DT_1FS1001": {
+   "org": "101",
+   "rows": 0,
+   "last_change": "",
+   "objs": [
+    "시도별",
+    "산업별"
+   ],
+   "items": [
+    "사업체수",
+    "종사자수",
+    "출하액",
+    "부가가치"
+   ]
+  },
+  "DT_118N_SAUP78": {
+   "org": "118",
+   "rows": 70606,
+   "last_change": "2018-07-30",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업분류별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
+  },
+  "DT_118N_SAUP75": {
+   "org": "118",
+   "rows": 35690,
+   "last_change": "2018-07-30",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업분류별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
+  },
+  "DT_118N_SAUP57": {
+   "org": "118",
+   "rows": 71810,
+   "last_change": "2017-10-20",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업분류별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
+  },
+  "DT_118N_SAUP54": {
+   "org": "118",
+   "rows": 34830,
+   "last_change": "2017-10-20",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업분류별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
+  },
+  "DT_118N_SAUP37": {
+   "org": "118",
+   "rows": 41574,
+   "last_change": "2017-10-20",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
+  },
+  "DT_118N_SAUP34": {
+   "org": "118",
+   "rows": 19926,
+   "last_change": "2017-10-20",
+   "objs": [
+    "지역별(시/군/구)",
+    "산업별",
+    "규모별"
+   ],
+   "items": [
+    "사업체수",
+    "총종사자수_계"
+   ]
   }
  },
- "errors": [],
- "finished": "2026-11-28T05:51:14.470049+00:00"
+ "errors": [
+  "DT_1FS1101_R 2016 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2016 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2016 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2016 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2017 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2017 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2017 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2017 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2018 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2018 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2018 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2018 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2019 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2019 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2019 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1101_R 2019 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2007 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2007 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2007 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2007 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2008 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2008 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2008 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2008 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2009 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2009 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2009 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2009 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2011 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2011 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2011 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2011 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2012 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2012 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2012 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2012 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2013 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2013 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2013 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2013 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2014 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2014 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2014 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2014 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2015 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2015 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2015 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2015 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2016 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2016 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2016 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2016 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2017 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2017 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2017 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2017 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2018 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2018 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2018 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2018 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2019 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2019 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2019 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2019 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2020 T01: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2020 T02: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2020 T04: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다.",
+  "DT_1FS1001 2020 T06: failed after 5 tries: KOSIS err 31:  40,000셀을 초과한 결과값은 요청하실 수 없습니다."
+ ],
+ "finished": "2026-11-28T15:50:23.802176+00:00"
 }
