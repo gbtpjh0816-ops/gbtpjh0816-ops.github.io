@@ -586,8 +586,9 @@ svg.map3d { display: block; width: 100%; height: auto; overflow: visible; max-he
 .map3d .m-line { fill: none; stroke: var(--surface); stroke-width: 0.9; stroke-opacity: 0.85; vector-effect: non-scaling-stroke; }
 .map3d .m-inset { fill: none; stroke: var(--muted); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .map3d .m-lab { fill: var(--ink); font-family: var(--f-body); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 0.3em; stroke-linejoin: round; letter-spacing: -0.02em; }
-.map3d .m-lab.on-light { fill: #111a22; stroke: rgba(255, 255, 255, 0.92); }
-.map3d .m-lab.on-dark { fill: #ffffff; stroke: rgba(8, 18, 28, 0.78); }
+/* 글자 테두리(흰 띠)를 얇고 옅게: 굵은 흰 띠가 휴대폰에서 번져 보여 글자가 밝게 뜨던 문제 */
+.map3d .m-lab.on-light { fill: #0d1620; stroke: rgba(255, 255, 255, 0.38); stroke-width: 0.12em; }
+.map3d .m-lab.on-dark { fill: #ffffff; stroke: rgba(4, 12, 20, 0.45); stroke-width: 0.12em; }
 .map3d .m-lab.cur { font-weight: 800; }
 .map3d .ch-n3, .legend .ch-n3 { fill: var(--ch-n3); background: var(--ch-n3); } .map3d .ch-n2, .legend .ch-n2 { fill: var(--ch-n2); background: var(--ch-n2); }
 .map3d .ch-n1, .legend .ch-n1 { fill: var(--ch-n1); background: var(--ch-n1); } .map3d .ch-mid, .legend .ch-mid { fill: var(--ch-mid); background: var(--ch-mid); }
