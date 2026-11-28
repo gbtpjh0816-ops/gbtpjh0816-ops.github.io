@@ -48,6 +48,8 @@ jobs:
         run: python -u scripts/build_regions.py
       - name: 지표 해설용 수치 묶기
         run: python -u scripts/build_indicators.py
+      - name: 원자료 내려받기 목록 만들기
+        run: python -u scripts/build_raw_manifest.py
       - name: 받은 원자료 보관(저장이 실패해도 다시 받지 않게)
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,6 +69,7 @@ jobs:
           if [ -d /tmp/raw_new/data/raw ]; then cp -r /tmp/raw_new/data/raw/. data/raw/; fi
           python -u scripts/build_regions.py
           python -u scripts/build_indicators.py
+          python -u scripts/build_raw_manifest.py
           git add data/raw data/region
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -q -m "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)"

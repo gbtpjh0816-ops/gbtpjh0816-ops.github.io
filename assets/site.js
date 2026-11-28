@@ -335,6 +335,71 @@
       });
       var b = $('#src-built'); if (b && ix.built) b.textContent = '마지막으로 자료를 묶은 날: ' + ix.built.slice(0, 10) + '. 국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.';
     }).catch(function () { srcDone = false; });
+    fillRaw();
+  }
+  /* ───────── 원자료 내려받기: 압축(.gz)을 브라우저에서 풀어 엑셀이 바로 여는 CSV(UTF-8, BOM)로 저장 ───────── */
+  function mb(n) { return n >= 1000000 ? fmt(n / 1048576, 1) + 'MB' : fmt(Math.max(1, Math.round(n / 1024))) + 'KB'; }
+  function saveFile(blob, name) {
+    var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 3000);
+  }
+  function rawText(path) { // .gz는 풀어서, 아니면 그대로 글자로
+    return fetch(path, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      if (!/\.gz$/.test(path)) return r.text();
+      if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 풀기를 지원하지 않습니다');
+      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
+    }).then(function (t) { return t.charCodeAt(0) === 0xFEFF ? t : '\uFEFF' + t; });
+  }
+  var JSZP = null;
+  function jszip() {
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    if (!JSZP) JSZP = new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = 'assets/vendor/jszip-3.10.1.min.js'; sc.onload = function () { res(window.JSZip); }; sc.onerror = function () { JSZP = null; rej(new Error('압축 도구를 불러오지 못했습니다')); }; document.head.appendChild(sc); });
+    return JSZP;
+  }
+  var rawDone = false;
+  function fillRaw() {
+    var tb = $('#src-raw tbody'), all = $('#raw-all'), note = $('#raw-all-note'); if (!tb || rawDone) return; rawDone = true;
+    fetch('data/region/raw-files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+      tb.textContent = ''; var total = 0;
+      m.files.forEach(function (f) {
+        total += f.bytes;
+        var tr = el('tr');
+        tr.appendChild(el('td', null, f.org));
+        tr.appendChild(el('td', null, f.stat));
+        tr.appendChild(el('td', null, f.scope));
+        tr.appendChild(el('td', null, f.period || '–'));
+        tr.appendChild(el('td', 'num', fmt(f.rows)));
+        var td = el('td'), bt = el('button', 'btn ghost raw-dl', 'CSV · ' + mb(f.bytes)); bt.type = 'button'; bt.setAttribute('aria-label', f.stat + ' 원자료 CSV 내려받기');
+        bt.addEventListener('click', function () {
+          var t0 = bt.textContent; bt.disabled = true; bt.textContent = '받는 중…';
+          rawText(f.path).then(function (t) { saveFile(new Blob([t], { type: 'text/csv;charset=utf-8' }), f.name + '.csv'); bt.textContent = t0; bt.disabled = false; },
+            function (e) { bt.textContent = t0; bt.disabled = false; var a = el('a', null, ' 압축 파일로 받기'); a.href = f.path; a.setAttribute('download', ''); td.appendChild(a); console.warn(e); });
+        });
+        td.appendChild(bt); tr.appendChild(td); tb.appendChild(tr);
+      });
+      if (note) note.textContent = m.files.length + '개 파일 · 내려받을 크기 약 ' + mb(total) + '(풀면 더 커짐) · 목록 기준일 ' + m.built + ' · PC에서 받기를 권합니다.';
+      if (all) all.addEventListener('click', function () {
+        var t0 = all.textContent; all.disabled = true;
+        var setT = function (t) { all.lastChild.nodeValue = t; };
+        setT('받는 중… 0/' + m.files.length);
+        jszip().then(function (JSZip) {
+          var z = new JSZip(), done = 0, d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+          var readme = ['박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) 원자료', '받은 날: ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' · 목록 기준일 ' + m.built, ''];
+          return m.files.reduce(function (p, f) {
+            return p.then(function () { return rawText(f.path); }).then(function (t) {
+              z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + m.files.length);
+              readme.push(f.name + '.csv — ' + f.org + ' 「' + f.stat + '」 · ' + f.scope + ' · ' + (f.period || '') + ' · ' + fmt(f.rows) + '행');
+            });
+          }, Promise.resolve()).then(function () {
+            readme.push('', '값은 각 기관이 공개한 그대로이며, 비공개 칸은 비워 두었습니다. 원 기관의 이용 조건을 따릅니다.');
+            z.file('읽어보기.txt', '\uFEFF' + readme.join('\r\n'));
+            setT('압축하는 중…');
+            return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+          }).then(function (blob) { saveFile(blob, '지역산업통계_원자료_' + stamp + '.zip'); });
+        }).then(function () { setT(t0.trim()); all.disabled = false; }, function (e) { setT(t0.trim()); all.disabled = false; if (note) note.textContent = '내려받지 못했습니다(' + (e && e.message ? e.message : e) + '). 표의 파일을 하나씩 받아 주세요.'; });
+      });
+    }).catch(function () { rawDone = false; tb.textContent = ''; var tr = el('tr'); tr.appendChild(el('td', null, '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); tb.appendChild(tr); });
   }
   /* ───────── 계산기 ───────── */
   function num(input) { var v = parseFloat(String(input.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : NaN; }

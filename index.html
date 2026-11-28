@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129a4">
+<link rel="stylesheet" href="assets/site.css?v=20261129a5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -753,6 +753,7 @@
 <li><b>스마트 분석으로 보고서 만들기</b> — 같은 지역·업종·기간으로 스마트 분석이 열립니다.</li>
 <li><b>CSV 내려받기</b> — 표 아래 단추로 표를 엑셀에서 열 수 있는 파일로 받습니다.</li>
 <li><b>한글 보고서의 짜임</b> — 분석 요약(개조식), 문장에 쓴 수치와 계산식, 그래프 순서입니다. 그래프마다 아래에 ‘주:’(계산식)와 ‘자료: 기관 「통계명」 기준연도’가 한 줄씩 붙고, 한 쪽에 그래프 두 개씩 놓입니다.</li>
+<li><b>원자료 내려받기</b> — <a href="#sources">자료 출처</a> 아래쪽에서 이 사이트가 쓰는 원자료를 파일마다 CSV로, 또는 전체를 ZIP 한 개로 받습니다.</li>
 <li>그래프와 표마다 아래에 <b>‘자료:’ 줄</b>로 기관, 통계 이름, 기준 연도가 적혀 있고, <a href="#sources">자료 출처</a>에서 통계별 조사 범위와 자동 갱신 현황을 봅니다.</li></ul></div>
             <figure class="g-fig"><img src="guide/links.webp?v=4" width="1048" height="37" alt="이 지역으로: 산업분류별 표, 스마트 분석으로 보고서 만들기, 이 화면 전체를 보고서로 저장" loading="lazy"><figcaption>지역 분석 화면 위쪽의 보고서 단추</figcaption></figure>
           </div>
@@ -836,6 +837,10 @@
       <h3 class="src-sub">자동 갱신 현황</h3>
       <div class="table-wrap"><table class="src-table" id="src-status"><thead><tr><th>통계표</th><th>기관</th><th>국가통계포털 최종 갱신일</th><th>받은 행 수</th></tr></thead><tbody><tr><td colspan="4">불러오는 중…</td></tr></tbody></table></div>
       <p class="src-note" id="src-built">국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.</p>
+      <h3 class="src-sub" id="raw">원자료 내려받기</h3>
+      <p class="src-note">이 사이트가 각 기관에서 받아 쓰는 원자료입니다. 받은 값을 고치지 않고 한 줄에 값 하나씩 담은 표(CSV)로, 엑셀에서 바로 열립니다. 매월 자동 갱신 때 함께 바뀝니다.</p>
+      <div class="raw-all"><button class="btn primary" type="button" id="raw-all"><svg aria-hidden="true"><use href="#i-doc"/></svg>원자료 전체 내려받기(ZIP)</button><span class="src-note" id="raw-all-note">파일 목록을 불러오는 중…</span></div>
+      <div class="table-wrap"><table class="src-table" id="src-raw"><thead><tr><th>기관</th><th>통계</th><th>범위</th><th>기간</th><th>행 수</th><th>내려받기</th></tr></thead><tbody><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div>
       <h3 class="src-sub">연결 준비 중인 자료</h3>
       <ul class="src-list">
         <li>국가데이터처 시도별 사업체조사(조사기반) 2006~2020년, 광업·제조업조사 2007~2019년, 고용노동부 사업체노동실태현황 2004~2016년 — 20년 추이용. 산업분류 개정(2008·2017·2024년)과 조사 방식 전환(2020년)을 표시해 이어 붙입니다.</li>
@@ -878,8 +883,8 @@
   <a href="#manual" class="tab-man"><svg><use href="#i-doc"/></svg>매뉴얼</a>
 </nav>
 
-<script src="assets/site.js?v=20261129a4" defer></script>
-<script src="assets/explore.js?v=20261129a4" defer></script>
-<script src="assets/indicators.js?v=20261129a4" defer></script>
+<script src="assets/site.js?v=20261129a5" defer></script>
+<script src="assets/explore.js?v=20261129a5" defer></script>
+<script src="assets/indicators.js?v=20261129a5" defer></script>
 </body>
 </html>
