@@ -1,0 +1,54 @@
+name: 입지 정보 자료 받기
+
+# requests/fetch.txt 를 고쳐 올리면(받을 자료 이름을 띄어 적음) 그 자료만 받아 data/raw/place/ 에 저장한다.
+# 공공데이터포털·국가통계포털은 GitHub 작업 환경에서만 접속되므로 이 방법으로 받는다. 인증키는 저장소 비밀값에서 읽는다.
+on:
+  push:
+    branches: [main]
+    paths: ["requests/fetch.txt"]
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "받을 자료(띄어 적기): lawd school library hosp rtms stores icbnd busstop kosis_living"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-request
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 필요한 파이썬 모듈
+        run: pip install --quiet pyshp==2.3.1 pyproj==3.6.1
+      - name: 자료 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          if [ -z "$JOBS" ] && [ -f requests/fetch.txt ]; then JOBS="$(grep -v '^#' requests/fetch.txt | tr '\n' ' ')"; fi
+          echo "받을 자료: $JOBS"
+          JOBS="$JOBS" python -u scripts/fetch_place.py
+      - name: 받은 자료 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/place
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -q -m "입지 정보 자료 받기 $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then exit 0; fi
+            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1

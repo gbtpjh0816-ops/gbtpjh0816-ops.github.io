@@ -2740,7 +2740,7 @@
             // 분석 기간의 끝 해(그 통계에 없으면 기간 안의 가장 최근 해)로 본다
             var yy = IDX.years[dsx], ky = -1; for (var q = yy.length - 1; q >= 0; q--) if (yy[q] <= o.Y1) { ky = q; break; }
             if (ky < 0 || yy[ky] < o.Y0) return next(k + 1);
-            var rows = ids.map(function (id) { var x = cmp[id][nd], se = x && x[2]; return [id, se ? se[ky] : null]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
+            var rows = ids.map(function (id) { var x = cmp[id][nd], se = x && seriesOf(x); return [id, se ? se[ky] : null]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
             var sum = rows.reduce(function (s, x) { return s + x[1]; }, 0);
             if (rows.length >= 2 && sum) { rows.forEach(function (x) { x[2] = shown(x[1] / sum * 100, 1); }); o.dist = { ds: dsx, node: nd, Y: yy[ky], rows: rows, sum: sum }; }
           }).catch(function () { return next(k + 1); });
