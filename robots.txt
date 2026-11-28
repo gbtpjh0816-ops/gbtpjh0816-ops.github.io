@@ -3,3 +3,4 @@ Allow: /
 Disallow: /data/
 
 Sitemap: https://gbstatistics.kr/sitemap.xml
+#DaumWebMasterTool:952d0f9467c75cf4465a8b62839ee88cc8ba797e2d7c7ae61b6229c08c9e3ce9:wRgbLNgPvWQylyHAj1bNag==
