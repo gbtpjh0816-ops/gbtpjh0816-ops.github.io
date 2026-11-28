@@ -209,6 +209,7 @@
     var h = el('div', 'card-top'); h.appendChild(el('h4', null, title)); c.appendChild(h);
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
+    pngButton(c);
     return c;
   }
   function chartBox(c, draw) {
@@ -307,7 +308,8 @@
     return out;
   }
   function family(r) {
-    if (r.id === 'vs-sido' || r.id === 'vs-sgg' || r.id === 'smart' || r.id === 'interp' || r.id === '5g3t') return r.id;
+    if (r.id === 'vs-sido' || r.id === 'vs-sgg' || r.id === 'smart' || r.id === 'ksic' || r.id === '5g3t') return r.id;
+    if (r.id === 'interp') return 'smart';
     if (r.id === '37' || r.parent === '37') return '37';
     if (r.id === '22' || r.parent === '22') return '22';
     if (r.id === 'daegyeong') return 'daegyeong';
@@ -388,6 +390,11 @@
     var kids = kidsOfRegion(r.id);
     head.appendChild(el('p', 'rx-meta', (isGroup(r) ? '5극3특 초광역권(' + r.members.map(function (m) { return BY[m].name; }).join('+') + ' 합산)' : SHORT_LEVEL[r.level] + (r.id === '32' || r.id === '35' || r.id === '39' ? ' · 5극3특의 특별자치도' : '')) + (kids.length ? ' · 하위 지역 ' + kids.length + '곳' : '') + ' · 자료 ' + avail.map(function (k) { return DS[k].name; }).join(', ')));
     body.appendChild(head);
+    // 같은 지역으로 이어지는 화면: 세세분류 표, 보고서
+    var lk = el('div', 'chips rx-links'); lk.appendChild(el('span', 'chips-l', '이 지역으로'));
+    var la = el('a', null, '산업분류별 표(대·중·세세분류)'); la.href = '#analysis/ksic/' + r.id + '/' + (r.level === 2 ? 3 : 6) + '/' + (st.node && st.node !== '0' ? st.node.charAt(0) : (r.level === 2 ? '' : 'C')); lk.appendChild(la);
+    var lb = el('a', null, '보고서 만들기(한글·엑셀)'); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
+    body.appendChild(lk);
     if (kids.length) {
       var chips = el('div', 'chips');
       chips.appendChild(el('span', 'chips-l', r.level === 0 || isGroup(r) ? '시도 바로가기' : '시군구 바로가기'));
@@ -1581,74 +1588,419 @@
     for (var c = code; c; c = parentOf(c)) for (var i = 0; i < cand.length; i++) { var b = R0 && block(r.id, cand[i]); if (b && b[c]) return { ds: cand[i], node: c, exact: c === code }; }
     return { ds: null, node: '0' };
   }
+  /* ───── 내려받기: 그림(PNG)·한글(HWPX)·엑셀(XLSX) — 모두 이 화면의 값으로 브라우저 안에서 만든다 ───── */
+  var ZIPP = null;
+  function zipLib() {
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    if (!ZIPP) ZIPP = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = 'assets/vendor/jszip-3.10.1.min.js';
+      s.onload = function () { res(window.JSZip); }; s.onerror = function () { ZIPP = null; rej(new Error('압축 도구를 불러오지 못했습니다')); };
+      document.head.appendChild(s);
+    });
+    return ZIPP;
+  }
+  function saveBlob(blob, name) {
+    if (window.navigator && window.navigator.msSaveOrOpenBlob) { window.navigator.msSaveOrOpenBlob(blob, name); return; }
+    var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2000);
+  }
+  function fileName(t) { return String(t || '자료').replace(/[\\/:*?"<>|]+/g, ' ').replace(/[\s·]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 90); }
+  function xesc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  function busy(btn, p) { var t = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중…'; return p.then(function () { btn.textContent = t; btn.disabled = false; }, function (e) { btn.textContent = t; btn.disabled = false; alertNote(btn, e); }); }
+  function alertNote(btn, e) { var n = el('span', 'dl-err', ' 만들지 못했습니다(' + (e && e.message ? e.message : e) + ')'); btn.parentNode.insertBefore(n, btn.nextSibling); setTimeout(function () { n.remove(); }, 6000); }
+
+  // 한글(HWPX): assets/report-template.hwpx(python-hwpx로 만든 글자·문단·표 모양)에 본문만 채운다
+  var HW = { cT: 7, cH: 8, cB: 9, cS: 10, cR: 11, cTh: 12, cTd: 13, pT: 20, pH: 21, pB: 22, pS: 23, pP: 24, pR: 25, pTd: 26, pTl: 11, bH: 3, bD: 4 };
+  function hwpxBlob(blocks) {
+    return Promise.all([zipLib(), fetch('assets/report-template.hwpx?v=1').then(function (r) { if (!r.ok) throw new Error('한글 서식 파일 ' + r.status); return r.arrayBuffer(); })]).then(function (a) {
+      var JSZip = a[0];
+      return JSZip.loadAsync(a[1]).then(function (z) {
+        return z.file('Contents/section0.xml').async('string').then(function (sec) {
+          var seq = 0, base = Math.floor(Math.random() * 1e8) + 1e9;
+          function id() { seq++; return String(base + seq * 7); }
+          function para(pp, cp, text) { return '<hp:p id="' + id() + '" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(text) + '</hp:t></hp:run></hp:p>'; }
+          function table(b) {
+            var n = b.head.length, W = 42520, w = b.widths && b.widths.length === n ? b.widths : b.head.map(function () { return 1; });
+            var sw = w.reduce(function (s, x) { return s + x; }, 0), ws = w.map(function (x) { return Math.floor(x / sw * W); });
+            ws[n - 1] += W - ws.reduce(function (s, x) { return s + x; }, 0);
+            var all = [b.head].concat(b.rows), rh = 1100;
+            var x = '<hp:p id="' + id() + '" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0"><hp:tbl id="' + id() + '" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="' + all.length + '" colCnt="' + n + '" cellSpacing="0" borderFillIDRef="' + HW.bD + '" noAdjust="0">' +
+              '<hp:sz width="' + W + '" widthRelTo="ABSOLUTE" height="' + rh * all.length + '" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="510" right="510" top="141" bottom="141"/>';
+            all.forEach(function (r, ri) {
+              x += '<hp:tr>';
+              for (var ci = 0; ci < n; ci++) {
+                var hd = ri === 0, c = r[ci] == null ? '' : r[ci];
+                x += '<hp:tc name="" header="' + (hd ? 1 : 0) + '" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="' + (hd ? HW.bH : HW.bD) + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">' +
+                  para(!hd && ci === 0 ? HW.pTl : HW.pTd, hd ? HW.cTh : HW.cTd, c) + '</hp:subList><hp:cellAddr colAddr="' + ci + '" rowAddr="' + ri + '"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="' + ws[ci] + '" height="' + rh + '"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>';
+              }
+              x += '</hp:tr>';
+            });
+            return x + '</hp:tbl></hp:run></hp:p>';
+          }
+          var title = blocks[0] && blocks[0].t === 'title' ? blocks[0].text : '보고서', plain = [title];
+          var body = blocks.slice(blocks[0] && blocks[0].t === 'title' ? 1 : 0).map(function (b) {
+            if (b.t === 'table') { plain.push(b.head.join(' | ')); return (b.caption ? para(HW.pR, HW.cR, b.caption) : '') + table(b); }
+            plain.push(b.text);
+            var m = { h: [HW.pH, HW.cH], b: [HW.pB, HW.cB], s: [HW.pS, HW.cS], p: [HW.pP, HW.cB], r: [HW.pR, HW.cR], gap: [HW.pR, HW.cR] }[b.t] || [HW.pP, HW.cB];
+            return para(m[0], m[1], b.text || '');
+          }).join('');
+          sec = sec.replace('<hp:t>제목TITLE</hp:t>', '<hp:t>' + xesc(title) + '</hp:t>').replace('</hs:sec>', body + '</hs:sec>');
+          z.file('Contents/section0.xml', sec);
+          z.file('Preview/PrvText.txt', plain.join('\r\n').slice(0, 1000));
+          z.file('mimetype', 'application/hwp+zip', { compression: 'STORE' });
+          return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
+        });
+      });
+    });
+  }
+
+  // 엑셀(XLSX): 시트 여러 개, 첫 줄 머리글 굵게·색, 숫자는 숫자 칸(천 단위 쉼표)
+  function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function xlsxBlob(sheets) {
+    return zipLib().then(function (JSZip) {
+      var z = new JSZip(), NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>');
+      z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+      var used = {};
+      var names = sheets.map(function (s, i) { var n = String(s.name || ('시트' + (i + 1))).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31); while (used[n]) n = n.slice(0, 28) + '_' + i; used[n] = 1; return n; });
+      z.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets>' + names.map(function (n, i) { return '<sheet name="' + xesc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>');
+      z.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+      // 0 기본, 1 머리글, 2 글자, 3 정수, 4 소수, 5 제목, 6 설명
+      z.file('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="' + NS + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>' +
+        '<fonts count="4"><font><sz val="10"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><b/><sz val="13"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><sz val="9"/><color rgb="FF595959"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EDF3"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+        '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="0"/></xf>' +
+        '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+      sheets.forEach(function (s, si) {
+        var rows = [], r = 1, hdrRow = 0, ncol = 0;
+        function cellXml(ref, v, style) {
+          if (v == null || v === '') return '<c r="' + ref + '" s="' + (style === 1 ? 1 : style === 5 || style === 6 ? style : 2) + '"/>';
+          if (typeof v === 'number' && isFinite(v) && style !== 1) return '<c r="' + ref + '" s="' + (Math.round(v) === v ? 3 : 4) + '"><v>' + v + '</v></c>';
+          return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+        }
+        (s.lines || []).forEach(function (ln, i) { rows.push('<row r="' + r + '">' + cellXml('A' + r, ln, i === 0 && s.titleFirst !== false ? 5 : 6) + '</row>'); r++; });
+        if (s.lines && s.lines.length && s.head) r++;
+        if (s.head) {
+          hdrRow = r; ncol = s.head.length;
+          rows.push('<row r="' + r + '">' + s.head.map(function (h, ci) { return cellXml(colName(ci) + r, h, 1); }).join('') + '</row>'); r++;
+          (s.rows || []).forEach(function (row) { ncol = Math.max(ncol, row.length); rows.push('<row r="' + r + '">' + row.map(function (v, ci) { return cellXml(colName(ci) + r, v, 2); }).join('') + '</row>'); r++; });
+        }
+        (s.foot || []).forEach(function (ln) { r++; rows.push('<row r="' + r + '">' + cellXml('A' + r, ln, 6) + '</row>'); });
+        var widths = s.widths || (s.head ? s.head.map(function (h, ci) { var m = String(h).length * 2 + 2; (s.rows || []).slice(0, 200).forEach(function (row) { var x = row[ci]; m = Math.max(m, (typeof x === 'number' ? String(Math.round(x)).length + 3 : String(x == null ? '' : x).length * 1.7 + 2)); }); return Math.min(60, Math.max(8, Math.round(m))); }) : [110]);
+        var view = hdrRow ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + hdrRow + '" topLeftCell="A' + (hdrRow + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+        z.file('xl/worksheets/sheet' + (si + 1) + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '">' + view + '<sheetFormatPr defaultRowHeight="16.5"/><cols>' +
+          widths.map(function (w, ci) { return '<col min="' + (ci + 1) + '" max="' + (ci + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + rows.join('') + '</sheetData>' +
+          (hdrRow && ncol ? '<autoFilter ref="A' + hdrRow + ':' + colName(ncol - 1) + Math.max(hdrRow, hdrRow + (s.rows || []).length) + '"/>' : '') + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/></worksheet>');
+      });
+      return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    });
+  }
+
+  // 그림(PNG): 카드의 제목·설명·그래프·범례·출처를 한 장으로
+  var SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order', 'visibility', 'display'];
+  function svgImage(svg) {
+    var r = svg.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
+    var cl = svg.cloneNode(true), src = svg.querySelectorAll('*'), dst = cl.querySelectorAll('*');
+    for (var i = 0; i < src.length; i++) {
+      var cs = getComputedStyle(src[i]), st2 = '';
+      SVG_PROPS.forEach(function (p) { var v = cs.getPropertyValue(p); if (v) st2 += p + ':' + v + ';'; });
+      st2 += 'font-family:\'Malgun Gothic\',\'Apple SD Gothic Neo\',\'Noto Sans KR\',sans-serif;';
+      dst[i].setAttribute('style', st2);
+    }
+    cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', W); cl.setAttribute('height', H);
+    if (!cl.getAttribute('viewBox')) cl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var data = new XMLSerializer().serializeToString(cl);
+    return new Promise(function (res, rej) {
+      var img = new Image(); img.onload = function () { res({ img: img, w: W, h: H }); }; img.onerror = function () { rej(new Error('그림 변환 실패')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data);
+    });
+  }
+  function cardPng(card) {
+    var svgs = Array.prototype.slice.call(card.querySelectorAll('svg')).filter(function (s) { var b = s.getBoundingClientRect(); return b.width > 80 && b.height > 40 && !s.closest('button') && !s.closest('.legend'); });
+    if (!svgs.length) return Promise.reject(new Error('그래프가 없습니다'));
+    var h4 = card.querySelector('h4'), sub = card.querySelector('p.sub'), srcs = Array.prototype.slice.call(card.querySelectorAll('p.src')).map(function (p) { return p.textContent; });
+    var leg = Array.prototype.slice.call(card.querySelectorAll('.legend span')).map(function (sp) { var i = sp.querySelector('i'); return { c: i ? getComputedStyle(i).backgroundColor : null, t: sp.textContent.trim() }; }).filter(function (x) { return x.t; });
+    var cs = getComputedStyle(document.body), ink = cs.color, bg = getComputedStyle(card).backgroundColor || '#fff', muted = getComputedStyle(card.querySelector('p.sub') || card).color;
+    var fam = cs.fontFamily;
+    function capOf(svg) {
+      var n = svg.closest('.chart') || svg.parentNode;
+      for (var up = 0; up < 3 && n && n !== card; up++, n = n.parentNode) {
+        for (var p2 = n.previousElementSibling; p2; p2 = p2.previousElementSibling) {
+          if (p2.matches && p2.matches('h5, p.cmp-t')) return p2.textContent;
+          if (p2.querySelector && p2.querySelector('svg')) break;
+        }
+      }
+      return '';
+    }
+    var caps = svgs.map(capOf);
+    return Promise.all(svgs.map(svgImage)).then(function (ims) {
+      var pad = 28, W = Math.max.apply(null, ims.map(function (x) { return x.w; })) + pad * 2, sc = 2;
+      var cv = document.createElement('canvas'), cx = cv.getContext('2d');
+      function wrap(text, font, maxW) { cx.font = font; var out = [], line = ''; String(text).split(/(\s+)/).forEach(function (w) { var t = line + w; if (cx.measureText(t).width > maxW && line) { out.push(line.trim()); line = w.trimStart(); } else line = t; }); if (line.trim()) out.push(line.trim()); return out; }
+      var fT = '700 19px ' + fam, fS = '400 13px ' + fam, fR = '400 11.5px ' + fam, fL = '400 12px ' + fam;
+      var tl = wrap(h4 ? h4.textContent : '', fT, W - pad * 2), sl = sub ? wrap(sub.textContent, fS, W - pad * 2) : [];
+      var srcl = []; srcs.forEach(function (s) { srcl = srcl.concat(wrap(s, fR, W - pad * 2)); }); srcl = srcl.concat(wrap('박종혁의 지역산업 통계분석 · gbstatistics.kr', fR, W - pad * 2));
+      var legH = leg.length ? 26 * Math.ceil(leg.length / Math.max(1, Math.floor((W - pad * 2) / 150))) : 0;
+      var fC = '700 14px ' + fam;
+      var H = pad + tl.length * 26 + (sl.length ? 6 + sl.length * 19 : 0) + 14 + ims.reduce(function (s, x, k) { return s + x.h + 12 + (caps[k] ? 24 : 0); }, 0) + (legH ? legH + 6 : 0) + 8 + srcl.length * 17 + pad;
+      cv.width = W * sc; cv.height = H * sc; cx.scale(sc, sc);
+      cx.fillStyle = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#ffffff'; cx.fillRect(0, 0, W, H);
+      var y = pad; cx.textBaseline = 'top';
+      cx.fillStyle = ink; cx.font = fT; tl.forEach(function (t) { cx.fillText(t, pad, y); y += 26; });
+      if (sl.length) { y += 6; cx.fillStyle = muted; cx.font = fS; sl.forEach(function (t) { cx.fillText(t, pad, y); y += 19; }); }
+      y += 14;
+      ims.forEach(function (x, k) { if (caps[k]) { cx.fillStyle = ink; cx.font = fC; cx.fillText(caps[k], pad, y); y += 24; } cx.drawImage(x.img, pad, y, x.w, x.h); y += x.h + 12; });
+      if (leg.length) {
+        var per = Math.max(1, Math.floor((W - pad * 2) / 150)), lx = pad;
+        cx.font = fL; leg.forEach(function (l, i) { if (i && i % per === 0) { y += 26; lx = pad; } if (l.c) { cx.fillStyle = l.c; cx.fillRect(lx, y + 2, 12, 12); } cx.fillStyle = ink; cx.fillText(l.t, lx + (l.c ? 18 : 0), y + 1); lx += 150; });
+        y += 32;
+      }
+      y += 8; cx.fillStyle = muted; cx.font = fR; srcl.forEach(function (t) { cx.fillText(t, pad, y); y += 17; });
+      return new Promise(function (res) { cv.toBlob(function (b) { saveBlob(b, fileName(h4 ? h4.textContent : '그래프') + '.png'); res(); }, 'image/png'); });
+    });
+  }
+  function pngButton(card) {
+    var top = card.querySelector(':scope > .card-top');
+    if (!top) { var h = card.querySelector(':scope > h4'); if (!h) return; top = el('div', 'card-top'); card.insertBefore(top, h); top.appendChild(h); }
+    if (top.querySelector('.png-btn')) return;
+    var b = el('button', 'png-btn', '그림 저장'); b.type = 'button'; b.title = '제목·범례·출처가 들어간 그림(PNG)으로 저장';
+    b.addEventListener('click', function () { busy(b, cardPng(card)); });
+    top.appendChild(b);
+  }
+
+  /* ───── 스마트 분석: 지역 → 업종 → 기간 → 경제지표 → 보고서. 글로 적어도 되고 눌러서 골라도 된다 ───── */
+  var IP_PARTS = [['size', '규모·비중·순위'], ['trend', '증감·연평균 증가율'], ['lq', '입지계수·업종 유형'], ['ss', '변이할당(증감 요인)'], ['prod', '출하액·부가가치·생산성'], ['kids', '세부 업종 구성'], ['dist', '지역 안 분포'], ['trade', '수출']];
+  var QUICK_IND = [['0', '전체 산업'], ['C', '제조업'], ['C303', '자동차부품'], ['C261', '반도체'], ['C282', '이차전지'], ['C2621', '디스플레이'], ['C24', '1차 금속'], ['C271', '의료기기'], ['C29', '기계·장비'], ['C20', '화학'], ['C10', '식료품'], ['J', '정보통신'], ['Q', '보건·복지']];
+  var SM = { regs: [], code: null, y0: null, y1: null, parts: null, style: null, act: null };
+  function smQuery() { return 'r:' + SM.regs.join(',') + ';k:' + (SM.code || '0') + (SM.y0 ? ';y0:' + SM.y0 : '') + (SM.y1 ? ';y1:' + SM.y1 : '') + ';p:' + IP_PARTS.filter(function (x) { return SM.parts[x[0]]; }).map(function (x) { return x[0]; }).join(','); }
+  function smParse(q) {
+    var o = {}; q.split(';').forEach(function (kv) { var i = kv.indexOf(':'); if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1); });
+    SM.regs = (o.r || '').split(',').filter(function (id) { return BY[id]; }).slice(0, 4);
+    SM.code = o.k && (o.k === '0' || KSIC[o.k] !== undefined) ? o.k : '0';
+    SM.y0 = o.y0 ? +o.y0 : null; SM.y1 = o.y1 ? +o.y1 : null;
+    if (o.p) { SM.parts = {}; o.p.split(',').forEach(function (k) { SM.parts[k] = true; }); }
+  }
+  function smLinks(box, reps) {
+    var list = el('div', 'smart-list'); box.appendChild(list);
+    function item(title, desc, onGo) { var a = el('button', 'smart-item'); a.type = 'button'; a.appendChild(el('b', null, title)); a.appendChild(el('span', null, desc)); a.addEventListener('click', onGo); list.appendChild(a); }
+    reps.forEach(function (rp) {
+      var o = rp.o, r = o.r;
+      item(ipName(r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name) + ' 분석 화면', DS[o.ds].name + ' 기준 그래프·지도·추이·비교 표', function () { st.ds = o.ds; st.node = o.node; st.lvl = null; st.mm = 'lq'; go(r.id); });
+      var lvN = o.node === '0' ? 1 : o.node.length === 1 ? 3 : Math.min(6, o.node.length + 1);
+      item(ipName(r) + ' 산업분류별 표', (o.node === '0' ? '대분류' : kLvName(lvN) || '세세분류') + ' 단계의 모든 업종 값과 나무지도', function () { location.hash = 'analysis/ksic/' + r.id + '/' + (lvN || 6) + '/' + (o.node === '0' ? '' : o.node.charAt(0)); });
+    });
+    if (reps.length >= 2) {
+      var lvl = reps.every(function (rp) { return rp.o.r.level === 2; }) ? 'sgg' : 'sido', ok = reps.filter(function (rp) { return lvl === 'sgg' ? rp.o.r.level === 2 : rp.o.r.level === 1; });
+      if (ok.length >= 2) item(ok.map(function (rp) { return rp.o.r.name; }).join(' · ') + ' 비교분석', '핵심지표·업종별 입지계수·추이를 나란히', function () { st.node = reps[0].o.node; st.cmp = null; location.hash = 'analysis/vs-' + lvl + '/' + ok.map(function (rp) { return rp.o.r.id; }).join(','); });
+    }
+    item('입지계수 해설', '뜻·계산식·17개 시도 그림', function () { location.hash = 'indicators/lq'; });
+    item('변이할당분석 해설', '국가성장·산업구조·지역할당효과의 뜻과 계산식', function () { location.hash = 'indicators/shift'; });
+  }
+  function smBlocks(reps, style) {
+    var o0 = reps[0].o, names = reps.map(function (rp) { return ipName(rp.o.r); }), I = o0.node === '0' ? '전체 산업' : o0.name;
+    var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+    var B = [{ t: 'title', text: names.join('·') + ' ' + I + ' 통계 분석(' + o0.Y0 + '~' + o0.Y1 + '년)' }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 통계분석(gbstatistics.kr) · 공표 통계를 정해진 계산식으로 정리' }];
+    if (reps.length >= 2) {
+      B.push({ t: 'h', text: '비교 요약' });
+      B.push({ t: 'table', head: ['지역', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], widths: [3, 2, 2, 1.5, 2, 2],
+        rows: reps.map(function (rp) { var o = rp.o; return [ipName(o.r) + (o.node !== o0.node ? '(' + o.name + ')' : ''), o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : signed(o.cg, 1), o.ss ? signed(Math.round(o.ss.rs)) : '–']; }) });
+    }
+    var RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
+    reps.forEach(function (rp, ri) {
+      if (reps.length >= 2) B.push({ t: 'h', text: RN[ri] + '. ' + rp.title });
+      rp.warn.forEach(function (w) { B.push({ t: 'r', text: '※ ' + w }); });
+      rp.secs.forEach(function (s, i) {
+        B.push({ t: 'h', text: style === 'g' ? '□ ' + s.h : (i + 1) + '. ' + s.h });
+        if (style === 'g') s.list.forEach(function (it) {
+          if (it.g.indexOf('- ') === 0) B.push({ t: 's', text: it.g }); else B.push({ t: 'b', text: '○ ' + it.g });
+          it.sub.forEach(function (x) { B.push({ t: 's', text: '- ' + x[0] }); });
+        });
+        else B.push({ t: 'p', text: s.list.map(function (it) { return [it.p].concat(it.sub.map(function (x) { return x[1]; })).join(' '); }).join(' ') });
+      });
+      if (rp.ev.length) { B.push({ t: 'table', caption: '〈표〉 ' + ipName(rp.o.r) + ' — 문장에 쓴 수치와 계산식', head: ['항목', '값', '계산식·자료'], widths: [3, 2.2, 5], rows: rp.ev }); }
+      B.push({ t: 'r', text: '자료: ' + rp.src.join('; ') });
+    });
+    B.push({ t: 'r', text: reps[0].basis });
+    return B;
+  }
+  function smSheets(reps, style) {
+    var B = smBlocks(reps, style), lines = B.filter(function (b) { return b.t !== 'table'; }).map(function (b) { return b.text; });
+    var sh = [{ name: '보고서', lines: lines }];
+    if (reps.length >= 2) sh.push({ name: '비교 요약', head: ['지역', '업종', '기간', '종사자(명)', '사업체(개)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '기준 지역 연평균(%)', '국가성장효과(명)', '산업구조효과(명)', '지역할당효과(명)'],
+      rows: reps.map(function (rp) { var o = rp.o, r2 = function (x, d) { return x == null ? null : +x.toFixed(d); }; return [ipName(o.r), (o.node === '0' ? '전체 산업' : o.name + '(' + kcode(o.node) + ')'), o.Y0 + '~' + o.Y1, o.e1, o.n1, r2(o.natSh, 2), r2(o.lq1, 3), r2(o.cg, 2), r2(o.ncg, 2), o.ss ? Math.round(o.ss.ns) : null, o.ss ? Math.round(o.ss.im) : null, o.ss ? Math.round(o.ss.rs) : null]; }) });
+    sh.push({ name: '근거 수치', head: ['지역', '항목', '값', '계산식·자료'], rows: [].concat.apply([], reps.map(function (rp) { return rp.ev.map(function (x) { return [ipName(rp.o.r)].concat(x); }); })) });
+    var kidRows = [];
+    reps.forEach(function (rp) { var o = rp.o, b = block(o.r.id, o.ds); kidsOf(b, o.node).forEach(function (c) { var e = v(b, c, 1, o.i1), n = v(b, c, 0, o.i1), e0 = v(b, c, 1, o.i0); kidRows.push([ipName(o.r), kcode(c), kname(c, o.ds), n == null ? '비공개' : n, e == null ? '비공개' : e, e != null && o.e1 ? +(e / o.e1 * 100).toFixed(2) : null, e0 == null ? null : e0, e != null && e0 ? +((Math.pow(e / e0, 1 / Math.max(1, o.Y1 - o.Y0)) - 1) * 100).toFixed(2) : null]); }); });
+    if (kidRows.length) sh.push({ name: '세부 업종', head: ['지역', '코드', '산업명', '사업체(개)', '종사자(명)', '업종 안 비중(%)', reps[0].o.Y0 + '년 종사자(명)', '연평균 증가율(%)'], rows: kidRows });
+    return sh;
+  }
+
   function renderSmart(q) {
     st.page = 'smart';
     if (ro) ro.disconnect();
     var body = $('#rx-body'); body.textContent = '';
     markTabs({ id: 'smart', level: -1 });
+    if (!SM.parts) { SM.parts = {}; IP_PARTS.forEach(function (x) { SM.parts[x[0]] = true; }); }
+    if (!SM.style) { try { SM.style = localStorage.getItem('gb-ip-style') || 'g'; } catch (e) { SM.style = 'g'; } }
     var head = el('div', 'rx-title');
     head.appendChild(el('p', 'crumb', '지역산업 분석 › 스마트 분석'));
     head.appendChild(el('h3', null, '스마트 분석'));
-    head.appendChild(el('p', 'rx-meta', '지역과 업종을 말하듯이 적으면 맞는 분석 화면을 찾아 드립니다. 지역을 둘 이상 적으면 비교분석으로 이어집니다.'));
+    head.appendChild(el('p', 'rx-meta', '지역 → 업종 → 기간 → 경제지표를 차례로 누르고 ‘보고서 만들기’를 누르면, 공식 통계로 쓴 보고서 문장과 근거 수치가 나오고 한글·엑셀 파일로 내려받을 수 있습니다. 글로 적어도 됩니다.'));
     body.appendChild(head);
-    var box = el('div', 'smart-box'), inp = el('input'); inp.type = 'search'; inp.value = q || ''; inp.placeholder = '예: 구미 반도체, 경북 자동차부품, 구미 창원 평택 비교'; inp.setAttribute('aria-label', '스마트 분석 검색어');
+    var box = el('div', 'smart-box'), inp = el('input'); inp.type = 'search'; inp.placeholder = '글로 찾기 — 예: 구미 반도체, 경북 자동차부품 2020~2024, 구미 창원 평택 제조업'; inp.setAttribute('aria-label', '스마트 분석 검색어');
     var btn = el('button', 'btn primary', '분석하기'); btn.type = 'button';
     box.appendChild(inp); box.appendChild(btn); body.appendChild(box);
     var ex = el('div', 'chips'); ex.appendChild(el('span', 'chips-l', '이렇게 찾아보세요'));
-    SMART_EX.forEach(function (t) { var a = el('button', 'chip-btn', t); a.type = 'button'; a.addEventListener('click', function () { inp.value = t; run(); }); ex.appendChild(a); });
+    SMART_EX.forEach(function (t) { var a = el('button', 'chip-btn', t); a.type = 'button'; a.addEventListener('click', function () { inp.value = t; fromText(t); }); ex.appendChild(a); });
     body.appendChild(ex);
-    var out = el('div', 'smart-out'); body.appendChild(out);
-    function run() {
-      var text = inp.value.trim();
-      try { history.replaceState(null, '', '#analysis/smart' + (text ? '/' + encodeURIComponent(text) : '')); } catch (e) { /* 무시 */ }
+    var wz = el('div', 'wz'); body.appendChild(wz);
+    var out = el('div', 'ip-out'); body.appendChild(out);
+    var reps = [];
+
+    function step(n, title, pickText) {
+      var s = el('section', 'wz-step'); var h = el('div', 'wz-h'); h.appendChild(el('b', 'wz-n', String(n))); h.appendChild(el('span', 'wz-t', title)); h.appendChild(el('span', 'wz-pick', pickText || '')); s.appendChild(h);
+      var b = el('div', 'wz-b'); s.appendChild(b); wz.appendChild(s); return b;
+    }
+    function chip(parent, label, on, fn, cls) { var b = el('button', 'wz-c' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', fn); parent.appendChild(b); return b; }
+    function drawWz() {
+      wz.textContent = '';
+      // 1. 지역
+      var b1 = step(1, '지역', SM.regs.length ? SM.regs.map(function (id) { return ipName(BY[id]); }).join(', ') : '고르세요(최대 4곳, 여럿이면 비교)');
+      function toggle(id) { var i = SM.regs.indexOf(id); if (i >= 0) SM.regs.splice(i, 1); else { if (SM.regs.length >= 4) SM.regs.shift(); SM.regs.push(id); } drawWz(); }
+      var r1 = el('div', 'wz-row'); b1.appendChild(r1);
+      chip(r1, '전국', SM.regs.indexOf('00') >= 0, function () { toggle('00'); });
+      kidsOfRegion('00').forEach(function (r) { chip(r1, r.short || r.name, SM.regs.indexOf(r.id) >= 0 || SM.act === r.id, function () { SM.act = r.id; toggle(r.id); }, SM.act === r.id && SM.regs.indexOf(r.id) < 0 ? 'wz-open' : ''); });
+      var r2 = el('div', 'wz-row'); b1.appendChild(r2); r2.appendChild(el('span', 'wz-l', '권역'));
+      IDX.regions.filter(isGroup).forEach(function (r) { chip(r2, r.name, SM.regs.indexOf(r.id) >= 0, function () { toggle(r.id); }); });
+      var act = SM.act || (SM.regs.filter(function (id) { return BY[id].level === 1 && !isGroup(BY[id]); })[0]) || (SM.regs.filter(function (id) { return BY[id].level === 2; }).map(function (id) { return BY[id].parent; })[0]);
+      if (act && BY[act] && BY[act].level === 1 && !isGroup(BY[act])) {
+        var r3 = el('div', 'wz-row wz-sub'); b1.appendChild(r3); r3.appendChild(el('span', 'wz-l', BY[act].short + ' 시군구'));
+        kidsOfRegion(act).forEach(function (r) { chip(r3, r.name, SM.regs.indexOf(r.id) >= 0, function () { SM.act = act; toggle(r.id); }); });
+      }
+      // 2. 업종
+      var code = SM.code || '0', b2 = step(2, '업종', code === '0' ? '전체 산업' : kname(code, 'est') + ' (' + kcode(code) + ', ' + kLvName(code.length) + ')');
+      var q2 = el('div', 'wz-row'); b2.appendChild(q2); q2.appendChild(el('span', 'wz-l', '자주 찾는 업종'));
+      QUICK_IND.forEach(function (x) { chip(q2, x[1], code === x[0], function () { SM.code = x[0]; drawWz(); }); });
+      var nb = block('00', 'est'), crumb = el('div', 'wz-crumb'); b2.appendChild(crumb);
+      var path = ['0']; if (code !== '0') KLV.forEach(function (l) { if (l[0] <= code.length) { var a = kAnc(code, l[0]); if (nb[a]) path.push(a); } });
+      path.forEach(function (c, i) { if (i) crumb.appendChild(document.createTextNode(' › ')); var a = el('button', 'lnk', c === '0' ? '전체 산업' : kcode(c) + ' ' + kname(c, 'est')); a.type = 'button'; a.addEventListener('click', function () { SM.code = c; drawWz(); }); crumb.appendChild(a); });
+      var kids = kidsOf(nb, code);
+      if (kids.length) {
+        var r4 = el('div', 'wz-row wz-sub'); b2.appendChild(r4); r4.appendChild(el('span', 'wz-l', (kLvName(kids[0].length) || '하위') + ' ' + kids.length + '개'));
+        kids.forEach(function (c) { chip(r4, kcode(c) + ' ' + kname(c, 'est'), false, function () { SM.code = c; drawWz(); }, 'wz-k'); });
+      } else b2.appendChild(el('p', 'note', '세세분류까지 내려왔습니다.'));
+      b2.appendChild(el('p', 'note', '전국·시도·권역은 세세분류까지, 시군구는 경상북도 시군이 소분류까지, 그 밖의 시군구는 대분류와 제조업 중분류까지 공표됩니다. 공표되지 않은 단계는 보고서에서 상위 업종으로 바꿔 쓰고 그 사실을 적습니다.'));
+      // 3. 기간
+      var allY = {}; ['est', 'moel', 'gbs', 'mmc'].forEach(function (k) { (IDX.years[k] || []).forEach(function (y) { allY[y] = 1; }); });
+      var yl = Object.keys(allY).map(Number).sort();
+      var b3 = step(3, '기간', (SM.y0 || '자동') + ' ~ ' + (SM.y1 || '마지막 해'));
+      var r5 = el('div', 'wz-row'); b3.appendChild(r5); r5.appendChild(el('span', 'wz-l', '시작'));
+      chip(r5, '자동(5년 전)', !SM.y0, function () { SM.y0 = null; drawWz(); });
+      yl.forEach(function (y) { chip(r5, y + '년', SM.y0 === y, function () { SM.y0 = y; if (SM.y1 && SM.y1 <= y) SM.y1 = null; drawWz(); }); });
+      var r6 = el('div', 'wz-row'); b3.appendChild(r6); r6.appendChild(el('span', 'wz-l', '끝'));
+      chip(r6, '마지막 해', !SM.y1, function () { SM.y1 = null; drawWz(); });
+      yl.forEach(function (y) { if (!SM.y0 || y > SM.y0) chip(r6, y + '년', SM.y1 === y, function () { SM.y1 = y; drawWz(); }); });
+      b3.appendChild(el('p', 'note', '전국사업체조사·광업·제조업조사는 2020~2024년, 고용노동부 사업체노동실태현황은 2017~2024년, 경상북도 사업체조사는 2020~2023년입니다. 자료가 없는 해를 고르면 가능한 해로 맞추고 보고서에 적습니다.'));
+      // 4. 경제지표
+      var b4 = step(4, '경제지표', IP_PARTS.filter(function (x) { return SM.parts[x[0]]; }).length + '개 · ' + (SM.style === 'g' ? '개조식' : '서술형'));
+      var r7 = el('div', 'wz-row'); b4.appendChild(r7);
+      IP_PARTS.forEach(function (x) { chip(r7, (SM.parts[x[0]] ? '✓ ' : '') + x[1], !!SM.parts[x[0]], function () { SM.parts[x[0]] = !SM.parts[x[0]]; drawWz(); }); });
+      var r8 = el('div', 'wz-row'); b4.appendChild(r8); r8.appendChild(el('span', 'wz-l', '문체'));
+      chip(r8, '개조식(□ ○ -)', SM.style === 'g', function () { SM.style = 'g'; try { localStorage.setItem('gb-ip-style', 'g'); } catch (e) { /* 무시 */ } drawWz(); if (reps.length) drawOut(); });
+      chip(r8, '서술형', SM.style === 'p', function () { SM.style = 'p'; try { localStorage.setItem('gb-ip-style', 'p'); } catch (e) { /* 무시 */ } drawWz(); if (reps.length) drawOut(); });
+      // 5. 보고서
+      var b5 = step(5, '보고서', '');
+      var go5 = el('button', 'btn primary wz-go', '보고서 만들기'); go5.type = 'button'; go5.disabled = !SM.regs.length; b5.appendChild(go5);
+      if (!SM.regs.length) b5.appendChild(el('span', 'note', ' 지역을 먼저 고르세요.'));
+      go5.addEventListener('click', function () { make(true); });
+    }
+    function make(scroll) {
+      if (!SM.regs.length) return;
+      try { history.replaceState(null, '', '#analysis/smart/' + encodeURIComponent(smQuery())); } catch (e) { /* 무시 */ }
+      out.textContent = ''; out.appendChild(el('p', 'note', '계산하는 중…'));
+      var regs = SM.regs.map(function (id) { return BY[id]; }), yq = { y0: SM.y0, y1: SM.y1 };
+      Promise.all(regs.map(function (r) { return FILES[r.id] || region(r.id); })).then(function () {
+        return Promise.all(regs.map(function (r) { return ipCalc(r, SM.code || '0', yq); }));
+      }).then(function (res) {
+        reps = res.filter(Boolean).map(function (o) { return ipWrite(o, SM.parts); });
+        if (!reps.length) { out.textContent = ''; out.appendChild(el('p', 'note', '이 조건에 맞는 공표 통계를 찾지 못했습니다.')); return; }
+        drawOut();
+        if (scroll && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }).catch(function (e) { out.textContent = '보고서를 만들지 못했습니다. (' + e.message + ')'; });
+    }
+    function drawOut() {
       out.textContent = '';
-      if (!text) return;
-      var regs = findRegions(text), inds = findIndustries(text, regs), nt = norm(text);
-      var cxHits = get('cx/index.json').then(function (ix) { return ix.map(function (x, i) { return [i, x]; }).filter(function (p) { var nm = norm(p[1][0]); return nt.length >= 2 && (nm.indexOf(nt) >= 0 || nt.indexOf(nm.replace(/(국가|일반|농공|도시첨단)?산업단지$/, '')) >= 0 && nm.replace(/(국가|일반|농공|도시첨단)?산업단지$/, '').length >= 2); }).slice(0, 4); });
+      var top = el('section', 'chart-card wide ip-top'); out.appendChild(top);
+      var th = el('div', 'card-top'); th.appendChild(el('h4', null, '보고서 내려받기')); top.appendChild(th);
+      top.appendChild(el('p', 'sub', reps.map(function (rp) { return rp.title; }).join(' · ')));
+      var bar = el('div', 'ip-bar'); top.appendChild(bar);
+      var bH = el('button', 'btn primary', '한글 파일로 저장(.hwpx)'); bH.type = 'button'; bar.appendChild(bH);
+      var bX = el('button', 'btn', '엑셀로 저장(.xlsx)'); bX.type = 'button'; bar.appendChild(bX);
+      var bC = el('button', 'btn ghost', '문장 모두 복사'); bC.type = 'button'; bar.appendChild(bC);
+      var fname = fileName(smBlocks(reps, SM.style)[0].text);
+      bH.addEventListener('click', function () { busy(bH, hwpxBlob(smBlocks(reps, SM.style)).then(function (b) { saveBlob(b, fname + '.hwpx'); })); });
+      bX.addEventListener('click', function () { busy(bX, xlsxBlob(smSheets(reps, SM.style)).then(function (b) { saveBlob(b, fname + '.xlsx'); })); });
+      bC.addEventListener('click', function () {
+        var txt = reps.map(function (rp) { return ipText(rp, SM.style); }).join('\n\n');
+        var done = function () { bC.textContent = '복사했습니다'; setTimeout(function () { bC.textContent = '문장 모두 복사'; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+        function fb() { var ta = el('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* 무시 */ } document.body.removeChild(ta); }
+      });
+      top.appendChild(el('p', 'note', '한글 파일에는 보고서 문장과 ‘문장에 쓴 수치와 계산식’ 표가, 엑셀 파일에는 보고서·비교 요약·근거 수치·세부 업종 시트가 들어갑니다. 그래프는 각 그래프 카드의 ‘그림 저장’으로 받으세요.'));
+      if (reps.length >= 2) {
+        var c = el('section', 'chart-card wide'); out.appendChild(c);
+        var ct = el('div', 'card-top'); ct.appendChild(el('h4', null, '비교 요약')); c.appendChild(ct);
+        var rows = reps.map(function (rp) { var o = rp.o; return { cells: [ipName(o.r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name), o.Y0 + '~' + o.Y1, o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : signed(o.cg, 1), o.ss ? signed(Math.round(o.ss.rs)) : '–'] }; });
+        table(c, ['지역·업종', '기간', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], rows, { text: 2 });
+        var okL = reps.filter(function (rp) { return rp.o.lq1 != null; });
+        // 비교 그래프: 입지계수·연평균 증가율
+        if (okL.length >= 2) {
+          var two = el('div', 'ks-two'); c.appendChild(two);
+          [['lq1', '입지계수', function (x) { return fmt(x, 2); }], ['cg', '연평균 증가율(%)', function (x) { return signed(x, 1); }]].forEach(function (m) {
+            var l = reps.filter(function (rp) { return rp.o[m[0]] != null; }), w = el('div'); two.appendChild(w); w.appendChild(el('p', 'cmp-t', m[1]));
+            if (!l.length) return;
+            var mx = Math.max.apply(null, l.map(function (rp) { return Math.abs(rp.o[m[0]]); })), ax = axis(mx || 1, 4);
+            chartBox(w, function (bx) { V.barChart(bx, l.map(function (rp) { var x = rp.o[m[0]]; return { label: rp.o.r.name, value: Math.max(0, x), cls: x >= 0 ? 'm-a' : 'm-m', aria: rp.o.r.name + ' ' + m[2](x), tip: { title: ipName(rp.o.r), rows: [[m[1], m[2](x)]] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: function (x) { return fmt(x, 1); }, valFmt: function (x) { return m[2](x); }, aria: m[1] }); });
+          });
+          if (reps.some(function (rp) { return rp.o.cg < 0; })) c.appendChild(el('p', 'note', '증가율 막대는 0 미만이면 0으로 그렸고, 실제 값은 숫자와 표에 있습니다.'));
+        }
+        var mixed = reps.some(function (rp) { return rp.o.ds !== reps[0].o.ds || rp.o.node !== reps[0].o.node || rp.o.Y0 !== reps[0].o.Y0; });
+        c.appendChild(el('p', 'note', mixed ? '지역마다 쓴 통계나 업종 단계·기간이 달라(시도는 전국사업체조사, 시군구는 사업체노동실태현황·경상북도 사업체조사 등) 직접 견줄 때는 주의가 필요합니다.' : reps.length + '개 지역 모두 같은 통계(' + DS[reps[0].o.ds].name + ')·같은 업종 단계·같은 기간으로 계산했습니다.'));
+        src(c, '자료: ' + reps[0].src.join('; '));
+        pngButton(c);
+      }
+      reps.forEach(function (rp) { var b = el('div'); out.appendChild(b); ipRender(b, rp, SM.style); });
+      var lk = el('section', 'chart-card wide'); out.appendChild(lk);
+      var lt = el('div', 'card-top'); lt.appendChild(el('h4', null, '더 자세히 보기')); lk.appendChild(lt);
+      lk.appendChild(el('p', 'sub', '같은 조건으로 그래프·지도·세세분류 표·비교 화면을 엽니다.'));
+      smLinks(lk, reps);
+    }
+    function fromText(text) {
+      text = (text || '').trim(); if (!text) return;
+      var nt = norm(text), regs = findRegions(text), inds = ipInds(text, regs), yq = ipYears(text);
       var pos = function (r) { var c = [r.name, r.short, r.name.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구)$/, '')].filter(Boolean).map(function (x) { return nt.indexOf(norm(x)); }).filter(function (i) { return i >= 0; }); return c.length ? Math.min.apply(null, c) : 999; };
       regs.sort(function (a, b) { return pos(a) - pos(b); });
-      var want = Promise.all(regs.map(function (r) { return FILES[r.id] || region(r.id); }));
-      Promise.all([want, cxHits]).then(function (res) {
-        var list = el('div', 'smart-list'); out.appendChild(list);
-        var cxs = res[1] || [];
-        var seenItem = {};
-        function item(title, desc, onGo) {
-          if (seenItem[title]) return; seenItem[title] = 1;
-          var a = el('button', 'smart-item'); a.type = 'button';
-          a.appendChild(el('b', null, title)); a.appendChild(el('span', null, desc));
-          a.addEventListener('click', onGo); list.appendChild(a);
-        }
-        var code = inds[0] || null;
-        cxs.forEach(function (p) { item(p[1][0] + ' (산업단지)', '등록공장 ' + fmt(p[1][2]) + '곳 · 많은 생산품: ' + p[1][4].slice(0, 4).join(', '), function () { location.hash = 'analysis/cx/' + p[0]; }); });
-        if (regs.length >= 2) {
-          var lvl = regs.every(function (r) { return r.level === 2; }) ? 'sgg' : 'sido';
-          var ok = regs.filter(function (r) { return lvl === 'sgg' ? r.level === 2 : r.level === 1; }).slice(0, 6);
-          item(ok.map(function (r) { return r.name; }).join(' · ') + ' 비교분석', (code ? kname(code, 'est') + ' 추이와 ' : '') + '핵심지표·업종별 입지계수·추이를 나란히 봅니다.', function () {
-            if (code) { var b = bestDs(ok[0], code); st.node = b.node; } st.cmp = null; location.hash = 'analysis/vs-' + lvl + '/' + ok.map(function (r) { return r.id; }).join(',');
-          });
-        }
-        regs.slice(0, 4).forEach(function (r) {
-          if (code) inds.slice(0, 3).forEach(function (k) {
-            var b = bestDs(r, k);
-            if (!b.ds) return;
-            item(fullName(r) + ' · ' + kname(b.node, b.ds) + (b.node === '0' ? '' : ' (' + kcode(b.node) + ')'), DS[b.ds].name + ' 기준 입지계수·증가율·변이할당·지역 비교' + (b.exact ? '' : ' — ' + kname(k, 'est') + '은 이 지역 단위에서 공표되지 않아 상위 업종으로 보여 줍니다'), function () {
-              st.ds = b.ds; st.node = b.node; st.lvl = null; st.mm = 'lq'; go(r.id);
-            });
-          });
-          item(fullName(r) + ' 전체 분석', '산업 구조·분석지표·추이·수출·기업·지도', function () { st.node = '0'; st.lvl = null; go(r.id); });
-        });
-        if (!regs.length && code) inds.slice(0, 5).forEach(function (k) {
-          item(kname(k, 'est') + ' (' + kcode(k) + ') — 전국 지도와 17개 시도 비교', '어느 시도에 이 업종이 모여 있는지 입지계수 지도로 봅니다.', function () { st.ds = 'est'; st.node = k; st.lvl = null; st.mm = 'lq'; go('00'); });
-          var sggOk = bestDs({ id: '37050', level: 2 }, k);
-          if (sggOk.ds && (sggOk.node === k)) item(kname(k, 'est') + ' — 시군구 지도', '시군구별로 이 업종이 모인 곳을 봅니다(경상북도 지도부터).', function () { st.ds = sggOk.ds; st.node = k; st.mm = 'lq'; go('37'); });
-        });
-        if (!list.children.length) out.appendChild(el('p', 'note', '찾는 지역이나 업종을 알아보지 못했습니다. 시군구 이름(예: 구미)이나 업종 이름(예: 반도체, 자동차)을 넣어 보세요.'));
-      });
+      SM.regs = (regs.length ? regs : [BY['00']]).slice(0, 4).map(function (r) { return r.id; });
+      SM.code = inds[0] || '0'; SM.y0 = yq.y0 || (yq.span && yq.y1 ? yq.y1 - yq.span : null); SM.y1 = yq.y1 || null;
+      if (yq.span && !yq.y0) { var ly = Math.max.apply(null, (IDX.years.est || [])); SM.y0 = (SM.y1 || ly) - yq.span; }
+      var last = SM.regs[SM.regs.length - 1]; SM.act = BY[last].level === 2 ? BY[last].parent : BY[last].level === 1 && !isGroup(BY[last]) ? last : null;
+      drawWz(); make(true);
     }
-    btn.addEventListener('click', run);
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+    btn.addEventListener('click', function () { fromText(inp.value); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fromText(inp.value); } });
     document.title = '스마트 분석 · 박종혁의 지역산업 통계분석';
-    if (q) run(); else inp.focus();
+    if (q && /^r:/.test(q)) { smParse(q); drawWz(); make(false); }
+    else if (q) { inp.value = q; drawWz(); fromText(q); }
+    else { if (!SM.regs.length) { SM.regs = ['37']; SM.act = '37'; SM.code = 'C'; } drawWz(); }
   }
 
   /* ───── 스마트 해석: 조건을 적으면 사이트의 공식 통계를 정해진 계산식으로 보고서 문장으로 옮긴다 ─────
@@ -1711,9 +2063,10 @@
       if (yq.y1) { i1 = 0; for (i = ys.length - 1; i >= 0; i--) if (ys[i] <= yq.y1) { i1 = i; break; } }
       while (i1 > 0 && v(b, node, 1, i1) == null) i1--;
       if (yq.y0) { i0 = i1; for (i = 0; i <= i1; i++) if (ys[i] >= yq.y0) { i0 = i; break; } } else i0 = Math.max(0, i1 - (yq.span || 5));
+      var want0 = i0;
       while (i0 < i1 && (v(b, node, 1, i0) == null || !v(b, node, 1, i0))) i0++;
       var o = { r: r, code: code, ds: ds, node: node, exact: pick.exact, ref: ref, refName: ref === '00' ? '전국' : BY[ref].name, ys: ys, i0: i0, i1: i1, Y0: ys[i0], Y1: ys[i1],
-        name: kname(node, ds), req: yq };
+        name: kname(node, ds), req: yq, moved: i0 > want0 ? ys[want0] : null };
       o.e1 = v(b, node, 1, i1); o.e0 = v(b, node, 1, i0); o.n1 = v(b, node, 0, i1); o.t1 = v(b, '0', 1, i1);
       o.nE1 = v(rb, node, 1, i1); o.nE0 = v(rb, node, 1, i0); o.nT1 = v(rb, '0', 1, i1); o.nT0 = v(rb, '0', 1, i0);
       o.isRef = r.id === ref;
@@ -1763,10 +2116,10 @@
       }).catch(function () {}));
       // 시도·권역 안의 분포
       if (r.level === 1 || isGroup(r)) {
-        var tries = isGroup(r) ? [['est', '00']] : [['moel', r.id], ['gbs', r.id], ['mmc', r.id]];
+        var tries = isGroup(r) ? [['est', '00']] : [['moel', r.id]].concat(r.id === '37' ? [['gbs', '37']] : [], [['mmc', r.id]]);
         var next = function (k) {
           if (k >= tries.length) return Promise.resolve();
-          var dsx = tries[k][0], f = cmpFile(dsx, tries[k][1], node);
+          var dsx = tries[k][0], f = cmpFile(dsx, tries[k][1], dsx === 'moel' || dsx === 'mmc' ? kAnc(node, Math.min(node.length, 3)) : node);
           return get(f).then(function (cmp) {
             var ids = Object.keys(cmp).filter(function (id) { return !isGroup(r) || r.members.indexOf(id) >= 0; });
             var nd = null; for (var c = node; c != null; c = parentOf(c)) { if (ids.some(function (id) { return cmp[id][c]; })) { nd = c; break; } if (c === '0') break; }
@@ -1783,15 +2136,18 @@
   }
 
   // 계산 결과를 문장으로 옮긴다. 개조식(g)과 서술형(p)을 함께 만든다
-  function ipWrite(o) {
-    var R = ipName(o.r), I = o.node === '0' ? '전체 산업' : o.name, ref = o.refName, secs = [], ev = [], src = {}, warn = [];
+  function ipWrite(o, P) {
+    var R = ipName(o.r), I = o.node === '0' ? '전체 산업' : o.name, ref = o.refName, secs = [], ev = [], src = {}, warn = [], curKey = null;
+    ev.push = function (row) { if (!P || !curKey || P[curKey]) Array.prototype.push.call(ev, row); return ev.length; };
     var RI = o.node === '0' ? R : R + ' ' + I;
     src[o.ds] = 1;
-    function sec(h) { var s = { h: h, list: [] }; secs.push(s); return s; }
+    var SKEY = { '규모와 위상': 'size', '추이': 'trend', '특화도와 성장성': 'lq', '증감 요인(변이할당분석)': 'ss', '생산성': 'prod', '세부 업종 구성': 'kids', '지역 분포': 'dist', '수출': 'trade' };
+    function sec(h) { curKey = SKEY[h.replace(/\(.*$/, '')] || SKEY[h] || null; var s = { h: h, list: [], key: curKey }; if (!P || !curKey || P[curKey]) secs.push(s); return s; }
     function item(s, g, p, sub) { s.list.push({ g: g, p: p, sub: sub || [] }); }
     var dsNote = DS[o.ds].name + ' ' + o.Y0 + '~' + o.Y1 + '년';
     if (!o.exact) warn.push(jo(kname(o.code, 'est'), '은', '는') + ' ' + R + ' 단위에서 공표되지 않아 상위 업종인 ' + o.name + '(' + kcode(o.node) + ') 기준으로 해석했습니다.');
-    if (o.req.y0 && o.req.y0 < o.Y0) warn.push(DS[o.ds].name + ' 자료가 ' + o.ys[0] + '년부터라 ' + o.Y0 + '년부터 계산했습니다.');
+    if (o.moved) warn.push(o.name + '의 ' + o.moved + '~' + (o.Y0 - 1) + '년 값은 ' + DS[o.ds].name + '에서 공표되지 않았거나 비공개라 ' + o.Y0 + '년부터 계산했습니다.');
+    else if (o.req.y0 && o.req.y0 < o.Y0) warn.push(DS[o.ds].name + ' 자료가 ' + o.ys[0] + '년부터라 ' + o.Y0 + '년부터 계산했습니다.');
     if (o.req.y1 && o.req.y1 > o.Y1) warn.push(DS[o.ds].name + '의 마지막 공표 연도가 ' + o.Y1 + '년이라 ' + o.Y1 + '년까지 계산했습니다.');
 
     // 1. 규모와 위상
@@ -1937,10 +2293,10 @@
 
     var srcs = [];
     if (src.est) srcs.push(DS_SRC.est + ' ' + o.Y0 + '~' + o.Y1 + '년' + (o.Y1 === 2024 ? '(2024년 확정치)' : ''));
-    if (src.gbs) srcs.push(DS_SRC.gbs + (o.ds === 'gbs' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
-    if (src.moel) srcs.push(DS_SRC.moel + (o.ds === 'moel' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
-    if (src.mmc) srcs.push(DS_SRC.mmc + (m ? ' ' + m.Y + '년' : ''));
-    if (src.trade) srcs.push('관세청 「시도별 품목별 수출입실적」' + (t ? ' ' + t.Ys + '~' + t.Y + '년' : ''));
+    if (src.gbs && (o.ds === 'gbs' || !P || P.dist)) srcs.push(DS_SRC.gbs + (o.ds === 'gbs' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
+    if (src.moel && (o.ds === 'moel' || !P || P.dist)) srcs.push(DS_SRC.moel + (o.ds === 'moel' ? ' ' + o.Y0 + '~' + o.Y1 + '년' : ''));
+    if (src.mmc && (!P || P.prod)) srcs.push(DS_SRC.mmc + (m ? ' ' + m.Y + '년' : ''));
+    if (src.trade && (!P || P.trade)) srcs.push('관세청 「시도별 품목별 수출입실적」' + (t ? ' ' + t.Ys + '~' + t.Y + '년' : ''));
     var basis = '판단 기준: 입지계수 1.25 이상은 특화, 1.00 이상은 평균보다 높음. 성장격차는 지역과 ' + ref + '의 연평균 증가율 차이. 변이할당은 업종을 한 단위로 본 값.';
     return { title: RI + ' 통계 해석(' + o.Y0 + '~' + o.Y1 + '년)', secs: secs, ev: ev, src: srcs, basis: basis, warn: warn, o: o };
   }
@@ -2000,76 +2356,273 @@
     c.appendChild(det);
   }
 
-  function renderInterp(q) {
-    st.page = 'interp';
+  /* ───── 산업분류별 분석: 대분류·중분류·소분류·세분류·세세분류 단계를 골라 그 단계의 모든 업종 값을 한 화면에 ───── */
+  var KLV = [[1, '대분류'], [3, '중분류'], [4, '소분류'], [5, '세분류'], [6, '세세분류']];
+  var LQ_EDGES = [0.5, 0.8, 0.95, 1.05, 1.25, 2];
+  var kst = { rid: '37', ds: null, lv: 6, dae: '', y1: null, sort: 'e', q: '', sel: null };
+  function kAnc(c, len) { return len === 1 ? c.charAt(0) : c.slice(0, len); }
+  function kLevels(b) { var h = {}; Object.keys(b).forEach(function (c) { if (c !== '0' && c.charAt(0) !== '_') h[c.length] = 1; }); return KLV.filter(function (l) { return h[l[0]]; }); }
+  function kDsList(rid) { return ['est', 'mmc', 'gbs', 'moel'].filter(function (d) { return FILES[rid] && FILES[rid][d]; }); }
+  function kLvName(n) { var f = KLV.filter(function (l) { return l[0] === n; })[0]; return f ? f[1] : ''; }
+  // 사각형 나무지도(squarified treemap)
+  function squarify(items, x, y, w, h) {
+    var out = [], tot = items.reduce(function (s, it) { return s + it.v; }, 0);
+    if (!tot || w <= 0 || h <= 0) return out;
+    var sc = w * h / tot, rest = items.map(function (it) { return { it: it, a: it.v * sc }; }), row = [];
+    function worst(r, s) { if (!r.length) return Infinity; var sum = 0, mx = 0, mn = Infinity; r.forEach(function (q) { sum += q.a; mx = Math.max(mx, q.a); mn = Math.min(mn, q.a); }); return Math.max(s * s * mx / (sum * sum), sum * sum / (s * s * mn)); }
+    function place(r) {
+      var sum = r.reduce(function (s, q) { return s + q.a; }, 0);
+      if (w >= h) { var sw = sum / h, yy = y; r.forEach(function (q) { var hh = q.a / sw; out.push({ it: q.it, x: x, y: yy, w: sw, h: hh }); yy += hh; }); x += sw; w -= sw; }
+      else { var sh = sum / w, xx = x; r.forEach(function (q) { var ww = q.a / sh; out.push({ it: q.it, x: xx, y: y, w: ww, h: sh }); xx += ww; }); y += sh; h -= sh; }
+    }
+    while (rest.length) {
+      var s = Math.min(w, h), nx = rest[0];
+      if (!row.length || worst(row.concat([nx]), s) <= worst(row, s)) { row.push(nx); rest.shift(); }
+      else { place(row); row = []; }
+    }
+    if (row.length) place(row);
+    return out;
+  }
+  function lqCls(l) { return l == null ? 'na' : DIV_CLS[binOf(l, LQ_EDGES)]; }
+
+  function kCalc() {
+    var rid = kst.rid, ds = kst.ds, b = block(rid, ds), ref = refId(ds), rb = block(ref, ds), ys = IDX.years[ds];
+    var i1 = ys.length - 1, i;
+    if (kst.y1) for (i = ys.length - 1; i >= 0; i--) if (ys[i] <= kst.y1) { i1 = i; break; }
+    var i0 = Math.max(0, i1 - 5), isRef = rid === ref;
+    var t1 = v(b, '0', 1, i1), nT1 = v(rb, '0', 1, i1), nT0 = v(rb, '0', 1, i0), G = nT1 && nT0 ? nT1 / nT0 - 1 : null;
+    var all = Object.keys(b).filter(function (c) { return c !== '0' && c.length === kst.lv && (!kst.dae || c.charAt(0) === kst.dae); });
+    var rows = all.map(function (c) {
+      var e1 = v(b, c, 1, i1), e0 = v(b, c, 1, i0), n1 = v(b, c, 0, i1), ne1 = v(rb, c, 1, i1), ne0 = v(rb, c, 1, i0), yrs = ys[i1] - ys[i0];
+      var o = { c: c, name: kname(c, ds), e1: e1, e0: e0, n1: n1, ne1: ne1 };
+      o.sh = e1 != null && t1 ? e1 / t1 * 100 : null;
+      o.nsh = !isRef && e1 != null && ne1 ? e1 / ne1 * 100 : null;
+      o.lq = isRef ? null : lq(b, rb, c, 1, i1);
+      o.cg = yrs > 0 && e0 > 0 && e1 > 0 ? (Math.pow(e1 / e0, 1 / yrs) - 1) * 100 : null;
+      o.ncg = yrs > 0 && ne0 > 0 && ne1 > 0 ? (Math.pow(ne1 / ne0, 1 / yrs) - 1) * 100 : null;
+      o.rs = !isRef && G != null && e0 > 0 && e1 != null && ne0 > 0 && ne1 != null ? e0 * ((e1 / e0 - 1) - (ne1 / ne0 - 1)) : null;
+      return o;
+    });
+    return { rid: rid, ds: ds, b: b, rb: rb, ys: ys, i0: i0, i1: i1, Y0: ys[i0], Y1: ys[i1], t1: t1, isRef: isRef, ref: ref, refName: ref === '00' ? '전국' : BY[ref].name, rows: rows };
+  }
+
+  function renderKsic(param) {
+    st.page = 'ksic';
     if (ro) ro.disconnect();
     var body = $('#rx-body'); body.textContent = '';
-    markTabs({ id: 'interp', level: -1 });
+    markTabs({ id: 'ksic', level: -1 });
+    var pp = (param || '').split('/');
+    if (pp[0] && BY[pp[0]]) kst.rid = pp[0];
+    if (pp[1] && /^[1-6]$/.test(pp[1])) kst.lv = +pp[1];
+    if (pp[2] !== undefined) kst.dae = /^[A-U]$/.test(pp[2]) ? pp[2] : '';
     var head = el('div', 'rx-title');
-    head.appendChild(el('p', 'crumb', '지역산업 분석 › 스마트 해석'));
-    head.appendChild(el('h3', null, '스마트 해석'));
-    head.appendChild(el('p', 'rx-meta', '지역·업종·기간을 적으면 이 사이트의 공식 통계로 보고서 문장을 써 드립니다. 문장 속 숫자는 모두 원자료에서 계산한 값이며, 아래 ‘문장에 쓴 수치와 계산식’에서 하나씩 확인할 수 있습니다.'));
+    head.appendChild(el('p', 'crumb', '지역산업 분석 › 산업분류별 분석'));
+    head.appendChild(el('h3', null, '산업분류별 분석'));
+    head.appendChild(el('p', 'rx-meta', '한국표준산업분류(제11차)의 대분류·중분류·소분류·세분류·세세분류 가운데 한 단계를 고르면, 그 단계의 모든 업종 값(사업체·종사자·비중·입지계수·증가율·지역할당효과)을 지도처럼 나눈 그림과 표로 한 번에 보여 줍니다. 업종을 누르면 상위 단계와 17개 시도 비교가 나옵니다.'));
     body.appendChild(head);
-    var box = el('div', 'smart-box'), inp = el('input'); inp.type = 'search'; inp.value = q || ''; inp.placeholder = '예: 경북 자동차부품 2020~2024, 구미 반도체, 포항 1차금속'; inp.setAttribute('aria-label', '스마트 해석 조건');
-    var btn = el('button', 'btn primary', '해석하기'); btn.type = 'button';
-    box.appendChild(inp); box.appendChild(btn); body.appendChild(box);
-    var ex = el('div', 'chips'); ex.appendChild(el('span', 'chips-l', '이렇게 적어 보세요'));
-    INT_EX.forEach(function (t) { var a = el('button', 'chip-btn', t); a.type = 'button'; a.addEventListener('click', function () { inp.value = t; run(); }); ex.appendChild(a); });
-    body.appendChild(ex);
-    var ctl = el('div', 'ip-ctl'); body.appendChild(ctl);
-    var understood = el('div', 'ip-und'); body.appendChild(understood);
-    var out = el('div', 'ip-out'); body.appendChild(out);
-    var reps = [], style = 'g';
-    try { style = localStorage.getItem('gb-ip-style') || 'g'; } catch (e) { /* 무시 */ }
-    function drawStyle() { ctl.textContent = ''; seg(ctl, [['g', '개조식(□ ○ -)'], ['p', '서술형']], style, function (k) { style = k; try { localStorage.setItem('gb-ip-style', k); } catch (e) { /* 무시 */ } drawStyle(); drawAll(); }, '문체'); }
-    function drawAll() {
-      out.textContent = '';
-      if (reps.length >= 2) {
-        var c = el('section', 'chart-card wide'); out.appendChild(c);
-        c.appendChild(el('h4', null, '비교 요약'));
-        var rows = reps.map(function (rp) { var o = rp.o; return { cells: [ipName(o.r) + ' · ' + (o.node === '0' ? '전체 산업' : o.name), o.Y0 + '~' + o.Y1, o.e1 == null ? '비공개' : fmt(o.e1), o.natSh == null ? '–' : fmt(o.natSh, 1), o.lq1 == null ? '–' : fmt(o.lq1, 2), o.cg == null ? '–' : signed(o.cg, 1), o.ss ? signed(Math.round(o.ss.rs)) : '–'] }; });
-        table(c, ['지역·업종', '기간', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], rows, { text: 2 });
-        var ok = reps.filter(function (rp) { return rp.o.lq1 != null; });
-        if (ok.length >= 2) {
-          var hiL = ok.slice().sort(function (a, b) { return b.o.lq1 - a.o.lq1; })[0], hiG = ok.filter(function (rp) { return rp.o.cg != null; }).sort(function (a, b) { return b.o.cg - a.o.cg; })[0];
-          var mixed = reps.some(function (rp) { return rp.o.ds !== reps[0].o.ds || rp.o.node !== reps[0].o.node; });
-          c.appendChild(el('p', 'note', '입지계수는 ' + ipName(hiL.o.r) + '(' + fmt(hiL.o.lq1, 2) + ')가 가장 높고' + (hiG ? ', 연평균 증가율은 ' + ipName(hiG.o.r) + '(' + signed(hiG.o.cg, 1) + '%)가 가장 높습니다.' : '습니다.') + (mixed ? ' 지역마다 쓴 통계나 업종 단계가 달라(시도는 전국사업체조사, 시군구는 사업체노동실태현황·경상북도 사업체조사 등) 직접 견줄 때는 주의가 필요합니다.' : ' 세 지역 모두 같은 통계(' + DS[reps[0].o.ds].name + ')와 같은 기간으로 계산했습니다.'.replace('세 지역', reps.length + '개 지역'))));
+    var ctl = el('div', 'ks-ctl'); body.appendChild(ctl);
+    var main = el('div'); body.appendChild(main);
+    var need = [FILES[kst.rid] ? null : region(kst.rid)];
+    var R = BY[kst.rid];
+    if (R && R.level === 2 && !FILES['37'] && R.parent === '37') need.push(region('37'));
+    Promise.all(need).then(function () {
+      var dsl = kDsList(kst.rid);
+      if (!dsl.length) { main.appendChild(el('p', 'note', '이 지역에는 업종별 통계가 없습니다.')); return; }
+      if (dsl.indexOf(kst.ds) < 0) kst.ds = dsl[0];
+      return (FILES[refId(kst.ds)] ? Promise.resolve() : region(refId(kst.ds))).then(function () { drawCtl(); drawMain(); });
+    }).catch(function (e) { main.textContent = '자료를 불러오지 못했습니다. (' + e.message + ')'; });
+
+    function setHash() { try { history.replaceState(null, '', '#analysis/ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); } catch (e) { /* 무시 */ } }
+    function drawCtl() {
+      ctl.textContent = '';
+      var R1 = BY[kst.rid], topId = R1.level === 2 ? R1.parent : R1.id;
+      var row1 = el('div', 'ks-row');
+      var l1 = el('label'); l1.appendChild(el('span', null, '지역')); var s1 = el('select'); l1.appendChild(s1); row1.appendChild(l1);
+      s1.appendChild(new Option('전국', '00'));
+      var g1 = el('optgroup'); g1.label = '시도'; kidsOfRegion('00').forEach(function (r) { g1.appendChild(new Option(r.name, r.id)); }); s1.appendChild(g1);
+      var g2 = el('optgroup'); g2.label = '5극3특 권역'; IDX.regions.filter(isGroup).forEach(function (r) { g2.appendChild(new Option(r.name, r.id)); }); s1.appendChild(g2);
+      s1.value = topId;
+      var l2 = el('label'); l2.appendChild(el('span', null, '시군구')); var s2 = el('select'); l2.appendChild(s2); row1.appendChild(l2);
+      s2.appendChild(new Option(topId === '00' || isGroup(BY[topId]) ? '–' : BY[topId].name + ' 전체', ''));
+      if (topId !== '00' && !isGroup(BY[topId])) kidsOfRegion(topId).forEach(function (r) { s2.appendChild(new Option(r.name, r.id)); });
+      s2.value = R1.level === 2 ? R1.id : ''; s2.disabled = s2.options.length < 2;
+      s1.addEventListener('change', function () { kst.rid = s1.value; kst.sel = null; location.hash = 'analysis/ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae; });
+      s2.addEventListener('change', function () { kst.rid = s2.value || s1.value; kst.sel = null; location.hash = 'analysis/ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae; });
+      var b = block(kst.rid, kst.ds), ys = IDX.years[kst.ds];
+      var l3 = el('label'); l3.appendChild(el('span', null, '마지막 연도')); var s3 = el('select'); l3.appendChild(s3); row1.appendChild(l3);
+      ys.slice().reverse().forEach(function (y) { s3.appendChild(new Option(y + '년', y)); });
+      s3.value = kst.y1 && ys.indexOf(kst.y1) >= 0 ? kst.y1 : ys[ys.length - 1];
+      s3.addEventListener('change', function () { kst.y1 = +s3.value; drawMain(); });
+      var l4 = el('label'); l4.appendChild(el('span', null, '대분류로 좁히기')); var s4 = el('select'); l4.appendChild(s4); row1.appendChild(l4);
+      s4.appendChild(new Option('모든 대분류', ''));
+      Object.keys(b).filter(function (c) { return c.length === 1; }).sort().forEach(function (c) { s4.appendChild(new Option(c + ' ' + kname(c, kst.ds), c)); });
+      s4.value = kst.dae; s4.disabled = kst.lv === 1;
+      s4.addEventListener('change', function () { kst.dae = s4.value; setHash(); drawMain(); });
+      ctl.appendChild(row1);
+      var row2 = el('div', 'ks-row');
+      var dsl = kDsList(kst.rid);
+      if (dsl.length > 1) { var dd = el('div'); dd.appendChild(el('span', 'ks-l', '통계')); seg(dd, dsl.map(function (d) { return [d, DS[d].name]; }), kst.ds, function (k) { kst.ds = k; kst.sel = null; var lv = kLevels(block(kst.rid, k)); if (!lv.some(function (l) { return l[0] === kst.lv; })) kst.lv = lv[lv.length - 1][0]; (FILES[refId(k)] ? Promise.resolve() : region(refId(k))).then(function () { drawCtl(); drawMain(); }); }, '통계 고르기'); row2.appendChild(dd); }
+      var lvs = kLevels(b);
+      if (!lvs.some(function (l) { return l[0] === kst.lv; })) kst.lv = lvs[lvs.length - 1][0];
+      var ld = el('div'); ld.appendChild(el('span', 'ks-l', '분류 단계')); seg(ld, lvs.map(function (l) { return [l[0], l[1] + ' ' + Object.keys(b).filter(function (c) { return c !== '0' && c.length === l[0]; }).length + '개']; }), kst.lv, function (k) { kst.lv = k; kst.sel = null; setHash(); drawCtl(); drawMain(); }, '분류 단계 고르기');
+      row2.appendChild(ld);
+      ctl.appendChild(row2);
+      var lvAll = KLV.filter(function (l) { return !lvs.some(function (x) { return x[0] === l[0]; }); });
+      if (lvAll.length) ctl.appendChild(el('p', 'note', DS[kst.ds].name + '는 ' + (BY[kst.rid].level === 2 ? '시군구' : '이 지역') + '에서 ' + lvs[lvs.length - 1][1] + '까지 공표됩니다' + (BY[kst.rid].level === 2 ? '(시군구 세세분류는 국가통계포털에 공표되지 않음). 세세분류는 시도·권역·전국을 고르면 볼 수 있습니다.' : '.')));
+    }
+
+    function drawMain() {
+      main.textContent = '';
+      if (ro) ro.disconnect();
+      var K = kCalc(), rows = K.rows, ok = rows.filter(function (o) { return o.e1 != null; }), hid = rows.length - ok.length;
+      var Rn = kst.rid === '00' ? '전국' : fullName(BY[kst.rid]), LVn = kLvName(kst.lv), scope = kst.dae ? kst.dae + ' ' + kname(kst.dae, K.ds) : '전체 산업';
+      var grid = el('div', 'charts'); main.appendChild(grid);
+      // 요약
+      var sum = ok.reduce(function (s, o) { return s + o.e1; }, 0);
+      var spec = ok.filter(function (o) { return o.lq != null && o.lq >= 1.25 && o.sh >= 0.1; });
+      var big = ok.slice().sort(function (a, c) { return c.e1 - a.e1; })[0];
+      var mini = el('div', 'stats rx-mini ks-sum'); grid.appendChild(mini);
+      [[LVn + ' 업종', fmt(rows.length), '개', hid ? '비공개 ' + hid + '개 포함' : '모두 공표'], ['종사자 합', fmt(sum), '명', K.Y1 + '년 · ' + scope],
+        ['특화 업종', K.isRef ? '–' : fmt(spec.length), K.isRef ? '' : '개', K.isRef ? '기준 지역이라 입지계수 없음' : '입지계수 1.25 이상·지역 비중 0.1% 이상'],
+        ['가장 큰 업종', big ? (big.name.length > 14 ? big.name.slice(0, 13) + '…' : big.name) : '–', '', big ? fmt(big.e1) + '명 · ' + kcode(big.c) : '']].forEach(function (t) {
+        var s = el('div', 'stat'); s.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s.appendChild(vv); s.appendChild(el('div', 'd', t[3])); mini.appendChild(s);
+      });
+
+      // 나무지도
+      var tm = card(grid, 'ks-tree', Rn + ' ' + scope + ' — ' + LVn + ' 종사자 구성(' + K.Y1 + '년)', '네모 크기는 종사자 수, 색은 입지계수(' + K.refName + ' 대비 특화 정도)입니다. 네모를 누르면 아래에 상위 단계와 시도 비교가 나옵니다.', true);
+      if (!K.isRef) legend(tm, [['n3', '0.5 미만'], ['n2', '0.5~0.8'], ['n1', '0.8~0.95'], ['mid', '0.95~1.05'], ['p1', '1.05~1.25'], ['p2', '1.25~2'], ['p3', '2 이상']].map(function (x) { return ['ch-' + x[0], x[1]]; }));
+      var groupLen = kst.lv === 1 ? 0 : kst.dae ? (kst.lv >= 4 ? 3 : 0) : 1;
+      chartBox(tm, function (box) {
+        V.fresh(box);
+        var W = box.clientWidth; if (!W) return;
+        var H = Math.round(Math.min(620, Math.max(360, W * 0.56)));
+        var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': Rn + ' ' + LVn + ' 종사자 나무지도', 'class': 'treemap' }); box.appendChild(svg);
+        var items = ok.filter(function (o) { return o.e1 > 0; });
+        var groups = [];
+        if (groupLen) {
+          var gm = {};
+          items.forEach(function (o) { var g = kAnc(o.c, groupLen); (gm[g] = gm[g] || []).push(o); });
+          groups = Object.keys(gm).map(function (g) { var l = gm[g].sort(function (a, c) { return c.e1 - a.e1; }); return { g: g, v: l.reduce(function (s, o) { return s + o.e1; }, 0), kids: l }; }).sort(function (a, c) { return c.v - a.v; });
+        } else groups = [{ g: null, v: sum, kids: items.sort(function (a, c) { return c.e1 - a.e1; }) }];
+        function cell(o, r, gx) {
+          var gN = S('g', { 'class': 'tm-c', tabindex: '0', role: 'button', 'aria-label': o.name + ' ' + fmt(o.e1) + '명' }, svg);
+          S('rect', { x: r.x + 0.5, y: r.y + 0.5, width: Math.max(0, r.w - 1), height: Math.max(0, r.h - 1), 'class': 'ch-' + lqCls(o.lq) + (kst.sel === o.c ? ' tm-on' : '') }, gN);
+          if (r.w > 46 && r.h > 16) {
+            var maxCh = Math.floor((r.w - 8) / 11.5), nm = o.name.length > maxCh ? o.name.slice(0, Math.max(1, maxCh - 1)) + '…' : o.name;
+            T(gN, r.x + 4, r.y + 14, nm, 'tm-t');
+            if (r.h > 32 && r.w > 60) T(gN, r.x + 4, r.y + 28, fmt(o.e1) + '명' + (o.lq != null ? ' · ' + fmt(o.lq, 2) : ''), 'tm-v');
+          }
+          V.bindTip(box, gN, function () {
+            var tr = [['코드', kcode(o.c)], ['종사자', fmt(o.e1) + '명'], ['사업체', o.n1 == null ? '비공개' : fmt(o.n1) + '개'], ['지역 안 비중', o.sh == null ? '–' : fmt(o.sh, 2) + '%']];
+            if (!K.isRef) tr.push(['입지계수', o.lq == null ? '–' : fmt(o.lq, 2)], [K.refName + ' 대비', o.nsh == null ? '–' : fmt(o.nsh, 1) + '%']);
+            tr.push(['연평균 증가율', o.cg == null ? '–' : signed(o.cg, 1) + '%']);
+            if (gx) tr.push(['상위 업종', kname(gx, K.ds)]);
+            return { title: o.name, rows: tr };
+          });
+          var pick = function () { kst.sel = o.c; showDetail(o); draw(); };
+          gN.addEventListener('click', pick); gN.addEventListener('keydown', function (e) { if (e.key === 'Enter') pick(); });
         }
+        var draw = function () { box._draw(); };
+        squarify(groups, 0, 0, W, H).forEach(function (gr) {
+          var g = gr.it, r = gr;
+          if (!g.g) { squarify(g.kids.map(function (o) { return { v: o.e1, o: o }; }), r.x, r.y, r.w, r.h).forEach(function (q) { cell(q.it.o, q, null); }); return; }
+          var hd = r.h > 44 && r.w > 70 ? 16 : 0;
+          S('rect', { x: r.x, y: r.y, width: r.w, height: r.h, 'class': 'tm-g' }, svg);
+          if (hd) { var gn = g.g + ' ' + kname(g.g, K.ds), mc = Math.floor((r.w - 6) / 11); T(svg, r.x + 3, r.y + 12, gn.length > mc ? gn.slice(0, Math.max(1, mc - 1)) + '…' : gn, 'tm-h'); }
+          squarify(g.kids.map(function (o) { return { v: o.e1, o: o }; }), r.x + 1, r.y + hd + 1, r.w - 2, r.h - hd - 2).forEach(function (q) { cell(q.it.o, q, g.g); });
+        });
+      });
+      tm.appendChild(el('p', 'note', (hid ? '국가통계포털에서 비공개(X)인 ' + hid + '개 업종은 그림에서 빠졌고 표에는 ‘비공개’로 남아 있습니다. ' : '') + (groupLen === 1 ? '굵은 테두리는 대분류 묶음입니다.' : groupLen === 3 ? '굵은 테두리는 중분류 묶음입니다.' : '')));
+      src(tm, '자료: ' + DS[K.ds].org + ' 「' + DS[K.ds].name + '」 ' + K.Y1 + '년' + (K.ds === 'est' && K.Y1 === 2024 ? '(2024년 확정치)' : '') + '. 입지계수 기준: ' + K.refName + ' 같은 업종 비중.');
+
+      // 상위 업종 막대 두 개
+      function topBars(id, title, sub, list, val, f, cls) {
+        if (!list.length) return;
+        var c = card(grid, id, title, sub, false), mx = Math.max.apply(null, list.map(val)), ax = axis(mx, 4);
+        chartBox(c, function (box) {
+          V.barChart(box, list.map(function (o) { return { label: (o.name.length > 20 ? o.name.slice(0, 19) + '…' : o.name), value: val(o), cls: cls(o), aria: o.name + ' ' + f(val(o)), tip: { title: o.name + ' (' + kcode(o.c) + ')', rows: [['종사자', fmt(o.e1) + '명'], ['입지계수', o.lq == null ? '–' : fmt(o.lq, 2)], ['연평균 증가율', o.cg == null ? '–' : signed(o.cg, 1) + '%']] }, onClick: function () { kst.sel = o.c; showDetail(o); } }; }),
+            { max: ax.max, ticks: ax.ticks, tickFmt: f === fmt ? compact : function (x) { return fmt(x, 1); }, valFmt: f, aria: title });
+        });
       }
-      reps.forEach(function (rp) { var b = el('div'); out.appendChild(b); ipRender(b, rp, style); });
+      var minE = Math.max(30, Math.round((K.t1 || 0) * 0.0005));
+      topBars('ks-tope', '종사자가 많은 ' + LVn + ' 20개', K.Y1 + '년 · ' + scope, ok.slice().sort(function (a, c) { return c.e1 - a.e1; }).slice(0, 20), function (o) { return o.e1; }, fmt, function (o) { return 'm-' + (o.lq != null && o.lq >= 1.25 ? 'a' : 'b'); });
+      if (!K.isRef) topBars('ks-topl', '입지계수가 높은 ' + LVn + ' 20개', '종사자 ' + fmt(minE) + '명 이상인 업종만(작은 업종의 튀는 값 제외)', ok.filter(function (o) { return o.lq != null && o.e1 >= minE; }).sort(function (a, c) { return c.lq - a.lq; }).slice(0, 20), function (o) { return o.lq; }, function (x) { return fmt(x, 2); }, function () { return 'm-a'; });
+
+      // 전체 표
+      var tc = card(grid, 'ks-table', Rn + ' ' + LVn + ' 전체 ' + fmt(rows.length) + '개 업종', K.Y0 + '→' + K.Y1 + '년 · ' + DS[K.ds].name + ' · 머리글 아래 단추로 정렬, 줄을 누르면 상세가 나옵니다', true);
+      var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '업종 이름이나 코드로 찾기(예: 26111, 자동차)'; q.value = kst.q; q.setAttribute('aria-label', '업종 이름이나 코드로 찾기'); tools.appendChild(q); tc.appendChild(tools);
+      var sortBox = el('div'); tc.appendChild(sortBox);
+      var SORTS = [['e', '종사자'], ['lq', '입지계수'], ['cg', '증가율'], ['rs', '지역할당효과'], ['c', '코드 순']].filter(function (s) { return !(K.isRef && (s[0] === 'lq' || s[0] === 'rs')); });
+      var head = ['코드', '산업명'].concat(kst.dae || kst.lv === 1 ? [] : ['대분류']).concat(['사업체(개)', '종사자(명)', '지역 안 비중(%)']).concat(K.isRef ? [] : [K.refName + ' 대비(%)', '입지계수']).concat(['연평균 증가율(%)', K.refName + ' 연평균(%)']).concat(K.isRef ? [] : ['지역할당효과(명)']);
+      var tbox = el('div'); tc.appendChild(tbox);
+      var tv = null;
+      function sorted() {
+        var f = kst.q.trim(), nf = norm(f), list = rows.filter(function (o) { return !f || kcode(o.c).indexOf(f) === 0 || norm(o.name).indexOf(nf) >= 0; });
+        var key = kst.sort, nul = function (x) { return x == null ? -Infinity : x; };
+        return list.sort(function (a, c) { return key === 'c' ? (a.c < c.c ? -1 : 1) : nul(c[key === 'e' ? 'e1' : key]) - nul(a[key === 'e' ? 'e1' : key]); });
+      }
+      function cells(o) {
+        var x = [kcode(o.c), o.name].concat(kst.dae || kst.lv === 1 ? [] : [o.c.charAt(0)]).concat([o.n1 == null ? '비공개' : fmt(o.n1), o.e1 == null ? '비공개' : fmt(o.e1), o.sh == null ? '–' : fmt(o.sh, 2)]);
+        if (!K.isRef) x.push(o.nsh == null ? '–' : fmt(o.nsh, 1), o.lq == null ? '–' : fmt(o.lq, 2));
+        x.push(o.cg == null ? '–' : signed(o.cg, 1), o.ncg == null ? '–' : signed(o.ncg, 1));
+        if (!K.isRef) x.push(o.rs == null ? '–' : signed(Math.round(o.rs)));
+        return x;
+      }
+      function fill() { tbox.textContent = ''; tv = table(tbox, head, sorted().map(function (o) { return { cells: cells(o), go: function () { kst.sel = o.c; showDetail(o); } }; }), { text: 2, page: 20, limit: 1500 }); }
+      function drawSort() { sortBox.textContent = ''; seg(sortBox, SORTS, kst.sort, function (k) { kst.sort = k; drawSort(); fill(); }, '표 정렬'); }
+      drawSort(); fill();
+      q.addEventListener('input', function () { kst.q = q.value; fill(); });
+      var foot = el('div', 'rx-foot'); tc.appendChild(foot);
+      csvButton(foot, Rn.replace(/\s+/g, '') + '_' + LVn + '_' + K.Y0 + '_' + K.Y1, ['코드', '산업명', '대분류', '사업체(개)', '종사자(명)', '지역 안 비중(%)', K.refName + ' 대비(%)', '입지계수', '연평균 증가율(%)', K.refName + ' 연평균(%)', '지역할당효과(명)'], function () {
+        return sorted().map(function (o) { return [kcode(o.c), o.name, o.c.charAt(0), o.n1 == null ? '비공개' : o.n1, o.e1 == null ? '비공개' : o.e1, o.sh == null ? null : +o.sh.toFixed(3), o.nsh == null ? null : +o.nsh.toFixed(3), o.lq == null ? null : +o.lq.toFixed(3), o.cg == null ? null : +o.cg.toFixed(3), o.ncg == null ? null : +o.ncg.toFixed(3), o.rs == null ? null : Math.round(o.rs)]; });
+      });
+      src(foot, '자료: ' + DS[K.ds].org + ' 「' + DS[K.ds].name + '」 ' + K.Y0 + '~' + K.Y1 + '년' + (K.ds === 'est' && K.Y1 === 2024 ? '(2024년 확정치)' : '') + '. 비공개(X)는 0으로 바꾸지 않았습니다. 지역할당효과는 업종 하나를 한 단위로 본 변이할당분석 값입니다(종사자 × (지역 증가율 − ' + K.refName + ' 같은 업종 증가율)).');
+
+      // 상세
+      var det = card(grid, 'ks-detail', '업종 상세', '위 그림이나 표에서 업종을 누르세요', true);
+      function showDetail(o) {
+        det.textContent = '';
+        var top = el('div', 'card-top'); top.appendChild(el('h4', null, o.name + ' (' + kcode(o.c) + ')')); det.appendChild(top); pngButton(det);
+        det.appendChild(el('p', 'sub', Rn + ' · ' + K.Y1 + '년 · ' + DS[K.ds].name));
+        // 상위 단계 사슬
+        var chain = KLV.filter(function (l) { return l[0] <= o.c.length; }).map(function (l) { var c = kAnc(o.c, l[0]); return { lv: l[1], c: c, e: v(K.b, c, 1, K.i1), lq: K.isRef ? null : lq(K.b, K.rb, c, 1, K.i1) }; }).filter(function (x) { return K.b[x.c]; });
+        det.appendChild(el('h5', null, '분류 단계별 값'));
+        table(det, ['단계', '코드', '산업명', '종사자(명)', '지역 안 비중(%)'].concat(K.isRef ? [] : ['입지계수']), chain.map(function (x) { return { cells: [x.lv, kcode(x.c), kname(x.c, K.ds), x.e == null ? '비공개' : fmt(x.e), x.e == null || !K.t1 ? '–' : fmt(x.e / K.t1 * 100, 2)].concat(K.isRef ? [] : [x.lq == null ? '–' : fmt(x.lq, 2)]), on: x.c === o.c }; }), { text: 3 });
+        var kids = kidsOf(K.b, o.c).map(function (c) { return [c, v(K.b, c, 1, K.i1)]; }).filter(function (x) { return x[1] != null && x[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
+        if (kids.length) det.appendChild(el('p', 'note', '아래 단계(' + LEVEL_OF(kids.map(function (x) { return x[0]; })) + '): ' + kids.slice(0, 6).map(function (x) { return kname(x[0], K.ds) + ' ' + fmt(x[1]) + '명'; }).join(', ') + (kids.length > 6 ? ' 외 ' + (kids.length - 6) + '개' : '')));
+        // 같은 단위 지역 비교
+        var R1 = BY[kst.rid], par = isGroup(R1) ? 'kw' : R1.level === 2 ? R1.parent : '00';
+        var cb = el('div'); det.appendChild(cb); cb.appendChild(el('p', 'note', '비교 자료를 불러오는 중…'));
+        get(cmpFile(K.ds, par, o.c)).then(function (cmp) {
+          cb.textContent = '';
+          var rr = Object.keys(cmp).map(function (id) {
+            var d = cmp[id], se = d[o.c] ? d[o.c][d[o.c].length - 1] : null, e = se ? se[K.i1] : null;
+            var tt = d['0'] ? d['0'][d['0'].length - 1][K.i1] : Object.keys(d).filter(function (k) { return k.length === 1; }).reduce(function (s, k) { var x = d[k][d[k].length - 1]; return s + (x && x[K.i1] != null ? x[K.i1] : 0); }, 0);
+            var ne = v(K.rb, o.c, 1, K.i1), nt = v(K.rb, '0', 1, K.i1);
+            return { id: id, e: e, lq: e != null && tt && ne && nt ? (e / tt) / (ne / nt) : null };
+          }).filter(function (x) { return x.e != null && BY[x.id]; });
+          if (rr.length < 2) return;
+          var who = par === '00' ? '시도' : par === 'kw' ? '권역' : BY[par].name + ' 시군구';
+          var two = el('div', 'ks-two'); cb.appendChild(two);
+          [['e', who + '별 종사자(명)', fmt], ['lq', who + '별 입지계수', function (x) { return fmt(x, 2); }]].forEach(function (m) {
+            var l = rr.filter(function (x) { return x[m[0]] != null; }).sort(function (a, c) { return c[m[0]] - a[m[0]]; }), w = el('div'); two.appendChild(w);
+            w.appendChild(el('p', 'cmp-t', m[1]));
+            if (!l.length) return;
+            var ax = axis(l[0][m[0]], 4);
+            chartBox(w, function (box) { V.barChart(box, l.map(function (x) { return { label: BY[x.id].short || BY[x.id].name, value: x[m[0]], cls: x.id === kst.rid ? 'm-a' : 'm-m', strong: x.id === kst.rid, aria: BY[x.id].name + ' ' + m[2](x[m[0]]), tip: { title: BY[x.id].name, rows: [['종사자', fmt(x.e) + '명'], ['입지계수', x.lq == null ? '–' : fmt(x.lq, 2)]] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: m[0] === 'e' ? compact : function (x) { return fmt(x, 1); }, valFmt: m[2], aria: m[1] }); });
+          });
+          cb.appendChild(el('p', 'note', '진하게 표시한 막대가 지금 고른 지역입니다. 비공개(X)인 지역은 빠졌습니다.'));
+        }).catch(function () { cb.textContent = ''; });
+        var bar = el('div', 'ip-bar'); det.appendChild(bar);
+        var b1 = el('button', 'csv', '이 업종으로 분석 화면 열기'); b1.type = 'button'; bar.appendChild(b1);
+        b1.addEventListener('click', function () { st.ds = K.ds; st.node = o.c; st.lvl = null; st.mm = 'lq'; go(kst.rid); });
+        var b2 = el('button', 'csv', '이 업종 보고서 만들기(스마트 분석)'); b2.type = 'button'; bar.appendChild(b2);
+        b2.addEventListener('click', function () { SM.regs = [kst.rid]; SM.code = o.c; SM.y0 = null; SM.y1 = kst.y1 || null; SM.act = BY[kst.rid].level === 2 ? BY[kst.rid].parent : kst.rid; location.hash = 'analysis/smart/' + encodeURIComponent(smQuery()); });
+        if (det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (kst.sel) { var so = rows.filter(function (o) { return o.c === kst.sel; })[0]; if (so) showDetail(so); }
     }
-    function run() {
-      var text = inp.value.trim();
-      try { history.replaceState(null, '', '#analysis/interp' + (text ? '/' + encodeURIComponent(text) : '')); } catch (e) { /* 무시 */ }
-      out.textContent = ''; understood.textContent = ''; reps = [];
-      if (!text) return;
-      var nt = norm(text), regs = findRegions(text), inds = ipInds(text, regs), yq = ipYears(text);
-      var pos = function (r) { var c = [r.name, r.short, r.name.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구)$/, '')].filter(Boolean).map(function (x) { return nt.indexOf(norm(x)); }).filter(function (i) { return i >= 0; }); return c.length ? Math.min.apply(null, c) : 999; };
-      regs = regs.sort(function (a, b) { return pos(a) - pos(b); }).slice(0, 4);
-      if (!regs.length) regs = [BY['00']];
-      var code = inds[0] || '0';
-      out.appendChild(el('p', 'note', '계산하는 중…'));
-      Promise.all(regs.map(function (r) { return FILES[r.id] || region(r.id); })).then(function () {
-        return Promise.all(regs.map(function (r) { return ipCalc(r, code, yq); }));
-      }).then(function (res) {
-        var u = el('p', 'note');
-        u.appendChild(document.createTextNode('알아들은 조건 — 지역: ' + regs.map(ipName).join(', ') + ' · 업종: ' + (code === '0' ? '전체 산업' : kname(code, 'est') + '(' + kcode(code) + ')') + ' · 기간: ' + (yq.y0 ? yq.y0 + '~' + (yq.y1 || '마지막 해') : yq.y1 ? yq.y1 + '년까지' : yq.span ? '최근 ' + yq.span + '년' : '마지막 해와 그 5년 전') + (inds[0] ? '' : ' (업종을 적지 않아 전체 산업으로 해석)')));
-        understood.appendChild(u);
-        if (inds.length > 1) {
-          var alt = el('div', 'chips'); alt.appendChild(el('span', 'chips-l', '다른 업종으로 보기'));
-          inds.slice(1, 6).forEach(function (k) { var a = el('button', 'chip-btn', kname(k, 'est') + ' (' + kcode(k) + ')'); a.type = 'button'; a.addEventListener('click', function () { inp.value = regs.map(function (r) { return r.id === '00' ? '전국' : r.name; }).join(' ') + ' ' + kname(k, 'est') + (yq.y0 ? ' ' + yq.y0 + '~' + (yq.y1 || '') : ''); run(); }); alt.appendChild(a); });
-          understood.appendChild(alt);
-        }
-        reps = res.filter(Boolean).map(ipWrite);
-        if (!reps.length) { out.textContent = ''; out.appendChild(el('p', 'note', '이 조건에 맞는 공표 통계를 찾지 못했습니다. 지역(예: 구미, 경북)과 업종(예: 반도체, 제조업)을 함께 적어 보세요.')); return; }
-        drawAll();
-      }).catch(function (e) { out.textContent = '해석을 만들지 못했습니다. (' + e.message + ')'; });
-    }
-    drawStyle();
-    btn.addEventListener('click', run);
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-    document.title = '스마트 해석 · 박종혁의 지역산업 통계분석';
-    if (q) run(); else inp.focus();
+    document.title = '산업분류별 분석 · 박종혁의 지역산업 통계분석';
   }
 
   /* ───── 5극3특 분석 ───── */
@@ -2291,6 +2844,12 @@
     });
     return booting;
   }
+  // 그래프가 있는 모든 카드에 '그림 저장' 단추(나중에 그려지는 카드 포함)
+  (function () {
+    var body = document.getElementById('rx-body'); if (!body || !('MutationObserver' in window)) return;
+    var t = null;
+    new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; body.querySelectorAll('.chart-card').forEach(function (c) { if (!c.querySelector('.png-btn') && c.querySelector('svg')) pngButton(c); }); }, 300); }).observe(body, { childList: true, subtree: true });
+  })();
   var GBX = window.GBX = {
     show: function (param) {
       var body = $('#rx-body'); if (!body) return;
@@ -2298,7 +2857,8 @@
         var parts = (param || '').split('/'), id = parts[0];
         if (id === 'cx') { st.vs = null; renderCx(parts[1] || '0'); return; }
         if (id === 'smart') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
-        if (id === 'interp') { st.vs = null; syncPicker(BY['00']); renderInterp(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
+        if (id === 'interp') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
+        if (id === 'ksic') { st.vs = null; renderKsic(parts.slice(1).join('/')); return; }
         if (id === '5g3t') { syncPicker(BY['00']); render5g3t(); return; }
         if (id === 'vs-sido' || id === 'vs-sgg') {
           var kind = id.slice(3), want = (parts[1] || '').split(',').filter(function (x) { return BY[x] && (kind === 'sido' ? BY[x].level === 1 : BY[x].level === 2); }).slice(0, 6);

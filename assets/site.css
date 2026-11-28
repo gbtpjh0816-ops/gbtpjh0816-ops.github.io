@@ -880,3 +880,53 @@ footer a { color: var(--muted); }
 .ip-ev { margin-top: 12px; }
 .ip-ev summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--accent); padding: 4px 0; }
 @media (max-width: 720px) { .ip-doc { padding: 14px 14px; } }
+
+/* 스마트 분석: 지역 → 업종 → 기간 → 경제지표 → 보고서 */
+.wz { display: grid; gap: 10px; margin: 8px 0 22px; }
+.wz-step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); min-width: 0; }
+.wz-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.wz-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 0.82rem; flex-shrink: 0; align-self: center; }
+.wz-t { font-weight: 700; font-size: 1rem; color: var(--ink); }
+.wz-pick { font-size: 0.86rem; color: var(--accent); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.wz-b { display: grid; gap: 6px; }
+.wz-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.wz-sub { padding: 8px 10px; background: var(--bg); border-radius: 10px; }
+.wz-l { font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.wz-c { font: inherit; font-size: 0.84rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; line-height: 1.35; text-align: left; }
+.wz-c:hover { border-color: var(--accent); color: var(--accent); }
+.wz-c[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.wz-c.wz-open { border-color: var(--accent); }
+.wz-c.wz-k { border-radius: 8px; font-size: 0.8rem; }
+.wz-crumb { font-size: 0.84rem; color: var(--muted); }
+.wz-crumb .lnk { font-size: 0.84rem; }
+.wz-go { justify-self: start; }
+.ip-top .ip-bar .btn { font-size: 0.9rem; }
+.dl-err { font-size: 0.8rem; color: #b42318; }
+
+/* 그래프 카드: 그림 저장 */
+.png-btn { font: inherit; font-size: 0.76rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 999px; padding: 3px 10px; cursor: pointer; margin-left: auto; }
+.png-btn:hover { border-color: var(--accent); }
+.png-btn[disabled] { opacity: 0.6; cursor: progress; }
+.chart-card:not(:has(.chart svg, .map-box svg, .chart-svg)) .png-btn { display: none; }
+@media print { .png-btn, .ip-bar { display: none !important; } }
+
+/* 산업분류별 분석 */
+.ks-ctl { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); margin: 6px 0 16px; }
+.ks-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+.ks-row label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); min-width: 0; }
+.ks-row select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+.ks-l { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.ks-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 720px) { .ks-two { grid-template-columns: minmax(0, 1fr); } }
+.treemap .tm-g { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.treemap .tm-c rect { stroke: var(--surface); stroke-width: 1; cursor: pointer; }
+.treemap .tm-c:hover rect, .treemap .tm-c:focus rect { stroke: var(--ink); stroke-width: 2; }
+.treemap .tm-c rect.tm-on { stroke: var(--ink); stroke-width: 2.5; }
+.treemap .ch-n3 { fill: var(--ch-n3); } .treemap .ch-n2 { fill: var(--ch-n2); } .treemap .ch-n1 { fill: var(--ch-n1); } .treemap .ch-mid { fill: var(--ch-mid); }
+.treemap .ch-p1 { fill: var(--ch-p1); } .treemap .ch-p2 { fill: var(--ch-p2); } .treemap .ch-p3 { fill: var(--ch-p3); } .treemap .ch-na { fill: var(--ch-na); }
+.treemap text { font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.treemap .tm-v { font-size: 10px; fill: var(--muted); }
+.treemap .tm-h { font-size: 11px; font-weight: 700; }
+.ks-sum .stat { min-width: 0; }
+.ks-sum .stat .v { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .ks-sum .stat .v { font-size: 1.15rem; } }
