@@ -1369,7 +1369,7 @@
     hold.appendChild(el('p', 'note', '불러오는 중…'));
     Promise.all(ids.map(function (id) { return FILES[id] || region(id); })).then(function () { st.cmp = ids; setCmpHash(); drawCompare(hold, ids); })
       .catch(function (e) { hold.textContent = '비교 자료를 불러오지 못했습니다. (' + e.message + ')'; });
-    document.title = (kind === 'sido' ? '광역 단위 비교분석' : '시군 단위 비교분석') + ' · 박종혁 지역산업 DB·통계';
+    document.title = (kind === 'sido' ? '광역 단위 비교분석' : '시군 단위 비교분석') + ' · 박종혁 지역산업 빅데이터 DB·통계';
   }
 
 
@@ -1497,7 +1497,7 @@
     }
     btn.addEventListener('click', run);
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-    document.title = '스마트 분석 · 박종혁 지역산업 DB·통계';
+    document.title = '스마트 분석 · 박종혁 지역산업 빅데이터 DB·통계';
     if (q) run(); else inp.focus();
   }
 
@@ -1564,7 +1564,7 @@
       var hh = el('div', 'card-top'); hh.appendChild(el('h4', null, '권역별 업종 입지계수와 추이')); cc.appendChild(hh);
       var hold = el('div', 'rx-cmp-body'); cc.appendChild(hold);
       st.vs = '5g3t'; st.cmp = KW.slice(); drawCompare(hold, KW.slice());
-      document.title = '5극3특 분석 · 박종혁 지역산업 DB·통계';
+      document.title = '5극3특 분석 · 박종혁 지역산업 빅데이터 DB·통계';
     });
   }
 
@@ -1608,7 +1608,7 @@
           render();
           var pk = $('.rx-pick');
           if (moved && pk && pk.getBoundingClientRect().top < 0) pk.scrollIntoView({ block: 'start' });
-          document.title = fullName(r) + ' · 지역산업 분석 · 박종혁 지역산업 DB·통계';
+          document.title = fullName(r) + ' · 지역산업 분석 · 박종혁 지역산업 빅데이터 DB·통계';
         });
       }).catch(function (e) {
         body.textContent = '';

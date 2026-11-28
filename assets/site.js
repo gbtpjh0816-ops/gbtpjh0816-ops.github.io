@@ -1,9 +1,9 @@
-/* 박종혁 지역산업 DB·통계 — 화면 전환, 그래프, 계산기 */
+/* 박종혁 지역산업 빅데이터 DB·통계 — 화면 전환, 그래프, 계산기 */
 (function () {
   'use strict';
 
   var VIEWS = ['home', 'analysis', 'indicators', 'books', 'about', 'sources'];
-  var SITE = '박종혁 지역산업 DB·통계';
+  var SITE = '박종혁 지역산업 빅데이터 DB·통계';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
 
