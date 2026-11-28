@@ -182,7 +182,7 @@ g = guide
 g.set_column(0, 0, 26)
 g.set_column(1, 1, 96)
 g.write(0, 0, "박종혁의 지역산업 스마트 통계분석 — 통합 DB", f_title)
-g.write(1, 0, f"만든 날 {date.today():%Y-%m-%d} · 자료 묶은 날 {idx.get('built', '')[:10]} · gbstatistics.kr 이 화면에 쓰는 값과 같습니다.", f_txt)
+g.write(1, 0, f"만든 날 {date.today():%Y-%m-%d} · 자료 묶은 날 {idx.get('built', '')[:10]} · gbstatistics.kr이 화면에 쓰는 값과 같습니다.", f_txt)
 rows = [
     ("시트", "내용 · 출처 · 범위"),
     ("지역코드", "사이트 지역 코드와 이름. 구분: 전국·시도·시군구·권역(5극3특·대경권, 소속 시도를 더한 값)"),
