@@ -29,6 +29,10 @@ log = {"started": datetime.now(timezone.utc).isoformat(), "calls": 0, "tables": 
 LAST = datetime.now(timezone.utc).year - 1
 
 
+class CellLimit(RuntimeError):
+    """한 번에 40,000셀을 넘게 요청한 경우(나눠서 다시 요청해야 함)."""
+
+
 def call(url, params, tries=5):
     query = "&".join(f"{k}={urllib.parse.quote(str(v), safe='+')}" for k, v in params.items())
     last = None
@@ -42,9 +46,13 @@ def call(url, params, tries=5):
             if isinstance(data, dict) and data.get("err"):
                 if str(data.get("err")) == "30":  # 조회 결과 없음
                     return []
+                if str(data.get("err")) == "31":  # 셀 수 초과: 다시 해도 같으므로 바로 알린다
+                    raise CellLimit(f"KOSIS err 31: {data.get('errMsg')}")
                 raise RuntimeError(f"KOSIS err {data.get('err')}: {data.get('errMsg')}")
             time.sleep(PAUSE)
             return data
+        except CellLimit:
+            raise
         except Exception as e:  # noqa: BLE001
             last = e
             print(f"  retry {i + 1}: {e}", file=sys.stderr)
@@ -228,8 +236,28 @@ def _total_code(m, obj):
     return cand[0]["ITM_ID"]
 
 
-def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남자", "여자", "남)", "여)", "(남", "(여")):
-    """지역·산업은 전부, 나머지 분류는 '전체'로 받아 긴 표로 저장한다."""
+def rows_split(org, tbl, itm, order, codes, start, end, depth=0):
+    """셀 수 제한(40,000셀)에 걸리면 코드가 가장 많은 분류를 반으로 나눠 다시 받는다."""
+    try:
+        return rows(org, tbl, itm, order, start, end)
+    except CellLimit:
+        if depth > 12:
+            raise
+        k = max(range(len(order)), key=lambda i: len(codes[i]) if order[i] == "ALL" or "+" in order[i] else 0)
+        cur = codes[k] if order[k] == "ALL" else order[k].split("+")
+        if len(cur) < 2:
+            raise
+        half = len(cur) // 2
+        out = []
+        for part in (cur[:half], cur[half:]):
+            o2 = list(order); o2[k] = "+".join(part)
+            out += rows_split(org, tbl, itm, o2, codes, start, end, depth + 1)
+        return out
+
+
+def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남자", "여자", "남)", "여)", "(남", "(여"), only=None):
+    """지역·산업은 전부, 나머지 분류는 '전체'로 받아 긴 표로 저장한다.
+    only={분류이름에 든 낱말: [항목 이름,...]}을 주면 그 분류는 그 항목만 받는다(예: 행정구역 중 경기·경북·경남만)."""
     try:
         m = meta(org, tbl)
     except RuntimeError as e:  # 분류 목록이 너무 커 끊기면 전부 받아서 거른다
@@ -245,15 +273,26 @@ def _generic(org, tbl, years, want_items, keep_obj_words, name, drop_words=("남
     obj_names = {}
     for x in m:
         obj_names.setdefault(x["OBJ_ID"], x.get("OBJ_NM", ""))
-    order = []
+    order, codes = [], []
     for o in objs:
         nm = obj_names.get(o, "")
-        order.append("ALL" if any(w in nm for w in keep_obj_words) else _total_code(m, o))
+        cs = []
+        for x in m:
+            if x["OBJ_ID"] == o and x["ITM_ID"] not in cs:
+                cs.append(x["ITM_ID"])
+        sel = None
+        for w, names in (only or {}).items():
+            if w in nm:
+                sel = [x["ITM_ID"] for x in m if x["OBJ_ID"] == o and x["ITM_NM"].replace(" ", "") in names]
+        if sel:
+            order.append("+".join(dict.fromkeys(sel))); codes.append(list(dict.fromkeys(sel)))
+        else:
+            order.append("ALL" if any(w in nm for w in keep_obj_words) else _total_code(m, o)); codes.append(cs)
     recs, last_change = [], ""
     for y in years:
         for it in picked:
             try:
-                data = rows(org, tbl, it["ITM_ID"], order, str(y), str(y))
+                data = rows_split(org, tbl, it["ITM_ID"], order, codes, str(y), str(y))
             except RuntimeError as e:
                 log["errors"].append(f"{tbl} {y} {it['ITM_ID']}: {e}")
                 continue
@@ -321,6 +360,13 @@ def est_hist():
     _write_long("est_hist_2006_2020.csv", recs)
 
 
+def est_hist_fill():
+    """시도별 표가 없는 경기·경북·경남(2006~2020)을 전국 표(시도·산업·사업체구분별)에서 받는다."""
+    recs = _generic("101", "DT_1K52C01", range(2006, 2021), ["사업체수", "종사자수"], ["산업", "행정", "시도", "지역"], "est_hist_fill",
+                    only={"행정": ["경기도", "경상북도", "경상남도", "경기", "경북", "경남"], "시도": ["경기도", "경상북도", "경상남도", "경기", "경북", "경남"]})
+    _write_long("est_hist_fill_2006_2020.csv", recs)
+
+
 def mmc_hist():
     """광업·제조업조사 시도(시군구)/산업분류별 주요지표(10인 이상): 2007~2020년 표와 2016~2019년(제11차 기준) 표."""
     recs = _generic("101", "DT_1FS1101_R", range(2016, 2020), ["사업체수", "종사자수", "출하액", "부가가치"], ["행정", "시도", "지역", "산업"], "mmc_r")
@@ -340,7 +386,7 @@ def moel_hist():
 def main():
     if not KEY:
         sys.exit("KOSIS_KEY is empty")
-    jobs = (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun, est_hist, mmc_hist, moel_hist)
+    jobs = (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun, est_hist, est_hist_fill, mmc_hist, moel_hist)
     wanted = os.environ.get("JOBS", "").replace(",", " ").split()
     if wanted:
         jobs = tuple(j for j in jobs if j.__name__ in wanted)
