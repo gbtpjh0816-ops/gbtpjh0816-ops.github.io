@@ -48,9 +48,30 @@ jobs:
         run: python -u scripts/build_regions.py
       - name: 지표 해설용 수치 묶기
         run: python -u scripts/build_indicators.py
+      - name: 받은 원자료 보관(저장이 실패해도 다시 받지 않게)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ github.run_id }}
+          path: data/raw
+          retention-days: 14
       - name: 바뀐 자료 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 이번에 받은 원자료만 따로 두고, 그사이 main에 올라온 내용 위에서 다시 묶는다(충돌로 자료를 잃지 않게)
+          mkdir -p /tmp/raw_new
+          git ls-files -m -o --exclude-standard data/raw | while read -r f; do mkdir -p "/tmp/raw_new/$(dirname "$f")"; cp "$f" "/tmp/raw_new/$f"; done
+          git fetch -q origin main
+          git reset -q --hard origin/main
+          if [ -d /tmp/raw_new/data/raw ]; then cp -r /tmp/raw_new/data/raw/. data/raw/; fi
+          python -u scripts/build_regions.py
+          python -u scripts/build_indicators.py
           git add data/raw data/region
-          if git diff --cached --quiet; then echo "변경 없음"; else git commit -m "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)" && git pull --rebase origin main && git push; fi
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -q -m "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then exit 0; fi
+            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
