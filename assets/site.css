@@ -320,7 +320,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .tabbar a.tab-app, .tabbar a.tab-man { color: var(--accent); }
 }
 @media (max-width: 340px) { .tabbar a { font-size: 0.6rem; letter-spacing: -0.05em; } }
-@media (display-mode: standalone) { .tabbar a.tab-app, .nav-row.main a.nav-app { display: none; } .tabbar { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (display-mode: standalone) { .tabbar a.tab-app, .nav-row.main a.nav-app, #install-app { display: none; } .tabbar { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 /* 사용 매뉴얼 */
 .man-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }

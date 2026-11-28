@@ -37,8 +37,11 @@
         if (on) { void v.offsetWidth; v.classList.add('enter'); }
       });
       $$('.nav a, .tabbar a').forEach(function (a) {
-        if (a.getAttribute('href') === '#' + c.view) a.setAttribute('aria-current', 'page');
-        else a.removeAttribute('aria-current');
+        if (a.getAttribute('href') === '#' + c.view) {
+          a.setAttribute('aria-current', 'page');
+          var row = a.parentNode; // 휴대폰: 한 줄 메뉴에서 지금 화면 단추가 가려지지 않게 옆으로 민다
+          if (row && row.classList && row.classList.contains('nav-row') && row.scrollWidth > row.clientWidth + 2) { var ra = a.getBoundingClientRect(), rr = row.getBoundingClientRect(); row.scrollLeft += (ra.left - rr.left) - (rr.width - ra.width) / 2; }
+        } else a.removeAttribute('aria-current');
       });
       var link = $('.nav a[href="#' + c.view + '"]');
       document.title = c.view === 'home' || !link ? SITE : link.textContent + ' · ' + SITE;
