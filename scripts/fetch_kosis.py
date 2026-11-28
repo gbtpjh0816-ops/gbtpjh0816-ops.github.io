@@ -180,10 +180,101 @@ def gyeongbuk_sigun():
     log["tables"][tbl] = {"org": "경상북도", "rows": len(recs), "last_change": last_change}
 
 
+# ── 20년 추이용 옛 자료 ─────────────────────────────────────────────────────────────
+SIDO_CODES = ["11", "21", "22", "23", "24", "25", "26", "29", "31", "32", "33", "34", "35", "36", "37", "38", "39"]
+
+
+def _objs(m):
+    objs = []
+    for x in m:
+        if x["OBJ_ID"] != "ITEM" and x["OBJ_ID"] not in objs:
+            objs.append(x["OBJ_ID"])
+    return objs
+
+
+def _total_code(m, obj):
+    """분류 하나에서 '전체/계/합계' 항목 코드를 고른다(없으면 첫 항목)."""
+    cand = [x for x in m if x["OBJ_ID"] == obj]
+    for x in cand:
+        if x["ITM_NM"].replace(" ", "") in ("전체", "계", "합계", "총계", "전규모", "전산업", "전체산업"):
+            return x["ITM_ID"]
+    return cand[0]["ITM_ID"]
+
+
+def _generic(org, tbl, years, want_items, keep_obj_words, name):
+    """지역·산업은 전부, 나머지 분류는 '전체'로 받아 긴 표로 저장한다."""
+    m = meta(org, tbl)
+    objs = _objs(m)
+    items = [x for x in m if x["OBJ_ID"] == "ITEM"]
+    items = [x for x in items if any(w in x["ITM_NM"] for w in want_items)]
+    seen, picked = set(), []
+    for x in items:
+        if x["ITM_ID"] not in seen:
+            seen.add(x["ITM_ID"]); picked.append(x)
+    obj_names = {}
+    for x in m:
+        obj_names.setdefault(x["OBJ_ID"], x.get("OBJ_NM", ""))
+    order = []
+    for o in objs:
+        nm = obj_names.get(o, "")
+        order.append("ALL" if any(w in nm for w in keep_obj_words) else _total_code(m, o))
+    recs, last_change = [], ""
+    for y in years:
+        for it in picked:
+            try:
+                data = rows(org, tbl, it["ITM_ID"], order, str(y), str(y))
+            except RuntimeError as e:
+                log["errors"].append(f"{tbl} {y} {it['ITM_ID']}: {e}")
+                continue
+            for d in data:
+                if d.get("DT") in ("", None):
+                    continue
+                last_change = max(last_change, d.get("LST_CHN_DE", ""))
+                dims = []
+                for k in ("C1", "C2", "C3", "C4"):
+                    if d.get(k):
+                        dims += [d.get(k + "_OBJ_NM", ""), d[k], d.get(k + "_NM", "")]
+                recs.append([d["PRD_DE"], tbl, d["ITM_ID"], d["ITM_NM"], d.get("UNIT_NM", ""), d["DT"]] + dims)
+        print(f"  {tbl} {y}: {len(recs)} rows so far")
+    log["tables"][tbl] = {"org": org, "rows": len(recs), "last_change": last_change, "objs": [obj_names.get(o, "") for o in objs],
+                          "items": [x["ITM_NM"] for x in picked]}
+    return recs
+
+
+def _write_long(name, recs):
+    width = max((len(r) for r in recs), default=6)
+    head = ["연도", "표", "항목코드", "항목", "단위", "값"] + [f"분류{i}_{k}" for i in range(1, (width - 6) // 3 + 1) for k in ("이름", "코드", "명칭")]
+    write(name, head, [r + [""] * (width - len(r)) for r in recs])
+
+
+def est_hist():
+    """시도별 사업체조사(조사기반) 2006~2020: 시도·산업·사업체구분별 사업체수·종사자수."""
+    recs = []
+    for sc in SIDO_CODES:
+        recs += _generic("101", f"INH_1K52C01_{sc}", range(2006, 2021), ["사업체수", "종사자수"], ["산업", "행정", "시도", "지역"], "est_hist")
+    _write_long("est_hist_2006_2020.csv", recs)
+
+
+def mmc_hist():
+    """광업·제조업조사 시도(시군구)/산업분류별 주요지표(10인 이상): 2007~2020년 표와 2016~2019년(제11차 기준) 표."""
+    recs = _generic("101", "DT_1FS1101_R", range(2016, 2020), ["사업체수", "종사자수", "출하액", "부가가치"], ["행정", "시도", "지역", "산업"], "mmc_r")
+    recs += _generic("101", "DT_1FS1001", range(2007, 2021), ["사업체수", "종사자수", "출하액", "부가가치"], ["행정", "시도", "지역", "산업"], "mmc_old")
+    _write_long("mmc_hist_2007_2020.csv", recs)
+
+
+def moel_hist():
+    """고용노동부 사업체노동실태현황 시군구 2004~2016."""
+    recs = []
+    for tbl, y0, y1 in (("DT_118N_SAUP78", 2012, 2016), ("DT_118N_SAUP75", 2012, 2016), ("DT_118N_SAUP57", 2007, 2011),
+                        ("DT_118N_SAUP54", 2007, 2011), ("DT_118N_SAUP37", 2004, 2006), ("DT_118N_SAUP34", 2004, 2006)):
+        recs += _generic("118", tbl, range(y0, y1 + 1), ["사업체수", "종사자수_계", "총종사자"], ["지역", "시군구", "산업"], "moel_hist")
+    _write_long("moel_hist_2004_2016.csv", recs)
+
+
 def main():
     if not KEY:
         sys.exit("KOSIS_KEY is empty")
-    jobs = (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun)
+    jobs = (ksic_names, establishments_sido, mining_manufacturing, moel_establishments, gyeongbuk_sigun, est_hist, mmc_hist, moel_hist)
     wanted = os.environ.get("JOBS", "").replace(",", " ").split()
     if wanted:
         jobs = tuple(j for j in jobs if j.__name__ in wanted)

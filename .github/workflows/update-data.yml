@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "받을 자료만 고르기(비우면 전부): ksic_names establishments_sido mining_manufacturing moel_establishments gyeongbuk_sigun customs"
+        description: "받을 자료만 고르기(비우면 전부): ksic_names establishments_sido mining_manufacturing moel_establishments gyeongbuk_sigun est_hist mmc_hist moel_hist customs"
         required: false
         default: ""
   schedule:
