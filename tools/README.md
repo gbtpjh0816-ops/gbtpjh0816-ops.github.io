@@ -18,4 +18,5 @@
 - `zoom.js` — 겹친 곳 확대 사진(`node check/zoom.js 폭 경로 y x 이름`)
 - `sim.js`, `verify.py` — 스마트 분석 보고서를 모든 지역·업종·기간 조합으로 만들어(약 9만 건) 문장 수치를 원자료와 대조
 - `pagesim.py` — 한글 보고서(.hwpx)를 A4로 그려 쪽마다 채움 비율 확인
+- `csp.js` — 보안 정책(Content-Security-Policy) 점검: 모든 화면을 열고 저장 단추(그림·CSV·한글·엑셀·원자료)를 눌러 막힌 것이 없는지, 바깥에서 끼워 넣은 스크립트는 막히는지 확인(`BASE` 환경변수로 실제 주소도 시험 가능)
 - `mktpl.py` — 한글 보고서 서식 파일(`assets/report-template.hwpx`)의 글자·문단 모양 만들기

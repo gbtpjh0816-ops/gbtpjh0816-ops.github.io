@@ -7,3 +7,12 @@ tools/manual/chapters.json
 tools/manual/toc.json
 tools/check/sim_out/*
 !tools/check/sim_out/codes.json
+
+# 서명 키·비밀 값은 저장소에 올리지 않음
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+keys/
