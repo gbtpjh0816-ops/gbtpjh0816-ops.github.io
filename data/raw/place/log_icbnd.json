@@ -1,0 +1,23 @@
+{
+ "start": "2026-11-28T23:29:15.016249+00:00",
+ "file": "국토교통부_산업단지_경계도면_20260630",
+ "members": [
+  "dam_dan.shx",
+  "dam_dan.dbf",
+  "dam_dan.prj",
+  "dam_dan.shp"
+ ],
+ "features": 1372,
+ "bytes": 213986,
+ "props": [
+  "DAN_ID",
+  "DAN_NAME",
+  "DANJI_TYPE",
+  "CRE_DATE",
+  "UPD_DATE",
+  "GOSI",
+  "REMARK"
+ ],
+ "ok": true,
+ "finished": "2026-11-28T23:29:23.257376+00:00"
+}
