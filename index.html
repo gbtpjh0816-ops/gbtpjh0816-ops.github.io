@@ -35,9 +35,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129d2">
-<script src="assets/theme.js?v=20261129d2"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129d2"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261129d3">
+<script src="assets/theme.js?v=20261129d3"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129d3"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -74,8 +74,7 @@
       <div class="nav-row">
         <a href="#home">홈</a>
         <a href="#greeting">인사말</a>
-        <a href="#about">개발자 및 관리자 소개</a>
-        <a href="#books">연구보고서·저서</a>
+        <a href="#about" data-views="about books">개발자 및 관리자 소개</a>
         <a href="#guide">사용 안내</a>
         <a href="#sources">자료 출처</a>
         <button type="button" class="disp-btn" data-disp aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="보기 설정: 화면 밝기와 글자 크기"><svg aria-hidden="true"><use href="#i-view"/></svg><span>보기 설정</span></button>
@@ -252,8 +251,7 @@
         <a class="tile tile-smart" href="#analysis/smart"><span class="ic"><svg><use href="#i-spark"/></svg></span><span><b>스마트 분석</b><span>지역·업종·기간·지표를 고르면 근거 수치와 그래프가 들어간 한글 보고서를 만들어 줍니다.</span></span></a>
         <a class="tile" href="#analysis"><span class="ic"><svg><use href="#i-chart"/></svg></span><span><b>지역산업 분석</b><span>전국·시도·시군구를 골라 산업 구조, 특화도, 추이, 수출, 기업을 그래프와 표로 봅니다.</span></span></a>
         <a class="tile" href="#indicators"><span class="ic"><svg><use href="#i-formula"/></svg></span><span><b>주요 경제지표 소개</b><span>입지계수·증가율·변이할당분석·산업연관분석까지 지표마다 계산 구조와 실제 수치, 전국 분포를 그림으로 풉니다.</span></span></a>
-        <a class="tile" href="#books"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>연구보고서·저서</b><span>연구책임을 맡은 보고서와 공개 통계로 쓴 개인 저서입니다.</span></span></a>
-        <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>개발자 및 관리자 소개</b><span>이 사이트를 만들고 운영하는 사람의 학력, 경력, 자격, 수상 이력입니다.</span></span></a>
+        <a class="tile" href="#about"><span class="ic"><svg><use href="#i-user"/></svg></span><span><b>개발자 및 관리자 소개</b><span>이 사이트를 만들고 운영하는 사람의 학력·경력·자격과 연구보고서·저서입니다.</span></span></a>
         <a class="tile" href="#guide"><span class="ic"><svg><use href="#i-book"/></svg></span><span><b>사용 안내</b><span>지역·업종·기간 고르기부터 비교분석, 스마트 분석, 내려받기까지 화면 순서대로 설명합니다.</span></span></a>
         <a class="tile" href="#sources"><span class="ic"><svg><use href="#i-data"/></svg></span><span><b>자료 출처·관련 사이트</b><span>사용하는 공공데이터, 원자료 내려받기, 관련 기관 누리집입니다.</span></span></a>
       </div>
@@ -389,6 +387,7 @@
 <div class="view" id="books" data-view="books" hidden>
   <section class="block">
     <div class="wrap">
+      <p class="crumb"><a href="#about">개발자 및 관리자 소개</a><span aria-hidden="true">›</span><span>연구보고서·저서</span></p>
       <div class="sec-head">
         <h2>연구보고서와 저서</h2>
         <p>연구책임을 맡아 작성하고 있는 경북테크노파크 연구보고서와, 공개 통계로 경북·대경권 산업을 풀어 쓴 개인 저서입니다.</p>
@@ -580,6 +579,13 @@
         <dl class="cv">
           <div class="row"><dt>학력</dt><dd class="list"><div><span>영남대학교 대학원 행정학 박사(2026)</span><small>지역개발 및 부동산학</small></div><div><span>영남대학교 대학원 행정학 석사(2022)</span><small>지역개발 및 부동산학</small></div><div><span>영남대학교 경제학사(2010)</span><small>경제금융 전공</small></div><div><span>대구 경신고등학교(2005)</span></div></dd></div>
           <div class="row"><dt>경력</dt><dd class="list timeline"><div class="now"><span>경북테크노파크 산업정책기획실 선임연구원</span><small>2026.01 ~ 현재</small></div><div><span>경북테크노파크 혁신사업기획센터(옛 혁신사업기획팀) 전임·선임연구원</span><small>2021.03 ~ 2025.12 · 2023.11 선임연구원 승진</small></div><div><span>경북테크노파크 혁신성장지원팀(옛 입주기업지원팀) 주임·전임연구원</span><small>2019.01 ~ 2021.02</small></div><div><span>경북테크노파크 기술사업화팀 사원·주임</span><small>2016.01 ~ 2018.12 · 2016.10 주임 승진</small></div><div><span>대한민국 육군 소대장·부중대장(중위)</span><small>2010.03 ~ 2012.06</small></div><div class="duty"><span>주요 업무</span><small>기술사업화, 지역혁신클러스터육성, 혁신사업 기획. 지역기업혁신성장 바우처지원, 사업화신속지원(Fast-Track) 등 산업통상부·중소벤처기업부 정책지정사업 수행</small></div></dd></div>
+          <div class="row"><dt>보고서·저서</dt><dd class="cv-books">
+            <span class="grp">연구보고서 5권 · 연구책임</span>
+            <div class="cv-shelf"><a class="cv-book" href="#books" title="경상북도 주력산업 및 성장 전략보고서"><img src="covers/report-strategy.jpg" width="440" height="602" alt="경상북도 주력산업 및 성장 전략보고서 표지" loading="lazy"></a><a class="cv-book" href="#books" title="대경권 특화산업 분석 및 신규기획 유망업종 도출"><img src="covers/report-daegyeong.jpg" width="440" height="602" alt="대경권 특화산업 분석 및 신규기획 유망업종 도출 표지" loading="lazy"></a><a class="cv-book" href="#books" title="대경권 DX·AX 현황과 발전전략"><img src="covers/report-dxax.jpg" width="440" height="602" alt="대경권 DX·AX 현황과 발전전략 표지" loading="lazy"></a><a class="cv-book" href="#books" title="경상북도 소프트웨어형 마더팩토리 육성"><img src="covers/report-motherfactory.jpg" width="440" height="602" alt="경상북도 소프트웨어형 마더팩토리 육성 표지" loading="lazy"></a><a class="cv-book" href="#books" title="경상북도 차량용 반도체 팹리스 육성"><img src="covers/report-fabless.jpg" width="440" height="602" alt="경상북도 차량용 반도체 팹리스 육성 표지" loading="lazy"></a></div>
+            <span class="grp">개인 저서 3권 · 공개 통계로 집필</span>
+            <div class="cv-shelf"><a class="cv-book" href="#books" title="경주시 자동차산업의 20년 구조변화와 발전전략"><img src="covers/book-gyeongju-auto.jpg" width="440" height="602" alt="경주시 자동차산업의 20년 구조변화와 발전전략 표지" loading="lazy"></a><a class="cv-book" href="#books" title="통계로 읽는 자동차산업 20년"><img src="covers/book-auto-stats.jpg" width="440" height="602" alt="통계로 읽는 자동차산업 20년 표지" loading="lazy"></a><a class="cv-book" href="#books" title="경상북도 식품산업 20년의 변화와 과제"><img src="covers/book-food.jpg" width="440" height="602" alt="경상북도 식품산업 20년의 변화와 과제 표지" loading="lazy"></a></div>
+            <a class="cv-more" href="#books">연구보고서·저서 자세히 보기</a>
+          </dd></div>
           <div class="row"><dt>자격</dt><dd class="cols"><span>기술거래사(2022)</span><span>창업지도사(2019)</span><span>기술경영사(2018)</span><span>기술평가사(2017)</span><span>펀드투자상담사(2013)</span><span>유통관리사(2011)</span></dd></div>
           <div class="row"><dt>수상</dt><dd class="list">
             <span class="grp">정부·지자체</span>
@@ -1078,9 +1084,8 @@
       </div>
       <p class="ms-sec">사이트</p>
       <div class="ms-list">
-        <a href="#books"><svg aria-hidden="true"><use href="#i-book"/></svg>연구보고서·저서</a>
         <a href="#greeting"><svg aria-hidden="true"><use href="#i-info"/></svg>인사말</a>
-        <a href="#about"><svg aria-hidden="true"><use href="#i-user"/></svg>개발자 및 관리자 소개</a>
+        <a href="#about" data-views="about books"><svg aria-hidden="true"><use href="#i-user"/></svg>개발자 및 관리자 소개</a>
         <a href="#guide"><svg aria-hidden="true"><use href="#i-info"/></svg>사용 안내</a>
         <a href="#sources"><svg aria-hidden="true"><use href="#i-data"/></svg>자료 출처</a>
         <a href="#app" class="ms-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a>
@@ -1090,9 +1095,9 @@
   </section>
 </div>
 
-<script src="assets/site.js?v=20261129d2" defer></script>
-<script src="assets/explore.js?v=20261129d2" defer></script>
-<script src="assets/indicators.js?v=20261129d2" defer></script>
-<script src="assets/econ.js?v=20261129d2" defer></script>
+<script src="assets/site.js?v=20261129d3" defer></script>
+<script src="assets/explore.js?v=20261129d3" defer></script>
+<script src="assets/indicators.js?v=20261129d3" defer></script>
+<script src="assets/econ.js?v=20261129d3" defer></script>
 </body>
 </html>
