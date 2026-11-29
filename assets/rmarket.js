@@ -725,8 +725,125 @@
     reportBtn(body, nm + ' ' + C.title + '(' + lab(LT) + ' 기준)', L0, set.src.org + ' 「' + set.src.stat + '」', []);
   }
 
+  /* ── 한눈에 ─────────────────────────────── */
+  // 지표 칸: [분야, 계열, 칸 이름, 보일 변화들, 전국만 있는 계열이면 true, 흐름선 색]
+  var KP = [
+    ['price', 'sale_apt', '아파트 매매가격지수', ['m1', 'y1']], ['price', 'jeon_apt', '아파트 전세가격지수', ['m1', 'y1']],
+    ['land', 'chg', '지가변동률(전월 대비)', ['cum12']], ['deal', 'h_all', '주택 매매거래량', ['y1', 's12y']],
+    ['supply', 'unsold', '미분양주택', ['y1d']], ['supply', 'unsold_done', '준공 후 미분양', ['y1d']],
+    ['commercial', 'vac_off', '오피스 공실률', ['y1d']], ['commercial', 'vac_mid', '중대형 상가 공실률', ['y1d']],
+    ['finance', 'mrate', '주택담보대출 금리(신규취급액)', ['y1d'], true], ['finance', 'hpcsi', '주택가격전망CSI', ['y1d'], true],
+    ['finance', 'csi_h', '주택매매시장 소비심리지수', ['y1d']], ['finance', 'khai', '주택구입부담지수', ['y1d']]
+  ];
+  function dWord(set, m, v) { // 변화 한 줄
+    var q = set.p === 'Q', f = mFmt(set, m)(v);
+    if (m === 'm1') return (q ? '전분기 대비 ' : '전월 대비 ') + f;
+    if (m === 'y1') return '1년 전 대비 ' + f;
+    if (m === 'cum12') return '최근 12개월 누적 ' + f;
+    if (m === 's12y') return '최근 12개월 합계 1년 전 대비 ' + f;
+    if (m === 'y1d') return '1년 전보다 ' + sg(v, set.d) + (set.uu === '%' ? '%p' : set.uu || '');
+    return f;
+  }
+  function kpReg(k, R0) { // 고른 지역에 그 계열이 없으면 전국
+    if (k[4]) return '00';
+    return ser(k[0], k[1], R0) ? R0 : '00';
+  }
+  function signals(R0) { // 경기 신호: 최근 값의 방향과 연속 기간(사실만)
+    var L = [], nm = rn(R0);
+    function add(cls, text) { L.push({ c: cls, t: text }); }
+    KP.forEach(function (k) {
+      var set = setOf(k[0], k[1]); if (!set) return;
+      var r = kpReg(k, R0), s = ser(k[0], k[1], r); if (!s || s.t.length < 3) return;
+      var who = rn(r) + ' ' + set.nm, lab = labOf(set.p), l = last(s), unit = set.p === 'Q' ? '개 분기' : '개월';
+      if (set.k === 'index') {
+        var m1 = pctCh(s, set.p, 1), ru = runOf(m1.v, 2);
+        if (ru.n >= 2) add(ru.s > 0 ? 'up' : 'dn', who + ' ' + lab(l.t) + '까지 **' + ru.n + unit + ' 연속 ' + (ru.s > 0 ? '상승' : '하락') + '**(' + (set.p === 'Q' ? '전분기' : '전월') + ' 대비)');
+        else if (m1.v.length) add('', who + ' ' + lab(l.t) + ' ' + (set.p === 'Q' ? '전분기' : '전월') + ' 대비 ' + sg(m1.v[m1.v.length - 1], 2) + '%');
+      } else if (k[1] === 'chg') {
+        var ru2 = runOf(s.v, set.d);
+        if (ru2.n >= 2) add(ru2.s > 0 ? 'up' : 'dn', rn(r) + ' 지가 ' + lab(l.t) + '까지 **' + ru2.n + unit + ' 연속 ' + (ru2.s > 0 ? '상승' : '하락') + '**(월간 지가변동률 ' + sg(l.v, set.d) + '%)');
+      } else if (set.k === 'amount') {
+        var y = pctCh(s, set.p, yoyK(set.p)), ly = last(y);
+        if (ly && ly.t === l.t) add(ly.v > 0 ? 'up' : ly.v < 0 ? 'dn' : '', who + ' ' + lab(l.t) + ' ' + fmt(l.v, set.d) + (set.uu || '') + ', 1년 전 같은 달보다 **' + fmt(Math.abs(ly.v), 1) + '% ' + (rr(ly.v, 1) === 0 ? '같음' : ly.v > 0 ? '증가' : '감소') + '**');
+        if (/^unsold/.test(k[1])) {
+          var mv = runMove(s, set.d);
+          if (mv.n >= 2) add(mv.s > 0 ? 'up' : 'dn', who + ' ' + lab(l.t) + '까지 **' + mv.n + unit + ' 연속 ' + (mv.s > 0 ? '증가' : '감소') + '**(전월 대비)');
+        }
+      } else {
+        var mv2 = runMove(s, set.d), p12 = at(s, back(l.t, set.p, yoyK(set.p)));
+        var tx = who + ' ' + lab(l.t) + ' ' + fmt(l.v, set.d) + (set.uu || '');
+        if (p12 != null) { var g = rr(rr(l.v, set.d) - rr(p12, set.d), set.d); tx += ', 1년 전보다 ' + (g === 0 ? '변화 없음' : fmt(Math.abs(g), set.d) + (set.uu === '%' ? '%p ' : (set.uu || '') + ' ') + (g > 0 ? '상승' : '하락')); }
+        if (mv2.n >= 3) tx += '(' + mv2.n + unit + ' 연속 ' + (mv2.s > 0 ? '상승' : '하락') + ')';
+        if (set.ref != null) tx += ', 기준값 ' + fmt(set.ref, 0) + (rr(l.v, set.d) > set.ref ? ' 웃돎' : rr(l.v, set.d) < set.ref ? ' 밑돎' : '과 같음');
+        add(p12 == null ? '' : l.v > p12 ? 'up' : l.v < p12 ? 'dn' : '', tx);
+      }
+    });
+    return L;
+  }
+  function overview(body) {
+    var R0 = /^\d{2}$/.test(st.reg) ? st.reg : (sggSido(st.reg) || '37'); if (R0 === '19') R0 = '36';
+    var nm = rn(R0), redraw = function () { keepY(function () { show(''); }); };
+    var newest = null;
+    KP.forEach(function (k) { var s = setOf(k[0], k[1]); if (s && (!newest || s.last > newest)) newest = s.last; });
+    var hd = el('section', 'ec-hero rm-hero rm-ov');
+    var ht = el('div', 'ec-hero-t');
+    ht.appendChild(el('p', 'ec-eyebrow', '부동산 경기지표 · ' + (newest ? ymL(newest) : '') + '까지 공표분 · 한국부동산원·국토교통부·국토연구원·한국은행'));
+    ht.appendChild(el('h3', null, nm + ' 부동산 경기, 공식 통계로 한눈에'));
+    ht.appendChild(el('p', 'ec-hero-p', '주택 가격·지가·거래량·미분양·공실률·금리·심리의 가장 최근 공표 값입니다. 고른 지역 값이 없는 지표(금리·전망 지수 등 전국 통계)는 전국 값을 보여 줍니다. 칸을 누르면 그 분야 화면으로 갑니다.'));
+    var pick = el('div', 'ec-reg rm-reg'); pick.appendChild(el('span', 'ec-bar-l', '지역'));
+    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
+    [['00', '전국']].concat(SIDO).forEach(function (r) { var o = el('option', null, r[1]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', function () { st.reg = sel.value; redraw(); });
+    pick.appendChild(sel); ht.appendChild(pick);
+    hd.appendChild(ht);
+    // 경기 신호
+    var sig = signals(R0), sb = el('div', 'rm-sigw');
+    sb.appendChild(el('p', 'rm-sig-t', '경기 신호 · 공표 값의 방향과 연속 기간'));
+    var ul = el('ul', 'rm-sig');
+    sig.forEach(function (x) {
+      var li = el('li', x.c);
+      x.t.split(/(\*\*[^*]+\*\*)/).forEach(function (p) { if (!p) return; if (/^\*\*/.test(p)) li.appendChild(el('b', null, p.slice(2, -2))); else li.appendChild(document.createTextNode(p)); });
+      ul.appendChild(li);
+    });
+    sb.appendChild(ul); hd.appendChild(sb);
+    hd._read = sig.map(function (x) { return x.t.replace(/\*\*/g, ''); });
+    hd.appendChild(el('p', 'src', '자료: 한국부동산원 「전국주택가격동향조사」·「지가변동률조사」·「부동산거래현황」·「상업용부동산 임대동향조사」, 국토교통부 「미분양주택현황」, 국토연구원 「부동산시장 소비심리지수」, 한국주택금융공사 「주택구입부담지수」(국가통계포털), 한국은행 「예금은행 가중평균금리」·「소비자동향조사」(경제통계시스템). 변화는 화면이 공표 값으로 계산했습니다.'));
+    // 검증용: 신호 문장도 '그래프 읽기'와 같은 규칙으로 모아 둔다
+    var gr = el('div', 'gi-read rm-sig-read'); gr.hidden = true; var gul = el('ul'); hd._read.forEach(function (t) { gul.appendChild(el('li', null, t)); }); gr.appendChild(gul); hd.appendChild(gr);
+    body.appendChild(hd);
+    // 지표 칸
+    var grid = el('div', 'ec-kpis rm-kpis');
+    KP.forEach(function (k) {
+      var set = setOf(k[0], k[1]); if (!set) return;
+      var r = kpReg(k, R0), s = ser(k[0], k[1], r); if (!s || !s.t.length) return;
+      var l = last(s), lab = labOf(set.p);
+      var ds = k[3].map(function (m) { var x = last(meas(k[0], k[1], r, m)); return x && x.t === l.t ? [rr(x.v, mD(set, m)), dWord(set, m, x.v)] : null; }).filter(Boolean);
+      kpi(grid, { label: k[2] + (r !== R0 ? '(전국)' : ''), when: lab(l.t), value: fmt(l.v, set.d), unit: set.uu || '', deltas: ds, s: s, cls: r === R0 ? 'a' : 'b', n: set.p === 'Q' ? 20 : 36,
+        src: set.src.org, go: '#rmarket/' + k[0], goLabel: TABS.filter(function (x) { return x[0] === k[0]; })[0][1] + ' 화면' });
+    });
+    body.appendChild(grid);
+    // 비교 표: 고른 지역·전국·대구(대구를 고르면 경북)
+    var cmp = cmpRegs(R0), cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
+    var head = ['지표', '기준 시점'].concat(cmp.map(rn)), rows = [];
+    KP.forEach(function (k) {
+      var set = setOf(k[0], k[1]); if (!set) return;
+      var lt = set.last, lab = labOf(set.p);
+      var cells = [k[2] + (set.uu ? '(' + set.uu + ')' : ''), lab(lt)].concat(cmp.map(function (r) { var v = valAt(ser(k[0], k[1], r), lt); return v == null ? '–' : fmt(v, set.d); }));
+      rows.push({ cells: cells });
+      k[3].forEach(function (m) { rows.push({ cells: ['　' + dWord(set, m, 0).replace(/[+−]?0(\.0+)?%?(p)?$/, '').replace(/보다 $/, '보다(차이)').trim(), lab(lt)].concat(cmp.map(function (r) { var v = valAt(meas(k[0], k[1], r, m), lt); return v == null ? '–' : (m === 'y1d' ? sg(v, set.d) + (set.uu === '%' ? '%p' : '') : mFmt(set, m)(v)); })) }); });
+    });
+    fullTable(cards, { title: rn(R0) + '·' + cmp.slice(1).map(rn).join('·') + ' 주요 지표 비교', sub: '지표마다 가장 최근 공표 시점의 값입니다. 지역 값이 공표되지 않는 지표는 –로 둡니다.', head: head, rows: rows,
+      srcText: '자료: 국가통계포털(한국부동산원·국토교통부·국토연구원·한국주택금융공사), 한국은행 경제통계시스템',
+      csv: ['부동산_경기지표_한눈에_' + cmp.map(rn).join('_'), ['분야', '지표', '단위', '시점'].concat(cmp.map(rn)), function () {
+        var out = [];
+        KP.forEach(function (k) { var set = setOf(k[0], k[1]); if (!set) return; var ss = cmp.map(function (r) { return ser(k[0], k[1], r); }); csvRows(ss, set.p).forEach(function (x) { out.push([TABS.filter(function (y) { return y[0] === k[0]; })[0][1], set.nm, set.u || '', x[0]].concat(x.slice(1))); }); });
+        return out;
+      }] });
+    reportBtn(body, nm + ' 부동산 경기지표(' + (newest ? ymL(newest) : '') + '까지 공표분)', hd._read, '국가통계포털·한국은행 경제통계시스템', [{ h: '주요 지표 비교', head: head, widths: head.map(function (x, i) { return i ? 1.5 : 3.4; }), rows: rows.map(function (r) { return r.cells; }) }]);
+  }
+
   /* ── 틀 ─────────────────────────────────── */
-  var TABS = [['', '한눈에'], ['price', '주택 가격'], ['land', '지가'], ['deal', '거래량'], ['supply', '미분양·주택공급'], ['commercial', '상업용 부동산'], ['finance', '금융·심리']];
+  var TABS =[['', '한눈에'], ['price', '주택 가격'], ['land', '지가'], ['deal', '거래량'], ['supply', '미분양·주택공급'], ['commercial', '상업용 부동산'], ['finance', '금융·심리']];
   var NEED = { '': ['price', 'land', 'deal', 'supply', 'commercial', 'finance'], price: ['price'], land: ['land'], deal: ['deal'], supply: ['supply'], commercial: ['commercial'], finance: ['finance'] };
   var SGGCAT = {}; // 분야별 시군구 파일이 있는지(분야 파일의 meta.sgg)
   function show(param) {
