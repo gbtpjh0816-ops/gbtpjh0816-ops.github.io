@@ -1,0 +1,75 @@
+{
+ "start": "2026-11-29T13:34:07.917571+00:00",
+ "errors": [],
+ "codes": 1799,
+ "years": {
+  "getComparisonPubYear": [
+   "2023",
+   "2024",
+   "2025"
+  ],
+  "getNoticeSvyYear": [
+   "2024",
+   "2025",
+   "2026"
+  ]
+ },
+ "schools": {
+  "2023": 378,
+  "2024": 376,
+  "2025": 377,
+  "2026": 0
+ },
+ "divs": [
+  "01",
+  "02"
+ ],
+ "regional_faculty": 560,
+ "regional_finance": 240,
+ "regional_edu": 360,
+ "coop_mode": {
+  "getTcherStupSuptCstt": "school",
+  "getStdnStupSuptCstt": "school",
+  "getStupEdcSuptCstt": "school",
+  "getCntrctmjrInstOperCstt": "school",
+  "getOrdmthEdcCrseInstOper": "school",
+  "getGrndsPrcOperCstt": "school",
+  "getCsptDsgnOperCstt": "school"
+ },
+ "coop_have": [],
+ "coop_years": {
+  "getTcherStupSuptCstt": [
+   "2025"
+  ],
+  "getStdnStupSuptCstt": [
+   "2025"
+  ],
+  "getStupEdcSuptCstt": [
+   "2025"
+  ],
+  "getCntrctmjrInstOperCstt": [
+   "2025"
+  ],
+  "getOrdmthEdcCrseInstOper": [
+   "2025"
+  ],
+  "getGrndsPrcOperCstt": [
+   "2025"
+  ],
+  "getCsptDsgnOperCstt": [
+   "2025"
+  ]
+ },
+ "coop_rows": {
+  "getTcherStupSuptCstt": 219,
+  "getStdnStupSuptCstt": 280,
+  "getStupEdcSuptCstt": 320,
+  "getCntrctmjrInstOperCstt": 122,
+  "getOrdmthEdcCrseInstOper": 123,
+  "getGrndsPrcOperCstt": 115507,
+  "getCsptDsgnOperCstt": 284
+ },
+ "calls": 2699,
+ "ok": true,
+ "finished": "2026-11-29T16:15:10.919643+00:00"
+}
