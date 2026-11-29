@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129d6';
+  var VER = '20261129d7';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -350,6 +350,22 @@
         tchart(cb, [{ name: f[1].replace('원/', ''), t: s.t, v: s.v, cls: 'b' }], { range: st.range, unit: '원', td: f[2], h: 150, aria: f[1] + ' 환율' });
       });
       src(c5, SRC + ' 「주요국 통화의 대원화환율」(731Y004, 매매기준율 월평균). 값이 오르면 원화 가치가 내려간 것입니다.');
+
+      // 주가지수(코스피·코스닥은 기준이 달라 따로 그린다)
+      if (N('kospi') || N('kosdaq')) {
+        var c8 = card(cards, '주가지수', '월말 종가입니다. 두 지수는 기준값이 달라 따로 그렸습니다.', true);
+        var sx = el('div', 'ec-fx'); c8.appendChild(sx);
+        [['kospi', '코스피', '1980.1.4 = 100'], ['kosdaq', '코스닥', '1996.7.1 = 1,000']].forEach(function (f) {
+          var s = N(f[0]); if (!s) return;
+          var l = last(s), p12 = at(s, tOf(mi(l.t) - 12)), pm = s.v[s.v.length - 2], box = el('div', 'ec-fx-i');
+          var hd = el('div', 'ec-fx-h'); hd.appendChild(el('b', null, f[1])); hd.appendChild(el('span', 'ec-fx-v', fmt(l.v, 2)));
+          box.appendChild(hd);
+          box.appendChild(el('p', 'ec-fx-d', ym(l.t) + ' 말 · 전월보다 ' + sg((l.v / pm - 1) * 100, 1) + '% · 1년 전보다 ' + (p12 ? sg((l.v / p12 - 1) * 100, 1) + '%' : '–') + ' · 기준 ' + f[2]));
+          var cb = el('div', 'chart'); box.appendChild(cb); sx.appendChild(box);
+          tchart(cb, [{ name: f[1], t: s.t, v: s.v, cls: f[0] === 'kospi' ? 'b' : 'a' }], { range: st.range, td: 2, tdy: 0, h: 170, aria: f[1] + ' 지수 추이' });
+        });
+        src(c8, SRC + ' 「주식시장(월,년)」(901Y014, 한국거래소 자료). 종목별 시세는 한국거래소 누리집에서 볼 수 있습니다.');
+      }
 
       // 심리
       var c6 = card(cards, '경제 심리', '100보다 크면 경기를 좋게 보는 응답이 장기 평균보다 많다는 뜻입니다.');
