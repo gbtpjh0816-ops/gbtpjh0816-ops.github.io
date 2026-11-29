@@ -26,7 +26,7 @@ PAGES = ["econ", "econ/region", "econ/prices", "analysis/00", "analysis/37", "an
          "analysis/theme/jr", "analysis/theme/food", "analysis/theme/fchain", "analysis/theme/gex", "analysis/theme/jr65", "analysis/theme/pcmp",
          "analysis/5g3t", "analysis/vs-sido", "analysis/pop", "analysis/pop/37050"]
 PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
-PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc"]  # 부동산 실거래(국토교통부)
+PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc", "realty/auction"]  # 부동산 실거래(국토교통부, 전국), 공매(온비드)
 PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd", "sanhak/uni"]
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
@@ -223,8 +223,18 @@ def rt_file(code, t):
 
 
 def rt_name(code):
+    """화면과 같은 이름: 전국에 같은 이름(중구·고성군 등)이 있어 시도를 붙인다(세종은 그대로)."""
     s = next((x for x in RTS["sgg"] if x["code"] == code), None)
-    return None if not s else ("대구 " + s["name"] if s["sido"] == "대구" else s["name"])
+    return None if not s else (s["name"] if s["sido"] == "세종" else s["sido"] + " " + s["name"])
+
+
+def rt_short(code):
+    s = next((x for x in RTS["sgg"] if x["code"] == code), None)
+    return (s["name"], s["sido"]) if s else (None, None)
+
+
+def rt_sido_full(short):
+    return next((x.get("full") or x["name"] for x in RTS.get("sido") or [] if x["name"] == short), short)
 
 
 def rt_last():
@@ -351,7 +361,7 @@ def check_realty(line, ctx, errs):
             top = max((Y[k][3] for k in range(int(m.group(1)), int(m.group(3)) + 1) if k in Y and Y[k][3] is not None and Y[k][1] >= 5), default=None)  # 화면: 5건 이상인 해만
             if not yb or q(yb[3], ud) != num(m.group(8)) or yb[3] != top:
                 return bad("기간 최고 해: 문장 %s년 %s, 자료 %s(최고 %s)" % (m.group(7), m.group(8), yb, top))
-    m = re.match(r"최근 12개월\(.+?\) 거래 ([\d,]+)건은 (\d+)개 시군구 가운데 (\d+)위(?:, ㎡당 중위 가격 ([\d,.]+)만 원은 (\d+)위)?", line)
+    m = re.match(r"최근 12개월\(.+?\) 거래 ([\d,]+)건은 전국 (\d+)개 시군구 가운데 (\d+)위(?:, ㎡당 중위 가격 ([\d,.]+)만 원은 (\d+)위)?", line)
     if m and code in rows:
         hit = True
         me = rows[code]["l"]
@@ -401,37 +411,43 @@ def check_realty(line, ctx, errs):
         tot = (me[0] or 0) + (me[3] or 0)
         if tot != num(m.group(1)) or me[3] != num(m.group(2)) or q(me[3] / tot * 100, 1) != num(m.group(3)):
             return bad("최근 12개월 전월세: 문장 %s, 자료 %s/%s" % (m.group(0)[-30:], tot, me[3]))
-    m = re.match(r"최근 12개월 전세 ㎡당 중위 보증금 ([\d,.]+)만 원은 (\d+)개 시군구 가운데 (\d+)위", line)
+    m = re.match(r"최근 12개월 전세 ㎡당 중위 보증금 ([\d,.]+)만 원은 전국 (\d+)개 시군구 가운데 (\d+)위", line)
     if m and code in rows:
         hit = True
         me = rows[code]["l"]
         us = [r["l"][2] for r in rows.values() if r["l"][2]]
         if me[2] is None or q(me[2], ud) != num(m.group(1)) or len(us) != int(m.group(2)) or rank_of(us, me[2], ud) != int(m.group(3)):
             return bad("전세 ㎡당 순위: 문장 %s, 자료 %s %s곳" % (m.group(0), me[2], len(us)))
-    # 32개 시군구 비교(기본 지표: 최근 12개월 ㎡당 중위 가격·전세 ㎡당 중위 보증금 = l[2])
-    m = re.match(r"(.+?)[은는] (\d+)곳 가운데 (\d+)위\(([\d,.]+)만 원\)(?:로 대구·경북 전체\(([\d,.]+)만 원\))?", line)
-    if m and m.group(1) == nm and code in rows:
+    # 시도 안 시군구 비교(기본 범위·기본 지표: 최근 12개월 ㎡당 중위 가격·전세 ㎡당 중위 보증금 = l[2])
+    short, sd = rt_short(code)
+    sdf = rt_sido_full(sd)
+    m = re.match(r"(.+?)[은는] (\d+)곳 가운데 (\d+)위\(([\d,.]+)만 원\)(?:로 (.+?) 전체\(([\d,.]+)만 원\))?", line)
+    if m and m.group(1) == short and code in rows and (not m.group(5) or m.group(5) == sdf):
         hit = True
         me = rows[code]["l"][2]
-        us = [r["l"][2] for r in rows.values() if r["l"][2]]
-        ref = ((cmp.get("ref") or {}).get("전체") or {}).get("l", [None] * 3)[2]
+        mine = {c for c, n2, s2 in ((x["code"], x["name"], x["sido"]) for x in RTS["sgg"]) if s2 == sd}
+        us = [r["l"][2] for c, r in rows.items() if r["l"][2] and c in mine]
+        ref = ((cmp.get("ref") or {}).get(sd) or {}).get("l", [None] * 3)[2]
+        m = re.match(r"(.+?)[은는] (\d+)곳 가운데 (\d+)위\(([\d,.]+)만 원\)(?:로 .+? 전체\(([\d,.]+)만 원\))?", line)
         if me is None or q(me, ud) != num(m.group(4)) or len(us) != int(m.group(2)) or rank_of(us, me, ud) != int(m.group(3)) or (m.group(5) and (ref is None or q(ref, ud) != num(m.group(5)))):
-            return bad("32개 시군구 비교 순위: 문장 %s, 자료 %s %s곳 전체 %s" % (m.group(0), me, len(us), ref))
+            return bad("시도 안 시군구 비교 순위: 문장 %s, 자료 %s %s곳 전체 %s" % (m.group(0), me, len(us), ref))
         g = re.search(r"보다 ([\d,.]+)만 원 (높음|낮음)", line)
         if g and m.group(5):
             gap = q(q(me, ud) - q(ref, ud), ud)
             if abs(gap) != num(g.group(1)) or (gap > 0) != (g.group(2) == "높음"):
                 return bad("전체와의 차이: 문장 %s, 자료 %s" % (g.group(0), gap))
-    m = re.match(r"시도 전체로는 대구 ([\d,.]+)만 원, 경북 ([\d,.]+)만 원", line)
-    if m:
+    m = re.match(r"(.+?) 전체 ([\d,.]+)만 원, 전국 ([\d,.]+)만 원$", line)
+    if m and m.group(1) == sdf:
         hit = True
         R = cmp.get("ref") or {}
-        if q(R["대구"]["l"][2], ud) != num(m.group(1)) or q(R["경북"]["l"][2], ud) != num(m.group(2)):
-            return bad("시도 전체: 문장 %s, 자료 %s/%s" % (m.group(0), R["대구"]["l"][2], R["경북"]["l"][2]))
+        a, b = (R.get(sd) or {}).get("l", [None] * 3)[2], (R.get("전국") or {}).get("l", [None] * 3)[2]
+        if a is None or b is None or q(a, ud) != num(m.group(2)) or q(b, ud) != num(m.group(3)):
+            return bad("시도·전국 값: 문장 %s, 자료 %s/%s" % (m.group(0), a, b))
     m = re.match(r"최근 12개월 (?:㎡당 중위 가격|전세 ㎡당 중위 보증금) 상위는 (.+), 가장 낮은 곳은 (.+?)\(([\d,.]+)만 원\)$", line)
     if m:
         hit = True
         byname = {rt_name(c): r["l"][2] for c, r in rows.items()}
+        byname.update({rt_short(c)[0]: r["l"][2] for c, r in rows.items() if rt_short(c)[1] == sd})  # 시도 안 비교는 시도 이름을 뗀 이름
         for name, val in re.findall(r"([^,()]+?)\(([\d,.]+)만 원\)", m.group(1)) + [(m.group(2), m.group(3))]:
             v = byname.get(name.strip())
             if v is None or q(v, ud) != num(val):
@@ -451,6 +467,79 @@ def check_realty(line, ctx, errs):
                     if tot != num(s2.group(1)) or q(b[0] / tot * 100, 1) != num(s2.group(2)):
                         return bad("전용면적 비중: 문장 %s, 자료 전체 %s" % (s2.group(0), tot))
     return True if hit else None
+
+
+# ───────── 1-3) 공매(온비드): data/rtms/auction.json(파일데이터 공표값)으로 다시 계산 ─────────
+try:
+    AUC = json.loads((ROOT / "data" / "rtms" / "auction.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    AUC = None
+AUC_SD = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산",
+          "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원", "충청북도": "충북", "충청남도": "충남", "전북특별자치도": "전북", "전라남도": "전남",
+          "전남광주통합특별시": "전남광주", "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주"}
+
+
+def auc_last():
+    return (AUC or {}).get("m", {}).get("months", [""])[-1] if AUC and AUC.get("m") else ""
+
+
+def check_auction(line, errs, ctx):
+    """공매 화면 해설: 시도·달 공표값, 연간 합계, 용도별 연간값. 맞으면 True, 규칙 없으면 None, 틀리면 False."""
+    if not AUC or not AUC.get("m"):
+        return None
+    M = AUC["m"]
+    mi_ = {t: i for i, t in enumerate(M["months"])}
+
+    def row(sd, ym):
+        v = M["v"].get(sd)
+        return v[mi_[ym]] if v and ym in mi_ else None
+
+    def bad(why):
+        errs.append(why)
+        return False
+    sd = ctx.get("sd")
+    # 월별 카드: 'YYYY년 M월 입찰 N건 가운데 낙찰 M건' — 같은 카드의 다른 문장에서 시도를 알 수 없으므로 화면이 고른 시도(ctx)로
+    m = re.match(r"(\d{4})년 (\d{1,2})월 입찰 ([\d,]+)건 가운데 낙찰 ([\d,]+)건$", line)
+    if m and sd:
+        x = row(sd, t_of(m.group(1), m.group(2)))
+        if not x or x[0] != num(m.group(3)) or x[1] != num(m.group(4)):
+            return bad("입찰·낙찰 건수: 문장 %s, 자료 %s" % (m.group(0), x[:2] if x else None))
+        return True
+    m = re.match(r"(\d{4})년 (\d{1,2})월~(\d{4})년 (\d{1,2})월 감정가 대비 낙찰가율이 가장 높았던 달은 (\d{4})년 (\d{1,2})월\(([\d.]+)%\), 가장 낮았던 달은 (\d{4})년 (\d{1,2})월\(([\d.]+)%\)", line)
+    if m and sd:
+        xs = [(t, row(sd, t)) for t in M["months"]]
+        xs = [(t, x[6]) for t, x in xs if x and x[1] and x[6] is not None and not (x[6] == 0 and x[1] > 0)]
+        hi = sorted(xs, key=lambda z: (-z[1], z[0]))[0]
+        lo = sorted(xs, key=lambda z: (z[1], z[0]))[0]
+        if (hi[0], q(hi[1], 1)) != (t_of(m.group(5), m.group(6)), num(m.group(7))) or (lo[0], q(lo[1], 1)) != (t_of(m.group(8), m.group(9)), num(m.group(10))):
+            return bad("낙찰가율 최고·최저 달: 자료 %s / %s" % (hi, lo))
+        return True
+    m = re.match(r"(\d{4})년 낙찰은 ([\d,]+)건으로 (\d{4})년\(([\d,]+)건\)보다 (?:([\d.]+)% (많음|적음)|변화 없음)", line)
+    if m and sd:
+        def ysum(y):
+            return sum((row(sd, t) or [0, 0])[1] or 0 for t in M["months"] if t[:4] == y)
+        a, b = ysum(m.group(1)), ysum(m.group(3))
+        if a != num(m.group(2)) or b != num(m.group(4)) or (m.group(5) and (q(abs(a / b - 1) * 100, 1) != num(m.group(5)) or (a > b) != (m.group(6) == "많음"))):
+            return bad("연간 낙찰 건수: 문장 %s, 자료 %s/%s" % (m.group(0), a, b))
+        return True
+    U = AUC.get("y_usage")
+    m = re.match(r"(\d{4})년 전체 감정가 대비 낙찰가율은 ([\d.]+)%, 경쟁률은 ([\d.]+)배$", line)
+    if m and U:
+        hd = U["head"][2:]
+        ia, ib = hd.index("낙찰가율(감정가 대비 낙찰가)"), hd.index("경쟁률(낙찰자수 대비 입찰 참가자수)")
+        v = U["v"]["전체"][U["years"].index(m.group(1))] if m.group(1) in U["years"] else None
+        if not v or q(v[ia], 2) != num(m.group(2)) or q(v[ib], 2) != num(m.group(3)):
+            return bad("용도별 전체 값: 문장 %s, 자료 %s" % (m.group(0), v))
+        return True
+    m = re.match(r"전체 낙찰가율은 (\d{4})년 ([\d.]+)%에서 (\d{4})년 ([\d.]+)%로 (?:([\d.]+)%p (높아짐|낮아짐)|같은 수준)", line)
+    if m and U:
+        hd = U["head"][2:]
+        ia = hd.index("낙찰가율(감정가 대비 낙찰가)")
+        a, b = U["v"]["전체"][U["years"].index(m.group(1))][ia], U["v"]["전체"][U["years"].index(m.group(3))][ia]
+        if q(a, 2) != num(m.group(2)) or q(b, 2) != num(m.group(4)) or (m.group(5) and (q(abs(q(b, 2) - q(a, 2)), 2) != num(m.group(5)) or (b > a) != (m.group(6) == "높아짐"))):
+            return bad("용도별 전체 낙찰가율 변화: 문장 %s, 자료 %s→%s" % (m.group(0), a, b))
+        return True
+    return None
 
 
 # ───────── 1-2) 지역 물가: 국가통계포털 시도별 소비자물가지수·경상북도 밥상물가로 다시 계산 ─────────
@@ -837,6 +926,9 @@ def main():
             pg.wait_for_timeout(2500)
             return pg.evaluate(COLLECT)
 
+        def auc_ctx():
+            return pg.evaluate("() => { const s = document.querySelector('#realty-root .rt-bar-top select'); return s ? s.value : null; }")
+
         def rt_ctx():
             return pg.evaluate("() => { const r = document.getElementById('realty-root'); return r && r.getAttribute('data-type') ? [r.getAttribute('data-type'), r.getAttribute('data-sgg')] : null; }")
 
@@ -844,6 +936,9 @@ def main():
         for h, _ in jobs:
             cards = visit(h)
             res["pages"].append(h)
+            if h.startswith("realty/auction"):
+                scan(h, cards, res, auc_last() or lm, {"sd": auc_ctx(), "auction": 1})
+                continue
             scan(h, cards, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else None)
             if h == "realty/etc" and RTS:  # 기본 화면 말고 다른 유형·시군구(부동산 실거래)
                 for rh, chip, sgg in RT_JOBS:
@@ -905,7 +1000,8 @@ def scan(page, cards, res, lm, rctx=None):
                 # 산학연 화면은 확인서 유효기간 종료일처럼 앞으로의 날짜가 원자료 값이라 이 점검에서 뺀다
                 if t_of(y, m) > lm and not page.startswith(("analysis", "sanhak")):
                     res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "자료보다 늦은 달 %s" % t_of(y, m)})
-            r1 = check_prices(line, errs, ctx) if page.startswith("econ/prices") else check_econ(line, errs) if page.startswith("econ") else check_realty(line, rctx, errs) if page.startswith("realty") else None
+            r1 = check_prices(line, errs, ctx) if page.startswith("econ/prices") else check_econ(line, errs) if page.startswith("econ") else \
+                check_auction(line, errs, rctx) if page.startswith("realty/auction") else check_realty(line, rctx, errs) if page.startswith("realty") else None
             if r1 is False:
                 res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "; ".join(errs)}); continue
             okn, bad = check_rows(line, c["rows"])
