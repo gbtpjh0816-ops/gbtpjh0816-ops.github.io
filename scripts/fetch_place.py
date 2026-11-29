@@ -1284,7 +1284,8 @@ def uni_call(svc, op, **prm):
     q = {"serviceKey": KEY, "pageNo": "1", "numOfRows": "1000"}
     q.update({k: str(v) for k, v in prm.items()})
     UNI_CALLS[0] += 1
-    t = http("https://apis.data.go.kr/B340014/%s/%s?%s" % (UNI_SVC[svc], op, urllib.parse.urlencode(q)), tries=3, timeout=90)
+    # 응답은 보통 1초 안팎인데 가끔 멈춘 채 오지 않는다(점검 작업에서 90초 넘게 기다린 호출이 있었음): 오래 기다리지 않고 다시 부른다
+    t = http("https://apis.data.go.kr/B340014/%s/%s?%s" % (UNI_SVC[svc], op, urllib.parse.urlencode(q)), tries=4, timeout=25)
     try:
         root = ET.fromstring(t.encode("utf-8"))
     except ET.ParseError:
@@ -1396,23 +1397,54 @@ def job_uni():
             have = {r.get("요청 공시연도") for r in csv.DictReader(f)}
     lg["coop_have"] = sorted(y for y in have if y)
     start = UNI_CALLS[0]
-    # 가장 최근 공시연도는 매번 다시 받는다(대학알리미 공시는 한 해에도 여러 차례 나뉘어 올라온다). 이전 연도는 아직 받지 않은 해만
-    for y in [y for y in latest if y not in have or y == latest[0]]:
+    # 아직 받지 않은 공시연도를 최근 연도부터 먼저 채우고, 시간·한도가 남으면 이미 받은 가장 최근 공시연도를 다시 받는다
+    # (대학알리미 공시는 한 해에도 여러 차례 나뉘어 올라온다). 한 해 분량(학교 약 380곳 × 기능 7개)이 한 번 실행 시간을 거의 다 쓰므로
+    # 최근 연도를 먼저 다시 받으면 이전 연도가 끝내 채워지지 않는다.
+    # 지난 실행에서 호출이 실패한 연도(log_uni.json 'coop_fail')는 아직 받지 않은 연도처럼 다시 받는다
+    try:
+        redo = {y for y, n in json.load(open(OUT / "log_uni.json", encoding="utf-8")).get("coop_fail", {}).items() if n}
+    except Exception:  # noqa: BLE001
+        redo = set()
+    order = [y for y in latest if y not in have or y in redo] + ([latest[0]] if latest and latest[0] in have and latest[0] not in redo else [])
+    lg["coop_order"] = order
+    fails = {}
+    for y in order:
         ids = sorted({it.get("schlId", "") for it in by_year[y] if it.get("schlId")})
-        if UNI_CALLS[0] - start + len(ids) * len(per) > budget or time.time() - t0 > 150 * 60:
+        if UNI_CALLS[0] - start + len(ids) * len(per) > budget or time.time() - t0 > 120 * 60:
             break
+        cut, run = False, 0
         for sid in ids:
+            # 작업 제한 시간(240분)에 걸리면 받은 것이 모두 사라지므로 200분에서 멈춘다. 호출 한도 초과 등으로 30번 잇따라 실패해도 멈춘다.
+            # 다 받지 못한 연도는 버리고(앞서 받아 둔 그 연도 파일은 그대로) 다음 실행에서 다시 받는다
+            if time.time() - t0 > 200 * 60 or run >= 30:
+                cut = True
+                break
             for op in per:
                 try:
                     code, msg, tot, its = uni_call("coop", op, svyYr=y, schlId=sid)
+                    if code not in ("00", "0", "INFO-000", ""):
+                        raise RuntimeError("coop %s %s %s: %s %s" % (op, y, sid, code, msg))
                     rows[op] += [([y, sid], it) for it in its]
+                    run = 0
                 except Exception as e:  # noqa: BLE001
+                    fails[y] = fails.get(y, 0) + 1
+                    run += 1
                     if len(errs) < 40:
                         errs.append(safe(e))
                 time.sleep(0.03)
+        if cut:
+            for op in per:
+                rows[op] = [r for r in rows[op] if r[0][0] != y]
+            fails.pop(y, None)
+            lg["coop_cut"] = y
+            break
         for op in per:
             done.setdefault(op, []).append(y)
     lg["coop_years"] = done
+    got_y = set(done.get(per[0], [])) if per else set()
+    for y in redo - got_y:  # 다시 받아야 했는데 이번에 다 받지 못한 연도는 다음 실행으로 넘긴다
+        fails.setdefault(y, 1)
+    lg["coop_fail"] = dict(sorted(fails.items()))
     for op, v in rows.items():  # 앞서 받아 둔 다른 연도 값은 그대로 두고 이번에 받은 연도만 바꾼다(하루 한도 때문에 여러 날 나눠 받음)
         p = OUT / "uni" / ("coop_" + op + ".csv.gz")
         got = set(done.get(op, []))
