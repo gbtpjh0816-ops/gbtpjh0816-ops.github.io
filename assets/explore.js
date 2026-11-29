@@ -5533,7 +5533,7 @@
       var L = [], ys = o.pop.map(function (v0, i) { return [Y[i], v0]; }).filter(function (q2) { return q2[1] != null; });
       if (ys.length > 1) {
         var f0 = ys[0], mxp = ys.reduce(function (a2, q2) { return q2[1] > a2[1] ? q2 : a2; }, ys[0]);
-        L.push(J(fullName(r), '은', '는') + ' 주민등록인구 ' + ys[ys.length - 1][0] + '년 말 **' + pv(last, 0, '명') + '**, ' + f0[0] + '년(' + pv(f0[1], 0, '명') + ')보다 ' + psg((last / f0[1] - 1) * 100) + '%' + (mxp[0] !== ys[ys.length - 1][0] ? ', 가장 많았던 해는 ' + mxp[0] + '년(' + pv(mxp[1], 0, '명') + ')' : ''));
+        L.push(J(fullName(r), '은', '는') + ' 주민등록인구 ' + ys[ys.length - 1][0] + '년 말 **' + pv(last, 0, '명') + '**, ' + f0[0] + '년(' + pv(f0[1], 0, '명') + ')보다 ' + psg((last / f0[1] - 1) * 100) + '%' + (mxp[0] === ys[ys.length - 1][0] ? ', 자료 기간 중 가장 많음' : mxp[0] === f0[0] ? ', 자료 첫해가 가장 많았음' : ', 가장 많았던 해는 ' + mxp[0] + '년(' + pv(mxp[1], 0, '명') + ')'));
       }
       if (o.idx != null) L.push('소멸위험지수 ' + fmt(o.idx, 2) + '(' + pGrade(o) + '): 20~39세 여성 ' + pv(o.f2039, 0, '명') + ', 65세 이상 ' + pv(o.p65, 0, '명'));
       if (o.old != null && N.old != null) { var go = Math.round((o.old - N.old) * 10) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '로 전국(' + pv(N.old, 1, '%') + ')보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음'))); }
@@ -5638,6 +5638,7 @@
     var a1 = el('a', 'btn ghost', fullName(r) + ' 지역통계 분석'); a1.href = '#analysis/' + id; nx.appendChild(a1);
     var a2 = el('a', 'btn ghost', fullName(r) + ' 지도·입지 보기'); a2.href = 'place/?addr=' + encodeURIComponent(fullName(r) + ' ' + (r.name.slice(-1) === '군' ? '군청' : r.name.slice(-1) === '구' ? '구청' : '시청')) + '&name=' + encodeURIComponent(fullName(r)) + '#site'; nx.appendChild(a2);
     var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    rmeta(c, '지방소멸위험지수 = 20~39세 여성 인구 ÷ 65세 이상 인구(한국고용정보원 산식)', [PP.meta.src.pop, PP.meta.src.mig, PP.meta.src.birth, PP.meta.src.emp, PP.meta.src.kosis_idx].filter(Boolean).join(', '), null);
     src(foot, '자료: ' + PP.meta.src.pop + ', ' + PP.meta.src.mig + ', ' + PP.meta.src.birth + ', ' + PP.meta.src.emp + ', ' + PP.meta.src.kosis_idx + ', ' + PP.meta.src.live + ', ' + PP.meta.src.proj + '. 지방소멸위험지수 = 20~39세 여성 인구 ÷ 65세 이상 인구(한국고용정보원 산식, 0.2 미만 소멸고위험, 0.2~0.5 소멸위험 진입, 0.5~1.0 주의, 1.0~1.5 보통, 1.5 이상 매우 낮음). 장래인구추계는 상주인구 기준이라 주민등록인구와 차이가 있어 증감률만 비교합니다.');
   }
   function popDesCard(grid) {
@@ -5752,12 +5753,36 @@
     bar.appendChild(bt); parent.appendChild(bar); return bar;
   }
 
+  // 분석 화면(산업테마·인구·5극3특·비교·업종·산업단지) 맨 아래 '이 화면을 보고서로 저장' 띠: 화면을 다시 그려도 늘 맨 끝에 하나
+  var repObs = null;
+  function autoReportBar() {
+    var body = $('#rx-body'); if (!body || repObs) return;
+    var timer = null;
+    function ensure() {
+      timer = null;
+      var bar = body.querySelector(':scope > .rep-bar');
+      var ok = st.page && st.page !== 'region' && st.page !== 'smart' && body.querySelector('.chart-card');
+      if (!ok) { if (bar) bar.remove(); return; }
+      if (bar) { if (body.lastElementChild !== bar) body.appendChild(bar); return; }
+      reportButton(body, '이 화면을 보고서로 저장(한글, 그래프·해설 포함)', function () {
+        var t = (document.title || '').split(' · ')[0] || '분석';
+        var cards = Array.prototype.slice.call(body.querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && c._read && c._read.length; });
+        t = t.replace(/\s*보고서$/, ''); return pageReport({ title: (/분석$/.test(t) ? t : t + ' 분석') + ' 보고서', sub: '화면에서 고른 지역·업종·지표 그대로', root: body,
+          lead: [{ h: '핵심 요약', lines: cards.map(function (c) { return c._read[0]; }) }], figH: '그래프와 해설' });
+      });
+    }
+    repObs = new MutationObserver(function () { if (!timer) timer = setTimeout(ensure, 400); });
+    repObs.observe(body, { childList: true });
+    ensure();
+  }
+
   var GBX = window.GBX = {
     pageReport: pageReport,
     reportButton: reportButton,
     show: function (param) {
       var body = $('#rx-body'); if (!body) return;
       boot().then(function () {
+        autoReportBar();
         var parts = (param || '').split('/'), id = parts[0];
         document.documentElement.setAttribute('data-rx', id === 'theme' || id === 'pop' ? 'theme' : '');
         if (id === 'cx') { st.vs = null; renderCx(parts[1] || '0'); return; }
