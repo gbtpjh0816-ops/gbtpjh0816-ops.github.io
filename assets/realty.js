@@ -9,7 +9,7 @@
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
   var st = { sgg: '47113', range: 0, y0: null, y1: null, sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
-  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장']];
+  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
     rent: [['apt_rent', '아파트'], ['rh_rent', '연립다세대'], ['sh_rent', '단독/다가구'], ['offi_rent', '오피스텔']],
@@ -779,6 +779,12 @@
     cur = param;
     var tabName = TABS.filter(function (x) { return x[0] === param; })[0][1], tt = $('#realty-title'); if (tt) tt.textContent = tabName;
     document.title = tabName + ' · 부동산 실거래 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
+    if (param === 'auction') { // 공매(온비드): assets/auction.js
+      root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
+      root.textContent = ''; root.appendChild(tabsNav(param)); var ab = el('div', 'ec-body'); root.appendChild(ab);
+      if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 화면을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'));
+      return;
+    }
     if (!SUM) {
       load().then(function () { if (cur === param) show(param); }, function () {
         root.textContent = ''; root.appendChild(tabsNav(param)); var body = el('div', 'ec-body'); root.appendChild(body);
@@ -859,7 +865,10 @@
     var w = root.clientWidth; if (Math.abs(w - lastW) < 40) return; lastW = w;
     clearTimeout(rt); rt = setTimeout(function () { var y = window.scrollY; show(cur); window.scrollTo(0, y); }, 200);
   });
-  window.GBT = { show: show };
+  // 공매 화면(assets/auction.js)이 같은 그림·표·단추 도구를 쓴다
+  var KIT = { fmt: fmt, r: r, ym: ym, mi: mi, tOf: tOf, man: man, pct: pct, sgp: sgp, J: J, RO: RO, nb: nb, chart: chart, hbars: hbars, spark: spark, card: card, chartBox: chartBox,
+    legend: legend, chips: chips, csvBtn: csvBtn, dlBar: dlBar, tableView: tableView, read: read, mTick: mTick, yTick: yTick, redraw: function () { var y = window.scrollY; show(cur); window.scrollTo(0, y); } };
+  window.GBT = { show: show, kit: KIT };
   // site.js가 먼저 화면을 띄운 경우
   var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
   if (h === 'realty' || h.indexOf('realty/') === 0) show(h.split('/')[1] || '');
