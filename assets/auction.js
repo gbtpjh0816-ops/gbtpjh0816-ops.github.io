@@ -117,10 +117,10 @@
   function monthCard(cards) {
     var M = A.m, K1 = K, sd = st.sd, n = M.months.length;
     var c = K1.card(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 달마다 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균)입니다. 낙찰이 없는 달은 선이 끊깁니다.', true);
-    K1.legend(c, [['입찰(낙찰 안 된 것)', 'b', 'bar'], ['낙찰', 'a', 'bar'], ['낙찰가율(오른쪽 눈금)', 'k']]);
+    K1.legend(c, [['낙찰', 'a', 'bar'], ['낙찰되지 않은 입찰', 'b', 'bar'], ['낙찰가율(오른쪽 눈금)', 'k']]);
     var bidN = [], winN = [], ra = [];
     for (var i = 0; i < n; i++) { var x = mrow(sd, i); bidN.push(x ? Math.max(0, (x[0] || 0) - (x[1] || 0)) : 0); winN.push(x ? x[1] || 0 : 0); ra.push(x && rateOk(x, 'ra') && x[1] ? x[6] : null); }
-    K1.chart(K1.chartBox(c), { t: M.months, lab: K1.ym, tick: K1.mTick, bars: [{ name: '낙찰', v: winN, cls: 'a' }, { name: '유찰·기타', v: bidN, cls: 'b' }], lines: [{ name: '낙찰가율', v: ra, cls: 'k', d: 1, unit: '%' }], bu: '건', aria: fullSd(sd) + ' 압류재산 공매 월별 입찰·낙찰' });
+    K1.chart(K1.chartBox(c), { t: M.months, lab: K1.ym, tick: K1.mTick, bars: [{ name: '낙찰', v: winN, cls: 'a' }, { name: '낙찰되지 않은 입찰', v: bidN, cls: 'b' }], lines: [{ name: '낙찰가율', v: ra, cls: 'k', d: 1, unit: '%' }], bu: '건', aria: fullSd(sd) + ' 압류재산 공매 월별 입찰·낙찰' });
     var L = [], last = n - 1, x0 = mrow(sd, last), xs = [];
     for (i = 0; i < n; i++) { var z = mrow(sd, i); if (z && rateOk(z, 'ra') && z[1]) xs.push([i, z[6]]); }
     if (x0) L.push(K1.ym(M.months[last]) + ' 입찰 ' + K1.fmt(x0[0]) + '건 가운데 낙찰 ' + K1.fmt(x0[1]) + '건');
