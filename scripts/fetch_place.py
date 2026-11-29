@@ -14,6 +14,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_probe   국가통계포털에서 인구·이동·고용·인구감소지역 관련 통계표 찾기(목록만)
   kosis_probe2  국가통계포털 지역 지표(고용률·재정자립도·지역내총생산 등) 통계표 찾기(목록만)
   kosis_pop     국가통계포털 인구·지역소멸 핵심 통계표 받기(KOSIS_TABLES 목록)
+  kosis_pop2    국가통계포털 고용률·제조업 종사자·재정자립도 등 지역 지표 받기(KOSIS_TABLES2 목록)
   nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
@@ -395,6 +396,17 @@ KOSIS_TABLES = [
 ]
 
 
+KOSIS_TABLES2 = [  # 인구·지역소멸 화면의 고용·산업·생활 지표
+    ("101", "DT_1ES3A01S", "H", 10, "시군구 경제활동인구 총괄(지역별고용조사, 고용률·실업률)"),
+    ("101", "DT_1YL5802", "Y", 5, "제조업 종사자수(등록기반)(시도/시/군/구)"),
+    ("101", "DT_1YL15014", "Y", 5, "종사자수(등록기반)(시도/시/군/구)"),
+    ("101", "DT_1YL20921", "Y", 6, "재정자립도(시도/시/군/구)"),
+    ("101", "DT_1YL20631", "Y", 11, "고령인구비율(시도/시/군/구)"),
+    ("101", "DT_1YL20981", "Y", 3, "인구 천명당 의료기관 종사 의사수(시도/시/군/구)"),
+    ("101", "DT_1YL12701", "Y", 3, "독거노인가구비율(시도/시/군/구)"),
+]
+
+
 def kosis_rows(org, tbl, prd, recent, order):
     p = {"method": "getList", "apiKey": KOSIS, "format": "json", "jsonVD": "Y", "prdSe": prd, "newEstPrdCnt": recent, "orgId": org, "tblId": tbl, "itmId": "ALL"}
     for i in range(1, 9):
@@ -431,9 +443,9 @@ def kosis_split(org, tbl, prd, recent, order, codes, depth=0):
         return out
 
 
-def job_kosis_pop():
+def job_kosis_pop(tables=None, name="kosis_pop"):
     done = {}
-    for org, tbl, prd, recent, desc in KOSIS_TABLES:
+    for org, tbl, prd, recent, desc in (tables or KOSIS_TABLES):
         key = "%s_%s" % (tbl, prd)
         try:
             mt = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=ITM&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (urllib.parse.quote(KOSIS, safe=""), org, tbl)))
@@ -454,7 +466,7 @@ def job_kosis_pop():
         except Exception as e:  # noqa: BLE001
             done[key] = {"desc": desc, "error": safe(e)}
         print(" ", key, json.dumps(done[key], ensure_ascii=False)[:300], flush=True)
-    LOG["jobs"]["kosis_pop"]["tables"] = done
+    LOG["jobs"][name]["tables"] = done
 
 
 def job_nps_closed():
@@ -551,6 +563,7 @@ RUN = {
     "kosis_probe": job_kosis_probe,
     "kosis_probe2": job_kosis_probe2,
     "kosis_pop": job_kosis_pop,
+    "kosis_pop2": lambda: job_kosis_pop(KOSIS_TABLES2, "kosis_pop2"),
     "nps_closed": job_nps_closed,
 }
 
