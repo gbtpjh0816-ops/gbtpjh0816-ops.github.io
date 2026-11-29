@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261129k1';
+  var VER = '20261129m1';
   var D = null, loading = null, root = null, cur = null, LIST = {};
   var st = { reg: '경북', ov: 'v', vr: 'n', vg: 'nat', vl: '6', vi: 'reg', vt: 'reg', vn: 20, ir: 'n', ii: '', it: 'reg', br: 'n', bc: 'reg', by: 'found', bt: 'reg', lz: '', rc: 2, nk: 2, ug: '전체' };
   var JG = '전남광주';
@@ -64,20 +64,20 @@
     var vals = rows.map(function (r) { return r.v; }).concat(o.ref ? [o.ref.v] : []), hi = Math.max(0, Math.max.apply(null, vals)) || 1;
     var h = top + rows.length * rh + (o.ref ? 22 : 6), svg = svgIn(box, w, h, o.aria), x0 = stack ? 1 : lw, x1 = w - vw;
     function X(v) { return x0 + Math.max(0, v) / hi * (x1 - x0); }
+    var hasRef = o.ref && o.ref.v != null, xr = hasRef ? X(o.ref.v) : 0;
+    if (hasRef) S('line', { x1: xr, x2: xr, y1: top - 2, y2: top + rows.length * rh + 4, 'class': 'ref', 'stroke-dasharray': '4 3' }, svg); // 막대·값 글자 아래에 깐다
     rows.forEach(function (r, i) {
       var y0 = top + i * rh, y = stack ? y0 + 19 : y0 + (rh - bh) / 2, g = S('g', { 'class': 'row', tabindex: 0, 'aria-label': r.label + ' ' + f(r.v) }, svg);
       S('rect', { x: 0, y: y0, width: w, height: rh, 'class': 'hit' }, g);
       if (stack) T(g, x0, y0 + 13, fitT(r.label, w - 4, 12, r.hi ? 700 : 400), r.hi ? 'strong' : 'ink', 'start');
       else T(g, x0 - 8, y + bh / 2 + 4, r.label, r.hi ? 'strong' : 'ink', 'end');
       S('path', { d: hbarD(x0, y, X(r.v) - x0, bh, 4), 'class': 'ec-bar ' + (r.cls || (r.hi ? 'ec-hi' : (o.cls || 'ec-mu'))) }, g);
-      T(g, X(r.v) + 6, y + bh / 2 + 4, f(r.v), r.hi ? 'strong' : 'ink', 'start');
+      T(g, X(r.v) + 6, y + bh / 2 + 4, f(r.v), (r.hi ? 'strong' : 'ink') + (hasRef ? ' sh-halo' : ''), 'start');
       bindTip(box, g, { title: r.label, rows: r.tip || [[o.name || '값', f(r.v)]] });
       clickable(g, r.on);
     });
     S('line', { x1: x0, x2: x0, y1: top - 2, y2: top + rows.length * rh, 'class': 'axis' }, svg);
-    if (o.ref && o.ref.v != null) {
-      var xr = X(o.ref.v);
-      S('line', { x1: xr, x2: xr, y1: top - 2, y2: top + rows.length * rh + 4, 'class': 'ref', 'stroke-dasharray': '4 3' }, svg);
+    if (hasRef) {
       var lab = o.ref.label + ' ' + f(o.ref.v), lwd = tw(lab, 12, 600);
       T(svg, Math.max(lwd / 2 + 2, Math.min(w - lwd / 2 - 2, xr)), top + rows.length * rh + 18, lab, 'strong', 'middle');
     }
