@@ -405,6 +405,8 @@ def b_subway():
         nm = clean(r[ni])
         if not ll or not nm:
             continue
+        a, b = num(r[la]), num(r[lo])
+        ll = (a, b) if round(a, 5) == ll[0] else (b, a)   # 평균은 반올림 전 값으로
         nm = re.sub(r"\(.*?\)", "", nm).strip()
         if not nm.endswith("역"):
             nm += "역"
