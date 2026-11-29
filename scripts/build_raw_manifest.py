@@ -67,6 +67,24 @@ except (OSError, ValueError, KeyError):
     pass
 for _k in NPS_FILES:
     GROUP[_k] = ("산업·사업체", LIC_PORTAL)
+# 지역 물가(국가통계포털 시도별 소비자물가지수, 경상북도 밥상물가): 화면은 경제지표·동향 › 지역 물가
+LIC_GBWEB = "출처 표시(경상북도 물가정보 누리집)"
+CPI_RAW = [("DT_1J22003", "소비자물가지수(2020=100) 시도별 총지수", "전국·17개 시도(2026년 출범 전남광주통합특별시 포함) · 월별 · 지수"),
+           ("DT_1J22001", "지출목적별 소비자물가지수(품목포함, 2020=100)", "전국·시도 · 12대 지출목적~품목 분류 전부 · 월별 · 지수"),
+           ("DT_1J22002", "품목성질별 소비자물가지수(2020=100)", "전국·시도 · 상품·서비스와 농축수산물·공업제품·석유류·집세·외식 등 분류 전부 · 월별 · 지수"),
+           ("DT_1J22005", "생활물가지수(2020=100)", "전국·시도 · 생활물가지수·식품·식품 이외·전월세 등 묶음 지수 · 월별"),
+           ("DT_1J22004", "신선식품지수(2020=100)", "전국·시도 · 신선식품·신선어개·신선채소·신선과실 등 묶음 지수 · 월별"),
+           ("DT_1YL20581", "소비자물가 등락률(시도/시, e-지방지표)", "전국·시도·주요 도시 · 1년 전 대비 등락률(%) · 월별")]
+for _tb, _st, _sc in CPI_RAW:
+    _rel = "data/raw/place/kosis_cpi_%s.csv.gz" % _tb
+    INFO[_rel] = ("국가데이터처", "소비자물가조사 「%s」" % _st, _sc + " · 국가통계포털 원자료(한 줄에 값 하나)", "국가통계포털_시도별_" + _tb)
+    GROUP[_rel] = ("물가·금융·경기", LIC_KOSIS)
+INFO.update({
+    "data/raw/place/gb_table_price.csv.gz": ("경상북도", "경상북도_밥상물가 정보조회(오픈API)", "도 평균·22개 시군 · 주요 식료품 가격(원) · 오픈API 값에 조사일이 없어 받은 달로 적고 달마다 쌓음", "경상북도_밥상물가_오픈API"),
+    "data/raw/place/gb_table_price_hist.csv.gz": ("경상북도", "물가정보 누리집 밥상물가(월별 표)", "도 평균·시군 · 주요 식료품 14개 가격(원) · 누리집이 공표한 달 전부(0은 그달 조사 값 없음)", "경상북도_밥상물가_누리집_월별"),
+})
+GROUP.update({"data/raw/place/gb_table_price.csv.gz": ("물가·금융·경기", LIC_PORTAL), "data/raw/place/gb_table_price_hist.csv.gz": ("물가·금융·경기", LIC_GBWEB)})
+PAGE_OF = {rel: "#econ/prices" for rel in INFO if "/kosis_cpi_" in rel or "/gb_table_price" in rel}
 # 국가통계포털에서 받은 표(data/raw/place/kosis_*.csv.gz)는 받기 기록(log_*.json)의 설명으로 자동 등록
 KOSIS_GROUP = [("인구", "인구·지역"), ("이동", "인구·지역"), ("출생", "인구·지역"), ("고령", "인구·지역"), ("청년", "인구·지역"), ("노인", "인구·지역"),
                ("주택", "인구·지역"), ("빈집", "인구·지역"), ("재정", "인구·지역"), ("의사", "인구·지역"), ("의료", "인구·지역"), ("생활인구", "인구·지역"),
@@ -123,10 +141,13 @@ URLS = {
     "data/raw/nps/nps_region.csv.gz": portal("15083277"), "data/raw/nps/nps_region_industry.csv.gz": portal("15083277"),
     "data/raw/nps/nps_corp_list.csv.gz": portal("15083277"),
     "data/raw/place/nps_decline.csv.gz": portal("15083277"),
+    "data/raw/place/gb_table_price.csv.gz": portal("15143783", "openapi"),
+    "data/raw/place/gb_table_price_hist.csv.gz": "https://www.gb.go.kr/open_content/mulga/mulga_gb/pages/table_price/table_price.jsp",
 }
+URLS.update({"data/raw/place/kosis_cpi_%s.csv.gz" % tb: kosis_url(tb, "101") for tb, _st, _sc in CPI_RAW})
 PAGE = {"산업·사업체": "#analysis/00", "고용": "#analysis/pop", "인구·지역": "#analysis/pop", "입지·산업단지": "place/",
         "무역": "#analysis/00", "물가·금융·경기": "#econ", "농림수산·식품": "#analysis/theme/fchain", "산학연": "#sanhak"}
-PAGE_NAME = {"#analysis/00": "지역통계 분석", "#analysis/pop": "인구·지역소멸", "place/": "입지·산업단지", "#econ": "경제지표·동향",
+PAGE_NAME = {"#analysis/00": "지역통계 분석", "#analysis/pop": "인구·지역소멸", "place/": "입지·산업단지", "#econ": "경제지표·동향", "#econ/prices": "지역 물가",
              "#analysis/theme/fchain": "식품 가치사슬", "#sanhak": "산학연 정보"}
 
 
@@ -156,6 +177,8 @@ SUB_RULES = [  # (큰 분류, 세부 분류, 이름·범위에 들어 있는 말
     ("입지·산업단지", "산업단지", ["산업단지"]),
     ("입지·산업단지", "등록공장", ["등록공장", "공장"]),
     ("무역", "수출입", ["수출입"]),
+    ("물가·금융·경기", "소비자물가(시도)", ["소비자물가지수", "생활물가지수", "신선식품지수", "소비자물가 등락률"]),
+    ("물가·금융·경기", "밥상물가(경북 시군)", ["밥상물가"]),
     ("물가·금융·경기", "경제통계", ["경제통계", "물가", "금리"]),
     ("산학연", "연구소기업", ["연구소기업"]),
     ("산학연", "벤처기업", ["벤처"]),
@@ -331,7 +354,7 @@ def period(p):
         r = csv.reader(f)
         head = next(r, [])
         n, lo, hi = 0, None, None
-        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE", "시점") else None
+        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE", "시점", "받은달", "조사월") else None
         for row in r:
             n += 1
             if yi is not None and row and row[yi][:4].isdigit():
@@ -360,6 +383,7 @@ def updates():
     return [
         {"what": "산업·사업체·고용 통계(국가통계포털), 시도별 수출입(관세청), 산업단지 현황(한국산업단지공단)", "how": A, "cycle": "매월 2일·16일", "last": _date("data/region/index.json", "built")},
         {"what": "물가·금리·환율·주가·국제 원자재·경기·지역 금융(한국은행 경제통계시스템)", "how": A, "cycle": "매주 화요일", "last": _date("data/ecos/econ.json", "meta", "built")},
+        {"what": "지역 물가: 시도별 소비자물가지수(국가통계포털)·경상북도 밥상물가(공공데이터포털·물가정보 누리집)", "how": A, "cycle": "매월 3일", "last": _date("data/ecos/prices_region.json", "meta", "built")},
         {"what": "인구·이동·출생·고용·지역소멸 지표(국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/pop/pop.json", "meta", "built")},
         {"what": "산업테마·식품 가치사슬(국가통계포털·관세청)", "how": A, "cycle": "매월 3일", "last": _date("data/theme/themes.json", "meta", "built")},
         {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 3일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
@@ -384,7 +408,7 @@ def main():
         if n < 1:
             continue
         grp, lic = GROUP.get(rel, ("기타", "각 기관의 이용 조건"))
-        pg = PAGE.get(grp, "")
+        pg = PAGE_OF.get(rel) or PAGE.get(grp, "")
         files.append({"path": rel, "org": org, "stat": stat, "scope": scope, "period": per or FIXED.get(rel, ""), "rows": n,
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic,
                       "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})

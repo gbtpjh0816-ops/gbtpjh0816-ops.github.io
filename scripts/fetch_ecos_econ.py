@@ -2,6 +2,7 @@
 
 담는 자료(자료마다 한국은행이 공개한 가장 이른 달부터 최신까지):
 - 전국: 기준금리, 소비자물가지수(총지수·식료품·주거·교통), 생산자물가지수, 수출·수입물가지수, 환율(원/달러·위안·엔·유로),
+  국제상품가격(902Y003, 국제통화기금 자료: 원유 3종·천연가스·유연탄·농산물·금·비철금속 등 표의 품목 전부),
   수출입 총괄(통관 기준 수출·수입 금액), 경제심리지수, 소비자심리지수, 기업경기실사지수(전산업·제조업·비제조업 업황 실적)
 - 지역(한국은행 지역본부·시도): 제조업·비제조업 업황 BSI(실적), 소비자심리지수(지역), 예금은행 가계대출·원화대출금 잔액,
   은행 연체율(원화대출·가계·중소기업), 지가변동률, 미분양주택
@@ -12,6 +13,7 @@
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -116,9 +118,36 @@ def cpi_items():
     print("cpi_items", len(out), "items", p.stat().st_size, "bytes")
 
 
+def probe():
+    """PROBE=1: 통계표 목록에서 금·원유·유가·원자재·국제상품 관련 표와 그 항목을 찾아 화면에만 적는다(저장하지 않음)."""
+    rows, s = [], 1
+    while True:
+        d = get(f"StatisticTableList/{{KEY}}/json/kr/{s}/{s + 999}").get("StatisticTableList", {})
+        rows += d.get("row", [])
+        s += 1000
+        if s > d.get("list_total_count", 0):
+            break
+    print("tables", len(rows))
+    pat = re.compile(r"(원유|유가|원자재|국제상품|국제 상품|상품가격|귀금속|금시세|금 가격|금가격|^금$|\(금\)|국제금|금\s*\(|비철|곡물)")
+    hits = [r for r in rows if pat.search(r.get("STAT_NAME") or "")]
+    for r in hits:
+        print("TABLE", r.get("STAT_CODE"), r.get("P_STAT_CODE"), r.get("CYCLE"), r.get("SRCH_YN"), r.get("STAT_NAME"), r.get("ORG_NAME"), flush=True)
+    for r in hits:
+        if r.get("SRCH_YN") != "Y":
+            continue
+        try:
+            for it in items(r["STAT_CODE"]):
+                print("ITEM", r["STAT_CODE"], it.get("GRP_NAME"), it.get("ITEM_CODE"), it.get("ITEM_NAME"), it.get("P_ITEM_CODE"), it.get("CYCLE"), it.get("START_TIME"), it.get("END_TIME"), it.get("UNIT_NAME"), it.get("DATA_CNT"), flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("ITEM-ERR", r["STAT_CODE"], str(e)[:200])
+
+
 def main():
     if not KEY:
         sys.exit("ECOS_API_KEY is empty")
+    if os.environ.get("PROBE", "").strip():
+        probe()
+        return
     D = {"meta": {"built": NOW.strftime("%Y-%m-%d"), "org": "한국은행 경제통계시스템(ECOS)",
                   "note": "자료마다 한국은행 경제통계시스템이 공개한 가장 이른 시점부터 받는다. 지역 경기·소비자 심리는 한국은행 지역본부 조사(권역·도시 단위 포함)."},
          "nat": {}, "reg": {}, "ann": {}}
@@ -143,6 +172,9 @@ def main():
         nat("fx_" + code, nm + " 환율(매매기준율, 월평균)", "731Y004", "M", code, "0000100", unit="원")
     nat("kospi", "코스피 지수(월말 종가)", "901Y014", "M", "1070000", unit="1980.1.4=100")
     nat("kosdaq", "코스닥 지수(월말 종가)", "901Y014", "M", "2090000", unit="1996.7.1=1000")
+    # 국제상품가격(국제통화기금 자료): 원유(WTI·Dubai·Brent)·천연가스·유연탄·농산물·금·비철금속 등 표에 있는 품목 전부
+    for code, nm in codes_of(items("902Y003"), "계정항목", "M"):
+        nat("cm_" + code, re.sub(r"\s*-\s*", " ", nm).strip(), "902Y003", "M", code)
     nat("exp", "수출금액(통관 기준)", "901Y118", "M", "T002")
     nat("imp", "수입금액(통관 기준)", "901Y118", "M", "T004")
     nat("esi", "경제심리지수(순환변동치)", "513Y001", "M", "E2000")
