@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'realty', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
   var SITE = '박종혁의 지역산업·공간정보 스마트 분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
@@ -49,7 +49,7 @@
       document.title = c.view === 'home' || !link ? SITE : (lb ? lb.textContent : link.textContent) + ' · ' + SITE;
       shown = c.view;
     }
-    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ') && !!c.param && !changed;
+    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty') && !!c.param && !changed;
     if (c.target) {
       if (c.target.tagName === 'DETAILS') c.target.open = true;
       requestAnimationFrame(function () { c.target.scrollIntoView({ block: 'start' }); });
@@ -59,6 +59,7 @@
     if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
     if (c.view === 'indicators') { initCalcs(); if (window.GBI) window.GBI.show(c.param || ''); }
     if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
+    if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
     if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
@@ -258,6 +259,7 @@
         if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
         else if (c.view === 'indicators' && window.GBI) window.GBI.show(c.param || '');
         else if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
+        else if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
         setTimeout(function () { window.scrollTo(0, y); }, 400);
       }, 60);
     });
@@ -562,6 +564,34 @@
       return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
     }).then(function (t) { return t.charCodeAt(0) === 0xFEFF ? t : '\uFEFF' + t; });
   }
+  // 여러 조각(예: 부동산 실거래가 연도별 파일)을 한 CSV로: 머리글이 같으면 이어 붙이고, 다르면 첫 조각의 열 순서에 맞춰(없는 열은 덧붙여) 옮긴다
+  function csvSplit(line) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (q) { if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur); return out;
+  }
+  function csvJoin(a) { return a.map(function (c) { c = c == null ? '' : String(c); return /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }
+  function rawBlob(f) {
+    if (!f.parts || f.parts.length < 2) return rawText(f.path).then(function (t) { return new Blob([t], { type: 'text/csv;charset=utf-8' }); });
+    var head = null, cols = null, chunks = ['﻿', ''];
+    return f.parts.reduce(function (p, path) {
+      return p.then(function () { return rawText(path); }).then(function (t) {
+        t = t.replace(/^﻿/, ''); var k = t.indexOf('\n'), h = (k < 0 ? t : t.slice(0, k)).replace(/\r$/, ''), body = k < 0 ? '' : t.slice(k + 1);
+        if (head === null) { head = h; cols = csvSplit(h); }
+        if (h === head) { if (body) chunks.push(body.charAt(body.length - 1) === '\n' ? body : body + '\n'); return; }
+        var map = csvSplit(h).map(function (c) { var j = cols.indexOf(c); if (j < 0) { cols.push(c); j = cols.length - 1; } return j; }), out = [];
+        body.split('\n').forEach(function (ln) { if (!ln) return; var v = csvSplit(ln.replace(/\r$/, '')), row = []; for (var i = 0; i < cols.length; i++) row.push(''); map.forEach(function (j, i) { row[j] = v[i]; }); out.push(csvJoin(row)); });
+        if (out.length) chunks.push(out.join('\n') + '\n');
+      });
+    }, Promise.resolve()).then(function () {
+      chunks[1] = csvJoin(cols) + '\n'; // 머리글(나중 조각에서 늘어난 열 포함). 앞 조각 줄의 빈 열은 끝에 있으므로 그대로 읽힌다
+      return new Blob(chunks, { type: 'text/csv;charset=utf-8' });
+    });
+  }
   var JSZP = null;
   function jszip() {
     if (window.JSZip) return Promise.resolve(window.JSZip);
@@ -619,7 +649,7 @@
       bt.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; bt.appendChild(document.createTextNode('CSV · ' + mb(f.bytes)));
       bt.addEventListener('click', function () {
         var t0 = bt.lastChild.nodeValue; bt.disabled = true; bt.lastChild.nodeValue = '받는 중…';
-        rawText(f.path).then(function (t) { saveFile(new Blob([t], { type: 'text/csv;charset=utf-8' }), f.name + '.csv'); bt.lastChild.nodeValue = t0; bt.disabled = false; },
+        rawBlob(f).then(function (b) { saveFile(b, f.name + '.csv'); bt.lastChild.nodeValue = t0; bt.disabled = false; },
           function (e) { bt.lastChild.nodeValue = t0; bt.disabled = false; var a = el('a', null, '압축 파일로 받기'); a.href = f.path; a.setAttribute('download', ''); act.appendChild(a); console.warn(e); });
       });
       act.appendChild(bt);
@@ -664,21 +694,23 @@
       }
       smartFind(m);
       var total = 0; m.files.forEach(function (f) { total += f.bytes; });
-      if (note) note.textContent = m.files.length + '개 파일 · 내려받을 크기 약 ' + mb(total) + '(풀면 더 커짐) · 목록 기준일 ' + m.built + ' · PC에서 받기를 권합니다.';
+      var zf = m.files.filter(function (f) { return !f.big; }), big = m.files.length - zf.length, ztot = zf.reduce(function (a, f) { return a + f.bytes; }, 0);
+      if (note) note.textContent = m.files.length + '개 파일 · 내려받을 크기 약 ' + mb(total) + '(풀면 더 커짐) · 목록 기준일 ' + m.built + ' · PC에서 받기를 권합니다.' + (big ? ' 부동산 실거래가 ' + big + '개(약 ' + mb(total - ztot) + ')는 크기가 커서 묶음 받기에서 빼고, 아래 목록에서 하나씩 받습니다.' : '');
       if (all) all.addEventListener('click', function () {
         var t0 = all.textContent; all.disabled = true;
         var setT = function (t) { all.lastChild.nodeValue = t; };
-        setT('받는 중… 0/' + m.files.length);
+        setT('받는 중… 0/' + zf.length);
         jszip().then(function (JSZip) {
           var z = new JSZip(), done = 0, d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
           var readme = ['박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) 원자료', '받은 날: ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' · 목록 기준일 ' + m.built, ''];
-          return m.files.reduce(function (p, f) {
+          return zf.reduce(function (p, f) {
             return p.then(function () { return rawText(f.path); }).then(function (t) {
-              z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + m.files.length);
+              z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + zf.length);
               readme.push(f.name + '.csv — ' + f.org + ' 「' + f.stat + '」 · ' + f.scope + ' · ' + (f.period || '') + ' · ' + fmt(f.rows) + '행');
             });
           }, Promise.resolve()).then(function () {
             readme.push('', '값은 각 기관이 공개한 그대로이며, 비공개 칸은 비워 두었습니다. 원 기관의 이용 조건을 따릅니다.');
+            if (big) readme.push('부동산 실거래가(국토교통부) 원자료는 크기가 커서 이 묶음에 넣지 않았습니다. 자료 출처 화면의 목록에서 유형별로 받을 수 있습니다.');
             z.file('읽어보기.txt', '\uFEFF' + readme.join('\r\n'));
             setT('압축하는 중…');
             return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
