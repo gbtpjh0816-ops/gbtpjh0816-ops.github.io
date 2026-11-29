@@ -30,7 +30,7 @@ RAW = Path(os.environ.get("AUCTION_RAW") or ROOT / "data" / "raw" / "place")  # 
 OB = RAW / "onbid"
 OUT = Path(os.environ.get("AUCTION_OUT") or ROOT / "data" / "rtms")
 KST = timezone(timedelta(hours=9))
-CODES = OUT / "sgg_codes.json"
+CODES = ROOT / "data" / "rtms" / "sgg_codes.json"  # 시군구 코드표(scripts/rtms_codes.py)
 
 # 시도 짧은 이름(통계 파일에 쓰인 이름) ← 주소의 시도 이름
 SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산",
@@ -216,6 +216,47 @@ def dt(s):
     return s[:12]
 
 
+def dt_txt(s):
+    """yyyymmddhhmm → '2026-12-01 10:00'(시각이 없으면 날짜만). 화면·지도에 그대로 보이는 꼴."""
+    s = dt(s)
+    if not s:
+        return ""
+    d = "%s-%s-%s" % (s[:4], s[4:6], s[6:8])
+    return d + (" %s:%s" % (s[8:10], s[10:12]) if len(s) >= 12 else "")
+
+
+def yes(v):
+    return (v or "").strip().upper() == "Y"
+
+
+def code_map():
+    """지번 고유번호(PNU)의 시군구 코드 → 지금 실거래가·지도 시군구 코드(data/rtms/sgg_codes.json). 바뀌기 전 코드(군위·전남광주·인천 등)는
+    지금 코드로 옮기고(여럿으로 나뉜 곳은 읍면동 이름으로), 시도·시군구 이름도 지금 이름으로 맞춘다. 돌려주는 것: f(sgg5, 읍면동) → (코드, 시도 짧은 이름, 시군구 이름)."""
+    try:
+        c = json.loads(CODES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return lambda s, d: (s, "", "")
+    sg, old, sido = c.get("sgg") or {}, c.get("old") or {}, c.get("sido") or {}
+
+    def name(k):
+        x = sg.get(k) or {}
+        if not x.get("leaf"):
+            return "", ""
+        return short(sido.get(x.get("sido"), "")), ("세종특별자치시" if k == "36110" else sgg_disp(x.get("name")))
+
+    def f(s, dong):
+        seen = 0
+        while s and s in old and not (sg.get(s) or {}).get("leaf") and seen < 4:
+            to = old[s].get("to") or []
+            d0 = (dong or "").split(" ")[0]
+            hit = [t for t in to if d0 and d0 in ((sg.get(t) or {}).get("dongs") or [])]
+            s = (hit or to or [s])[0]
+            seen += 1
+        a, b = name(s)
+        return s, a, b
+    return f
+
+
 def items_build(asof):
     rows = rdict(OB / "items.csv.gz")
     if not rows:
@@ -228,12 +269,14 @@ def items_build(asof):
             if k and (k not in wins or r.get("cltrOpbdDt", "") > wins[k].get("cltrOpbdDt", "")):
                 wins[k] = r
     now = asof.replace("-", "") + "0000"
+    cmap = code_map()
     by = {}
     for r in rows:
         by.setdefault(r.get("cltrMngNo", ""), []).append(r)
-    # 항목 이름은 지도 화면(land/land.js)이 읽는 이름에 맞춤: appr 감정가, minbid 최저입찰가, start·end 입찰 기간, status 진행 상태, fails 유찰 횟수, use 용도, area 면적
-    cols = ["no", "cltr", "pbanc", "prpt", "dsps", "usgL", "usgM", "usgS", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
-            "landA", "bldA", "area", "appr", "minbid", "lrate", "start", "end", "rnd", "fails", "status", "pvct", "share", "batch", "org", "rqst", "rounds",
+    # 항목 이름은 지도 화면(land/land.js)이 읽는 이름에 맞춤: id 물건관리번호, appr 감정가, minbid 최저입찰가, start·end 입찰 기간, status 진행 상태,
+    # fails 유찰 횟수, use 용도, area 면적. 지도는 fields 의 설명을 이름표로 그대로 보여 주므로 설명은 읽는 말로, 값도 읽을 수 있는 꼴로 둔다.
+    cols = ["id", "cltr", "pbanc", "prpt", "dsps", "usgM", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
+            "landA", "bldA", "area", "appr", "minbid", "lrate", "start", "end", "rnd", "fails", "status", "bidm", "evc", "flags", "org", "rqst",
             "win", "wrate", "wdt", "wbid"]
     out = []
     for no, rs in by.items():
@@ -253,6 +296,12 @@ def items_build(asof):
         rs.sort(key=score)
         r = rs[0]
         sgg5, bjd, jb = pnu_parts(r.get("ltnoPnu"))
+        sdn, sgn = short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm"))
+        if sgg5:
+            s2, a2, b2 = cmap(sgg5, r.get("lctnEmdNm", ""))
+            if a2 and b2:
+                bjd = s2 + bjd[5:] if bjd else bjd
+                sgg5, sdn, sgn = s2, a2, b2
         d = dtl.get(no, {})
         w = wins.get(no)
         lowst = num(r.get("lowstBidPrcIndctCont"))
@@ -261,26 +310,36 @@ def items_build(asof):
         if PERSON_HINT.search(name):
             name = ""
         la, ba = num(r.get("landSqms")), num(r.get("bldSqms"))
+        la, ba = (la or None), (ba or None)
+        bidm = " · ".join(x for x in (r.get("bidDivNm", "").strip(), r.get("cptnMthodNm", "").strip(), r.get("bidMthodNm", "").strip()) if x and x not in ("-", "None"))
+        evc = r.get("evcRsbyTrgtCont", "").strip()
+        flags = " · ".join(x for x, on in (("지분 물건", yes(r.get("alcYn"))), ("일괄 입찰", yes(r.get("batcBidYn"))), ("수의계약 가능", yes(r.get("pvctTrgtYn")))) if on)
+        nsq = (r.get("pbctNsq") or "").strip()
         out.append([no, num(r.get("onbidCltrno")), num(r.get("onbidPbancNo")), PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")), r.get("dspsMthodNm", ""),
-                    r.get("cltrUsgLclsCtgrNm", ""), r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm") or r.get("cltrUsgMclsCtgrNm", ""), name,
-                    short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm")), sgg5, r.get("lctnEmdNm", ""), bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
-                    la, ba, ba or la, apsl, lowst if isinstance(lowst, (int, float)) else None,
-                    round(lowst / apsl * 100, 2) if isinstance(lowst, (int, float)) and apsl else None,
-                    dt(r.get("cltrBidBgngDt")), dt(r.get("cltrBidEndDt")), r.get("pbctNsq", ""), num(r.get("usbdNft")),
-                    STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), r.get("pvctTrgtYn", ""), 1 if r.get("alcYn") == "Y" else 0,
-                    1 if r.get("batcBidYn") == "Y" else 0, org_ok(r.get("orgNm")), org_ok(r.get("rqstOrgNm")), len(rs),
-                    num(w.get("scfbAmt")) if w else None, num(w.get("apslPrcCtrsScfbPrcRto")) if w else None, dt(w.get("cltrOpbdDt"))[:8] if w else "",
+                    r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm") or r.get("cltrUsgMclsCtgrNm", ""), name,
+                    sdn, sgn, sgg5, r.get("lctnEmdNm", ""), bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
+                    la, ba, ba or la, apsl, lowst if isinstance(lowst, (int, float)) and lowst > 0 else None,
+                    round(lowst / apsl * 100, 2) if isinstance(lowst, (int, float)) and lowst > 0 and apsl else None,
+                    dt_txt(r.get("cltrBidBgngDt")), dt_txt(r.get("cltrBidEndDt")), ("%d회차" % int(nsq)) if nsq.isdigit() else nsq, num(r.get("usbdNft")),
+                    STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), bidm, "" if evc in ("-", "None") else evc, flags,
+                    org_ok(r.get("orgNm")), org_ok(r.get("rqstOrgNm")),
+                    num(w.get("scfbAmt")) if w else None, num(w.get("apslPrcCtrsScfbPrcRto")) if w else None, dt_txt(w.get("cltrOpbdDt"))[:10] if w else "",
                     num(w.get("vldBddrNope")) if w else None])
     ci = {k: i for i, k in enumerate(cols)}
     out.sort(key=lambda x: (SIDO_ORDER.index(x[ci["sido"]]) if x[ci["sido"]] in SIDO_ORDER else 99, x[ci["sgg5"]] or "", x[0]))
-    fields = {"no": "물건관리번호", "cltr": "온비드 물건번호", "pbanc": "온비드 공고번호", "prpt": "재산 유형", "dsps": "처분 방식(매각·임대)",
-              "usgL": "용도 대분류", "usgM": "용도 중분류", "usgS": "용도 소분류", "use": "용도(소분류, 없으면 중분류)", "name": "물건명(공고 그대로)", "sido": "시도(짧은 이름)", "sgg": "시군구",
-              "sgg5": "시군구 코드(지번 PNU 앞 5자리)", "dong": "읍면동", "bjd": "법정동 코드(PNU 앞 10자리)", "jibun": "지번(PNU에서, 산은 '산 ')",
-              "addr": "지번 주소(물건상세, 받은 물건만)", "road": "도로명 주소(물건상세, 받은 물건만)", "landA": "토지 면적(㎡)", "bldA": "건물 면적(㎡)",
-              "area": "면적(㎡, 건물 면적, 없으면 토지 면적)", "appr": "감정평가금액(원)", "minbid": "최저입찰가(원, 비공개면 빈칸)", "lrate": "감정가 대비 최저입찰가(%)",
-              "start": "입찰 시작(yyyymmddhhmm)", "end": "입찰 종료(yyyymmddhhmm)", "rnd": "회차", "fails": "유찰 횟수", "status": "진행 상태", "pvct": "수의계약 가능(Y/N)", "share": "지분 물건(1)",
-              "batch": "일괄 입찰(1)", "org": "공고 기관", "rqst": "의뢰 기관(압류재산)", "rounds": "목록에 있는 공매 조건(회차) 수",
-              "win": "낙찰가(원, 받은 입찰 결과에 있을 때)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일(yyyymmdd)", "wbid": "유효 입찰자 수"}
+    fields = {"id": "물건관리번호", "cltr": "온비드 물건번호", "pbanc": "온비드 공고번호", "prpt": "재산 유형", "dsps": "처분 방식",
+              "usgM": "용도 분류", "use": "세부 용도", "name": "물건명", "sido": "시도", "sgg": "시군구",
+              "sgg5": "시군구 코드", "dong": "읍면동", "bjd": "법정동 코드", "jibun": "지번",
+              "addr": "지번 주소", "road": "도로명 주소", "landA": "토지 면적(㎡)", "bldA": "건물 면적(㎡)",
+              "area": "면적(㎡)", "appr": "감정가(원)", "minbid": "최저입찰가(원)", "lrate": "감정가 대비 최저입찰가(%)",
+              "start": "입찰 시작", "end": "입찰 마감", "rnd": "공매 회차", "fails": "유찰 횟수", "status": "진행 상태", "bidm": "입찰 방식", "evc": "명도 책임",
+              "flags": "특이 사항", "org": "공고 기관", "rqst": "의뢰 기관",
+              "win": "낙찰가(원)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일", "wbid": "유효 입찰자 수(명)"}
+    notes = {"name": "공고 그대로(소유자 등 개인을 가리키는 말이 있으면 비움)", "sido": "짧은 이름(경북 등)", "sgg5": "지번 고유번호(PNU) 앞 5자리",
+             "bjd": "지번 고유번호(PNU) 앞 10자리", "jibun": "지번 고유번호(PNU)에서 읽음, 산은 '산 '", "addr": "물건상세 조회서비스, 받은 물건만",
+             "road": "물건상세 조회서비스, 받은 물건만", "area": "건물 면적, 없으면 토지 면적", "minbid": "비공개면 없음", "start": "yyyy-mm-dd hh:mm",
+             "end": "yyyy-mm-dd hh:mm", "flags": "지분 물건·일괄 입찰·수의계약 가능 가운데 해당하는 것", "org": "기관으로 보이는 이름만",
+             "rqst": "압류재산의 의뢰 기관, 기관으로 보이는 이름만", "win": "받은 입찰 결과에 이 물건의 낙찰이 있을 때(가장 최근 회차)", "wdt": "yyyy-mm-dd"}
     # 요약: 시도 × 용도 중분류
     summ = {"asof": asof, "n": len(out), "by": {}, "usg": {}, "prpt": {}, "stat": {}}
     for x in out:
@@ -303,7 +362,7 @@ def items_build(asof):
     summ["lrate_n"] = {k: len(v) for k, v in med.items()}
     # 지도 화면(land/)과 맞춘 꼴: {items: [물건마다 {항목: 값}], fields: {항목: 설명}, src} — 빈 값은 싣지 않는다
     items = [{k: v for k, v in zip(cols, x) if v is not None and v != ""} for x in out]
-    return {"built": "", "asof": asof, "fields": {k: fields[k] for k in cols}, "items": items,
+    return {"built": "", "asof": asof, "fields": {k: fields[k] for k in cols}, "notes": notes, "items": items,
             "src": "한국자산관리공사 「차세대 온비드 부동산 물건목록 조회서비스」(공공데이터포털 15157207)·「부동산 물건상세 조회서비스」(15157247, 주소만)·「물건 입찰결과목록 조회서비스」(15157252)"}, summ
 
 
