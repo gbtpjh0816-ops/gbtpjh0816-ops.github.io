@@ -387,6 +387,21 @@ def check_prices(line, errs, ctx):
                 break
         if not ok:
             errs.append("전국보다 높은 곳 수 %s: 문장과 자료가 다름" % t); return False
+    # 'YYYY년 M월 경북에서 가장 많이 오른 품목은 저장장치(27.8%), … 가장 많이 내린 품목은 …': 지출목적별 가장 아래 단계 품목 가운데 위·아래 세 개
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+)에서 가장 많이 오른 품목은 (.+), 가장 많이 내린 품목은 (.+)$", line)
+    if m and m.group(3) in P_REG:
+        hit = True
+        t, c = t_of(m.group(1), m.group(2)), P_REG[m.group(3)]
+        par = {it.get("p") for it in PRJ["items"]}
+        leaf = {}
+        for it in PRJ["items"]:
+            if it["k"] == "I" and it["c"] not in par and it["e"] == P_LT and t in p_yoy(c, it["c"]):
+                leaf.setdefault(it["n"], []).append(r1(p_yoy(c, it["c"])[t]))
+        vals = sorted(v for vs in leaf.values() for v in vs)
+        for part, top in ((m.group(4), vals[-3:]), (m.group(5), vals[:3])):
+            got = re.findall(r"(?:^|, )([^,()]+?)\(([−+\-]?[\d.,]+)%\)", part)
+            if len(got) != 3 or sorted(num(v) for _n, v in got) != sorted(top) or any(num(v) not in leaf.get(n.strip(), []) for n, v in got):
+                errs.append("%s 많이 오른·내린 품목 %s: 문장 %s, 자료 위·아래 %s" % (m.group(3), t, got, top)); return False
     # 경상북도 밥상물가(오픈API): 'YYYY년 M월 쌀 가격이 비싼 곳은 구미시(79,800원), … 순, 가장 싼 곳은 안동시(57,350원)'
     G = PRJ.get("gb")
     m = re.match(r"(\d{4})년 (\d{1,2})월 (.+?) 가격이 비싼 곳은 (.+) 순, 가장 싼 곳은 (.+)$", line)

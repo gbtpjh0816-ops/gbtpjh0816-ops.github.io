@@ -410,13 +410,13 @@
     var rows = [];
     leaves.forEach(function (r) { var n = r.v.length, p = at(r, tOf(mi(lastT) - 12)); if (p) rows.push({ c: r.c, label: r.n, v: (r.v[n - 1] / p - 1) * 100 }); });
     if (rows.length > 10) {
-      var g2 = el('div', 'ec-item-rank');
+      var g2 = el('div', 'ec-item-rank'), todo = []; box.appendChild(g2); // 칸을 모두 붙인 뒤에 그려야 막대 그림이 칸 너비에 맞는다
       [['많이 오른 품목', rows.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 10)], ['많이 내린 품목', rows.slice().sort(function (a, b) { return a.v - b.v; }).slice(0, 10)]].forEach(function (x) {
         var col = el('div', 'ec-item-rk'); col.appendChild(el('p', 'ec-sub-t', x[0] + ' 10 · ' + ym(lastT) + ', 1년 전 대비'));
         var cb = el('div', 'chart'); col.appendChild(cb); g2.appendChild(col);
-        hbars(cb, x[1].map(function (r) { return { label: r.label, v: r.v, hi: r.c === st.item, on: function () { st.item = r.c; redraw(); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', aria: x[0] });
+        todo.push([cb, x[1].map(function (r) { return { label: r.label, v: r.v, hi: r.c === st.item, on: function () { st.item = r.c; redraw(); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', aria: x[0] }]);
       });
-      box.appendChild(g2);
+      todo.forEach(function (x) { hbars(x[0], x[1], x[2]); });
       box.appendChild(el('p', 'note', '막대를 누르면 그 품목으로 바뀝니다. 가장 아래 단계 품목 ' + fmt(rows.length) + '개 가운데 고른 것입니다.'));
     }
     // 그래프 읽기
@@ -1318,11 +1318,11 @@
     legend(box, [[nm, 'a'], ['전국', 'b']]);
     tchart(chartBox(box), [{ name: nm, t: yA ? yA.t : [], v: yA ? yA.v : [], cls: 'a' }, { name: '전국', t: yN ? yN.t : [], v: yN ? yN.v : [], cls: 'b' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + '과 전국의 ' + cur.n + ' 상승률' }));
     // 17개 시도 비교와 고른 시도에서 많이 오른·내린 품목
-    var g2 = el('div', 'ec-item-rank'), natY = snapY(key, 'T10');
+    var g2 = el('div', 'ec-item-rank'), natY = snapY(key, 'T10'), todo = []; box.appendChild(g2); // 칸을 모두 붙인 뒤에 그려야 막대 그림이 칸 너비에 맞는다
     if (rk.length >= 3) {
       var col = el('div', 'ec-item-rk'); col.appendChild(el('p', 'ec-sub-t', '17개 시도 비교 · ' + cur.n + ' · ' + ym(LT) + ', 1년 전 대비'));
       var cb = el('div', 'chart'); col.appendChild(cb); g2.appendChild(col);
-      hbars(cb, rk.map(function (x) { return { label: x.s, v: x.v, hi: x.c === R0, on: function () { go(x.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', ref: natY == null ? null : { v: natY, label: '전국' }, aria: '시도별 ' + cur.n + ' 상승률' });
+      todo.push([cb, rk.map(function (x) { return { label: x.s, v: x.v, hi: x.c === R0, on: function () { go(x.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', ref: natY == null ? null : { v: natY, label: '전국' }, aria: '시도별 ' + cur.n + ' 상승률' }]);
     }
     var leaves = PR.items.filter(function (r) { return r.k === 'I' && !PR.kids[r.c] && r.e === LT; }), lr = [];
     leaves.forEach(function (r) { var y = snapY(r.c, R0); if (y != null) lr.push({ c: r.c, label: r.n, v: y }); });
@@ -1331,10 +1331,10 @@
       [['많이 오른 품목', upL], ['많이 내린 품목', dnL]].forEach(function (x) {
         var col2 = el('div', 'ec-item-rk'); col2.appendChild(el('p', 'ec-sub-t', nm + ' ' + x[0] + ' 10 · ' + ym(LT) + ', 1년 전 대비'));
         var cb2 = el('div', 'chart'); col2.appendChild(cb2); g2.appendChild(col2);
-        hbars(cb2, x[1].map(function (r) { return { label: r.label, v: r.v, hi: r.c === key, on: function () { pickIt(r.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', aria: nm + ' ' + x[0] });
+        todo.push([cb2, x[1].map(function (r) { return { label: r.label, v: r.v, hi: r.c === key, on: function () { pickIt(r.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', aria: nm + ' ' + x[0] }]);
       });
     }
-    box.appendChild(g2);
+    todo.forEach(function (x) { hbars(x[0], x[1], x[2]); });
     if (lr.length > 10) box.appendChild(el('p', 'note', '시도 막대를 누르면 그 시도로, 품목 막대를 누르면 그 품목으로 바뀝니다. 오른·내린 품목은 ' + nm + '에서 공표되는 가장 아래 단계 품목 ' + fmt(lr.length) + '개 가운데 고른 것입니다.'));
     tableView(box, ['시도 · 품목', '1년 전 대비', '전월 대비', '지수(2020=100)'], (natY == null ? [] : [['전국', sg(natY, 1) + '%', sg(snapM(key, 'T10'), 1) + '%', fmt((snapAt(key, 'T10') || {}).v, 2)]]).concat(rk.map(function (x) { return [x.s, sg(x.v, 1) + '%', sg(x.m, 1) + '%', fmt(x.x, 2)]; }),
       (lr.length > 10 ? upL.concat(dnL.slice().reverse()) : []).map(function (r) { var s = snapAt(r.c, R0); return [r.label, sg(r.v, 1) + '%', sg(snapM(r.c, R0), 1) + '%', fmt(s ? s.v : null, 2)]; })));
