@@ -1,0 +1,53 @@
+name: 부동산 실거래가 갱신
+
+# 국토교통부 부동산 실거래가(공공데이터포털)를 경북·대구 시군구별로 받아 data/rtms 에 저장하고 화면용 집계를 만든다.
+# 인증키는 저장소 비밀값 DATA_GO_KR_KEY 에서 읽는다. 매주 월요일, 또는 직접 실행(probe·full·update).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe(항목 확인) / full(2024년 1월부터) / update(최근 4개월)"
+        default: update
+      types:
+        description: "받을 유형(빈칸이면 전부): apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
+        default: ""
+  schedule:
+    - cron: "37 20 * * 0"   # 매주 월요일 05:37(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rtms
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 실거래가 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          MODE: ${{ inputs.mode || 'update' }}
+          TYPES: ${{ inputs.types }}
+        run: python -u scripts/fetch_rtms.py
+      - name: 화면용 집계
+        if: ${{ (inputs.mode || 'update') != 'probe' }}
+        run: python -u scripts/build_rtms.py
+      - name: 받은 자료 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rtms
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -q -m "부동산 실거래가 갱신 $(date -u +%Y-%m-%d) (${{ inputs.mode || 'update' }})"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then exit 0; fi
+            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
