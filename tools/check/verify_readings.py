@@ -35,7 +35,7 @@ COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filte
   const rows = [...c.querySelectorAll('table tr')].map(r => [...r.children].map(x => x.textContent.trim()))
     .concat([...c.querySelectorAll('.cmp-bar')].map(b => [...b.children].map(x => x.textContent.trim())))
     .concat([...c.querySelectorAll('.fc-cr')].map(b => [...b.children].map(x => x.textContent.trim())));
-  return { title: h ? h.textContent.trim() : '', lines: g ? [...g.querySelectorAll('li')].map(l => l.textContent) : null,
+  return { title: h ? h.textContent.trim() : '', lines: g ? [...g.querySelectorAll('li')].map(l => l.textContent.replace(/\\u00a0/g, ' ')) : null, // 줄바꿈 막는 빈칸(숫자·단위 붙이기)은 보통 빈칸으로
            chart: !!c.querySelector('.chart svg, .map-box svg'), rows };
 })"""
 

@@ -60,6 +60,9 @@
     return grp + ' 가운데 ' + J(metric, '이', '가') + ' 가장 높은 ' + J(noun, '은', '는') + ' ' + hi.name + '(' + f(hi.v) + '), 가장 낮은 ' + J(noun, '은', '는') + ' ' + lo.name + '(' + f(lo.v) + ')';
   }
   function manU(d) { return function (v) { return fmt(v, d) + '만 원'; }; }
+  // 화면 글자만: 금액과 단위가 두 줄로 갈라지지 않게 붙인다('3억 7,561만 원', '492만 원'). 보고서·검증용 문장은 그대로 둔다
+  function nb(s) { return String(s).replace(/(\d억) (?=\d)/g, '$1 ').replace(/(\d(?:만|억)) 원/g, '$1 원'); }
+  function nbBox(b) { if (!b) return; [].forEach.call(b.querySelectorAll('li, li b'), function (li) { [].forEach.call(li.childNodes, function (x) { if (x.nodeType === 3) x.nodeValue = nb(x.nodeValue); }); }); }
   function chgPct(a, b, up, dn, d) { // '12.3% 증가' / '같은 수준'
     var p = pct(a, b); if (p == null) return null;
     return r(p, d == null ? 1 : d) === 0 ? '같은 수준' : fmt(Math.abs(p), d == null ? 1 : d) + '% ' + (p > 0 ? up : dn);
@@ -292,7 +295,7 @@
     tb.appendChild(bd); wrap.appendChild(tb); d.appendChild(wrap); c.appendChild(d);
     return d;
   }
-  function read(c, lines) { if (window.GBR) GBR.box(c, lines); }
+  function read(c, lines, opt) { if (window.GBR) nbBox(GBR.box(c, lines, opt)); }
   function rangeBar(parent, redraw, yy) {
     var g = chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [0, '가장 긴 기간']], st.y0 == null ? st.range : -1, function (v) { st.range = v; st.y0 = st.y1 = null; redraw(); }, '기간');
     var wsp = el('span', 'ec-yr'), s0 = el('select', 'ec-sel'), s1 = el('select', 'ec-sel');
@@ -369,13 +372,13 @@
       if (row && row.l[0]) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래는 ' + fmt(row.l[0]) + '건' + (row.q[0] ? '으로 ' + than('그 앞 12개월(' + fmt(row.q[0]) + '건)', row.l[0], row.q[0], '많습니다', '적습니다', function (x) { return fmt(x) + '건'; }) : '입니다(그 앞 12개월에는 거래가 없었습니다).'));
       if (row && row.l[2] != null && row.q[2]) L.push('같은 기간 ㎡당 중위 가격은 ' + fmt(row.l[2], ud) + '만 원으로 ' + than('그 앞 12개월(' + fmt(row.q[2], ud) + '만 원)', r(row.l[2], ud), r(row.q[2], ud), '높습니다', '낮습니다', function (x) { return fmt(x, ud) + '만 원'; }));
     }
-    var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, x)); }); ht.appendChild(ul);
+    var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, nb(x))); }); ht.appendChild(ul);
     hero.appendChild(ht);
     var grid = el('div', 'ec-kpis');
     function kpi(o) {
       var k = el('article', 'ec-kpi'), hd = el('div', 'ec-kpi-h'); hd.appendChild(el('span', 'ec-kpi-l', o.label)); hd.appendChild(el('span', 'ec-kpi-t', o.when)); k.appendChild(hd);
       var vv = el('p', 'ec-kpi-v'); vv.appendChild(document.createTextNode(o.value)); if (o.unit) vv.appendChild(el('small', null, o.unit)); k.appendChild(vv);
-      var dl = el('p', 'ec-kpi-d ' + (o.dir > 0 ? 'up' : o.dir < 0 ? 'dn' : 'eq')); dl.appendChild(el('span', 'ec-arr', o.dir > 0 ? '▲' : o.dir < 0 ? '▼' : '■')); dl.appendChild(document.createTextNode(o.delta)); k.appendChild(dl);
+      var dl = el('p', 'ec-kpi-d ' + (o.dir > 0 ? 'up' : o.dir < 0 ? 'dn' : 'eq')); dl.appendChild(el('span', 'ec-arr', o.dir > 0 ? '▲' : o.dir < 0 ? '▼' : '■')); dl.appendChild(document.createTextNode(nb(o.delta).replace(/ · /g, '\u00a0·\u00a0'))); k.appendChild(dl);
       if (o.s) spark(k, o.s);
       grid.appendChild(k);
     }
@@ -527,7 +530,8 @@
     var C = F.cat[k0], c = SUM.cmp[t], ud = TY[t].ud, rent = isRent(t);
     var title = { land: '지목·용도지역별 ㎡당 중위 가격', nrg: '건물 용도·용도지역별 ㎡당 중위 가격', indu: '건물 용도·용도지역별 ㎡당 중위 가격', apt_silv: '분양권·입주권별 ㎡당 중위 가격' }[t] || (rent ? '주택 유형별 전세 ㎡당 중위 보증금' : '주택 유형별 ㎡당 중위 가격');
     var noun = k0 === 'own' ? '종류' : C.label, metric = rent ? '전세 ㎡당 중위 보증금' : '㎡당 중위 가격';
-    var cc = card(cards, title, '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 ' + keys.map(function (k) { return F.cat[k].label; }).join('·') + '(발표된 분류 그대로)로 나눴습니다. 막대 옆 괄호는 거래 건수이고, 가장 많이 거래된 것을 진하게 칠했습니다. ㎡당 가격이 높은 순으로 16개까지 보여 줍니다.', true);
+    var nShow = Object.keys(C.items).filter(function (k) { var l = C.items[k].l; return ((l[0] || 0) + (rent ? l[3] || 0 : 0)) > 0 && l[2] != null; }).length;
+    var cc = card(cards, title, '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 ' + keys.map(function (k) { return F.cat[k].label; }).join('·') + '(발표된 분류 그대로)로 나눴습니다. 막대 옆 괄호는 거래 건수이고, 가장 많이 거래된 것을 진하게 칠했습니다. 막대는 ' + (rent ? '전세 ㎡당 보증금' : '㎡당 가격') + '이 높은 순' + (nShow > 16 ? '이며 위에서 16개까지 보여 줍니다(전체는 표와 CSV).' : '입니다.'), true);
     if (keys.length > 1) chips(cc, keys.map(function (k) { return [k, F.cat[k].label]; }), k0, function (v) { st.cat[t] = v; var y = window.scrollY; show(cur); window.scrollTo(0, y); }, '분류');
     var items = Object.keys(C.items), ui = 2;
     var cnt = function (k) { var l = C.items[k].l; return rent ? (l[0] || 0) + (l[3] || 0) : l[0] || 0; }, cntU = function (k) { return C.items[k].l[0] || 0; }; // cntU: ㎡당 값을 낸 거래(전월세는 전세)
@@ -597,7 +601,7 @@
       ['대구', '경북', '전체'].forEach(function (g) { var x = c.ref && c.ref[g]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([g === '전체' ? '대구·경북' : g, '전체', '', p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 2) : v); }))); }); });
       return out;
     });
-    src(cc, t, '군위군은 2023년 7월 대구로 편입되기 전 경북 자료를 함께 셈');
+    src(cc, t, '대구 군위군에는 2023년 7월 대구 편입 전(경북 군위군) 거래도 들어 있음');
     cc._tbl = { head: head, widths: rent ? [2.2, 1, 1.2, 1.2, 1, 1, 1.1, 1] : [2.2, 1, 1.1, 1.6, 1.2, 1.2, 1], rows: trs.map(function (x) { return x.cells; }) };
     return { h: '32개 시군구 비교(' + TY[t].nm + ', 최근 12개월)', head: head, widths: cc._tbl.widths, rows: cc._tbl.rows, src: srcLine(t).replace(/^자료:\s*/, '') };
   }
@@ -634,7 +638,7 @@
       var best = R.rows.slice().sort(function (a, b) { return (+b[iv]) - (+a[iv]); })[0], id = R.cols.indexOf('법정동'), ia = R.cols.findIndex(function (h) { return /면적\(㎡\)$/.test(h); });
       L.push('가장 높은 거래금액은 ' + man(+best[iv]) + '(' + best[0].replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, m, d) { return y + '년 ' + (+m) + '월 ' + (+d) + '일'; }) + ', ' + best[id] + (ia >= 0 && best[ia] ? ', ' + AREA[t] + ' ' + fa(best[ia]) + '㎡' : '') + ')');
     }
-    if (window.GBR) GBR.box(cc, L, { title: '표 읽기' });
+    read(cc, L, { title: '표 읽기' });
     csvBtn(dlBar(cc), '전체 CSV 내려받기', nm + '_' + TY[t].nm + '_최근거래_' + m0 + '_' + F.t1, R.cols.concat(['시군구']), function () { return R.rows.map(function (x) { return x.concat([nm]); }); });
     src(cc, t);
   }
@@ -653,13 +657,13 @@
       if (F.rw[i] != null) L.push('월세 중위 월세는 ' + fmt(F.rw[i]) + '만 원(중위 보증금 ' + man(F.dw[i]) + ')입니다.');
       if (row) { var l12 = (row.l[0] || 0) + (row.l[3] || 0), q12 = (row.q[0] || 0) + (row.q[3] || 0); if (l12) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 전월세 거래는 ' + fmt(l12) + '건' + (q12 ? '으로 ' + than('그 앞 12개월(' + fmt(q12) + '건)', l12, q12, '많습니다', '적습니다', function (x) { return fmt(x) + '건'; }) : '입니다.')); }
     }
-    var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, x)); }); ht.appendChild(ul);
+    var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, nb(x))); }); ht.appendChild(ul);
     hero.appendChild(ht);
     var grid = el('div', 'ec-kpis');
     function kpi(o) {
       var k = el('article', 'ec-kpi'), hd = el('div', 'ec-kpi-h'); hd.appendChild(el('span', 'ec-kpi-l', o.label)); hd.appendChild(el('span', 'ec-kpi-t', o.when)); k.appendChild(hd);
       var vv = el('p', 'ec-kpi-v'); vv.appendChild(document.createTextNode(o.value)); if (o.unit) vv.appendChild(el('small', null, o.unit)); k.appendChild(vv);
-      var dl = el('p', 'ec-kpi-d ' + (o.dir > 0 ? 'up' : o.dir < 0 ? 'dn' : 'eq')); dl.appendChild(el('span', 'ec-arr', o.dir > 0 ? '▲' : o.dir < 0 ? '▼' : '■')); dl.appendChild(document.createTextNode(o.delta)); k.appendChild(dl);
+      var dl = el('p', 'ec-kpi-d ' + (o.dir > 0 ? 'up' : o.dir < 0 ? 'dn' : 'eq')); dl.appendChild(el('span', 'ec-arr', o.dir > 0 ? '▲' : o.dir < 0 ? '▼' : '■')); dl.appendChild(document.createTextNode(nb(o.delta).replace(/ · /g, '\u00a0·\u00a0'))); k.appendChild(dl);
       if (o.s) spark(k, o.s); grid.appendChild(k);
     }
     if (i >= 0) {
