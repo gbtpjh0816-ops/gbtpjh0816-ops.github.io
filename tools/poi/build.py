@@ -149,13 +149,21 @@ class Lawd:
                 self.sido[c[:2]] = sn
             elif c[5:] == "00000" and gn and (ei is None or not clean(r[ei])):
                 self.name[c[:5]] = (sn, gn)
-        # 세종: 시군구가 없어 시도 이름으로
-        for c in list(self.alive):
-            if c.startswith("36") and c[:5] not in self.name and c[5:] == "00000":
-                self.name[c[:5]] = (self.sido.get("36", "세종특별자치시"), "")
-        # 일반구가 있는 시는 '시' 단독 코드를 쓰지 않는다(실거래가 LAWD_CD 도 구 단위)
+        # 세종: 시군구 단계 없이 시도 하나(36110)
+        for c in list(self.name):
+            if c.startswith("36"):
+                self.name[c] = (self.sido.get("36", "세종특별자치시"), "")
+        # 일반구가 있는 시(코드 끝자리 0, 같은 앞 네 자리의 구 코드가 있음)는 '시' 코드를 쓰지 않는다(실거래가 LAWD_CD 도 구 단위).
+        # 원자료 이름은 '포항시남구'처럼 붙어 있어 '포항시 남구'로 띄운다.
+        self.parent = {}   # 구 코드 → 시 이름
         for c, (sn, gn) in list(self.name.items()):
-            if " " not in gn and gn.endswith("시") and any(o != c and o[:2] == c[:2] and v[1].startswith(gn + " ") for o, v in self.name.items()):
+            kids = [o for o in self.name if o != c and o[:4] == c[:4] and c[4] == "0"]
+            if kids and gn.endswith("시"):
+                for o in kids:
+                    on = self.name[o][1].replace(" ", "")
+                    if on.startswith(gn) and len(on) > len(gn):
+                        self.name[o] = (self.name[o][0], gn + " " + on[len(gn):])
+                        self.parent[o] = gn
                 del self.name[c]
         self.by = defaultdict(list)   # (시도2, 시군구 이름(공백 없앰)) → 코드
         self.any = defaultdict(set)   # 시군구 이름 → 코드(시도가 바뀐 곳: 군위군)
@@ -163,9 +171,9 @@ class Lawd:
             k = gn.replace(" ", "")
             self.by[(c[:2], k)].append(c)
             self.any[k].add(c)
-            if " " in gn:   # '포항시 남구' → '포항시'로도(구가 하나뿐인 주소 대비 아님: 후보가 여럿이면 쓰지 않음)
-                self.by[(c[:2], gn.split(" ")[0])].append(c)
-                self.any[gn.split(" ")[0]].add(c)
+            if c in self.parent:   # '포항시'만 적힌 주소: 후보(남구·북구)가 여럿이라 주소로는 정하지 않음
+                self.by[(c[:2], self.parent[c])].append(c)
+                self.any[self.parent[c]].add(c)
 
     def full(self, c):
         sn, gn = self.name.get(c, ("", ""))
@@ -196,7 +204,7 @@ class Lawd:
         if not s2:
             return None
         if s2 == "36":
-            return next((c for c in self.name if c.startswith("36")), None)
+            return next((c for c in sorted(self.name) if c.startswith("36")), None)
         for k in ((t[1] + t[2]) if len(t) > 2 else None, t[1]):
             if not k:
                 continue
@@ -281,7 +289,7 @@ def src_info(names):
         if md:
             d = "%s-%s-%s" % md.groups()
             t = t[:md.start()]
-        org = PROVIDERS.get(n) or (t.split("_", 1)[0] if "_" in t else "")
+        org = PROVIDERS.get(n) or (t.split("_", 1)[0] if "_" in t else "") or ((m.get("file") or "").split("_", 1)[0] if "_" in (m.get("file") or "") else "")
         stat = t.split("_", 1)[1] if "_" in t else t
         for o in org.split("·"):
             if o and o not in orgs:
@@ -621,18 +629,15 @@ def market_keys():
 
 # ───────── 묶기 ─────────
 def short_addr(a, sgg):
-    """주소에서 시도·시군구 이름을 뗀 나머지(파일이 시군구별이라 겹치는 글자를 줄임)."""
-    full = LAWD.full(sgg)
-    t = clean(a)
-    for pre in (full, full.replace("특별자치", "").replace("광역", "").replace("특별", "")):
-        if pre and t.startswith(pre + " "):
-            return t[len(pre) + 1:]
-    parts = t.split(" ")
-    sn, gn = LAWD.name.get(sgg, ("", ""))
-    k = len(gn.split(" ")) + 1 if gn else 1
-    if len(parts) > k and SIDO_ALIAS.get(parts[0]):
-        return " ".join(parts[k:])
-    return t
+    """주소에서 맨 앞의 시도·시군구 이름을 뗀 나머지(파일이 시군구별이라 겹치는 글자를 줄임). 이름이 다르게 적힌 주소는 그대로."""
+    t = clean(a).split(" ")
+    if not t or SIDO_ALIAS.get(t[0]) != sgg[:2] and not (t[0] in SIDO_ALIAS and sgg == "27720"):
+        return clean(a)
+    t = t[1:]
+    for part in LAWD.name.get(sgg, ("", ""))[1].split(" "):
+        if part and t and t[0] == part:
+            t = t[1:]
+    return " ".join(t) if t else clean(a)
 
 
 def main(check=False):
@@ -881,7 +886,7 @@ def readme(cats, stat):
          "  - `sgg` 의 열쇠는 법정동코드 앞 5자리(실거래가 LAWD_CD 와 같음, 일반구가 있는 시는 구 단위). `n` 시도·시군구 이름, `c` 중심점 [위도, 경도](상가 점의 가운데값), `b` 범위 [남, 서, 북, 동]",
          "- `<분류>/all.json` 또는 `<분류>/<시군구코드>.json` — `{\"cat\", \"cols\", \"rows\"}`. `rows` 는 `cols` 순서의 배열, 위도·경도는 WGS84 소수 다섯째 자리",
          "  - 기본 열 `name, lat, lng, sub(구분), addr(주소)`. 버스정류장은 `name, lat, lng` 만",
-         "  - 음식점·카페·편의점·대형마트·슈퍼마켓·학원의 시군구별 파일은 주소 앞의 시도·시군구 이름을 뺐습니다(`index.json` 의 `sgg.<코드>.n` 을 앞에 붙이면 전체 주소)",
+         "  - 상가(상권)정보에서 온 분류(음식점·카페·주점·편의점·슈퍼마켓·학원·체육시설)의 시군구별 파일은 주소 앞의 시도·시군구 이름을 뺐습니다(`index.json` 의 `sgg.<코드>.n` 을 앞에 붙이면 전체 주소)",
          "  - `sub`: 지하철·도시철도역은 노선(환승역은 ·로 이음), 학교는 학교급, 병원·의원은 종별, 상가는 업종 소분류. 전국 한 파일(`all.json`)에는 끝에 `sgg`(시군구코드) 열을 붙임\n  - 덧붙인 열: 학교 `level`(초·중·고·특수·각종)·`est`(설립형태), 병원·의원 `docs`(의사 수), 주차장 `kind`(노상·노외·부설)·`lots`(주차구획 수)",
          "- `../raw/poi/<분류>.csv.gz` — 같은 점을 표로(자료 출처 화면의 원자료 내려받기, 시군구 이름 포함)", "",
          "## 분류와 원자료", "", "| 분류 | 이름 | 묶음 | 점 수 | 파일 | 기준일 | 원자료 |", "|---|---|---|---:|---|---|---|"]
@@ -892,7 +897,10 @@ def readme(cats, stat):
           "- 주소의 시군구와 좌표가 10km 넘게 어긋나면 좌표가 있는 쪽 시군구로 옮깁니다. 우리나라 밖 좌표는 뺍니다.",
           "- 지하철·도시철도역: 노선마다 따로 있는 같은 이름의 역을 1km 안끼리 하나로 묶고 노선을 ·로 잇습니다(좌표는 노선별 좌표의 평균).",
           "- 초·중·고등학교: 운영상태가 '운영'인 학교만. 버스정류장: 이름·자리(약 10m)가 같은 중복은 하나만.",
-          "- 상가(상권)정보 업종 → 분류: 음식(비알코올 음료점·카페 제외) → 음식점, 비알코올 음료점·카페 → 카페, 소분류 '편의점' → 편의점, 슈퍼마켓·대형마트·백화점 등 → 대형마트·슈퍼마켓, 교육 중 학원·교습소 → 학원. 약국은 건강보험심사평가원 자료를 씁니다.",
+          "- 상가(상권)정보 업종(상권업종 대·중·소분류) → 분류: 음식 중 비알코올(카페) → 카페, 음식 중 주점 → 주점, 그 밖의 음식 → 음식점, 소분류 편의점 → 편의점, 슈퍼마켓 → 슈퍼마켓, "
+          "입시·교과·외국어·음악·미술·컴퓨터·태권도/무술·전문자격/고시·기타 기술/직업 훈련·운전 학원 → 학원, 헬스장·수영장·골프 연습장·테니스장·탁구장·볼링장·종합 스포츠시설·스쿼시/라켓볼장·기타 스포츠시설·요가/필라테스 → 체육시설. "
+          "약국·병원·의원은 건강보험심사평가원 자료를 씁니다.",
+          "- 전통시장: 원자료(소상공인시장진흥공단 「전통시장현황」)에 좌표가 없어, 같은 도로명주소(없으면 지번주소)를 쓰는 상가(상권)정보 점들의 좌표 가운데값을 시장 자리로 씁니다. 맞는 주소가 없는 시장은 싣지 않습니다.",
           "- 대표자·전화번호·사업자번호 같은 열은 받을 때 뺍니다. 상호는 공개된 상가 목록 그대로입니다.",
           "- 지난번보다 점 수가 30% 넘게 줄어든 분류는 받기 실패로 보고 지난 파일을 그대로 둡니다.", "",
           "## 지금 자료", "", "- 시군구 %d곳, 파일 %d개, 모두 %.1fMB(가장 큰 파일 %s, %.1fMB)" % (stat["sgg"], stat["files"], stat["bytes"] / 1048576, stat["max_file"][1], stat["max_file"][0] / 1048576), ""]
