@@ -247,9 +247,9 @@ class Grid:
 CATS = [
     ("subway", "지하철·도시철도역", "교통"), ("rail", "철도역", "교통"), ("bus", "버스정류장", "교통"), ("airport", "공항", "교통"), ("terminal", "버스터미널", "교통"),
     ("school", "초·중·고등학교", "교육"), ("kinder", "유치원", "교육"), ("daycare", "어린이집", "교육"), ("univ", "대학교", "교육"), ("academy", "학원", "교육"),
-    ("food", "음식점", "생활"), ("cafe", "카페", "생활"), ("conv", "편의점", "생활"), ("mart", "대형마트·슈퍼마켓", "생활"), ("market", "전통시장", "생활"), ("bank", "은행", "생활"),
-    ("hosp", "병원·의원", "의료"), ("pharm", "약국", "의료"),
-    ("pub", "관공서", "공공"), ("library", "도서관", "공공"), ("park", "공원", "공공"), ("parking", "주차장", "공공"), ("sport", "체육시설", "공공"), ("museum", "박물관·미술관", "공공"),
+    ("food", "음식점", "생활"), ("cafe", "카페", "생활"), ("bar", "주점", "생활"), ("conv", "편의점", "생활"), ("mart", "슈퍼마켓", "생활"), ("market", "전통시장", "생활"),
+    ("sport", "체육시설", "생활"), ("hosp", "병원·의원", "의료"), ("pharm", "약국", "의료"),
+    ("pub", "관공서", "공공"), ("library", "도서관", "공공"), ("park", "공원", "공공"), ("parking", "주차장", "공공"), ("museum", "박물관·미술관", "공공"), ("culture", "문화시설", "공공"),
 ]
 CATN = {k: (n, g) for k, n, g in CATS}
 
@@ -507,30 +507,47 @@ def b_hira(src, cat):
     return out
 
 
-# 상가(상권)정보 업종 → 분류. 소분류·중분류 이름으로 고른다(분류 체계 개편에도 이름은 크게 바뀌지 않음).
+# 상가(상권)정보 업종 → 분류(2023년 개편 상권업종 분류의 대·중·소분류 이름). 약국은 건강보험심사평가원 자료를 쓰므로 여기서 뺀다.
+ACADEMY = {"입시·교과학원", "외국어학원", "음악학원", "미술학원", "컴퓨터 학원", "태권도/무술학원", "전문자격/고시학원", "기타 기술/직업 훈련학원", "운전학원"}
+SPORT = {"헬스장", "수영장", "골프 연습장", "테니스장", "탁구장", "볼링장", "종합 스포츠시설", "스쿼시/라켓볼장", "기타 스포츠시설 운영업", "요가/필라테스 학원"}
+
+
 def store_cat(l, m, s):
     if l == "음식":
-        if "비알코올" in m or s in ("카페", "커피 전문점", "커피전문점/카페/다방") or "카페" in s:
+        if m == "비알코올" or s == "카페":
             return "cafe"
+        if m == "주점":
+            return "bar"
         return "food"
-    if "편의점" in s:
+    if s == "편의점":
         return "conv"
-    if re.search(r"슈퍼마켓|대형마트|대형 마트|백화점|할인점|식료품 소매|식품 소매", s):
+    if s == "슈퍼마켓":
         return "mart"
-    if l == "교육" and re.search(r"학원|교습|교육원|강습", m + " " + s) and not re.search(r"초등학교|중학교|고등학교|대학|유치원|어린이집", s):
+    if s in ACADEMY:
         return "academy"
-    if s == "약국":
-        return "pharm_store"
+    if s in SPORT:
+        return "sport"
     return None
 
 
-def b_stores():
+def addr_key(a):
+    """주소 맞추기용: 괄호·층·호 뒤를 떼고 띄어쓰기를 없앤 '시도 시군구 도로명 건물번호' 또는 지번."""
+    t = re.sub(r"\(.*?\)", " ", clean(a))
+    t = re.split(r",| 지하| \d+층| [A-Z]?\d+호", t)[0]
+    t = t.split(" ")
+    if t and t[0] in SIDO_ALIAS:
+        t[0] = SIDO_ALIAS[t[0]]
+    return "".join(t)
+
+
+def b_stores(want=None):
+    """상가 점(분류에 드는 것)·격자(시군구 찾기)·업종별 수. want: 좌표를 모을 주소 열쇠(전통시장 등 좌표 없는 자료)."""
     it = iter_rows("stores")
     head = next(it, None)
     if not head:
-        return [], Grid(), {}
+        return [], Grid(), {}, {}
     g = {k: head.index(k) if k in head else None for k in ("상호명", "지점명", "상권업종대분류명", "상권업종중분류명", "상권업종소분류명", "시군구코드", "법정동코드", "도로명주소", "지번주소", "경도", "위도", "시군구명", "시도명")}
-    out, grid, n, cnt = [], Grid(), 0, Counter()
+    out, grid, n, cnt, got = [], Grid(), 0, Counter(), defaultdict(list)
     for r in it:
         n += 1
         ll = latlng(r[g["위도"]], r[g["경도"]])
@@ -540,8 +557,14 @@ def b_stores():
         sgg = LAWD.code(r[g["법정동코드"]]) or LAWD.code(r[g["시군구코드"]])
         if sgg:
             grid.add(ll[0], ll[1], sgg)
+        else:
+            cnt["시군구 코드 못 읽음"] += 1
+        if want:
+            for k in (addr_key(r[g["도로명주소"]]), addr_key(r[g["지번주소"]])):
+                if k in want:
+                    got[k].append(ll)
         cat = store_cat(r[g["상권업종대분류명"]], r[g["상권업종중분류명"]], r[g["상권업종소분류명"]])
-        if not cat or cat == "pharm_store":
+        if not cat:
             continue
         nm = clean(r[g["상호명"]])
         br = clean(r[g["지점명"]]) if g["지점명"] is not None else ""
@@ -555,7 +578,45 @@ def b_stores():
         out.append(p)
         cnt[cat] += 1
     cnt["전체"] = n
-    return out, grid, cnt
+    return out, grid, cnt, got
+
+
+def b_market(got):
+    """전통시장(소상공인시장진흥공단 「전통시장 현황」): 원자료에 좌표가 없어, 같은 도로명주소(없으면 지번주소)를 쓰는
+    상가(상권)정보 점들의 좌표 가운데값을 시장 자리로 쓴다. 맞는 주소가 없으면 싣지 않는다(README·index 에 수를 적음)."""
+    head, rows = rows_of("market")
+    if not head:
+        return []
+    ni, ti = find(head, r"^시장명$"), find(head, r"시장유형")
+    ra, ja = find(head, r"^도로명주소$"), find(head, r"^지번주소$")
+    out, miss = [], 0
+    for r in rows:
+        r = r + [""] * (len(head) - len(r))
+        pts = []
+        for i in (ra, ja):
+            if i is not None and r[i]:
+                pts = got.get(addr_key(r[i])) or []
+                if pts:
+                    break
+        if not pts:
+            miss += 1
+            continue
+        la = sorted(x[0] for x in pts)[len(pts) // 2]
+        lo = sorted(x[1] for x in pts)[len(pts) // 2]
+        out.append(P("market", r[ni], (la, lo), r[ti] if ti is not None else "", r[ra] or r[ja], {"n_ref": str(len(pts))}))
+    NOTE["market"] = {"rows": len(rows), "placed": len(out), "missing": miss}
+    return out
+
+
+def market_keys():
+    head, rows = rows_of("market")
+    if not head:
+        return set()
+    ks = set()
+    for i in (find(head, r"^도로명주소$"), find(head, r"^지번주소$")):
+        if i is not None:
+            ks |= {addr_key(r[i]) for r in rows if i < len(r) and r[i]}
+    return ks
 
 
 # ───────── 묶기 ─────────
@@ -577,7 +638,8 @@ def short_addr(a, sgg):
 def main(check=False):
     global LAWD
     LAWD = Lawd()
-    stores, grid, scnt = b_stores() if (RAW / "stores.csv.gz").exists() else ([], Grid(), Counter())
+    want = market_keys()
+    stores, grid, scnt, got = b_stores(want) if (RAW / "stores.csv.gz").exists() else ([], Grid(), Counter(), {})
     pts = []
     pts += b_subway()
     pts += b_school()
@@ -585,7 +647,7 @@ def main(check=False):
     pts += b_simple("park", "park", [r"^공원명$", r"parknm"], [r"공원구분", r"parkse"])
     pts += b_simple("parking", "parking", [r"^주차장명$", r"prkplcenm"], [r"주차장구분", r"prkplcese"],
                     {"kind": [r"주차장유형", r"prkplcetype"], "lots": [r"주차구획수", r"prkcmprt"]})
-    pts += b_simple("market", "market", [r"^시장명$", r"mrktnm"], [r"시장유형", r"mrkttype"])
+    pts += b_market(got)
     pts += b_simple("museum", "museum", [r"^시설명$", r"fcltynm"], [r"박물관미술관구분", r"fcltytype"])
     for src, cat, np_, sp in EXTRA_STD:
         pts += b_simple(src, cat, np_, sp)
@@ -678,7 +740,7 @@ def dedupe(ps):
     return out
 
 
-STRIP = {"food", "cafe", "conv", "academy", "mart"}   # 시군구별 파일에서는 주소 앞의 시도·시군구 이름을 뺀다(README)
+STRIP = {"food", "cafe", "bar", "conv", "academy", "mart", "sport"}   # 시군구별 파일에서는 주소 앞의 시도·시군구 이름을 뺀다(README)
 
 
 def dump(o):
@@ -691,7 +753,8 @@ def write(pts, stores, scnt, how, check):
         bycat[p.cat].append(p)
     srcmap = {"subway": ["subway"], "school": ["school"], "library": ["library"], "park": ["park"], "parking": ["parking"], "market": ["market"],
               "museum": ["museum"], "bus": ["busstop"], "hosp": ["hira_hosp"], "pharm": ["hira_pharm"],
-              "food": ["stores"], "cafe": ["stores"], "conv": ["stores"], "mart": ["stores"], "academy": ["stores"]}
+              "food": ["stores"], "cafe": ["stores"], "bar": ["stores"], "conv": ["stores"], "mart": ["stores"], "academy": ["stores"], "sport": ["stores"],
+              "market": ["market", "stores"]}
     for src, cat, _a, _b in EXTRA_STD:
         srcmap.setdefault(cat, []).append(src)
     files, cats, sggs = {}, {}, defaultdict(dict)
