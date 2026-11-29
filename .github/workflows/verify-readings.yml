@@ -49,6 +49,27 @@ jobs:
       - name: 검증 결과 저장
         if: always()
         run: bash scripts/push_data.sh "그래프 해설 자동 검증 $(date -u +%Y-%m-%d)" data/check
+      # 공공데이터포털 인증키는 2년마다 '활용연장'을 해야 한다. 만료 45일 전부터 이슈(관리자 메일)로 알린다.
+      - name: 인증키 활용기간 만료 알림
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY' > /tmp/keys.md
+          from datetime import date
+          KEYS = [("공공데이터포털: 관세청 수출입 3종", "2028-06-22"),
+                  ("공공데이터포털: 국민연금 가입 사업장 내역", "2028-11-28"),
+                  ("공공데이터포털: 국토교통부 실거래가 12종·밥상물가·대학알리미 5종·산업단지·상권·병원 등", "2028-11-29")]
+          due = [(n, d) for n, d in KEYS if (date.fromisoformat(d) - date.today()).days <= 45]
+          if due:
+              print("공공데이터포털 마이페이지 → 활용신청 현황에서 아래 자료의 '활용연장'을 신청해 주세요. 연장하지 않으면 만료일부터 자동 갱신이 멈춥니다.\n")
+              for n, d in due:
+                  print("- %s: %s 만료" % (n, d))
+          PY
+          if [ -s /tmp/keys.md ]; then
+            n=$(gh issue list --state open --search "인증키 활용연장 in:title" --json number -q '.[0].number')
+            [ -z "$n" ] && gh issue create --title "인증키 활용연장 필요" --body-file /tmp/keys.md || echo "이미 열린 알림 있음"
+          else echo "만료 임박 인증키 없음"; fi
       - name: 틀린 문장이 있으면 이슈로 알림
         if: failure() && steps.v.outcome == 'failure'
         env:

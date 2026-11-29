@@ -658,7 +658,7 @@
       if (cy && m.updates) {
         cy.textContent = '';
         m.updates.forEach(function (u) {
-          var tr = el('tr'); tr.appendChild(el('td', null, u.what)); tr.appendChild(el('td', null, u.cycle));
+          var tr = el('tr'); tr.appendChild(el('td', null, u.what)); tr.appendChild(el('td', u.how === '수동' ? 'muted' : null, u.how || '자동')); tr.appendChild(el('td', null, u.cycle));
           tr.appendChild(el('td', u.last ? null : 'muted', u.last || '첫 자료 준비 중')); cy.appendChild(tr);
         });
       }
