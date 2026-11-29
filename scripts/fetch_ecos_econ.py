@@ -69,6 +69,9 @@ def search(stat, cyc, t0, t1, *codes):
             continue
         t.append(r["TIME"]); v.append(x)
         name = name or r.get("STAT_NAME"); unit = unit or r.get("UNIT_NAME")
+    # 같은 시점이 두 번 나오면 항목(평균·말일, 원화·달러 기준 등)을 덜 골라 계열이 섞인 것이다 → 저장하지 않고 멈춘다
+    if len(set(t)) != len(t):
+        raise RuntimeError("계열이 섞임(항목 코드를 더 지정해야 함): " + stat + " " + "/".join(codes))
     return {"t": t, "v": v, "table": name, "unit": unit}
 
 
@@ -104,10 +107,10 @@ def main():
         if nm in ("식료품 및 비주류음료", "주택, 수도, 전기 및 연료", "교통", "음식 및 숙박"):
             nat("cpi_" + code, "소비자물가지수(" + nm + ")", "901Y009", "M", code, unit="2020=100")
     nat("ppi", "생산자물가지수(총지수)", "404Y014", "M", "*AA", unit="2020=100")
-    nat("xpi", "수출물가지수(총지수)", "402Y014", "M", "*AA", unit="2020=100")
-    nat("mpi", "수입물가지수(총지수)", "401Y015", "M", "*AA", unit="2020=100")
+    nat("xpi", "수출물가지수(총지수, 원화기준)", "402Y014", "M", "*AA", "W", unit="2020=100")
+    nat("mpi", "수입물가지수(총지수, 원화기준)", "401Y015", "M", "*AA", "W", unit="2020=100")
     for code, nm in [("0000001", "원/미국달러"), ("0000053", "원/위안"), ("0000002", "원/일본엔(100엔)"), ("0000003", "원/유로")]:
-        nat("fx_" + code, nm + " 환율(매매기준율, 월)", "731Y004", "M", code, unit="원")
+        nat("fx_" + code, nm + " 환율(매매기준율, 월평균)", "731Y004", "M", code, "0000100", unit="원")
     nat("exp", "수출금액(통관 기준)", "901Y118", "M", "T002")
     nat("imp", "수입금액(통관 기준)", "901Y118", "M", "T004")
     nat("esi", "경제심리지수(순환변동치)", "513Y001", "M", "E2000")
