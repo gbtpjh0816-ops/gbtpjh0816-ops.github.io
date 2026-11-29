@@ -27,7 +27,7 @@ PAGES = ["econ", "econ/region", "econ/prices", "analysis/00", "analysis/37", "an
          "analysis/5g3t", "analysis/vs-sido", "analysis/pop", "analysis/pop/37050"]
 PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
 PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc"]  # 부동산 실거래(국토교통부)
-PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd"]
+PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd", "sanhak/uni"]
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
 ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
