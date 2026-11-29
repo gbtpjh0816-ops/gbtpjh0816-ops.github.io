@@ -1,0 +1,2580 @@
+{
+ "돼지 사육 마릿수 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO311",
+   "TBL_NM": "돼지 시도/사육규모별 농장수 및 마릿수(2017.1/4~)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2026"
+  }
+ ],
+ "시도별 돼지 사육가구": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02031",
+   "TBL_NM": "시도별 가축사육 귀농가구",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO051",
+   "TBL_NM": "돼지 시도/사육규모별 가구수 및 마리수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_23",
+   "TBL_NM": "인천광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_36",
+   "TBL_NM": "전라남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_32",
+   "TBL_NM": "강원도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_35",
+   "TBL_NM": "전북특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_22",
+   "TBL_NM": "대구광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_11",
+   "TBL_NM": "서울특별시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_26",
+   "TBL_NM": "울산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_25",
+   "TBL_NM": "대전광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_33",
+   "TBL_NM": "충청북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_39",
+   "TBL_NM": "제주특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_29",
+   "TBL_NM": "세종특별자치시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_24",
+   "TBL_NM": "광주광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "닭 사육 마릿수 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO061",
+   "TBL_NM": "닭 시도/사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO071",
+   "TBL_NM": "닭 시도 용도별(산란계,육용계) /사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO412",
+   "TBL_NM": "(종계) 닭 시도, 용도별, 월령별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  }
+ ],
+ "육용계 시도별": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO071",
+   "TBL_NM": "닭 시도 용도별(산란계,육용계) /사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO414",
+   "TBL_NM": "(육용계)닭 시도, 용도별, 월령별 마릿수",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200075",
+   "TBL_NM": "일산화탄소 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200073",
+   "TBL_NM": "이산화질소 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200076",
+   "TBL_NM": "미세먼지(PM10) 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200176",
+   "TBL_NM": "미세먼지(PM2.5) 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200074",
+   "TBL_NM": "오존 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN061",
+   "TBL_NM": "산업별·규모별(2024년 이후)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN062",
+   "TBL_NM": "직종별·규모별(2026년 이후)",
+   "STRT_PRD_DE": "2026",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN065",
+   "TBL_NM": "직종별·규모별(2024년~2025년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN051",
+   "TBL_NM": "산업별·규모별(2021년~2023년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN052",
+   "TBL_NM": "직종별·규모별(2021년~2023년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "106",
+   "TBL_ID": "DT_106N_03_0200071",
+   "TBL_NM": "아황산가스 월별 대기오염도(측정망별,시도별,도시별,측정지점별)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1YL15005E_2",
+   "TBL_NM": "근로시간(시도)",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1YL15003",
+   "TBL_NM": "상용직 비중(시도)",
+   "STRT_PRD_DE": "1990",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "357",
+   "TBL_ID": "DT_357001_CC010",
+   "TBL_NM": "타 교통수단과 여객환승 실적",
+   "STRT_PRD_DE": "2016",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN036",
+   "TBL_NM": "직종별·규모별(2020년)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN035",
+   "TBL_NM": "산업별·규모별(2018년~2020년)",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN037",
+   "TBL_NM": "직종별·규모별(2018년~2019년)",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2019"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN038",
+   "TBL_NM": "산업별·규모별(2009년~2017년)",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN039",
+   "TBL_NM": "직종별·규모별(2009년~2017년)",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_DEN0014",
+   "TBL_NM": "직종별·규모별(16개시도별)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_DEN0013",
+   "TBL_NM": "산업별·규모별(16개시도별)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "110",
+   "TBL_ID": "TX_11006_A075",
+   "TBL_NM": "각종 수수료 징수현황",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2009"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1NGA507",
+   "TBL_NM": "시도/월령,용도별 마리수",
+   "STRT_PRD_DE": "1985",
+   "END_PRD_DE": "1985"
+  },
+  {
+   "ORG_ID": "216",
+   "TBL_ID": "DT_216012_2021C008",
+   "TBL_NM": "취업자의 고용계약기간",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "216",
+   "TBL_ID": "DT_216012_C008",
+   "TBL_NM": "취업자의 고용계약기간",
+   "STRT_PRD_DE": "2019",
+   "END_PRD_DE": "2019"
+  }
+ ],
+ "산란계 시도별 마릿수": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO415",
+   "TBL_NM": "(산란계)닭 시도, 월령별 마릿수",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO071",
+   "TBL_NM": "닭 시도 용도별(산란계,육용계) /사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO412",
+   "TBL_NM": "(종계) 닭 시도, 용도별, 월령별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  }
+ ],
+ "가축동향조사": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO415",
+   "TBL_NM": "(산란계)닭 시도, 월령별 마릿수",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO414",
+   "TBL_NM": "(육용계)닭 시도, 용도별, 월령별 마릿수",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO221",
+   "TBL_NM": "한우 시도/사육규모별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO200",
+   "TBL_NM": "축종별 시도별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO242",
+   "TBL_NM": "젖소 시도/연령 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO311",
+   "TBL_NM": "돼지 시도/사육규모별 농장수 및 마릿수(2017.1/4~)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO091",
+   "TBL_NM": "(산란계) 1일 평균 식용계란 생산량",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO251",
+   "TBL_NM": "축종별 시군구별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO061",
+   "TBL_NM": "닭 시도/사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO255",
+   "TBL_NM": "젖소 시군구/연령 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO097",
+   "TBL_NM": "닭 시도/월령별 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO211",
+   "TBL_NM": "한육우 시도/사육규모별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO212",
+   "TBL_NM": "한육우 시도/연령/성별 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO222",
+   "TBL_NM": "한우 시도/연령/성별 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO412",
+   "TBL_NM": "(종계) 닭 시도, 용도별, 월령별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO254",
+   "TBL_NM": "육우 시군구/연령/성별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO253",
+   "TBL_NM": "한우 시군구/연령/성별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO232",
+   "TBL_NM": "육우 시도/연령/성별 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO252",
+   "TBL_NM": "한육우 시군구/연령/성별 마릿수",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO241",
+   "TBL_NM": "젖소 시도/사육규모별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO231",
+   "TBL_NM": "육우 시도/사육규모별 농장수 및 마릿수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO312",
+   "TBL_NM": "돼지 시도/월령별/성별 마릿수(2017.1/4~)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO113",
+   "TBL_NM": "오리 시도/용도별(종오리/육용오리)/사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO100",
+   "TBL_NM": "닭 시군구/용도별 가구수 및 마릿수",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO112",
+   "TBL_NM": "오리 시도/용도별(종오리/육용오리)/월령별 마릿수",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO111",
+   "TBL_NM": "오리 시도/사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO071",
+   "TBL_NM": "닭 시도 용도별(산란계,육용계) /사육규모별 가구수 및 마릿수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO051",
+   "TBL_NM": "돼지 시도/사육규모별 가구수 및 마리수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO099",
+   "TBL_NM": "축종별 시도별 가구수 및 마리수",
+   "STRT_PRD_DE": "1983",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO021",
+   "TBL_NM": "한우 시도/사육규모별 가구수 및 마리수",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2017"
+  }
+ ],
+ "어업생산량 시도별": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02033",
+   "TBL_NM": "시도별 · 어업 유형별 귀어인",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20201",
+   "TBL_NM": "전산업생산지수(원지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20202",
+   "TBL_NM": "전산업생산지수(계절조정지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S_NEW",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1C91",
+   "TBL_NM": "시도별 경제활동별 지역내총생산",
+   "STRT_PRD_DE": "1985",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B06S",
+   "TBL_NM": "시도/직업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B05S",
+   "TBL_NM": "시도/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2502",
+   "TBL_NM": "직업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN062",
+   "TBL_NM": "직종별·규모별(2026년 이후)",
+   "STRT_PRD_DE": "2026",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2501",
+   "TBL_NM": "산업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2509",
+   "TBL_NM": "성별/직업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2505",
+   "TBL_NM": "성별/직업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2506",
+   "TBL_NM": "성별/산업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2507",
+   "TBL_NM": "성별/직업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2508",
+   "TBL_NM": "성별/산업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN065",
+   "TBL_NM": "직종별·규모별(2024년~2025년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2525",
+   "TBL_NM": "성별/산업(대분류)별/전공분야별 인구(15세 이상, 대학 이상 인구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2520",
+   "TBL_NM": "성별/산업(대분류)별/현 직업 근무연수별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2504",
+   "TBL_NM": "성별/산업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PQ2506",
+   "TBL_NM": "연령별/산업(대분류)별 경력보유취업여성인구(20세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PK2507",
+   "TBL_NM": "성별/산업별/활동제약유형별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PR2505",
+   "TBL_NM": "성별/연령별/산업별 1인가구(15세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2518",
+   "TBL_NM": "현 거주지별/성별/산업별/5년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2520",
+   "TBL_NM": "현 거주지별/성별/산업별/1년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PA2513",
+   "TBL_NM": "성별/산업별/이용 교통수단별 통근 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PG2504",
+   "TBL_NM": "성별/연령별/산업별/종사상지위별 고령자(60세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2509",
+   "TBL_NM": "성별/연령별/산업별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PH2503",
+   "TBL_NM": "가구주의 경제활동상태별/산업별/거주기간별 가구(일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN068",
+   "TBL_NM": "직종별·규모별·직능수준별(2024년 상반기)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "시도별 어업생산": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02033",
+   "TBL_NM": "시도별 · 어업 유형별 귀어인",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20201",
+   "TBL_NM": "전산업생산지수(원지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20202",
+   "TBL_NM": "전산업생산지수(계절조정지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S_NEW",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1C91",
+   "TBL_NM": "시도별 경제활동별 지역내총생산",
+   "STRT_PRD_DE": "1985",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B06S",
+   "TBL_NM": "시도/직업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B05S",
+   "TBL_NM": "시도/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2502",
+   "TBL_NM": "직업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN062",
+   "TBL_NM": "직종별·규모별(2026년 이후)",
+   "STRT_PRD_DE": "2026",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2501",
+   "TBL_NM": "산업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2509",
+   "TBL_NM": "성별/직업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2505",
+   "TBL_NM": "성별/직업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2506",
+   "TBL_NM": "성별/산업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2507",
+   "TBL_NM": "성별/직업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2508",
+   "TBL_NM": "성별/산업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN065",
+   "TBL_NM": "직종별·규모별(2024년~2025년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2525",
+   "TBL_NM": "성별/산업(대분류)별/전공분야별 인구(15세 이상, 대학 이상 인구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2520",
+   "TBL_NM": "성별/산업(대분류)별/현 직업 근무연수별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2504",
+   "TBL_NM": "성별/산업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PQ2506",
+   "TBL_NM": "연령별/산업(대분류)별 경력보유취업여성인구(20세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PK2507",
+   "TBL_NM": "성별/산업별/활동제약유형별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PR2505",
+   "TBL_NM": "성별/연령별/산업별 1인가구(15세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2518",
+   "TBL_NM": "현 거주지별/성별/산업별/5년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2520",
+   "TBL_NM": "현 거주지별/성별/산업별/1년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PA2513",
+   "TBL_NM": "성별/산업별/이용 교통수단별 통근 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PG2504",
+   "TBL_NM": "성별/연령별/산업별/종사상지위별 고령자(60세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2509",
+   "TBL_NM": "성별/연령별/산업별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PH2503",
+   "TBL_NM": "가구주의 경제활동상태별/산업별/거주기간별 가구(일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN068",
+   "TBL_NM": "직종별·규모별·직능수준별(2024년 상반기)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "해면어업 생산량": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0003",
+   "TBL_NM": "어업별 어법별 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0001",
+   "TBL_NM": "어업생산동향 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0005",
+   "TBL_NM": "어업별 품종별 어법별 통계",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0002",
+   "TBL_NM": "부류별 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0004",
+   "TBL_NM": "어업별 품종별 통계",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_22",
+   "TBL_NM": "대구광역시 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_24",
+   "TBL_NM": "광주광역시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_33",
+   "TBL_NM": "충청북도 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_26",
+   "TBL_NM": "울산광역시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_22",
+   "TBL_NM": "대구광역시 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_33",
+   "TBL_NM": "충청북도 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_22",
+   "TBL_NM": "대구광역시 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_36",
+   "TBL_NM": "전라남도 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1506",
+   "TBL_NM": "산업세세분류별/조직형태별/본 지점별 총괄",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_35",
+   "TBL_NM": "전라북도 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_32",
+   "TBL_NM": "강원도 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_25",
+   "TBL_NM": "대전광역시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_23",
+   "TBL_NM": "인천광역시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1504",
+   "TBL_NM": "산업세세분류별/종사상지위별 현황",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_34",
+   "TBL_NM": "충청남도 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_33",
+   "TBL_NM": "충청북도 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_11",
+   "TBL_NM": "서울특별시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_35",
+   "TBL_NM": "전라북도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_11",
+   "TBL_NM": "서울특별시 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_21",
+   "TBL_NM": "부산광역시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_34",
+   "TBL_NM": "충청남도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_39",
+   "TBL_NM": "제주특별자치도 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  }
+ ],
+ "천해양식어업": [
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5003050",
+   "TBL_NM": "품종별 소유자별 양식어업권 현황",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_114_2013_S0013",
+   "TBL_NM": "품종별 지역별 양식어업권 현황",
+   "STRT_PRD_DE": "2001",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5002642",
+   "TBL_NM": "업종별 선령별 어선척수",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_ERT9030",
+   "TBL_NM": "어업별 업종별 어선세력",
+   "STRT_PRD_DE": "1992",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5002644",
+   "TBL_NM": "업종별 선질별 어선척수",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5003056",
+   "TBL_NM": "시도별 업종별 어선척수",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25113",
+   "TBL_NM": "어법 종류별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25114",
+   "TBL_NM": "주된 어획 품종별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25116",
+   "TBL_NM": "주된 양식 품종별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25115",
+   "TBL_NM": "어획 품종별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25125",
+   "TBL_NM": "수산물 판매 형태별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25117",
+   "TBL_NM": "양식 품종별 내수면 어가 및 양식장 면적",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25121",
+   "TBL_NM": "보유 어선 척수별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25120",
+   "TBL_NM": "주된 어획장소별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25305",
+   "TBL_NM": "해수면 어업 주 종사 부문 및 성별 해수면 어업 종사 가구원",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25125",
+   "TBL_NM": "수산물 판매처별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25118",
+   "TBL_NM": "양식 방법별 내수면 어가 및 양식장 면적",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25123",
+   "TBL_NM": "수산물 판매 금액별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25122",
+   "TBL_NM": "동력선 톤수 규모별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25124",
+   "TBL_NM": "수산물 판매처별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25126",
+   "TBL_NM": "수산물 판매 형태별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25123",
+   "TBL_NM": "양식 수산물 판매 금액별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25126",
+   "TBL_NM": "생산자조직 참여 현황별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25120",
+   "TBL_NM": "보유 어선 척수별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25106",
+   "TBL_NM": "경영주 연령구간 및 교육정도별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25102",
+   "TBL_NM": "주된 어업 경영 형태별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25402",
+   "TBL_NM": "어법별 동력선 수",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25121",
+   "TBL_NM": "동력선 톤수 규모별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25402",
+   "TBL_NM": "어법별 동력선 수",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS25113",
+   "TBL_NM": "어법 종류별 해수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  }
+ ],
+ "내수면어업 생산량": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02033",
+   "TBL_NM": "시도별 · 어업 유형별 귀어인",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_2025A001",
+   "TBL_NM": "어업별 어업건수 및 소요액(총괄)",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_A001",
+   "TBL_NM": "어업별 어업건수 및 소요액 현황",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_2025A003",
+   "TBL_NM": "조합원, 비조합원 건수 및 소요액 현황",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_A002",
+   "TBL_NM": "조합원, 비조합원 건수 및 소요액 현황",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5003068",
+   "TBL_NM": "지역별 계원수별 내수면 생산금액",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "146",
+   "TBL_ID": "DT_MLTM_5003067",
+   "TBL_NM": "지역별 계원수별 내수면 생산량",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI25127",
+   "TBL_NM": "생산자조직 참여 현황별 내수면 어가",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F06_21",
+   "TBL_NM": "부산광역시·산업·종사자성별 사업체수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_D001",
+   "TBL_NM": "조합별, 어업별 총괄",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_A004",
+   "TBL_NM": "금융본부별 어업별 어업경영자금 소요액",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_35",
+   "TBL_NM": "전라북도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D05_36",
+   "TBL_NM": "전라남도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "TX_30702_A023",
+   "TBL_NM": "조합별,어업별 총괄",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FI20126",
+   "TBL_NM": "생산자조직 참여 여부 및 현황별 어가",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_24",
+   "TBL_NM": "광주광역시·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0005",
+   "TBL_NM": "어업별 품종별 어법별 통계",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0004",
+   "TBL_NM": "어업별 품종별 통계",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0003",
+   "TBL_NM": "어업별 어법별 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0002",
+   "TBL_NM": "부류별 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EW0001",
+   "TBL_NM": "어업생산동향 총괄표",
+   "STRT_PRD_DE": "1970",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_26",
+   "TBL_NM": "울산광역시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "DT_307002_2025A002",
+   "TBL_NM": "어업별 어업건수 및 소요액",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F04_11",
+   "TBL_NM": "서울특별시·산업·종사상지위별 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_23",
+   "TBL_NM": "인천광역시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_26",
+   "TBL_NM": "울산광역시·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "307",
+   "TBL_ID": "TX_30702_A001",
+   "TBL_NM": "조합원, 비조합원 건수 및 소요액 현황",
+   "STRT_PRD_DE": "1990",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F06_23",
+   "TBL_NM": "인천광역시·산업·종사자성별 사업체수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "인삼 재배면적": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG2540315",
+   "TBL_NM": "인삼 재배 면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG204037",
+   "TBL_NM": "인삼 재배면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG25403",
+   "TBL_NM": "채소, 특용 작물, 화초 작물, 기타 작물 재배 농가 및 면적",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "143",
+   "TBL_ID": "DT_143004N_022",
+   "TBL_NM": "작물별 기계작업 어려운 면적 비율",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG25413",
+   "TBL_NM": "시군구 작물의 재배 면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0016",
+   "TBL_NM": "뽕밭, 기타수원지, 기타작물 재배면적",
+   "STRT_PRD_DE": "1975",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG154037",
+   "TBL_NM": "인삼 재배면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG20413",
+   "TBL_NM": "시군구 작물의 재배면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG20403",
+   "TBL_NM": "채소, 특용작물, 화초작물, 기타작물 재배 농가 및 면적",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1AG4037",
+   "TBL_NM": "인삼 재배면적 규모별 농가 및 면적",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1NJ315",
+   "TBL_NM": "인삼 재배면적규모별 농가 및 면적",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2005"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_13622_A558",
+   "TBL_NM": "약용식물 식재면적",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "143",
+   "TBL_ID": "DT_143002_D000",
+   "TBL_NM": "소득총괄표",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2012"
+  },
+  {
+   "ORG_ID": "698",
+   "TBL_ID": "DT_69801_E000069",
+   "TBL_NM": "년근별 인삼재배면적",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "691",
+   "TBL_ID": "DT_69101_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "698",
+   "TBL_ID": "DT_69801_E000070",
+   "TBL_NM": "전답별 인삼재배면적",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "696",
+   "TBL_ID": "DT_696001_E018",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "693",
+   "TBL_ID": "DT_69301_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "718",
+   "TBL_ID": "DT_71801_E029",
+   "TBL_NM": "인삼재배 현황",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "697",
+   "TBL_ID": "DT_69702_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "702",
+   "TBL_ID": "DT_70201_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "703",
+   "TBL_ID": "DT_70301_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "700",
+   "TBL_ID": "DT_70001_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "698",
+   "TBL_ID": "DT_69801_E000068",
+   "TBL_NM": "인삼재배 및 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "692",
+   "TBL_ID": "DT_692_N_201206012",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "695",
+   "TBL_ID": "DT_695001_E041",
+   "TBL_NM": "인삼 재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2018"
+  },
+  {
+   "ORG_ID": "213",
+   "TBL_ID": "DT_21303_E000142",
+   "TBL_NM": "인삼재배 및 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "694",
+   "TBL_ID": "DT_69401_E000068",
+   "TBL_NM": "인삼재배 및 생산",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "698",
+   "TBL_ID": "DT_69801_E000074",
+   "TBL_NM": "약용작물 재배와 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "705",
+   "TBL_ID": "DT_70501_E000068",
+   "TBL_NM": "인삼재배 및 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2019"
+  }
+ ],
+ "인삼 생산량": [
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "DT_145003_A006",
+   "TBL_NM": "시군구 허가품목-절임류 또는 조림류",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_B065",
+   "TBL_NM": "시군구 허가품목-음료류",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_A043",
+   "TBL_NM": "식품의약품안전처 허가품목-식품조사처리",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "301",
+   "TBL_ID": "DT_404Y016",
+   "TBL_NM": "생산자물가지수(품목별)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "301",
+   "TBL_ID": "DT_404Y014",
+   "TBL_NM": "생산자물가지수(기본분류)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_A004",
+   "TBL_NM": "생산실적보고 업체의 품목군별 업체수 현황",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1101",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114052_028",
+   "TBL_NM": "종자업체의 작목별 판매액",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2014_S0003",
+   "TBL_NM": "농림업생산지수(2019~2021 평균=100)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_G001",
+   "TBL_NM": "식품제조업 농축수산물 수입산 사용이유",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1124A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2024년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_A006",
+   "TBL_NM": "품목군별 종업원수 현황",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "143",
+   "TBL_ID": "DT_143002_E001",
+   "TBL_NM": "소득분석표_식량특용",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_A015",
+   "TBL_NM": "품목별/종업원 규모별 매출액 현황",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1104",
+   "TBL_NM": "시도/산업분류별 출하액,생산액,부가가치 및 주요생산비(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1103",
+   "TBL_NM": "시도/산업분류/출하액규모별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1102",
+   "TBL_NM": "시도/산업분류/종사자 규모별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1022A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2022년)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1116A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2023년)",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F04_11",
+   "TBL_NM": "서울특별시·산업·종사상지위별 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F06_21",
+   "TBL_NM": "부산광역시·산업·종사자성별 사업체수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_B064",
+   "TBL_NM": "시군구 허가품목-다류",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F05_33",
+   "TBL_NM": "충청북도·산업·대표자성별 사업체수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F04_22",
+   "TBL_NM": "대구광역시·산업·종사상지위별 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F05_25",
+   "TBL_NM": "대전광역시·산업·대표자성별 사업체수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_B020",
+   "TBL_NM": "시군구 허가품목-절임식품",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_35",
+   "TBL_NM": "전라북도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D05_29",
+   "TBL_NM": "세종특별자치시·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F03_36",
+   "TBL_NM": "전라남도·산업·종사자규모별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_E001",
+   "TBL_NM": "식품제조업 농축수산물 국산 사용이유",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "축산물 생산액": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE0111",
+   "TBL_NM": "한우 비육우 두당 사육현황",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE022_23",
+   "TBL_NM": "육우 두당 수익성",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE021_23",
+   "TBL_NM": "육우 두당 사육비",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE0110",
+   "TBL_NM": "한우 비육우 두당 수익성",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE015",
+   "TBL_NM": "한우 번식우 두당 사육비",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE016",
+   "TBL_NM": "한우 번식우 두당 수익성",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE023_23",
+   "TBL_NM": "육우 두당 사육현황",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE024_23",
+   "TBL_NM": "비목별/사육규모별 육우 생체 100kg당 생산비",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE014",
+   "TBL_NM": "송아지 두당 생산비",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE301",
+   "TBL_NM": "우유 100ℓ당 생산비",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE305",
+   "TBL_NM": "비육돈 생체 100kg당 생산비",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE308",
+   "TBL_NM": "비육돈 두당 사육현황",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE017",
+   "TBL_NM": "한우 번식우 두당 사육현황",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE302",
+   "TBL_NM": "젖소 두당 사육비",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE218",
+   "TBL_NM": "번식돈 두당 사육현황",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE304",
+   "TBL_NM": "젖소 두당 사육현황",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE303",
+   "TBL_NM": "젖소 두당 수익성",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE306",
+   "TBL_NM": "비육돈 두당 사육비",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE307",
+   "TBL_NM": "비육돈 두당 수익성",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE118",
+   "TBL_NM": "비목별/사육규모별 한우 비육우 생체 100kg당 생산비",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE309_23",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE316",
+   "TBL_NM": "육계 10수당 수익성",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE019",
+   "TBL_NM": "한우 비육우 두당 사육비",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE313_23",
+   "TBL_NM": "육성계 100수당 사육현황",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1YL20131",
+   "TBL_NM": "유기·무항생제축산물인증현황(시도/시/군/구)",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE317",
+   "TBL_NM": "육계 100수당 사육현황",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE312_23",
+   "TBL_NM": "산란계 100수당 사육현황",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE314",
+   "TBL_NM": "육계 생체 10kg당 생산비",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE315",
+   "TBL_NM": "육계 10수당 사육비",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE310_23",
+   "TBL_NM": "산란계 수당 사육비",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  }
+ ],
+ "농림업생산액 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20202",
+   "TBL_NM": "전산업생산지수(계절조정지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20201",
+   "TBL_NM": "전산업생산지수(원지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "301",
+   "TBL_ID": "DT_404Y016",
+   "TBL_NM": "생산자물가지수(품목별)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B06S",
+   "TBL_NM": "시도/직업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN062",
+   "TBL_NM": "직종별·규모별(2026년 이후)",
+   "STRT_PRD_DE": "2026",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2502",
+   "TBL_NM": "직업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2509",
+   "TBL_NM": "성별/직업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN065",
+   "TBL_NM": "직종별·규모별(2024년~2025년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2525",
+   "TBL_NM": "성별/산업(대분류)별/전공분야별 인구(15세 이상, 대학 이상 인구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2505",
+   "TBL_NM": "성별/직업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2507",
+   "TBL_NM": "성별/직업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN068",
+   "TBL_NM": "직종별·규모별·직능수준별(2024년 상반기)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_3KB9016",
+   "TBL_NM": "[도소매업] 시도/산업/상품 매입처별 구성비 현황",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136035_9587",
+   "TBL_NM": "용도지역별 임야 소유자 현황",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136035_9590",
+   "TBL_NM": "용도지역별 사유림 산주 현황",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN064",
+   "TBL_NM": "직종별·규모별·직능수준별(2021년~2023년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN052",
+   "TBL_NM": "직종별·규모별(2021년~2023년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KB9016",
+   "TBL_NM": "[도소매업] 시도/산업/상품 매입처별 구성비 현황",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B06J",
+   "TBL_NM": "시도/직업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1011316",
+   "TBL_NM": "작성기관별/전공학과별 통계인력",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1011320",
+   "TBL_NM": "작성기관별/취득한 통계관련 자격증별 통계인력",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2026"
+  }
+ ]
+}
