@@ -1211,7 +1211,8 @@ def job_onbid(mode):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import fetch_onbid  # noqa: E402
     r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
-    LOG["jobs"]["onbid_" + mode if mode != "run" else "onbid"].update(result=r)
+    k = "onbid_" + mode if mode != "run" else "onbid"
+    LOG["jobs"].setdefault(k, {}).update(result=r)
 
 
 # ── 한국부동산원 아파트 매매가격지수(국가통계포털): 표 찾기 ──
@@ -1624,6 +1625,7 @@ RUN = {
     "onbid_probe": lambda: job_onbid("probe"),
     "onbid_files": lambda: job_onbid("files"),
     "onbid": lambda: job_onbid("run"),
+    "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
     "hpi_probe": job_hpi_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
