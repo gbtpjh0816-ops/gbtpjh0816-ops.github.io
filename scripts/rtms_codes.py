@@ -1,7 +1,8 @@
 """실거래가 조회 지역 코드표: 국토교통부 「전국 법정동」(공공데이터포털 파일 15063424) → data/rtms/sgg_codes.json
 
 실거래가 오픈API는 지역을 법정동코드 앞 5자리(LAWD_CD)로 받는다. 이 코드표로 정하는 것
-  - 지금 쓰는 시군구 코드(구가 있는 시는 구 코드, 시 코드는 빼고), 이름, 시도, 생성일자, 법정동(읍·면·동) 이름 목록
+  - 지금 쓰는 시군구 코드(구가 있는 시는 구 코드, 시 코드는 빼고), 이름, 시도, 생성일자, 법정동(읍·면·동) 이름 목록,
+    법정동(리까지) 이름 → 법정동코드(지도 파일의 bjd)
   - 예전 코드: 시도·시군구가 바뀐 곳(강원특별자치도 2023년 6월, 대구 군위군 2023년 7월, 전북특별자치도 2024년 1월,
     전남광주통합특별시·인천광역시 2026년 7월 지방행정체제 개편, 세종특별자치시 2012년 7월, 인천 미추홀구 2018년 7월)의
     바뀌기 전 코드. 바뀌기 전 달은 예전 코드로도 부르고, 받은 거래는 법정동 이름으로 지금 시군구에 붙인다.
@@ -123,7 +124,7 @@ def build(path, src=""):
     ic, isd, isg, iem, iri, icr = col("법정동코드"), col("시도명"), col("시군구명"), col("읍면동명"), col("리명"), col("생성일자")
     idel = col("삭제일자", "폐지여부")
     iname = col("법정동명")
-    sido, sgg, dongs = {}, {}, {}
+    sido, sgg, dongs, bjd = {}, {}, {}, {}
     for r in rows[1:]:
         if not r or ic is None:
             continue
@@ -145,8 +146,10 @@ def build(path, src=""):
             sido[c[:2]] = sdn
         elif c[5:] == "00000":
             sgg[c[:5]] = {"sido": c[:2], "name": sgn, "created": ymd(g(icr))}
-        elif not ri and emd:
-            dongs.setdefault(c[:5], set()).add(emd)
+        elif emd:
+            if not ri:
+                dongs.setdefault(c[:5], set()).add(emd)
+            bjd.setdefault(c[:5], {})[(emd + " " + ri) if ri else emd] = c[5:]
     # 세종특별자치시처럼 시군구 이름이 없는 곳(코드 36110)
     for c, s in sgg.items():
         if not s["name"]:
@@ -157,6 +160,7 @@ def build(path, src=""):
         s["kids"] = kids
         s["leaf"] = 0 if kids else 1
         s["dongs"] = sorted(dongs.get(c, set()))
+        s["bjd"] = dict(sorted(bjd.get(c, {}).items()))  # 법정동(리까지) 이름 → 법정동코드 뒤 5자리
     # 예전 코드 → 지금 코드 후보
     old = {}
     for oc, onm, sdw, names in OLD:
