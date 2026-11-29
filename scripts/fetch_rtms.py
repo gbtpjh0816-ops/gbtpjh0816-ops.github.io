@@ -46,11 +46,12 @@ UA = {"User-Agent": "Mozilla/5.0 (public data fetch)"}
 BASE = "https://apis.data.go.kr/1613000/"
 ROWS = 1000
 
-# 유형 코드 → (이름, 서비스 경로, 첫 달 기본값)
+# 유형 코드 → (이름, 서비스 경로, 첫 달 기본값). 공개 범위(국토교통부 실거래가 공개시스템 안내): 매매 2006년 1월~,
+# 분양/입주권 2007년 6월 29일 이후 계약분, 전월세 2011년 1월~(확정일자 자료, 2021년 6월부터 임대차 신고 자료)
 TYPES = {
     "apt": ("아파트 매매", "RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev", "200601"),
     "apt_rent": ("아파트 전월세", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent", "201101"),
-    "apt_silv": ("아파트 분양권전매", "RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade", "200601"),
+    "apt_silv": ("아파트 분양권전매", "RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade", "200706"),
     "rh": ("연립다세대 매매", "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade", "200601"),
     "rh_rent": ("연립다세대 전월세", "RTMSDataSvcRHRent/getRTMSDataSvcRHRent", "201101"),
     "sh": ("단독/다가구 매매", "RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade", "200601"),

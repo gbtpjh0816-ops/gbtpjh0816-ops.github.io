@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe(항목·첫 달 확인) / full(가장 이른 달부터, 이어 받기) / update(최근 4개월 + 빠진 달 일부)"
+        description: "probe(항목·첫 달 확인) / full(가장 이른 달부터, 이어 받기) / update(최근 4개월 + 빠진 달 일부) / build(받지 않고 집계만)"
         default: update
       types:
         description: "받을 유형(빈칸이면 전부): apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
@@ -62,7 +62,7 @@ jobs:
 
   fetch:
     needs: plan
-    if: ${{ needs.plan.outputs.mode != 'probe' }}
+    if: ${{ needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'build' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:

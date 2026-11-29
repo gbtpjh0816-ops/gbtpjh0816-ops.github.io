@@ -83,6 +83,48 @@ def kosis_auto():
         GROUP[rel] = (grp, LIC_KOSIS)
 
 
+# 국토교통부 부동산 실거래가(data/rtms/raw/<유형>/<연도>.csv.gz): 유형마다 한 줄, 내려받을 때 연도 파일을 이어 붙인다
+RTMS = {  # 유형: (공공데이터포털 자료 이름, 자료 번호, 내려받을 때 붙일 이름)
+    "apt": ("아파트 매매 실거래가 상세 자료", "15126468", "국토교통부_아파트매매_실거래가_대구경북"),
+    "apt_silv": ("아파트 분양권전매 실거래가 자료", "15126471", "국토교통부_아파트분양권전매_실거래가_대구경북"),
+    "apt_rent": ("아파트 전월세 실거래가 자료", "15126474", "국토교통부_아파트전월세_실거래가_대구경북"),
+    "rh": ("연립다세대 매매 실거래가 자료", "15126467", "국토교통부_연립다세대매매_실거래가_대구경북"),
+    "rh_rent": ("연립다세대 전월세 실거래가 자료", "15126473", "국토교통부_연립다세대전월세_실거래가_대구경북"),
+    "sh": ("단독/다가구 매매 실거래가 자료", "15126465", "국토교통부_단독다가구매매_실거래가_대구경북"),
+    "sh_rent": ("단독/다가구 전월세 실거래가 자료", "15126472", "국토교통부_단독다가구전월세_실거래가_대구경북"),
+    "offi": ("오피스텔 매매 실거래가 자료", "15126464", "국토교통부_오피스텔매매_실거래가_대구경북"),
+    "offi_rent": ("오피스텔 전월세 실거래가 자료", "15126475", "국토교통부_오피스텔전월세_실거래가_대구경북"),
+    "land": ("토지 매매 실거래가 자료", "15126466", "국토교통부_토지매매_실거래가_대구경북"),
+    "nrg": ("상업업무용 부동산 매매 실거래가 자료", "15126463", "국토교통부_상업업무용매매_실거래가_대구경북"),
+    "indu": ("공장 및 창고 등 부동산 매매 실거래가 자료", "15126470", "국토교통부_공장창고매매_실거래가_대구경북"),
+}
+URLS = {t: "https://www.data.go.kr/data/%s/openapi.do" % v[1] for t, v in RTMS.items()}
+
+
+def rtms_files():
+    """data/rtms/manifest.json(집계 때 만든 원자료 목록) → 내려받기 표의 줄."""
+    try:
+        m = json.loads((ROOT / "data" / "rtms" / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for t, (stat, _, name) in RTMS.items():
+        e = (m.get("types") or {}).get(t)
+        if not e or not e.get("rows"):
+            continue
+        parts = [p["path"] for p in e["parts"] if (ROOT / p["path"]).exists()]
+        if not parts:
+            continue
+        a, b = e.get("first") or "", e.get("last") or ""
+        per = ("%s년 %d월~%s년 %d월" % (a[:4], int(a[4:6]), b[:4], int(b[4:6]))) if len(a) == 6 and len(b) == 6 else ""
+        out.append({"path": parts[0], "parts": parts, "org": "국토교통부", "stat": stat,
+                    "scope": "대구·경북 32개 시군구 · 거래 한 건이 한 줄 · 받은 항목 그대로(계약 연월·조회 지역 코드 앞에 붙임, 해제 거래 포함)",
+                    "period": per + " 계약분" if per else "", "rows": e["rows"], "cols": e.get("cols", 0),
+                    "bytes": sum((ROOT / p).stat().st_size for p in parts), "name": name, "grp": "부동산", "lic": LIC_PORTAL,
+                    "url": URLS[t], "big": True})
+    return out
+
+
 def ecos_export():
     """한국은행 자료(econ.json)를 한 줄에 값 하나인 표로 풀어 내려받기용으로 만든다(값은 받은 그대로)."""
     src = ROOT / "data" / "ecos" / "econ.json"
@@ -168,7 +210,8 @@ def main():
         grp, lic = GROUP.get(rel, ("기타", "각 기관의 이용 조건"))
         files.append({"path": rel, "org": org, "stat": stat, "scope": scope, "period": per or FIXED.get(rel, ""), "rows": n,
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic})
-    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
+    files.extend(rtms_files())
+    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}
     try:  # 내용이 같으면 날짜만 바뀐 파일을 다시 쓰지 않는다(자동 갱신 때 쓸데없는 커밋이 생기지 않게)
