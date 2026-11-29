@@ -1,44 +1,128 @@
 name: 입지 정보 자료 받기
 
-# requests/fetch.txt 를 고쳐 올리면(받을 자료 이름을 띄어 적음) 그 자료만 받아 data/raw/place/ 에 저장한다.
-# 공공데이터포털·국가통계포털은 GitHub 작업 환경에서만 접속되므로 이 방법으로 받는다. 인증키는 저장소 비밀값에서 읽는다.
+# (시험용, poi-data 가지에서만) 생활 인프라 위치 자료: 원자료 받기 → 묶기 → 점검 결과를 작은 산출물로
 on:
-  push:
-    branches: [main]
-    paths: ["requests/fetch.txt"]
   workflow_dispatch:
     inputs:
       jobs:
-        description: "받을 자료(띄어 적기): lawd school library hosp rtms stores icbnd busstop kosis_living"
+        description: "받을 자료(띄어 적기). 빈칸이면 받지 않고 raw_run 의 원자료로 묶기만"
         required: false
         default: ""
+      raw_run:
+        description: "앞 실행 번호(그 실행의 원자료 산출물 poi-raw 를 받아 씀)"
+        required: false
+        default: ""
+      extra:
+        description: "POI_EXTRA(JSON)"
+        required: false
+        default: ""
+      pages:
+        description: "POI_PAGES / POI_ONLY(| 로 나눔)"
+        required: false
+        default: ""
+      urls:
+        description: "POI_URLS(다른 누리집 화면)"
+        required: false
+        default: ""
+      api:
+        description: "POI_API_PAGES(오픈API 자료 번호)"
+        required: false
+        default: ""
+      push:
+        description: "main 에 data/poi 올리기(yes/no)"
+        required: false
+        default: "no"
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: fetch-request-${{ github.sha }}
+  group: poi-test-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  poi:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: 필요한 파이썬 모듈
-        run: pip install --quiet pyshp==2.3.1 pyproj==3.6.1 openpyxl==3.1.5
-      - name: 자료 받기
+        run: pip install --quiet pyproj==3.6.1 openpyxl==3.1.5
+      - name: 앞 실행 원자료
+        if: ${{ inputs.raw_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: poi-raw-${{ inputs.raw_run }}
+          path: data/raw/place/poi
+          run-id: ${{ inputs.raw_run }}
+          github-token: ${{ github.token }}
+      - name: 원자료 받기
+        if: ${{ inputs.jobs != '' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
           JOBS: ${{ inputs.jobs }}
+          POI_EXTRA: ${{ inputs.extra }}
+          PAGES_ONLY: ${{ inputs.pages }}
+          POI_URLS: ${{ inputs.urls }}
+          POI_API_PAGES: ${{ inputs.api }}
         run: |
-          if [ -z "$JOBS" ] && [ -f requests/fetch.txt ]; then JOBS="$(grep -v '^#' requests/fetch.txt | tr '\n' ' ')"; fi
-          echo "받을 자료: $JOBS"
-          JOBS="$JOBS" python -u scripts/fetch_place.py
-      - name: 받은 자료 저장
-        run: bash scripts/push_data.sh "입지 정보 자료 받기 $(date -u +%Y-%m-%d)" data/raw/place
+          export POI_PAGES="${PAGES_ONLY%%|*}"; export POI_ONLY="${PAGES_ONLY#*|}"; [ "$POI_ONLY" = "$PAGES_ONLY" ] && export POI_ONLY=""
+          timeout 100m python -u scripts/fetch_place.py || echo "받기 중단"
+      - name: 원자료 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poi-raw-${{ github.run_id }}
+          path: data/raw/place/poi
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: 위치 자료 묶기
+        run: |
+          ls -la data/raw/place/poi || true
+          if [ -f tools/poi/build.py ] && ls data/raw/place/poi/*.csv.gz >/dev/null 2>&1; then python -u tools/poi/build.py && (python -u tools/poi/build.py --check || echo "점검 오류"); python -u tools/poi/verify.py || echo "대조 오류"; du -sh data/poi data/raw/poi; find data/poi -type f | wc -l; ls -la data/raw/poi; else echo "묶기 건너뜀"; fi
+      - name: 점검 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poi-check-${{ github.run_id }}
+          path: |
+            data/raw/place/log_*.json
+            data/raw/place/poi_probe.json
+            data/raw/place/poi_pages.json
+            data/raw/place/poi_api_probe.json
+            data/raw/place/poi_pages
+            data/raw/place/poi/*.meta.json
+            data/poi/index.json
+            data/poi/check.json
+            data/poi/verify.json
+            data/poi/*/all.json
+            data/poi/*/47111.json
+            data/poi/*/47113.json
+            data/poi/*/47190.json
+            data/poi/*/27140.json
+            data/poi/*/11680.json
+            data/raw/place/poi/subway.csv.gz
+            data/raw/place/poi/large.csv.gz
+            data/raw/place/poi/rail_kr.csv.gz
+            data/raw/place/poi/rail_korail.csv.gz
+            data/raw/place/poi/airport.csv.gz
+            data/raw/place/poi/univ.csv.gz
+            data/raw/place/poi/market_std.csv.gz
+            data/raw/place/poi/library.csv.gz
+            data/raw/place/poi/park.csv.gz
+            data/raw/place/poi/parking.csv.gz
+            data/raw/place/poi/museum.csv.gz
+            data/raw/place/poi/school.csv.gz
+            data/poi/README.md
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: main 에 올리기
+        if: ${{ inputs.push == 'yes' }}
+        run: |
+          [ -f data/poi/index.json ] || { echo "data/poi 가 없어 올리지 않음"; exit 0; }
+          rm -f data/poi/check.json data/poi/verify.json
+          bash scripts/push_data.sh "생활 인프라 위치 자료 $(date -u +%Y-%m-%d)" data/poi data/raw/poi
