@@ -115,3 +115,138 @@ def region_tree(meta, obj):
         else:
             out[c] = (None, n, None, 9)
     return out
+
+
+def build_set(sd, cache):
+    """SETS 한 줄 → (전국·시도 계열, 시군구 계열, 시군구 이름). 계열: {시점: 값}."""
+    key = "%s_%s" % (sd["tbl"], sd["prd"])
+    if key not in cache:
+        cache[key] = read_kosis(key)
+    rows, meta = cache[key]
+    if rows is None:
+        return None
+    robj = sd.get("reg", "C1")  # 지역 분류 열(C1, C2…)
+    objs = [o[0] for o in meta["objs"]]
+    tree = region_tree(meta, objs[int(robj[1:]) - 1])
+    want = sd.get("fix", {})  # 고정할 분류 값 {"ITM_ID": "T001", "C2": "a"}
+    by = defaultdict(dict)
+    for r in rows:
+        if any(r.get(k) != v for k, v in want.items()):
+            continue
+        v = num(r["DT"])
+        if v is None or r[robj] not in tree:
+            continue
+        by[r[robj]][tidx(sd["prd"], r["PRD_DE"])] = v * sd.get("mul", 1)
+    if not by:
+        return None
+    main, sgg, names = {}, {}, {}
+    for rc, ser in by.items():
+        code, show, sido, lev = tree[rc]
+        if lev in (0, 1):
+            main[code] = ser
+        elif lev == 2 and sd.get("sgg", True):
+            k = "%s_%s" % (sido, rc)
+            sgg[k] = ser
+            names[k] = [sido, show]
+    return main, sgg, names
+
+
+def pack(sermap, prd):
+    """{지역: {시점: 값}} → (첫 시점, {지역: [값…]}) — 빈 시점은 null, 끝의 빈 시점은 뺀다."""
+    ts = sorted({t for s in sermap.values() for t in s})
+    if not ts:
+        return None, {}
+    step = 3 if prd == "Q" else 6 if prd == "H" else 12 if prd == "Y" else 1
+    m0, m1 = mi(ts[0]), mi(ts[-1])
+    out = {}
+    for k in sorted(sermap):
+        s = sermap[k]
+        arr = [s.get(tof(m)) for m in range(m0, m1 + 1, step)]
+        while arr and arr[-1] is None:
+            arr.pop()
+        out[k] = [None if x is None else round(x, 6) for x in arr]
+    return ts[0], out
+
+
+def ecos_time(prd, t):
+    if prd == "Q":  # '2024Q3'
+        return "%s%02d" % (t[:4], int(t[5:]) * 3)
+    return t[:6]
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    cache = {}
+    cats = defaultdict(lambda: {"sets": {}, "sgg": {"sets": {}, "names": {}}})
+    try:
+        E = json.loads((RAW / "ecos.json").read_text(encoding="utf-8")).get("series", {})
+    except (OSError, ValueError):
+        E = {}
+    report = []
+    for sd in CFG["sets"]:
+        if sd.get("ecos"):
+            e = E.get(sd["ecos"])
+            if not e:
+                report.append((sd["id"], "없음(한국은행)"))
+                continue
+            main_, sgg, names = {"00": {ecos_time(sd["prd"], t): v for t, v in zip(e["t"], e["v"])}}, {}, {}
+            src = {"org": "한국은행", "stat": sd["stat"], "via": "경제통계시스템", "tbl": e["stat"], "item": e.get("item")}
+        else:
+            got = build_set(sd, cache)
+            if not got:
+                report.append((sd["id"], "없음(%s)" % sd["tbl"]))
+                continue
+            main_, sgg, names = got
+            meta = cache["%s_%s" % (sd["tbl"], sd["prd"])][1]
+            src = {"org": sd["org"], "stat": sd["stat"], "via": "국가통계포털", "tbl": sd["tbl"], "tblNm": meta.get("tbl_nm") or sd.get("desc")}
+        t0, packed = pack(main_, sd["prd"])
+        if not packed:
+            report.append((sd["id"], "빈 계열"))
+            continue
+        last = max(t for s in main_.values() for t in s)
+        rec = {"nm": sd["nm"], "u": sd.get("u", ""), "uu": sd.get("uu", ""), "p": sd["prd"], "k": sd["k"], "d": sd["d"], "t0": t0, "last": last, "src": src, "r": packed}
+        for k in ("ref", "refLab", "note"):
+            if k in sd:
+                rec[k] = sd[k]
+        C = cats[sd["cat"]]
+        C["sets"][sd["id"]] = rec
+        if sgg:
+            st0, sp = pack(sgg, sd["prd"])
+            C["sgg"]["sets"][sd["id"]] = {"t0": st0, "p": sd["prd"], "r": sp}
+            for k, v in names.items():
+                C["sgg"]["names"].setdefault(k, v)
+        report.append((sd["id"], "%s~%s, 지역 %d, 시군구 %d" % (t0, last, len(packed), len(sgg))))
+    for cat, C in cats.items():
+        names = C["sgg"]["names"]
+        for i, k in enumerate(sorted(names, key=lambda k: (names[k][0], k))):
+            names[k] = names[k][:2] + [i]
+        out = {"meta": {"cat": cat, "last": max(s["last"] for s in C["sets"].values()), "sgg": bool(C["sgg"]["sets"])}, "sets": C["sets"]}
+        (OUT / (cat + ".json")).write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        p2 = OUT / (cat + "_sgg.json")
+        if C["sgg"]["sets"]:
+            p2.write_text(json.dumps({"meta": {"cat": cat}, "sets": C["sgg"]["sets"], "names": names}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        elif p2.exists():
+            p2.unlink()
+    ecos_long(E)
+    for k, v in report:
+        print(" ", k, v)
+    print("built", ", ".join("%s %d" % (c, len(C["sets"])) for c, C in cats.items()))
+
+
+def ecos_long(E):
+    """한국은행 계열을 한 줄에 값 하나인 내려받기용 표로(값은 받은 그대로)."""
+    if not E:
+        return
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["시점", "지표", "단위", "통계표", "항목", "값"])
+    for k in sorted(E):
+        s = E[k]
+        for t, v in zip(s["t"], s["v"]):
+            w.writerow([t, s["name"], s.get("unit") or "", s.get("stat", ""), s.get("item") or "", v])
+    with io.TextIOWrapper(gzip.GzipFile(RAW / "ecos_long.csv.gz", "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:
+        f.write(buf.getvalue())
+
+
+if __name__ == "__main__":
+    main()
