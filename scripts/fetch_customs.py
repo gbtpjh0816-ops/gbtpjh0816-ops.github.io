@@ -31,6 +31,12 @@ SIDO = [
 ]
 
 
+
+def gz_wt(path, newline=""):
+    """내용이 같으면 바이트도 같은 .gz(압축 시각을 0으로) — 자동 갱신 때 바뀐 것이 없으면 커밋이 생기지 않게."""
+    import gzip as _g, io as _io
+    return _io.TextIOWrapper(_g.GzipFile(path, "wb", mtime=0), encoding="utf-8", newline=newline)
+
 def num(s):
     s = (s or "").replace(",", "").strip()
     try:
@@ -88,7 +94,7 @@ def main():
                              num(i.get("expUsdAmt")), num(i.get("impUsdAmt")), num(i.get("expLnCnt")), num(i.get("impLnCnt"))])
             print(f"  {name} {year}: {len(items)} items")
     OUT.mkdir(parents=True, exist_ok=True)
-    with gzip.open(OUT / "customs_sido_hs2.csv.gz", "wt", encoding="utf-8", newline="") as f:
+    with gz_wt(OUT / "customs_sido_hs2.csv.gz") as f:
         w = csv.writer(f)
         w.writerow(["연도", "시도코드", "시도", "HS2", "품목", "수출(천달러)", "수입(천달러)", "수출건수", "수입건수"])
         w.writerows(recs)

@@ -1,11 +1,11 @@
 name: 한국은행 경제통계 갱신
 
 # 한국은행 경제통계시스템(ECOS) Open API에서 물가·금리·환율·경기·지역 금융 자료를 받아 data/ecos/econ.json 으로 저장한다.
-# 인증키는 저장소 비밀값 ECOS_API_KEY 에서 읽는다(기록에 남기지 않음). 매달 20일, 또는 직접 실행.
+# 인증키는 저장소 비밀값 ECOS_API_KEY 에서 읽는다(기록에 남기지 않음). 매주 화요일, 또는 직접 실행(새 달 자료가 나오는 날이 통계마다 달라 매주 확인).
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 22 19 * *"   # 매월 20일 07:23(한국 시각)
+    - cron: "23 22 * * 1"   # 매주 화요일 07:23(한국 시각)
 
 permissions:
   contents: write
@@ -27,17 +27,9 @@ jobs:
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
         run: python -u scripts/fetch_ecos_econ.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        run: python -u scripts/guard_raw.py data/ecos
       - name: 내려받기용 표와 원자료 목록 다시 만들기
         run: python -u scripts/build_raw_manifest.py
       - name: 받은 자료 저장
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ecos data/region/raw-files.json
-          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
-          git commit -q -m "한국은행 경제통계 갱신 $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do
-            if git push -q origin HEAD:main; then exit 0; fi
-            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
-          done
-          exit 1
+        run: bash scripts/push_data.sh "한국은행 경제통계 갱신 $(date -u +%Y-%m-%d)" data/ecos data/region/raw-files.json

@@ -31,6 +31,12 @@ PICK = [("유형", ["유형"]), ("시도", ["시도"]), ("시군", ["시군"]), 
 log = {"started": datetime.now(timezone.utc).isoformat(), "sets": {}, "errors": []}
 
 
+
+def gz_wt(path, newline=""):
+    """내용이 같으면 바이트도 같은 .gz(압축 시각을 0으로) — 자동 갱신 때 바뀐 것이 없으면 커밋이 생기지 않게."""
+    import gzip as _g, io as _io
+    return _io.TextIOWrapper(_g.GzipFile(path, "wb", mtime=0), encoding="utf-8", newline=newline)
+
 def get(url, tries=4):
     last = None
     for i in range(tries):
@@ -102,7 +108,7 @@ def main():
         log["sets"][ns] = {"label": label, "versions": len(vers), "rows": got, "first": min(vers) if vers else None, "last": max(vers) if vers else None}
     OUT.mkdir(parents=True, exist_ok=True)
     if recs:
-        with gzip.open(OUT / "kicox_complex.csv.gz", "wt", encoding="utf-8", newline="") as f:
+        with gz_wt(OUT / "kicox_complex.csv.gz") as f:
             w = csv.writer(f)
             w.writerow(COLS)
             w.writerows(recs)

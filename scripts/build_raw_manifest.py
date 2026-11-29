@@ -102,7 +102,7 @@ def ecos_export():
                     rows.append([t, label, s["name"], s.get("unit") or "", s.get("stat", ""), r, v])
     rows.sort(key=lambda r: (r[1], r[2], r[5], r[0]))
     w.writerows(rows)
-    with gzip.open(ROOT / "data" / "ecos" / "econ_long.csv.gz", "wt", encoding="utf-8", compresslevel=9) as f:
+    with io.TextIOWrapper(gzip.GzipFile(ROOT / "data" / "ecos" / "econ_long.csv.gz", "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:  # mtime=0: 내용이 같으면 같은 파일
         f.write(buf.getvalue())
 
 
@@ -126,6 +126,34 @@ def period(p):
     return n, head, (f"{lo}~{hi}년" if lo is not None and lo != hi else f"{lo}년" if lo is not None else "")
 
 
+def _date(rel, *keys):
+    """자료 파일 안에 적힌 '묶은 날'(없으면 None)."""
+    p = ROOT / rel
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    for k in keys:
+        d = d.get(k) if isinstance(d, dict) else None
+    return str(d)[:10] if d else None
+
+
+def updates():
+    """자료 출처 화면의 '갱신 주기' 표: 무엇을, 언제 다시 받는지와 마지막으로 반영한 날."""
+    sanhak = _date("data/raw/place/log_sanhak.json", "finished") if _date("data/raw/place/log_sanhak.json", "ok") else None
+    nps = _date("data/region/index.json", "nps", "ym")
+    return [
+        {"what": "산업·사업체·고용 통계(국가통계포털), 시도별 수출입(관세청), 산업단지 현황(한국산업단지공단)", "cycle": "매월 2일·16일", "last": _date("data/region/index.json", "built")},
+        {"what": "물가·금리·환율·경기·지역 금융(한국은행 경제통계시스템)", "cycle": "매주 화요일", "last": _date("data/ecos/econ.json", "meta", "built")},
+        {"what": "인구·이동·출생·고용·지역소멸 지표(국가통계포털)", "cycle": "매월 3일", "last": _date("data/pop/pop.json", "meta", "built")},
+        {"what": "산업테마·식품 가치사슬(국가통계포털·관세청)", "cycle": "매월 3일", "last": _date("data/theme/themes.json", "meta", "built")},
+        {"what": "폐업·고용 감소 법인(국민연금공단)", "cycle": "매월 3일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
+        {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "cycle": "매월 3일", "last": sanhak},
+        {"what": "부동산 실거래가(국토교통부)", "cycle": "매주 월요일", "last": _date("data/rtms/fetch_log.json", "finished")},
+        {"what": "국민연금 가입 사업장 업종·지역(국민연금공단)", "cycle": "매월(공개 후 확인해 반영)", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
+    ]
+
+
 def main():
     ecos_export()
     kosis_auto()
@@ -142,7 +170,13 @@ def main():
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic})
     ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
-    out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files}
+    out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}
+    try:  # 내용이 같으면 날짜만 바뀐 파일을 다시 쓰지 않는다(자동 갱신 때 쓸데없는 커밋이 생기지 않게)
+        prev = json.loads(OUT.read_text(encoding="utf-8"))
+        if prev.get("files") == out["files"] and prev.get("updates") == out["updates"]:
+            out["built"] = prev.get("built", out["built"])
+    except (OSError, ValueError):
+        pass
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"raw-files.json: {len(files)} files")
 

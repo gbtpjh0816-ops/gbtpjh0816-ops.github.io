@@ -8,7 +8,7 @@ on:
         required: false
         default: ""
   schedule:
-    - cron: "17 18 1 * *"   # 매월 2일 03:17(한국 시각)
+    - cron: "17 18 1,15 * *"   # 매월 2일·16일 03:17(한국 시각, 관세청 월별 수출입이 15일 무렵 나와서 두 번)
 
 permissions:
   contents: write
@@ -44,6 +44,8 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           JOBS: ${{ inputs.jobs }}
         run: python -u scripts/fetch_kicox.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        run: python -u scripts/guard_raw.py data/raw
       - name: 지역별 자료 묶기
         run: python -u scripts/build_regions.py
       - name: 지표 해설용 수치 묶기
@@ -59,8 +61,6 @@ jobs:
           retention-days: 14
       - name: 바뀐 자료 저장
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # 이번에 받은 원자료만 따로 두고, 그사이 main에 올라온 내용 위에서 다시 묶는다(충돌로 자료를 잃지 않게)
           mkdir -p /tmp/raw_new
           git ls-files -m -o --exclude-standard data/raw | while read -r f; do mkdir -p "/tmp/raw_new/$(dirname "$f")"; cp "$f" "/tmp/raw_new/$f"; done
@@ -70,11 +70,4 @@ jobs:
           python -u scripts/build_regions.py
           python -u scripts/build_indicators.py
           python -u scripts/build_raw_manifest.py
-          git add data/raw data/region
-          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
-          git commit -q -m "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do
-            if git push -q origin HEAD:main; then exit 0; fi
-            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          bash scripts/push_data.sh "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)" data/raw data/region

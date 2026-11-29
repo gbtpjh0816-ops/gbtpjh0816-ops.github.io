@@ -1,0 +1,56 @@
+name: 인구·식품·산학연 자료 월간 갱신
+
+# 매월 3일(통계 자료 갱신 다음 날) 국가통계포털·공공데이터포털에서 인구·지역소멸, 식품 가치사슬, 국민연금 탈퇴·감소 법인,
+# 산학연(연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연) 원자료를 다시 받고 화면 자료를 새로 묶는다.
+# 새 자료가 없으면 바뀌는 것이 없고, 받은 값이 지난번보다 크게 줄면 지난 파일을 그대로 둔다(scripts/guard_raw.py).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 19 2 * *"   # 매월 3일 04:41(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-place
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 필요한 파이썬 모듈
+        run: pip install --quiet pyshp==2.3.1 pyproj==3.6.1 openpyxl==3.1.5
+      - name: 원자료 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+          JOBS: "kosis_pop kosis_pop2 kosis_food kosis_food2 kosis_food3 customs_food nps_closed sanhak"
+        run: python -u scripts/fetch_place.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        run: python -u scripts/guard_raw.py data/raw/place
+      - name: 받은 원자료 보관(저장이 실패해도 다시 받지 않게)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: place-${{ github.run_id }}
+          path: data/raw/place
+          retention-days: 14
+      - name: 화면 자료 다시 묶고 저장
+        run: |
+          # 이번에 받은 원자료만 따로 두고, 그사이 main에 올라온 내용 위에서 다시 묶는다
+          mkdir -p /tmp/raw_new
+          git ls-files -m -o --exclude-standard data/raw/place | while read -r f; do mkdir -p "/tmp/raw_new/$(dirname "$f")"; cp "$f" "/tmp/raw_new/$f"; done
+          git fetch -q origin main
+          git reset -q --hard origin/main
+          if [ -d /tmp/raw_new/data/raw/place ]; then cp -r /tmp/raw_new/data/raw/place/. data/raw/place/; fi
+          python -u tools/pop/build.py
+          python -u tools/food/build.py
+          python -u tools/theme/build.py
+          python -u scripts/build_raw_manifest.py
+          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/region/raw-files.json

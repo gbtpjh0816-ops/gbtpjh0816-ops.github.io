@@ -35,9 +35,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129d8">
-<script src="assets/theme.js?v=20261129d8"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129d8"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261129d9">
+<script src="assets/theme.js?v=20261129d9"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129d9"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1036,8 +1036,11 @@
         </table>
       </div>
       <h3 class="src-sub">자동 갱신 현황</h3>
+      <p class="src-note">새 통계가 나오면 아래 주기마다 자동으로 다시 받아 화면을 새로 묶습니다. 새 자료가 없으면 그대로 두고, 받은 자료가 지난번보다 크게 줄면(기관 서버 오류 등) 지난 자료를 그대로 둡니다.</p>
+      <div class="table-wrap"><table class="src-table" id="src-cycle"><thead><tr><th>자료</th><th>다시 받는 때</th><th>마지막 반영</th></tr></thead><tbody><tr><td colspan="3">불러오는 중…</td></tr></tbody></table></div>
+      <p class="src-note">국가통계포털 통계표별 최종 갱신일</p>
       <div class="table-wrap"><table class="src-table" id="src-status"><thead><tr><th>통계표</th><th>기관</th><th>국가통계포털 최종 갱신일</th><th>받은 행 수</th></tr></thead><tbody><tr><td colspan="4">불러오는 중…</td></tr></tbody></table></div>
-      <p class="src-note" id="src-built">국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.</p>
+      <p class="src-note" id="src-built"></p>
       <h3 class="src-sub" id="raw">원자료 내려받기</h3>
       <p class="src-note">이 사이트가 각 기관에서 받아 쓰는 원자료입니다. 받은 값을 고치지 않고 한 줄에 값 하나씩 담은 표(CSV)로, 엑셀에서 바로 열립니다. 매월 자동 갱신 때 함께 바뀝니다. 각 기관이 공개한 공공데이터이므로 누구나 받아 쓸 수 있으며, 쓸 때는 표의 기관과 통계 이름을 출처로 밝혀 주세요. 개인사업자 이름과 주소는 담지 않았습니다.</p>
       <div class="raw-all"><button class="btn primary" type="button" id="raw-all"><svg aria-hidden="true"><use href="#i-doc"/></svg>원자료 전체 내려받기(ZIP)</button><span class="src-note" id="raw-all-note">파일 목록을 불러오는 중…</span></div>
@@ -1130,9 +1133,9 @@
   </section>
 </div>
 
-<script src="assets/site.js?v=20261129d8" defer></script>
-<script src="assets/explore.js?v=20261129d8" defer></script>
-<script src="assets/indicators.js?v=20261129d8" defer></script>
-<script src="assets/econ.js?v=20261129d8" defer></script>
+<script src="assets/site.js?v=20261129d9" defer></script>
+<script src="assets/explore.js?v=20261129d9" defer></script>
+<script src="assets/indicators.js?v=20261129d9" defer></script>
+<script src="assets/econ.js?v=20261129d9" defer></script>
 </body>
 </html>

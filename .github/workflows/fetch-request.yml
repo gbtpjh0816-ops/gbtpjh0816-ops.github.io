@@ -41,14 +41,4 @@ jobs:
           echo "받을 자료: $JOBS"
           JOBS="$JOBS" python -u scripts/fetch_place.py
       - name: 받은 자료 저장
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw/place
-          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
-          git commit -q -m "입지 정보 자료 받기 $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do
-            if git push -q origin HEAD:main; then exit 0; fi
-            git fetch -q origin main && git rebase -q origin/main || { git rebase --abort; exit 1; }
-          done
-          exit 1
+        run: bash scripts/push_data.sh "입지 정보 자료 받기 $(date -u +%Y-%m-%d)" data/raw/place

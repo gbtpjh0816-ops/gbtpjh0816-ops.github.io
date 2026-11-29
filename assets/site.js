@@ -544,7 +544,7 @@
         tr.appendChild(el('td', null, t.rows != null ? fmt(t.rows) : '–'));
         tb.appendChild(tr);
       });
-      var b = $('#src-built'); if (b && ix.built) b.textContent = '마지막으로 자료를 묶은 날: ' + ix.built.slice(0, 10) + '. 국가통계포털·공공데이터포털 자료는 매월 2일 자동으로 다시 받아 화면을 새로 묶습니다.';
+      var b = $('#src-built'); if (b && ix.built) b.textContent = '지역통계 화면 자료를 마지막으로 묶은 날: ' + ix.built.slice(0, 10) + '.';
     }).catch(function () { srcDone = false; });
     fillRaw();
   }
@@ -572,6 +572,14 @@
   function fillRaw() {
     var tb = $('#src-raw tbody'), all = $('#raw-all'), note = $('#raw-all-note'); if (!tb || rawDone) return; rawDone = true;
     fetch('data/region/raw-files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+      var cy = $('#src-cycle tbody');
+      if (cy && m.updates) {
+        cy.textContent = '';
+        m.updates.forEach(function (u) {
+          var tr = el('tr'); tr.appendChild(el('td', null, u.what)); tr.appendChild(el('td', null, u.cycle));
+          tr.appendChild(el('td', u.last ? null : 'muted', u.last || '첫 자료 준비 중')); cy.appendChild(tr);
+        });
+      }
       tb.textContent = ''; var total = 0, gcur = null, gcnt = {};
       m.files.forEach(function (f) { gcnt[f.grp || '기타'] = (gcnt[f.grp || '기타'] || 0) + 1; });
       m.files.forEach(function (f) {

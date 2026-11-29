@@ -49,6 +49,12 @@ LOG = {"started": datetime.now(timezone.utc).isoformat(), "jobs": {}}
 UA = {"User-Agent": "Mozilla/5.0 (gbstatistics.kr public data fetch)"}
 
 
+
+def gz_wt(path, newline=""):
+    """내용이 같으면 바이트도 같은 .gz(압축 시각을 0으로) — 자동 갱신 때 바뀐 것이 없으면 커밋이 생기지 않게."""
+    import gzip as _g, io as _io
+    return _io.TextIOWrapper(_g.GzipFile(path, "wb", mtime=0), encoding="utf-8", newline=newline)
+
 def http(url, data=None, tries=4, timeout=120, raw=False):
     last = None
     for i in range(tries):
@@ -73,7 +79,7 @@ def safe(msg):
 
 def save_csv(name, head, rows):
     p = OUT / (name + ".csv.gz")
-    with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
+    with gz_wt(p) as f:
         w = csv.writer(f)
         w.writerow(head)
         w.writerows(rows)
@@ -318,7 +324,7 @@ def job_icbnd():
             props = {k: (v.strip() if isinstance(v, str) else v) for k, v in zip(fields, sr.record)}
             feats.append({"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": rings}})
     p = OUT / "ic_boundary.geojson.gz"
-    with gzip.open(p, "wt", encoding="utf-8") as f:
+    with gz_wt(p, newline=None) as f:
         json.dump({"type": "FeatureCollection", "features": feats}, f, ensure_ascii=False, separators=(",", ":"))
     LOG["jobs"]["icbnd"].update(features=len(feats), bytes=p.stat().st_size, props=list(feats[0]["properties"]) if feats else [])
 
@@ -468,7 +474,7 @@ def job_kosis_pop(tables=None, name="kosis_pop"):
             if isinstance(recent, str):
                 key = "%s_%s" % (key, recent)
             p = OUT / ("kosis_%s.csv.gz" % key)
-            with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
+            with gz_wt(p) as f:
                 w = csv.writer(f)
                 w.writerow(cols)
                 for r in rows:
