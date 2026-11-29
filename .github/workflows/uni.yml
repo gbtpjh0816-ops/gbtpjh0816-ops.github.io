@@ -1,0 +1,45 @@
+name: 대학알리미 산학협력 갱신
+
+# 한국대학교육협의회 대학알리미 오픈API(공공데이터포털 15158963·15158678·15158680·15158679·15158626)에서
+# 코드표·공시연도별 학교 목록·지역별 공시 통계(교원·연구, 재정, 교육여건)·산학협력 학교별 공시를 받아
+# 산학연 정보 분석 「대학·산학협력」 화면 자료(data/sanhak/uni.json)를 새로 묶는다.
+# 학교별 산학협력 값은 하루 호출 한도 안에서 받는다: 아직 받지 않은 공시연도를 최근 연도부터 먼저 채우고(한 해 분량이 한 번 실행 시간을 거의 다 씀),
+# 남는 한도로 가장 최근 공시연도를 다시 받는다(공시가 해마다 여러 번 나뉘어 올라오므로). 받은 값이 지난번보다 크게 줄면 지난 파일을 그대로 둔다(scripts/guard_raw.py).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "29 20 3 * *"   # 매월 4일 05:29(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uni
+  cancel-in-progress: false
+
+jobs:
+  uni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 대학알리미 오픈API 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          JOBS: uni
+        run: python -u scripts/fetch_place.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        run: python -u scripts/guard_raw.py data/raw/place/uni
+      - name: 화면 자료 다시 묶고 저장
+        run: |
+          mkdir -p /tmp/raw_new
+          git ls-files -m -o --exclude-standard data/raw/place/uni data/raw/place/log_uni.json | while read -r f; do mkdir -p "/tmp/raw_new/$(dirname "$f")"; cp "$f" "/tmp/raw_new/$f"; done
+          git fetch -q origin main
+          git reset -q --hard origin/main
+          if [ -d /tmp/raw_new/data ]; then cp -r /tmp/raw_new/data/. data/; fi
+          python -u tools/sanhak/build.py
+          python -u scripts/build_raw_manifest.py
+          bash scripts/push_data.sh "대학알리미 산학협력 갱신 $(date -u +%Y-%m-%d)" data/raw/place/uni data/raw/place/log_uni.json data/sanhak data/region/raw-files.json

@@ -85,6 +85,44 @@ INFO.update({
 })
 GROUP.update({"data/raw/place/gb_table_price.csv.gz": ("물가·금융·경기", LIC_PORTAL), "data/raw/place/gb_table_price_hist.csv.gz": ("물가·금융·경기", LIC_GBWEB)})
 PAGE_OF = {rel: "#econ/prices" for rel in INFO if "/kosis_cpi_" in rel or "/gb_table_price" in rel}
+# 산학연 정보(공공데이터포털 파일데이터, scripts/fetch_place.py 'sanhak'): 대표자·사업자번호는 지우고 개인사업자 이름·주소는 비운 파일
+LIC_KOGL1 = "공공누리 제1유형(출처표시)"
+SANHAK_INFO = {
+    "labco": ("연구개발특구진흥재단", "연구소기업 운영현황", "전국 연구개발특구·강소특구 · 기업명(법인만)·등록연도·특구", "연구소기업_운영현황", "2026년 7월 31일 기준"),
+    "venture": ("중소벤처기업부", "벤처기업명단", "전국 · 시도·시군구 · 확인 유형·업종(제11차)·주생산품·유효기간 · 업체명·주소는 법인만", "벤처기업명단", "2026년 5월 21일 기준"),
+    "innobiz": ("중소벤처기업부", "혁신형중소기업 현황(이노비즈·메인비즈)", "전국 · 시도 · 관련업종·확인서 유효기간 · 업체명은 법인만", "혁신형중소기업_현황", "2026년 7월 31일 기준"),
+    "bi_tenant": ("중소벤처기업부", "창업보육센터 입주기업현황", "전국 · 소재지(시도)·센터·기업형태·업종·창업일·입주일 · 기업명은 법인만", "창업보육센터_입주기업현황", "2026년 9월 3일 기준"),
+    "innopolis": ("과학기술정보통신부", "연구개발특구 통계조사 총괄표", "전국 연구개발특구 합계 · 입주 기관·기업·매출·연구개발비·인력·기술이전·특허 등 23개 항목", "연구개발특구_통계조사_총괄표", "2005~2024년"),
+    "nst_staff": ("국가과학기술연구회", "소관 25개 출연(연) 인력 정보", "출연(연) 25곳 · 정규직·무기계약직 정원·현원", "출연연_인력정보", "2021년 12월 31일 기준"),
+    "uni_tenant": ("한국연구재단", "대학산학협력활동실태조사 대학 내 입주기업 현황", "전국 대학·전문대학 · 대학 안 기업부설연구소·보육센터 입주기업·그 밖의 입주기업 수", "대학내_입주기업_현황", "2019~2023년"),
+}
+for _k, (_org, _stat, _scope, _name, _per) in SANHAK_INFO.items():
+    _rel = "data/raw/place/sanhak/%s.csv.gz" % _k
+    INFO[_rel] = (_org, _stat, _scope, "산학연_" + _name)
+    GROUP[_rel] = ("산학연", LIC_KOGL1 if _k == "venture" else LIC_PORTAL)
+    FIXED[_rel] = _per
+# 대학알리미 오픈API(한국대학교육협의회, scripts/fetch_place.py 'uni'): 코드표·공시연도별 학교 목록·지역별 공시 통계·산학협력(학교별)
+UNI_INFO = {
+    "codes": ("15158963", "대학알리미 대학 기본 정보(코드표)", "지역·학교종류·학교유형·설립유형·주요지표(이름·단위) 코드", "코드표"),
+    "schools": ("15158963", "대학알리미 대학 기본 정보(대학 코드조회)", "공시연도별 전국 학교 목록 · 학교명·본분교·학교종류·설립·지역", "학교목록"),
+    "regional_faculty": ("15158678", "대학알리미 교원·연구 현황(지역별 통계)", "전국·수도권·시도 × 학교구분 · 전임교원 확보·1인당 학생 수·강의담당비율·연구비·연구실적 등", "교원연구_지역별"),
+    "regional_finance": ("15158680", "대학알리미 재정 현황(지역별 통계)", "전국·수도권·시도 × 학교구분 · 등록금·장학금·교육비 환원·학자금 대출", "재정_지역별"),
+    "regional_edu": ("15158679", "대학알리미 교육여건(지역별 통계)", "전국·수도권·시도 × 학교구분 · 교지·교사 확보율·기숙사·도서관·수익용 기본재산·자료 구입비", "교육여건_지역별"),
+}
+UNI_COOP_INFO = {"getStdnStupSuptCstt": "학생의 창업 및 창업지원 현황", "getTcherStupSuptCstt": "교원의 창업 및 창업지원 현황", "getStupEdcSuptCstt": "창업교육 지원 현황",
+                 "getGrndsPrcOperCstt": "현장실습 운영 현황", "getCsptDsgnOperCstt": "캡스톤디자인 운영 현황", "getCntrctmjrInstOperCstt": "계약학과 설치·운영 현황",
+                 "getOrdmthEdcCrseInstOper": "주문식 교육과정 설치·운영 현황"}
+for _k, _nm in UNI_COOP_INFO.items():
+    UNI_INFO["coop_" + _k] = ("15158626", "대학알리미 산학협력 현황(%s)" % _nm, "공시연도·학교별 원자료 전 항목(학교 아이디로 학교 목록과 이음)", "산학협력_" + _nm.replace(" ", "").replace("·", ""))
+URLS_UNI = {}  # 오픈API 소개 화면(전역 URLS 표는 아래에서 만들어지므로 따로 둔다)
+for _k, (_pk, _stat, _scope, _name) in UNI_INFO.items():
+    _rel = "data/raw/place/uni/%s.csv.gz" % _k
+    INFO[_rel] = ("한국대학교육협의회", _stat, _scope, "대학알리미_" + _name)
+    GROUP[_rel] = ("산학연", LIC_PORTAL)
+    URLS_UNI[_rel] = "https://www.data.go.kr/data/%s/openapi.do" % _pk
+    PAGE_OF[_rel] = "#sanhak/uni"
+    if _k.startswith("regional_"):
+        FIXED[_rel] = "최근 공시연도(학교구분·지표마다 2~3개 연도)"
 # 국가통계포털에서 받은 표(data/raw/place/kosis_*.csv.gz)는 받기 기록(log_*.json)의 설명으로 자동 등록
 KOSIS_GROUP = [("인구", "인구·지역"), ("이동", "인구·지역"), ("출생", "인구·지역"), ("고령", "인구·지역"), ("청년", "인구·지역"), ("노인", "인구·지역"),
                ("주택", "인구·지역"), ("빈집", "인구·지역"), ("재정", "인구·지역"), ("의사", "인구·지역"), ("의료", "인구·지역"), ("생활인구", "인구·지역"),
@@ -148,7 +186,7 @@ URLS.update({"data/raw/place/kosis_cpi_%s.csv.gz" % tb: kosis_url(tb, "101") for
 PAGE = {"산업·사업체": "#analysis/00", "고용": "#analysis/pop", "인구·지역": "#analysis/pop", "입지·산업단지": "place/",
         "무역": "#analysis/00", "물가·금융·경기": "#econ", "농림수산·식품": "#analysis/theme/fchain", "산학연": "#sanhak"}
 PAGE_NAME = {"#analysis/00": "지역통계 분석", "#analysis/pop": "인구·지역소멸", "place/": "입지·산업단지", "#econ": "경제지표·동향", "#econ/prices": "지역 물가",
-             "#analysis/theme/fchain": "식품 가치사슬", "#sanhak": "산학연 정보"}
+             "#analysis/theme/fchain": "식품 가치사슬", "#sanhak": "산학연 정보", "#sanhak/uni": "대학·산학협력"}
 
 
 SUB_RULES = [  # (큰 분류, 세부 분류, 이름·범위에 들어 있는 말) — 위에서부터 먼저 맞는 것
@@ -185,6 +223,7 @@ SUB_RULES = [  # (큰 분류, 세부 분류, 이름·범위에 들어 있는 말
     ("산학연", "이노비즈", ["혁신형", "이노비즈"]),
     ("산학연", "창업보육", ["창업보육"]),
     ("산학연", "연구개발특구", ["연구개발특구"]),
+    ("산학연", "대학알리미", ["대학알리미"]),
     ("산학연", "출연연·대학", ["출연", "대학", "국가과학기술연구회"]),
 ]
 
@@ -200,6 +239,8 @@ def sub_of(grp, stat, scope):
 def url_of(rel):
     if rel in URLS:
         return URLS[rel]
+    if rel in URLS_UNI:
+        return URLS_UNI[rel]
     name = Path(rel).name
     if name.startswith("kosis_"):
         key = name[len("kosis_"):-len(".csv.gz")]
@@ -436,7 +477,7 @@ def period(p):
         r = csv.reader(f)
         head = next(r, [])
         n, lo, hi = 0, None, None
-        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE", "시점", "받은달", "조사월") else None
+        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE", "시점", "받은달", "조사월", "요청 공시연도") else None
         for row in r:
             n += 1
             if yi is not None and row and row[yi][:4].isdigit():
@@ -470,6 +511,7 @@ def updates():
         {"what": "산업테마·식품 가치사슬(국가통계포털·관세청)", "how": A, "cycle": "매월 3일", "last": _date("data/theme/themes.json", "meta", "built")},
         {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 26일·6일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
+        {"what": "대학·산학협력: 대학알리미 학교 목록·지역별 공시 통계·산학협력 학교별 공시(한국대학교육협의회, 공공데이터포털 오픈API)", "how": A, "cycle": "매월 4일(학교별 값은 아직 받지 않은 이전 공시연도부터 하루 호출 한도 안에서 채우고, 남는 한도로 가장 최근 공시연도를 다시 받음)", "last": _date("data/raw/place/log_uni.json", "finished") if _date("data/raw/place/log_uni.json", "ok") else None},
         {"what": "부동산 실거래가 12종(국토교통부, 전국 시군구)", "how": A, "cycle": ("가장 최근 달부터 거꾸로 받아 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일(최근 4개월 다시 받기)" if rt else "첫 자료는 국토교통부 서버에 인증키가 반영되는 대로(매시 확인) 가장 최근 달부터 받기 시작, 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일"), "last": rt},
         {"what": "공매(한국자산관리공사 온비드): 진행 중인 부동산 물건·입찰 결과·입찰 통계(오픈API), 지역별·용도별 통계(파일)", "how": A, "cycle": "매일(입찰 결과·통계), 매주 월요일(물건 목록 전체·통계 파일)", "last": _date("data/rtms/auction.json", "built")},
         {"what": "아파트 매매가격지수(한국부동산원 전국주택가격동향조사, 국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/rtms/hpi.json", "built")},
@@ -498,7 +540,7 @@ def main():
                       "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})
     files.extend(rtms_files())
     files.extend(onbid_win_files())
-    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
+    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}
     try:  # 내용이 같으면 날짜만 바뀐 파일을 다시 쓰지 않는다(자동 갱신 때 쓸데없는 커밋이 생기지 않게)

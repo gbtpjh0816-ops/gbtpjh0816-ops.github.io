@@ -22,6 +22,9 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_food2   국가통계포털 식품 원물 보충(식량작물·채소·특용작물·계란)과 돼지·닭·어업 통계표 찾기
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   sanhak        산학연 정보(전국): 연구소기업·벤처·이노비즈/메인비즈·창업보육 입주기업·연구개발특구·출연연 인력·대학 내 입주기업
+  uni_check     대학알리미 오픈API 점검(공시연도별 학교 수, 학교별 산학협력 응답·시간, 지역별 통계의 이전 연도)
+  uni_probe     대학알리미 오픈API 5종(기본·교원연구·재정·교육여건·산학협력) 명세 찾기(목록·응답 견본만)
+  uni           대학알리미 오픈API: 코드표·연도별 학교 목록·지역별 통계(교원·연구, 재정, 교육여건)·산학협력(학교별, 최근 연도부터)
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
   kosis_cpi_probe  국가통계포털 소비자물가조사 시도별 통계표 찾기(목록과 표 구성만)
   kosis_cpi        국가통계포털 시도별 소비자물가지수(총지수·품목성질별·생활물가·신선식품)와 시도/시 등락률, 월별 공표 첫 달부터
@@ -1298,6 +1301,323 @@ def job_hpi():
     LOG["jobs"]["hpi"]["tables"] = done
 
 
+UNI_API = [  # 대학알리미 오픈API(한국대학교육협의회, 공공데이터포털 게이트웨이 '_GW'): (저장 이름, 자료 번호)
+    ("uni_basic", "15158963"), ("uni_faculty", "15158678"), ("uni_finance", "15158680"), ("uni_edu", "15158679"), ("uni_coop", "15158626"),
+]
+
+
+def _scrub(t):
+    t = str(t)
+    for k in (KEY, urllib.parse.quote(KEY, safe="") if KEY else None):
+        if k:
+            t = t.replace(k, "KEY")
+    return t
+
+
+def job_uni_probe():
+    """대학알리미 오픈API 명세 찾기: 자료 소개 화면(openapi.do)에서 명세(swagger) 주소·내용과 상세기능 목록을 찾아 저장하고,
+    찾은 기능마다 한 쪽(5건)만 불러 응답 모양을 남긴다(목록만, 화면에는 쓰지 않음)."""
+    out = {}
+    for name, pk in UNI_API:
+        o = out[name] = {"pk": pk}
+        try:
+            h = http("https://www.data.go.kr/data/%s/openapi.do" % pk)
+        except Exception as e:  # noqa: BLE001
+            o["error"] = safe(e); continue
+        o["len"] = len(h)
+        o["urls"] = sorted({u for u in re.findall(r"https?://[^\s\"'<>\\)]+", h) if re.search(r"apis?\.data\.go\.kr|swagger|odcloud|api-docs|openapi|\.json", u, re.I)})[:60]
+        o["snip"] = [_scrub(h[max(0, m.start() - 200): m.start() + 1200]) for m in list(re.finditer(r"swagger|oprtinSeqNo|publicDataDetailPk|End ?Point|서비스\s*URL|요청주소", h, re.I))[:12]]
+        o["ids"] = {k: sorted(set(re.findall(k + r"[\"']?\s*[:=]\s*[\"']?([\w\-:./]+)", h)))[:20] for k in ("publicDataDetailPk", "oprtinSeqNo", "swaggerUrl")}
+        spec = None
+        m = re.search(r"swaggerJson\s*=\s*(`|'|\")(.*?)\1\s*;", h, re.S)
+        if m:
+            for cand in (m.group(2), m.group(2).replace('\\"', '"').replace("\\'", "'")):
+                try:
+                    spec = json.loads(cand); break
+                except Exception as e:  # noqa: BLE001
+                    o["spec_parse"] = safe(e)
+        for u in o["urls"]:
+            if spec is None and re.search(r"swagger|api-docs|oas", u, re.I):
+                try:
+                    spec = json.loads(http(u.replace("&amp;", "&"), tries=2, timeout=60)); o["spec_url"] = u
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("spec_try", []).append([u, safe(e)])
+        for dp in o["ids"].get("publicDataDetailPk", [])[:2]:
+            for sn in (o["ids"].get("oprtinSeqNo") or ["1"])[:20]:
+                try:
+                    t = http("https://www.data.go.kr/tcs/dss/selectApiDetailFunction.do?publicDataDetailPk=%s&oprtinSeqNo=%s" % (dp, sn), tries=2, timeout=60)
+                    o.setdefault("func", {})[dp + "/" + sn] = _scrub(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)))[:6000]
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("func", {})[dp + "/" + sn] = safe(e)
+        if spec:
+            o["spec"] = spec
+            base = "https://" + spec.get("host", "apis.data.go.kr") + spec.get("basePath", "")
+            if spec.get("servers"):
+                base = spec["servers"][0].get("url", base)
+            for path, ops in list((spec.get("paths") or {}).items())[:30]:
+                prm = {"serviceKey": KEY, "pageNo": "1", "numOfRows": "5"}
+                for p in (ops.get("get") or {}).get("parameters", []):
+                    nm = p.get("name", "")
+                    if p.get("required") and nm not in prm:
+                        prm[nm] = str(p.get("example") or p.get("default") or ("2025" if re.search(r"yr|year|연도", nm + p.get("description", ""), re.I) else "1"))
+                try:
+                    t = http(base + path + "?" + urllib.parse.urlencode(prm), tries=2, timeout=90)
+                    o.setdefault("calls", {})[path] = _scrub(t[:3000])
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("calls", {})[path] = safe(e)
+                time.sleep(0.5)
+        time.sleep(1)
+    json.dump(out, open(OUT / "uni_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["uni_probe"]["found"] = {k: {"spec": bool(v.get("spec")), "urls": len(v.get("urls", [])), "func": len(v.get("func", {})), "calls": len(v.get("calls", {}))} for k, v in out.items()}
+
+
+# 대학알리미 오픈API(한국대학교육협의회 B340014). 기능 이름은 uni_probe로 받은 명세(swagger)에서 옮겼다.
+UNI_SVC = {"basic": "BasicInformationService_2", "faculty": "EducationResearchService", "finance": "FinancesService",
+           "edu": "EducationConditionService", "coop": "IndustryAcademicCooperationService"}
+UNI_REGIONAL = {  # 지역별 통계(학교구분마다 최근 공시연도 3개 값)
+    "faculty": ["getRegionalGypsyScholarFacultyLectureChargeRatio", "getRegionalForeignFullTimeFacultyCrntSt", "getRegionalFullTimeFacultyForPersonBookTranslatedBook",
+                "getRegionalFullTimeFacultyForPersonStudentNumberEnrolledStudent", "getRegionalFullTimeFacultyForPersonStudentNumberFixedNumber", "getRegionalLectureChargeRatio",
+                "getRegionalFullTimeFacultyInsideOfSchoolForPersonResearchGrant", "getRegionalFullTimeFacultyOutsideOfSchoolForPersonResearchGrant",
+                "getRegionalFullTimeFacultyResearchCrntSt", "getRegionalFullTimeFacultyEnsureCrntSt"],
+    "finance": ["getRegionalEducationalExpensesReductionCrntSt", "getRegionalTuitionCrntSt", "getRegionalScholarshipBenefitCrntSt",
+                "getRegionalEducationExpensesLoanCrntSt", "getRegionalEducationExpensesLoanUseStudentRatioTuition"],
+    "edu": ["getRegionalSchoolGroundsAndBdsEnsureRate", "getRegionalDormitoryAcceptanceCrntSt", "getRegionalLibraryBudgetCrntSt",
+            "getRegionalBasicPropertiesForProfitBurdenRate", "getRegionalBasicPropertiesForprofitCrntSt", "getRegionalStudentForPersonDataPurchasePrice"],
+}
+UNI_COOP = ["getTcherStupSuptCstt", "getStdnStupSuptCstt", "getStupEdcSuptCstt", "getCntrctmjrInstOperCstt", "getOrdmthEdcCrseInstOper",
+            "getGrndsPrcOperCstt", "getCsptDsgnOperCstt"]  # 산학협력(학교별): 창업 3종을 먼저
+UNI_CALLS = [0]
+
+
+def uni_call(svc, op, **prm):
+    """한 쪽 부르기 → (결과코드, 메시지, 전체 수, [항목 dict(응답 순서 그대로)])."""
+    q = {"serviceKey": KEY, "pageNo": "1", "numOfRows": "1000"}
+    q.update({k: str(v) for k, v in prm.items()})
+    UNI_CALLS[0] += 1
+    # 응답은 보통 1초 안팎인데 가끔 멈춘 채 오지 않는다(점검 작업에서 90초 넘게 기다린 호출이 있었음): 오래 기다리지 않고 다시 부른다
+    t = http("https://apis.data.go.kr/B340014/%s/%s?%s" % (UNI_SVC[svc], op, urllib.parse.urlencode(q)), tries=4, timeout=25)
+    try:
+        root = ET.fromstring(t.encode("utf-8"))
+    except ET.ParseError:
+        raise RuntimeError("응답을 읽지 못함: " + safe(re.sub(r"\s+", " ", t)[:300]))
+    code = (root.findtext(".//resultCode") or root.findtext(".//returnReasonCode") or "").strip()
+    msg = (root.findtext(".//resultMsg") or root.findtext(".//returnAuthMsg") or "").strip()
+    items = [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
+    return code, msg, int((root.findtext(".//totalCount") or "0").strip() or 0), items
+
+
+def uni_all(svc, op, **prm):
+    """모든 쪽을 이어 받는다(1,000건씩)."""
+    out, page = [], 1
+    while True:
+        code, msg, tot, items = uni_call(svc, op, pageNo=page, **prm)
+        if code not in ("00", "0", "INFO-000", ""):
+            raise RuntimeError("%s %s: %s %s" % (svc, op, code, msg))
+        out += items
+        if not items or len(out) >= tot or page > 200:
+            return out, tot
+        page += 1
+        time.sleep(0.05)
+
+
+def uni_save(rel, lead, rows):
+    """rows [(앞 칸 값 목록, 항목 dict)] → 앞 칸 + 항목 이름(처음 나온 순서) 넓은 표."""
+    keys = []
+    for _, it in rows:
+        for k in it:
+            if k not in keys:
+                keys.append(k)
+    return save_csv(rel, lead + keys, [list(a) + [it.get(k, "") for k in keys] for a, it in rows])
+
+
+def job_uni():
+    """대학알리미 오픈API: 코드표·공시연도, 연도별 학교 목록, 지역별 통계(교원·연구, 재정, 교육여건) 전부,
+    산학협력(창업·계약학과·주문식교육·현장실습·캡스톤디자인) 학교별 값. 학교별 값은 학교 아이디가 꼭 있어야 하면
+    최근 공시연도부터 하루 호출 한도 안(UNI_BUDGET)에서 받고, 받은 연도를 기록에 남긴다."""
+    lg = LOG["jobs"]["uni"]
+    (OUT / "uni").mkdir(exist_ok=True)
+    errs = lg.setdefault("errors", [])
+    codes = []
+    for op, nm in (("getCodeByRegion", "지역"), ("getCodeByKind", "학교종류"), ("getCodeByType", "학교유형"), ("getCodeByFound", "설립유형"), ("getKeyIndicatorCode", "주요지표")):
+        try:
+            its, _ = uni_all("basic", op)
+            codes += [([nm], it) for it in its]
+        except Exception as e:  # noqa: BLE001
+            errs.append(safe(e))
+    lg["codes"] = uni_save("uni/codes", ["코드 구분"], codes)
+    years = {}
+    for op in ("getComparisonPubYear", "getNoticeSvyYear"):
+        try:
+            its, _ = uni_all("basic", op)
+            years[op] = sorted({it.get("yearVal", "") for it in its if it.get("yearVal")})
+        except Exception as e:  # noqa: BLE001
+            errs.append(safe(e)); years[op] = []
+    lg["years"] = years
+    yrs = sorted(set(years.get("getComparisonPubYear", [])) | set(years.get("getNoticeSvyYear", []))) or [str(y) for y in range(2008, date.today().year + 1)]
+    schools, by_year = [], {}
+    for y in yrs:
+        try:
+            its, tot = uni_all("basic", "getUniversityCode", svyYr=y)
+        except Exception as e:  # noqa: BLE001
+            errs.append(safe(e)); continue
+        by_year[y] = its
+        schools += [([y], it) for it in its]
+    lg["schools"] = {y: len(v) for y, v in by_year.items()}
+    uni_save("uni/schools", ["요청 공시연도"], schools)
+    # 지역별 통계: 학교 목록에 나온 학교구분 코드마다
+    divs = sorted({it.get("schlDivCd", "") for _, it in schools if it.get("schlDivCd")}) or ["01", "02", "03", "04", "05", "06", "07"]
+    lg["divs"] = divs
+    for svc, ops in UNI_REGIONAL.items():
+        rows = []
+        for op in ops:
+            for dv in divs:
+                try:
+                    its, _ = uni_all(svc, op, schlDivCd=dv)
+                    rows += [([op, dv], it) for it in its]
+                except Exception as e:  # noqa: BLE001
+                    errs.append(safe(e))
+                time.sleep(0.05)
+        lg["regional_" + svc] = len(rows)
+        uni_save("uni/regional_" + svc, ["기능", "요청 학교구분 코드"], rows)
+    # 산학협력(학교별)
+    budget = int(os.environ.get("UNI_BUDGET", "9600"))
+    t0, done, mode = time.time(), {}, {}
+    latest = [y for y in sorted(by_year, reverse=True) if by_year[y]]
+    for op in UNI_COOP:
+        try:
+            code, msg, tot, _ = uni_call("coop", op, svyYr=latest[0] if latest else yrs[-1], numOfRows=10)
+            mode[op] = "all" if tot > 0 else "school"
+        except Exception as e:  # noqa: BLE001
+            errs.append(safe(e)); mode[op] = "school"
+    lg["coop_mode"] = mode
+    rows = {op: [] for op in UNI_COOP}
+    for op in [o for o in UNI_COOP if mode[o] == "all"]:
+        for y in yrs:
+            try:
+                its, _ = uni_all("coop", op, svyYr=y)
+                rows[op] += [([y, ""], it) for it in its]
+                done.setdefault(op, []).append(y)
+            except Exception as e:  # noqa: BLE001
+                errs.append(safe(e))
+    per = [o for o in UNI_COOP if mode[o] == "school"]
+    have = set()  # 이미 받아 둔 연도(맨 앞 기능 파일 기준)는 건너뛰고 그 이전 연도로 이어 받는다
+    if per and (OUT / "uni" / ("coop_" + per[0] + ".csv.gz")).exists():
+        import gzip as _g
+        with _g.open(OUT / "uni" / ("coop_" + per[0] + ".csv.gz"), "rt", encoding="utf-8") as f:
+            have = {r.get("요청 공시연도") for r in csv.DictReader(f)}
+    lg["coop_have"] = sorted(y for y in have if y)
+    start = UNI_CALLS[0]
+    # 아직 받지 않은 공시연도를 최근 연도부터 먼저 채우고, 시간·한도가 남으면 이미 받은 가장 최근 공시연도를 다시 받는다
+    # (대학알리미 공시는 한 해에도 여러 차례 나뉘어 올라온다). 한 해 분량(학교 약 380곳 × 기능 7개)이 한 번 실행 시간을 거의 다 쓰므로
+    # 최근 연도를 먼저 다시 받으면 이전 연도가 끝내 채워지지 않는다.
+    # 지난 실행에서 호출이 실패한 연도(log_uni.json 'coop_fail')는 아직 받지 않은 연도처럼 다시 받는다
+    try:
+        redo = {y for y, n in json.load(open(OUT / "log_uni.json", encoding="utf-8")).get("coop_fail", {}).items() if n}
+    except Exception:  # noqa: BLE001
+        redo = set()
+    # 예전 받기(한 쪽 1,000줄만)로 잘린 연도: 어느 기능이든 한 학교 줄 수가 꼭 1,000이면 그 연도를 다시 받는다
+    import gzip as _g
+    for op in per:
+        p = OUT / "uni" / ("coop_" + op + ".csv.gz")
+        if p.exists():
+            with _g.open(p, "rt", encoding="utf-8") as f:
+                cc = Counter((r.get("요청 공시연도"), r.get("요청 학교아이디")) for r in csv.DictReader(f))
+            redo |= {y for (y, _), n in cc.items() if n == 1000}
+    lg["coop_redo"] = sorted(redo)
+    order = [y for y in latest if y not in have or y in redo] + ([latest[0]] if latest and latest[0] in have and latest[0] not in redo else [])
+    lg["coop_order"] = order
+    fails = {}
+    for y in order:
+        ids = sorted({it.get("schlId", "") for it in by_year[y] if it.get("schlId")})
+        if UNI_CALLS[0] - start + len(ids) * len(per) > budget or time.time() - t0 > 120 * 60:
+            break
+        cut, run = False, 0
+        for sid in ids:
+            # 작업 제한 시간(240분)에 걸리면 받은 것이 모두 사라지므로 200분에서 멈춘다. 호출 한도 초과 등으로 30번 잇따라 실패해도 멈춘다.
+            # 다 받지 못한 연도는 버리고(앞서 받아 둔 그 연도 파일은 그대로) 다음 실행에서 다시 받는다
+            if time.time() - t0 > 200 * 60 or run >= 30:
+                cut = True
+                break
+            for op in per:
+                try:
+                    # 학교 하나에 1,000줄이 넘는 기능이 있다(현장실습: 학과·학기·유형별 줄). 한 쪽만 받으면 잘리므로 모든 쪽을 받는다(결과코드도 uni_all이 확인)
+                    its, tot = uni_all("coop", op, svyYr=y, schlId=sid)
+                    if len(its) < tot:
+                        raise RuntimeError("coop %s %s %s: %d/%d줄만 받음" % (op, y, sid, len(its), tot))
+                    rows[op] += [([y, sid], it) for it in its]
+                    run = 0
+                except Exception as e:  # noqa: BLE001
+                    fails[y] = fails.get(y, 0) + 1
+                    run += 1
+                    if len(errs) < 40:
+                        errs.append(safe(e))
+                time.sleep(0.03)
+        if cut:
+            for op in per:
+                rows[op] = [r for r in rows[op] if r[0][0] != y]
+            fails.pop(y, None)
+            lg["coop_cut"] = y
+            break
+        for op in per:
+            done.setdefault(op, []).append(y)
+    lg["coop_years"] = done
+    got_y = set(done.get(per[0], [])) if per else set()
+    for y in redo - got_y:  # 다시 받아야 했는데 이번에 다 받지 못한 연도는 다음 실행으로 넘긴다
+        fails.setdefault(y, 1)
+    lg["coop_fail"] = dict(sorted(fails.items()))
+    for op, v in rows.items():  # 앞서 받아 둔 다른 연도 값은 그대로 두고 이번에 받은 연도만 바꾼다(하루 한도 때문에 여러 날 나눠 받음)
+        p = OUT / "uni" / ("coop_" + op + ".csv.gz")
+        got = set(done.get(op, []))
+        if p.exists() and got:
+            import gzip as _g
+            with _g.open(p, "rt", encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    if r.get("요청 공시연도") not in got:
+                        a = [r.pop("요청 공시연도", ""), r.pop("요청 학교아이디", "")]
+                        v.append((a, r))
+        v.sort(key=lambda x: (x[0][0], x[0][1]))
+        lg.setdefault("coop_rows", {})[op] = len(v)
+        if got or not p.exists():
+            uni_save("uni/coop_" + op, ["요청 공시연도", "요청 학교아이디"], v)
+    lg["calls"] = UNI_CALLS[0]
+
+
+def job_uni_check():
+    """대학알리미 오픈API 점검(호출 몇십 번): 공시연도별 학교 목록 수(2005년부터), 학교별 산학협력 값이 학교 아이디·공시연도로
+    받아지는지와 응답 시간, 지역별 통계에 공시연도를 주면 이전 연도가 나오는지. 결과는 uni_check.json(화면에는 쓰지 않음)."""
+    out = {"univ": {}, "coop": {}, "regional": {}}
+    ids = {}
+    for y in range(2005, date.today().year + 1):
+        t = time.time()
+        try:
+            code, msg, tot, its = uni_call("basic", "getUniversityCode", svyYr=y, numOfRows=1000)
+            out["univ"][str(y)] = {"code": code, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2), "keys": sorted(its[0]) if its else []}
+            ids[y] = [it.get("schlId", "") for it in its if it.get("schlId")]
+        except Exception as e:  # noqa: BLE001
+            out["univ"][str(y)] = {"error": safe(e), "sec": round(time.time() - t, 2)}
+    for y in (2025, 2024, 2020, 2015, 2010):
+        for sid in (ids.get(y) or ids.get(max(ids) if ids else 0) or [])[:3]:
+            for op in UNI_COOP:
+                t = time.time()
+                try:
+                    code, msg, tot, its = uni_call("coop", op, svyYr=y, schlId=sid, numOfRows=100)
+                    out["coop"]["%s/%s/%s" % (y, sid, op)] = {"code": code, "msg": msg, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2),
+                                                             "first": {k: v for k, v in (its[0] if its else {}).items() if k != "schlKrnNm"}}
+                except Exception as e:  # noqa: BLE001
+                    out["coop"]["%s/%s/%s" % (y, sid, op)] = {"error": safe(e), "sec": round(time.time() - t, 2)}
+    for y in (2025, 2020, 2015):
+        for prm in ({"svyYr": y}, {"svyYr": y, "schlDivCd": "02"}):
+            t = time.time()
+            try:
+                code, msg, tot, its = uni_call("finance", "getRegionalTuitionCrntSt", numOfRows=100, **prm)
+                out["regional"]["%s" % sorted(prm.items())] = {"code": code, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2),
+                                                               "years": sorted({it.get(k, "") for it in its for k in ("fieldType4", "fieldType5", "fieldType6", "indctFirstSvyYr", "indctSecondSvyYr", "indctThirdSvyYr")} - {""})}
+            except Exception as e:  # noqa: BLE001
+                out["regional"]["%s" % sorted(prm.items())] = {"error": safe(e)}
+    json.dump(out, open(OUT / "uni_check.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
+
+
 RUN = {
     "hpi": job_hpi,
     "rtms_codes": job_rtms_codes,
@@ -1310,6 +1630,9 @@ RUN = {
     "kosis_cpi": job_kosis_cpi,
     "kosis_cpi_items": job_kosis_cpi_items,
     "gb_table_price": job_gb_table_price,
+    "uni": job_uni,
+    "uni_probe": job_uni_probe,
+    "uni_check": job_uni_check,
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
