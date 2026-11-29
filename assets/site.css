@@ -617,6 +617,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { font-family: var(--f-body); font-size: 12px; fill: var(--muted); }
 .chart text.ink { fill: var(--ink); }
+.chart text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart .grid { stroke: var(--viz-grid); stroke-width: 1; }
 .chart .axis { stroke: var(--viz-axis); stroke-width: 1; }

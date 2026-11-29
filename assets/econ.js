@@ -207,6 +207,10 @@
     var h = top + rows.length * rh + (o.ref ? 20 : 6), svg = svgIn(box, w, h, o.aria), x0 = lw, x1 = w - vw;
     function X(v) { return x0 + (v - lo) / (hi - lo) * (x1 - x0); }
     var xb = X(0);
+    if (o.ref) { // 기준 점선은 막대·값 글자 밑에(값 글자가 점선에 가리지 않게)
+      var xr = X(o.ref.v);
+      S('line', { x1: xr, x2: xr, y1: top - 2, y2: top + rows.length * rh + 4, 'class': 'ref', 'stroke-dasharray': '4 3' }, svg);
+    }
     rows.forEach(function (r, i) {
       var y = top + i * rh + (rh - bh) / 2, g = S('g', { 'class': 'row', tabindex: 0 }, svg);
       S('rect', { x: 0, y: top + i * rh, width: w, height: rh, 'class': 'hit' }, g);
@@ -216,16 +220,12 @@
       var d = pos ? 'M' + xa + ',' + y + 'H' + (xz - rr) + 'Q' + xz + ',' + y + ' ' + xz + ',' + (y + rr) + 'V' + (y + bh - rr) + 'Q' + xz + ',' + (y + bh) + ' ' + (xz - rr) + ',' + (y + bh) + 'H' + xa + 'Z'
         : 'M' + xz + ',' + y + 'H' + (xa + rr) + 'Q' + xa + ',' + y + ' ' + xa + ',' + (y + rr) + 'V' + (y + bh - rr) + 'Q' + xa + ',' + (y + bh) + ' ' + (xa + rr) + ',' + (y + bh) + 'H' + xz + 'Z';
       S('path', { d: d, 'class': 'ec-bar ' + (r.hi ? 'ec-hi' : 'ec-mu') }, g);
-      T(g, pos ? xz + 6 : xb + 6, y + bh / 2 + 4, o.fmt(r.v), r.hi ? 'strong' : 'ink', 'start');
+      T(g, pos ? xz + 6 : xb + 6, y + bh / 2 + 4, o.fmt(r.v), r.hi ? 'strong' : 'ink halo', 'start');
       bindTip(box, g, { title: r.label, rows: [[o.name || '값', o.fmt(r.v)]] });
       if (r.on) { g.style.cursor = 'pointer'; g.addEventListener('click', r.on); g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.on(); } }); }
     });
     S('line', { x1: xb, x2: xb, y1: top - 2, y2: top + rows.length * rh, 'class': 'axis' }, svg);
-    if (o.ref) {
-      var xr = X(o.ref.v);
-      S('line', { x1: xr, x2: xr, y1: top - 2, y2: top + rows.length * rh + 4, 'class': 'ref', 'stroke-dasharray': '4 3' }, svg);
-      T(svg, xr, top + rows.length * rh + 16, o.ref.label + ' ' + o.fmt(o.ref.v), 'strong', 'middle');
-    }
+    if (o.ref) T(svg, xr, top + rows.length * rh + 16, o.ref.label + ' ' + o.fmt(o.ref.v), 'strong', 'middle');
   }
 
   /* 작은 흐름선(지표 카드 안) */
