@@ -2,6 +2,7 @@
  "pages": [
   "econ",
   "econ/region",
+  "econ/prices",
   "analysis/00",
   "analysis/37",
   "analysis/37050",
@@ -23,12 +24,12 @@
   "analysis/daegyeong",
   "analysis/smart"
  ],
- "sentences": 403,
- "verified": 101,
- "unchecked": 302,
+ "sentences": 523,
+ "verified": 205,
+ "unchecked": 318,
  "fail": [],
  "warn": [],
  "no_reading": [],
- "checked_at": "2026-11-29 22:06",
+ "checked_at": "2026-11-29 22:53",
  "ok": true
 }
