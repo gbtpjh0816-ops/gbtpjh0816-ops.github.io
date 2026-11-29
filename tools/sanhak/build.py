@@ -377,7 +377,13 @@ def build_alimi():
     cache = {op: (urows('coop_' + op) if (UD / ('coop_' + op + '.csv.gz')).exists() else []) for op in COOP_OP}
     cy = sorted({x['요청 공시연도'] for op in cache for x in cache[op]})
     sch = {}  # 연도 → 학교아이디 → [항목 값]
-    A['coop'] = {'years': cy, 'ops': COOP_OP, 'm': []}
+    A['coop'] = {'years': cy, 'ops': COOP_OP, 'm': [], 'base': {}, 'rows': {}}
+    for op, xs in cache.items():  # 공시연도마다 원자료 '기준연도'(indctVal1) 값과 받은 줄 수
+        bc = {}
+        for x in xs:
+            bc.setdefault(x['요청 공시연도'], Counter())[x.get('indctVal1', '')] += 1
+        A['coop']['base'][op] = {y: [[b, n] for b, n in sorted(c.items(), key=lambda z: (-z[1], z[0]))] for y, c in sorted(bc.items())}
+        A['coop']['rows'][op] = {y: sum(c.values()) for y, c in sorted(bc.items())}
     for mi, (key, nm, u, op, cols, raw) in enumerate(COOP_M):
         by, nat = {}, {}
         for x in cache[op]:
