@@ -1,65 +1,67 @@
 {
- "run": "2026-11-29T19:56:17.774128+09:00",
+ "run": "2026-11-29T20:21:22.028808+09:00",
+ "key_form": null,
  "types": {
   "apt": {
    "name": "아파트 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "apt_rent": {
    "name": "아파트 전월세",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "apt_silv": {
    "name": "아파트 분양권전매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "rh": {
    "name": "연립다세대 매매",
    "ok": false,
-   "error": "HTTP Error 403: Forbidden"
+   "error": "형식1: 결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <returnAuthMsg>등록되지 않은 서비스키</returnAuthMsg>   <returnReasonCode"
   },
   "rh_rent": {
    "name": "연립다세대 전월세",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "sh": {
    "name": "단독/다가구 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "sh_rent": {
    "name": "단독/다가구 전월세",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "offi": {
    "name": "오피스텔 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "offi_rent": {
    "name": "오피스텔 전월세",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "land": {
    "name": "토지 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "nrg": {
    "name": "상업업무용 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   },
   "indu": {
    "name": "공장·창고 등 매매",
    "ok": false,
-   "error": "결과코드 04 HTTP 에러"
+   "error": "형식1: 결과코드 04 HTTP 에러"
   }
- }
+ },
+ "gunwi": {}
 }
