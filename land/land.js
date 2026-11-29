@@ -763,14 +763,14 @@
     });
     var lines = [], what = kindLabel();
     var rentNote = st.deal === 'wolse' ? '(보증금 기준)' : '';
-    lines.push('지도 화면 안 ' + what + ' 거래는 **' + fmt(n) + '건**(' + perTxt() + ', 해제 거래 제외), ' + fmt(sites.length) + '곳');
+    lines.push('지도 화면 안 ' + what + ' 거래는 **' + fmt(n) + '건**(' + perTxt() + ', 해제 거래 제외)이고, 거래가 있는 ' + (st.kind === 'land' ? '필지 묶음' : '단지·건물') + '은 ' + fmt(sites.length) + '곳');
     var m = median(ups);
     if (m != null) lines.push('㎡당 중위 가격' + rentNote + '은 **' + fmt(m, m < 100 ? 1 : 0) + '만 원**' + (S.p33 ? '(3.3㎡당 ' + fmt(m * PY, 0) + '만 원)' : ''));
     if (hi && lo && n > 1) lines.push('가장 높은 거래는 ' + siteTitle(hi[0]) + ' ' + areaTxt(areaOf(hi[0], hi[2]), hi[0].t) + ' ' + man(hi[1]) + '(' + ymdL(hi[2][hi[0].C.ymd]) + '), 가장 낮은 거래는 ' + siteTitle(lo[0]) + ' ' + areaTxt(areaOf(lo[0], lo[2]), lo[0].t) + ' ' + man(lo[1]) + '(' + ymdL(lo[2][lo[0].C.ymd]) + ')');
     var m1 = median(a1), m0 = median(a0);
     if (a1.length >= 10 && a0.length >= 10 && m0) {
       var pc = (m1 / m0 - 1) * 100;
-      lines.push('최근 12개월(' + ymL(addMonths(lastYm(), -11)) + '~' + ymL(lastYm()) + ') ㎡당 중위 가격 ' + fmt(m1, m1 < 100 ? 1 : 0) + '만 원은 그 앞 12개월(' + fmt(m0, m0 < 100 ? 1 : 0) + '만 원)보다 ' + (rnd(pc, 1) === 0 ? '변화 없음(0.0%)' : fmt(Math.abs(pc), 1) + '% ' + (pc > 0 ? '높음' : '낮음')) + '(거래 ' + fmt(a1.length) + '건과 ' + fmt(a0.length) + '건 비교)');
+      lines.push('최근 12개월(' + ymL(addMonths(lastYm(), -11)) + '~' + ymL(lastYm()) + ') ㎡당 중위 가격 ' + fmt(m1, m1 < 100 ? 1 : 0) + '만 원은 그 앞 12개월(' + fmt(m0, m0 < 100 ? 1 : 0) + '만 원)' + (rnd(pc, 1) === 0 ? '과 같은 수준' : '보다 ' + fmt(Math.abs(pc), 1) + '% ' + (pc > 0 ? '높음' : '낮음')) + '(거래 ' + fmt(a1.length) + '건과 ' + fmt(a0.length) + '건 비교)');
     } else if (a1.length || a0.length) lines.push('1년 전과 견주기에는 거래가 적음(최근 12개월 ' + fmt(a1.length) + '건, 그 앞 12개월 ' + fmt(a0.length) + '건, 각 10건 이상일 때 비교)');
     var card = el('div'); body.appendChild(card);
     if (window.GBR) GBR.box(card, lines, { title: '지도 읽기', into: card });
@@ -958,7 +958,8 @@
     var p1 = ok.filter(function (r) { return r[C.ymd] >= y1; }).map(function (r) { return priceOf(s, r); }), p0 = ok.filter(function (r) { return r[C.ymd] >= y0 && r[C.ymd] < y1; }).map(function (r) { return priceOf(s, r); });
     if (p1.length >= 3 && p0.length >= 3) {
       var m1 = median(p1), m0 = median(p0), pc = (m1 / m0 - 1) * 100;
-      lines.push('최근 12개월 중위 가격 ' + man(m1) + '(' + fmt(p1.length) + '건)은 그 앞 12개월 ' + man(m0) + '(' + fmt(p0.length) + '건)보다 ' + (rnd(pc, 1) === 0 ? '변화 없음' : fmt(Math.abs(pc), 1) + '% ' + (pc > 0 ? '높음' : '낮음')) + (st.band ? '' : '(면적이 섞인 값이므로 면적을 골라 보면 더 정확함)'));
+      var prev = '그 앞 12개월 ' + man(m0) + '(' + fmt(p0.length) + '건)';
+      lines.push('최근 12개월 중위 가격 ' + man(m1) + '(' + fmt(p1.length) + '건)은 ' + (rnd(pc, 1) === 0 ? J(prev, '과', '와') + ' 같은 수준' : prev + '보다 ' + fmt(Math.abs(pc), 1) + '% ' + (pc > 0 ? '높음' : '낮음')) + (st.band ? '' : '(면적이 섞인 값이므로 면적을 골라 보면 더 정확함)'));
     } else lines.push('최근 12개월 거래 ' + fmt(p1.length) + '건, 그 앞 12개월 ' + fmt(p0.length) + '건으로 1년 전과 견주기에는 거래가 적음(각 3건 이상일 때 비교)');
     return lines;
   }
