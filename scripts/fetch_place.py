@@ -22,6 +22,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_food2   국가통계포털 식품 원물 보충(식량작물·채소·특용작물·계란)과 돼지·닭·어업 통계표 찾기
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   sanhak        산학연 정보(전국): 연구소기업·벤처·이노비즈/메인비즈·창업보육 입주기업·연구개발특구·출연연 인력·대학 내 입주기업
+  uni_probe     대학알리미 오픈API 5종(기본·교원연구·재정·교육여건·산학협력) 명세 찾기(목록·응답 견본만)
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
 import csv
@@ -826,7 +827,78 @@ def job_sanhak():
     LOG["jobs"]["sanhak"].update(info=info)
 
 
+UNI_API = [  # 대학알리미 오픈API(한국대학교육협의회, 공공데이터포털 게이트웨이 '_GW'): (저장 이름, 자료 번호)
+    ("uni_basic", "15158963"), ("uni_faculty", "15158678"), ("uni_finance", "15158680"), ("uni_edu", "15158679"), ("uni_coop", "15158626"),
+]
+
+
+def _scrub(t):
+    t = str(t)
+    for k in (KEY, urllib.parse.quote(KEY, safe="") if KEY else None):
+        if k:
+            t = t.replace(k, "KEY")
+    return t
+
+
+def job_uni_probe():
+    """대학알리미 오픈API 명세 찾기: 자료 소개 화면(openapi.do)에서 명세(swagger) 주소·내용과 상세기능 목록을 찾아 저장하고,
+    찾은 기능마다 한 쪽(5건)만 불러 응답 모양을 남긴다(목록만, 화면에는 쓰지 않음)."""
+    out = {}
+    for name, pk in UNI_API:
+        o = out[name] = {"pk": pk}
+        try:
+            h = http("https://www.data.go.kr/data/%s/openapi.do" % pk)
+        except Exception as e:  # noqa: BLE001
+            o["error"] = safe(e); continue
+        o["len"] = len(h)
+        o["urls"] = sorted({u for u in re.findall(r"https?://[^\s\"'<>\\)]+", h) if re.search(r"apis?\.data\.go\.kr|swagger|odcloud|api-docs|openapi|\.json", u, re.I)})[:60]
+        o["snip"] = [_scrub(h[max(0, m.start() - 200): m.start() + 1200]) for m in list(re.finditer(r"swagger|oprtinSeqNo|publicDataDetailPk|End ?Point|서비스\s*URL|요청주소", h, re.I))[:12]]
+        o["ids"] = {k: sorted(set(re.findall(k + r"[\"']?\s*[:=]\s*[\"']?([\w\-:./]+)", h)))[:20] for k in ("publicDataDetailPk", "oprtinSeqNo", "swaggerUrl")}
+        spec = None
+        m = re.search(r"swaggerJson\s*=\s*(`|'|\")(.*?)\1\s*;", h, re.S)
+        if m:
+            for cand in (m.group(2), m.group(2).replace('\\"', '"').replace("\\'", "'")):
+                try:
+                    spec = json.loads(cand); break
+                except Exception as e:  # noqa: BLE001
+                    o["spec_parse"] = safe(e)
+        for u in o["urls"]:
+            if spec is None and re.search(r"swagger|api-docs|oas", u, re.I):
+                try:
+                    spec = json.loads(http(u.replace("&amp;", "&"), tries=2, timeout=60)); o["spec_url"] = u
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("spec_try", []).append([u, safe(e)])
+        for dp in o["ids"].get("publicDataDetailPk", [])[:2]:
+            for sn in (o["ids"].get("oprtinSeqNo") or ["1"])[:20]:
+                try:
+                    t = http("https://www.data.go.kr/tcs/dss/selectApiDetailFunction.do?publicDataDetailPk=%s&oprtinSeqNo=%s" % (dp, sn), tries=2, timeout=60)
+                    o.setdefault("func", {})[dp + "/" + sn] = _scrub(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)))[:6000]
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("func", {})[dp + "/" + sn] = safe(e)
+        if spec:
+            o["spec"] = spec
+            base = "https://" + spec.get("host", "apis.data.go.kr") + spec.get("basePath", "")
+            if spec.get("servers"):
+                base = spec["servers"][0].get("url", base)
+            for path, ops in list((spec.get("paths") or {}).items())[:30]:
+                prm = {"serviceKey": KEY, "pageNo": "1", "numOfRows": "5"}
+                for p in (ops.get("get") or {}).get("parameters", []):
+                    nm = p.get("name", "")
+                    if p.get("required") and nm not in prm:
+                        prm[nm] = str(p.get("example") or p.get("default") or ("2025" if re.search(r"yr|year|연도", nm + p.get("description", ""), re.I) else "1"))
+                try:
+                    t = http(base + path + "?" + urllib.parse.urlencode(prm), tries=2, timeout=90)
+                    o.setdefault("calls", {})[path] = _scrub(t[:3000])
+                except Exception as e:  # noqa: BLE001
+                    o.setdefault("calls", {})[path] = safe(e)
+                time.sleep(0.5)
+        time.sleep(1)
+    json.dump(out, open(OUT / "uni_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["uni_probe"]["found"] = {k: {"spec": bool(v.get("spec")), "urls": len(v.get("urls", [])), "func": len(v.get("func", {})), "calls": len(v.get("calls", {}))} for k, v in out.items()}
+
+
 RUN = {
+    "uni_probe": job_uni_probe,
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
