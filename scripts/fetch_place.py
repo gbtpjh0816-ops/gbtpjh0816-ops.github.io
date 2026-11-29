@@ -1580,9 +1580,21 @@ def _zname(fn):
         return fn
 
 
+def _is_xlsx(nm, b):
+    if nm.lower().endswith(".xlsx"):
+        return True
+    if b[:2] != b"PK":
+        return False
+    try:
+        names = zipfile.ZipFile(io.BytesIO(b)).namelist()
+    except zipfile.BadZipFile:
+        return False
+    return "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+
+
 def table_members(nm, b, want=None):
-    """받은 파일(csv·xlsx·zip) → [(파일 이름, 행 목록)]. zip 이면 안의 표마다."""
-    if b[:2] == b"PK" and not nm.lower().endswith(".xlsx"):
+    """받은 파일(csv·xlsx·zip) → [(파일 이름, 행 목록)]. zip 이면 안의 표마다(이름에 확장자가 없는 엑셀 파일도 엑셀로 읽음)."""
+    if b[:2] == b"PK" and not _is_xlsx(nm, b):
         z = zipfile.ZipFile(io.BytesIO(b))
         out = []
         for fn in z.namelist():
@@ -1627,6 +1639,34 @@ def poi_save(name, head, rows, meta):
     return len(body)
 
 
+def portal_std(pk):
+    """표준데이터 전국 통합 자료: 자료 화면의 'CSV 다운로드' 단추와 같은 길(열 목록 columList.json → 1만 행씩 standard.json).
+    화면 원문(std-download-manager.js)에서 읽은 방식이며 인증키·로그인이 필요 없다."""
+    t = http("https://www.data.go.kr/data/%s/standard.do" % pk, tries=2, timeout=90)
+    if "stdCsvDownloadBtn" not in t:
+        raise RuntimeError("표준데이터 내려받기 단추 없음(기관 누리집에서 내려받는 자료)")
+    h = json.loads(http("https://www.data.go.kr/download/columList.json?pk=%s&ext=CSV" % pk, tries=3, timeout=120))
+    tv = h.get("tableVO") or {}
+    cols = [c for c in (h.get("columList") or []) if c.get("columCode")]
+    total = int(h.get("totalCount") or 0)
+    if not cols or not total or not tv.get("svcTableNm"):
+        raise RuntimeError("열 목록 없음: %s" % safe(json.dumps(h, ensure_ascii=False)[:300]))
+    names = tv.get("colNmList")
+    names = names if isinstance(names, list) else [names] if names else []
+    rows, per = [], 10000
+    for page in range(1, (total + per - 1) // per + 1):
+        q = [("colNmList", x) for x in names] + [("totalCount", total), ("svcTableNm", tv["svcTableNm"]), ("perPage", per), ("page", page)]
+        j = json.loads(http("https://www.data.go.kr/download/standard.json?publicDataPk=%s&%s" % (pk, urllib.parse.urlencode(q)), tries=4, timeout=300))
+        if isinstance(j, dict):
+            j = next((v for v in j.values() if isinstance(v, list)), [])
+        rows += [["" if r.get(c["columCode"]) is None else str(r.get(c["columCode"])) for c in cols] for r in j]
+        time.sleep(0.5)
+    if len(rows) < total * 0.98:
+        raise RuntimeError("행 수 모자람: %d / %d" % (len(rows), total))
+    meta = {"pk": pk, "kind": "standard", "file": h.get("fileName") or "", "total": total, "svc": tv["svcTableNm"], "page": portal_meta(t)}
+    return [c.get("columNm") or c["columCode"] for c in cols], rows, meta
+
+
 def poi_std_api(svc):
     """표준데이터 오픈API(api.data.go.kr) 전부 → (열, 행). 활용신청한 인증키가 있어야 한다."""
     rows, page, total, head = [], 1, None, None
@@ -1655,14 +1695,21 @@ def poi_std_api(svc):
 
 
 # 표준데이터·파일데이터: (이름, 자료 번호, 화면 종류, 표준 오픈API 이름 후보, 파일 이름 조건)
+# 받는 방법(kinds): "std" 표준데이터 전국 통합(portal_std) · "fileData"/"standard" 자료 화면의 파일(portal_latest) · 끝으로 표준 오픈API(apis, 활용신청한 키만)
+# 표준데이터 화면의 파일 목록은 제공기관(시군구)별 파일이라 "standard" 로 받으면 한 기관 것만 받게 되므로 전국 통합은 "std" 로만 받는다.
 POI_STD = [
-    ("subway", "15013205", ("standard", "fileData"), ["tn_pubr_public_ctyrlrd_sttn_info_api"], None),
-    ("school", "15021148", ("standard", "fileData"), ["tn_pubr_public_elesch_mskul_lc_api"], None),
-    ("library", "15013109", ("standard", "fileData"), ["tn_pubr_public_lbrry_api"], None),
-    ("park", "15012890", ("standard", "fileData"), ["tn_pubr_public_cty_park_info_api"], None),
-    ("parking", "15012896", ("standard", "fileData"), ["tn_pubr_prkplce_info_api"], None),
-    ("market", "15052837", ("standard", "fileData"), ["tn_pubr_public_trdit_mrkt_api"], None),
-    ("museum", "15017323", ("standard", "fileData"), ["tn_pubr_public_museum_artgr_info_api"], None),
+    ("subway", "15093755", ("fileData",), [], None),        # 전국도시철도역사정보표준데이터(15013205)의 파일: 국가철도공단_도시광역철도_역사정보(레일포털에서 내려받는 자료)
+    ("school", "15021148", ("std", "standard", "fileData"), ["tn_pubr_public_elesch_mskul_lc_api"], None),
+    ("library", "15013109", ("std",), ["tn_pubr_public_lbrry_api"], None),
+    ("park", "15012890", ("std",), ["tn_pubr_public_cty_park_info_api"], None),
+    ("parking", "15012896", ("std",), ["tn_pubr_prkplce_info_api"], None),
+    ("market", "15052837", ("fileData",), [], None),          # 소상공인시장진흥공단 전통시장 현황(시장 코드·유형)
+    ("market_std", "15012894", ("std",), ["tn_pubr_public_trdit_mrkt_api"], None),   # 전국전통시장표준데이터(위도·경도)
+    ("museum", "15017323", ("std",), ["tn_pubr_public_museum_artgr_info_api"], None),
+    ("rail_kr", "15067652", ("fileData",), [], None),         # 국가철도공단 철도역 정보
+    ("rail_korail", "15127532", ("fileData",), [], None),     # 한국철도공사 역 위치 정보
+    ("airport", "15002851", ("fileData",), [], None),         # 한국공항공사 공항 위치정보
+    ("univ", "15138981", ("fileData",), [], None),            # 교육부 대학교 주소기반 좌표정보
 ]
 # 후보 찾기로 알게 된 자료를 코드 고치지 않고 시험할 때: POI_EXTRA='[["이름", "번호", ["fileData"], [], null], …]'
 POI_EXTRA = json.loads(os.environ.get("POI_EXTRA", "") or "[]")
@@ -1674,17 +1721,29 @@ def job_poi_std():
     for name, pk, kinds, apis, want in POI_STD + [tuple(x) for x in POI_EXTRA]:
         if only and name not in only:
             continue
+        if "std" in kinds:
+            try:
+                head, rows, meta = portal_std(pk)
+                poi_save(name, head, rows, meta)
+                time.sleep(1)
+                continue
+            except Exception as e:  # noqa: BLE001
+                errs[name] = {"std": safe(e)}
+        kinds = tuple(k for k in kinds if k != "std")
         try:
-            nm, b, meta = portal_latest(pk, tuple(kinds), want)
+            if not kinds:
+                raise RuntimeError("파일 받기 없음")
+            nm, b, meta = portal_latest(pk, kinds, want)
             mem = [m for m in table_members(nm, b) if len(m[1]) > 1]
             if not mem:
                 raise RuntimeError("표 없음: %s" % nm)
             fn, rows = max(mem, key=lambda m: len(m[1]))
             meta["member"] = fn
             poi_save(name, rows[0], rows[1:], meta)
+            errs.pop(name, None)
             continue
         except Exception as e:  # noqa: BLE001
-            errs[name] = {"file": safe(e)}
+            errs.setdefault(name, {})["file"] = safe(e)
         for a in apis or []:
             try:
                 head, rows = poi_std_api(a)
@@ -1800,6 +1859,30 @@ def job_poi_pages():
                     fn.write_text(safe_all(http(u, tries=1, timeout=60)), encoding="utf-8")
                 except Exception as e:  # noqa: BLE001
                     out.setdefault("_js_err", {})[u] = safe(e)[:120]
+    # 다른 누리집 화면(POI_URLS='주소 주소 …'): 원문과 같은 누리집의 스크립트
+    for u in os.environ.get("POI_URLS", "").split():
+        pg = OUT / "poi_pages"
+        pg.mkdir(parents=True, exist_ok=True)
+        try:
+            t = http(u, tries=2, timeout=60)
+        except Exception as e:  # noqa: BLE001
+            out[u] = safe(e)[:200]
+            continue
+        host = "/".join(u.split("/")[:3])
+        (pg / (re.sub(r"[^0-9A-Za-z._-]", "_", u.split("//", 1)[-1])[:120] + ".html")).write_text(safe_all(t), encoding="utf-8")
+        out[u] = {"len": len(t), "links": sorted(set(re.findall(r"(?:href|src|action)=[\"']([^\"']+)", t)))[:200]}
+        for s in re.findall(r'<script[^>]+src="([^"]+)"', t):
+            if re.search(r"jquery|bootstrap|swiper|chart|polyfill", s, re.I):
+                continue
+            v = s if s.startswith("http") else host + (s if s.startswith("/") else "/" + s)
+            fn = pg / ("x_" + re.sub(r"[^0-9A-Za-z._-]", "_", v.split("?")[0].split("//", 1)[-1])[-110:])
+            if fn.exists() or not v.startswith(host):
+                continue
+            try:
+                fn.write_text(safe_all(http(v, tries=1, timeout=60)), encoding="utf-8")
+            except Exception as e:  # noqa: BLE001
+                out.setdefault("_js_err", {})[v] = safe(e)[:120]
+        print("URL", u, len(t), flush=True)
     json.dump(out, open(OUT / "poi_pages.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
