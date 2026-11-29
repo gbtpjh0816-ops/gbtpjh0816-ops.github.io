@@ -643,25 +643,37 @@ def _lines(s):
     return "·".join(out), hs
 
 
-def b_rail():
-    """철도역: 국가철도공단 「철도역 정보」(주소·관련노선·역등급)를 먼저, 한국철도공사 「역 위치 정보」에만 있는 역을 더한다
-    (같은 이름이 3km 안에 있으면 같은 역)."""
-    out = []
+def _rkey(nm):
+    """역 이름 맞추기: '김천(구미)역' → ('김천구미', '김천')(괄호 글자만 뺀 것, 괄호째 뺀 것)."""
+    n = re.sub(r"\s+", "", nm)
+    n = n[:-1] if n.endswith("역") else n
+    return n.replace("(", "").replace(")", ""), re.sub(r"\(.*?\)", "", n)
+
+
+def _decimals(x):
+    m = re.search(r"\.(\d+)", str(x))
+    return len(m.group(1)) if m else 0
+
+
+def b_rail(bus, grid):
+    """철도역: 국가철도공단 「철도역 정보」(주소·관련노선·역등급)와 한국철도공사 「역 위치 정보」를 역 이름으로 맞춘다.
+    두 자료의 좌표가 다르면(한쪽이 0, 옛 역사 자리, 소수 둘째 자리까지만 적힌 좌표 등) 국토교통부 버스정류장 자료에서
+    '역 이름+역'으로 시작하는 정류장(예: 포항역, 포항역(KTX))에 더 가까운 좌표를 쓴다."""
+    st = []   # [이름, 노선, 주소, ext, [(출처, (위도, 경도), 소수 자릿수)]]
     head, rows = rows_of("rail_kr")
     if head:
         ni, la, lo = find(head, r"^역이름$", r"역명"), find(head, r"위도"), find(head, r"경도")
-        ai, li, gi, si = find(head, r"^주소$"), find(head, r"관련노선"), find(head, r"역등급"), find(head, r"열차정차")
+        ai, li = find(head, r"^주소$"), find(head, r"관련노선")
         for r in rows:
             r = r + [""] * (len(head) - len(r))
-            ll = latlng(r[la], r[lo])
             nm = clean(r[ni])
-            if not ll or not nm:
+            if not nm:
                 continue
             if not nm.endswith("역"):
                 nm += "역"
-            ln, hs = _lines(r[li]) if li is not None else ("", False)
-            e = {"grade": clean(r[gi]) if gi is not None else "", "stops": clean(r[si]) if si is not None else ""}
-            out.append(P("rail", nm, ll, ln, r[ai] if ai is not None else "", e))
+            ll = latlng(r[la], r[lo])
+            ln, _hs = _lines(r[li]) if li is not None else ("", False)
+            st.append([nm, ln, clean(r[ai]) if ai is not None else "", {}, [("kr", ll, min(_decimals(r[la]), _decimals(r[lo])))] if ll else []])
     head, rows = rows_of("rail_korail")
     if head:
         ni, la, lo = find(head, r"^역명$", r"역이름"), find(head, r"^위도$", r"위도"), find(head, r"^경도$", r"경도")
@@ -671,13 +683,52 @@ def b_rail():
             nm = clean(r[ni])
             if not ll or not nm:
                 continue
-            nm = re.sub(r"\(.*?\)", "", nm).strip()
             if not nm.endswith("역"):
                 nm += "역"
-            if any(q.name == nm and dist((q.lat, q.lng), ll) < 3000 for q in out):
-                continue
-            out.append(P("rail", nm, ll, "", "", {"grade": "", "stops": ""}))
-    EXTCOLS["rail"] = ["grade", "stops"]
+            k1, k2 = _rkey(nm)
+            hit = next((x for x in st if _rkey(x[0])[0] == k1), None) or \
+                next((x for x in st if _rkey(x[0])[1] == k2 and any(dist(c[1], ll) < 3000 for c in x[4])), None)
+            cand = ("korail", ll, min(_decimals(r[la]), _decimals(r[lo])))
+            if hit:
+                hit[4].append(cand)
+            else:
+                st.append([nm, "", "", {}, [cand]])
+    # 정류장 이름 찾기표: 이름 앞 두 글자 → [(이름(띄어쓰기 없앰), 위도, 경도)]
+    stops = defaultdict(list)
+    for q in bus:
+        n = re.sub(r"\s+", "", q.name)
+        if "역" in n:
+            stops[n[:2]].append((n, q.lat, q.lng))
+    out, how = [], Counter()
+    for nm, ln, addr, e, cands in st:
+        if not cands:
+            how["좌표 없음"] += 1
+            continue
+        k1, k2 = _rkey(nm)
+        def near_stop(ll):
+            best = None
+            for key in dict.fromkeys((k1, k2)):
+                for n, la_, lo_ in stops.get(key[:2], ()):
+                    if n.startswith(key + "역"):
+                        d = dist(ll, (la_, lo_))
+                        if d < 3000 and (best is None or d < best):
+                            best = d
+                if best is not None:
+                    break
+            return best
+        sc = [(near_stop(c[1]), c) for c in cands]
+        known = [x for x in sc if x[0] is not None]
+        if len(cands) > 1 and known:
+            pick = min(known, key=lambda x: x[0])[1]
+            how["정류장 기준" if dist(cands[0][1], cands[1][1]) > 300 else "두 자료 같음"] += 1
+        else:
+            good = [c for c in cands if c[2] >= 4] or cands   # 소수 넷째 자리(약 10m)보다 거친 좌표는 뒤로
+            want = LAWD.addr(addr) if addr else None
+            same = [c for c in good if want and grid.find(c[1][0], c[1][1], reach=8) == want]   # 주소의 시군구 안에 있는 좌표 먼저
+            pick = (same or good)[0]
+            how["한 자료" if len(cands) == 1 else "주소 시군구 기준" if same else "자릿수 기준"] += 1
+        out.append(P("rail", nm, pick[1], ln, addr))
+    NOTE["rail"] = dict(how)
     return out
 
 
@@ -705,22 +756,27 @@ def b_univ():
         return []
     ASOF["univ"] = data_date(head, rows) or ""
     ni = find(head, r"^학교명$", r"대학명", r"학교명")
-    si = find(head, r"학교구분", r"학교종류", r"대학구분", r"학제")
+    si = find(head, r"^학교구분$", r"학교종류", r"대학구분")
     ki = find(head, r"본분교", r"본교")
     ei = find(head, r"설립구분", r"설립")
     sti = find(head, r"학교상태", r"상태")
     la, lo = find(head, r"^위도$", r"위도", r"^y", r"lat"), find(head, r"^경도$", r"경도", r"^x", r"lon")
     ai = find(head, r"도로명주소", r"^주소$", r"주소")
     out = []
+    gi = find(head, r"^학제$", r"학제")
     for r in rows:
         r = r + [""] * (len(head) - len(r))
         if sti is not None and re.search(r"폐교|폐지|통폐합", r[sti]):
+            continue
+        if si is not None and clean(r[si]) not in ("대학", "전문대학", "대학원대학"):
+            continue   # 학교구분 '대학원'은 대학 안의 대학원(같은 자리에 겹침)
+        if gi is not None and re.search(r"사이버|원격", r[gi]):
             continue
         ll = latlng(r[la], r[lo]) if la is not None and lo is not None else None
         nm = clean(r[ni]) if ni is not None else ""
         if not ll or not nm:
             continue
-        sub = clean(r[si]) if si is not None else ""
+        sub = clean(r[gi]) if gi is not None else clean(r[si]) if si is not None else ""
         e = {"est": clean(r[ei]) if ei is not None else "", "campus": clean(r[ki]) if ki is not None else ""}
         out.append(P("univ", nm, ll, sub, r[ai] if ai is not None else "", e))
     EXTCOLS["univ"] = ["est", "campus"]
@@ -794,8 +850,9 @@ def main(check=False):
     want = market_keys()
     stores, grid, scnt, got = b_stores(want) if (RAW / "stores.csv.gz").exists() else ([], Grid(), Counter(), {})
     pts = []
+    bus = b_bus()
     pts += b_subway()
-    pts += b_rail()
+    pts += b_rail(bus, grid)
     pts += b_airport()
     pts += b_school()
     pts += b_univ()
@@ -808,7 +865,7 @@ def main(check=False):
     pts += b_simple("museum", "museum", [r"^시설명$", r"fcltynm"], [r"박물관미술관구분", r"fcltytype"])
     for src, cat, np_, sp in EXTRA_STD:
         pts += b_simple(src, cat, np_, sp)
-    pts += b_bus()
+    pts += bus
     pts += b_hira("hira_hosp", "hosp")
     pts += b_hira("hira_pharm", "pharm")
     pts += stores
@@ -897,6 +954,7 @@ def dedupe(ps):
     return out
 
 
+CATNOTE = {"airport": "한국공항공사 운영 14개 공항(인천국제공항은 인천국제공항공사 운영으로 이 자료에 없음)"}
 STRIP = {"food", "cafe", "bar", "conv", "academy", "mart", "sport"}   # 시군구별 파일에서는 주소 앞의 시도·시군구 이름을 뺀다(README)
 
 
@@ -936,6 +994,8 @@ def write(pts, stores, scnt, how, check):
                 files["%s/%s.json" % (cat, s)] = {"cat": cat, "cols": c2, "rows": rr}
         cats[cat] = {"name": name, "group": grp, "src": si[0], "portal": si[1], "asof": asof, "files": mode,
                      "n": sum(sggs[s].get(cat, 0) for s in sggs)}
+        if cat in CATNOTE:
+            cats[cat]["note"] = CATNOTE[cat]
         if mode == "sgg" and cat in STRIP:
             cats[cat]["addr"] = "short"   # 주소 앞의 시도·시군구 이름을 뺌(sgg.<코드>.n 을 앞에 붙이면 전체 주소)
     # 시군구 중심(상가 점의 가운데값, 없으면 모든 점)과 범위
@@ -1038,14 +1098,14 @@ def readme(cats, stat):
          "부동산 지도(land/)의 시설 겹쳐 보기와 '주변' 탭이 읽는 자료입니다. 공공데이터포털의 파일·표준데이터만 씁니다(카카오·네이버 검색 결과는 저장하지 않음).",
          "`tools/poi/build.py`가 `data/raw/place/poi/`(GitHub 작업에서 받은 원자료)로 만들고, `.github/workflows/poi.yml`이 매월 다시 받아 올립니다.", "",
          "## 파일", "",
-         "- `index.json` — `{\"built\": 시각, \"cats\": {분류: {name, group, src, portal, asof, files, n, addr?}}, \"sgg\": {시군구코드: {n, c, b, 분류: 개수}}}`",
-         "  - `group`: 교통·교육·생활·의료·공공 / `files`: `all`(전국 한 파일) 또는 `sgg`(시군구별 파일) / `n`: 전국 점 수",
+         "- `index.json` — `{\"built\": 시각, \"cats\": {분류: {name, group, src, portal, asof, files, n, addr?, note?}}, \"sgg\": {시군구코드: {n, c, b, 분류: 개수}}}`",
+         "  - `group`: 교통·교육·생활·의료·공공 / `files`: `all`(전국 한 파일) 또는 `sgg`(시군구별 파일) / `n`: 전국 점 수 / `note`: 자료 범위에 대한 짧은 설명(있는 분류만)",
          "  - `sgg` 의 열쇠는 법정동코드 앞 5자리(실거래가 LAWD_CD 와 같음, 일반구가 있는 시는 구 단위). `n` 시도·시군구 이름, `c` 중심점 [위도, 경도](상가 점의 가운데값), `b` 범위 [남, 서, 북, 동]",
          "- `<분류>/all.json` 또는 `<분류>/<시군구코드>.json` — `{\"cat\", \"cols\", \"rows\"}`. `rows` 는 `cols` 순서의 배열, 위도·경도는 WGS84 소수 다섯째 자리",
          "  - 기본 열 `name, lat, lng, sub(구분), addr(주소)`. 버스정류장은 `name, lat, lng` 만",
          "  - 상가(상권)정보에서 온 분류(음식점·카페·주점·편의점·슈퍼마켓·학원·체육시설)의 시군구별 파일은 주소 앞의 시도·시군구 이름을 뺐습니다(`index.json` 의 `cats.<분류>.addr` 가 `short`. `sgg.<코드>.n` 을 앞에 붙이면 전체 주소)",
          "  - `sub`: 지하철·도시철도역과 철도역은 노선(·로 이음), 학교는 학교급, 대학교는 학교 구분, 병원·의원은 종별, 도서관·공원·박물관·전통시장은 유형, 상가는 업종 소분류. 전국 한 파일(`all.json`)에는 끝에 `sgg`(시군구코드) 열을 붙임",
-         "  - 덧붙인 열: 철도역 `grade`(역등급)·`stops`(열차 정차, 원자료 글 그대로), 학교 `level`(초·중·고·특수·각종)·`est`(설립형태), 대학교 `est`(설립)·`campus`(본분교), "
+         "  - 덧붙인 열: 학교 `level`(초·중·고·특수·각종)·`est`(설립형태), 대학교 `est`(설립)·`campus`(본분교), "
          "병원·의원 `docs`(의사 수), 공원 `area`(면적 ㎡), 주차장 `kind`(노상·노외·부설)·`lots`(주차구획 수), 전통시장 `shops`(점포 수)·`cycle`(개설주기). 원자료에 값이 없으면 빈 글",
          "- `../raw/poi/<분류>.csv.gz` — 같은 점을 표로(자료 출처 화면의 원자료 내려받기, 시군구 이름 포함)", "",
          "## 분류와 원자료", "", "| 분류 | 이름 | 묶음 | 점 수 | 파일 | 기준일 | 원자료 |", "|---|---|---|---:|---|---|---|"]
@@ -1060,7 +1120,11 @@ def readme(cats, stat):
           "- 상가(상권)정보 업종(상권업종 대·중·소분류) → 분류: 음식 중 비알코올(카페) → 카페, 음식 중 주점 → 주점, 그 밖의 음식 → 음식점, 소분류 편의점 → 편의점, 슈퍼마켓 → 슈퍼마켓, "
           "입시·교과·외국어·음악·미술·컴퓨터·태권도/무술·전문자격/고시·기타 기술/직업 훈련·운전 학원 → 학원, 헬스장·수영장·골프 연습장·테니스장·탁구장·볼링장·종합 스포츠시설·스쿼시/라켓볼장·기타 스포츠시설·요가/필라테스 → 체육시설. "
           "약국·병원·의원은 건강보험심사평가원 자료를 씁니다.",
-          "- 철도역: 국가철도공단 「철도역 정보」(주소·관련노선·역등급)를 먼저 쓰고, 한국철도공사 「역 위치 정보」에만 있는 역을 더합니다(같은 이름이 3km 안에 있으면 같은 역). 노선은 괄호(고속 등)를 뗀 이름을 ·로 잇습니다.",
+          "- 철도역: 국가철도공단 「철도역 정보」(주소·관련노선)와 한국철도공사 「역 위치 정보」를 역 이름으로 맞춥니다(한국철도공사 자료에만 있는 역은 더함). "
+          "두 자료의 좌표가 다르면(한쪽 좌표가 0이거나 옛 역사 자리, 소수 둘째 자리까지만 적힌 좌표 등) 국토교통부 「전국 버스정류장 위치정보」에서 '역 이름+역'으로 시작하는 정류장에 더 가까운 쪽을 쓰고, "
+          "그런 정류장이 없으면 소수 넷째 자리 이상으로 적혀 있고 주소의 시군구 안에 있는 좌표를 씁니다. 노선은 괄호(고속 등)를 뗀 이름을 ·로 잇습니다.",
+          "- 공항: 한국공항공사가 운영하는 14개 공항입니다. 인천국제공항(인천국제공항공사 운영)은 이 자료에 없어 싣지 않았습니다.",
+          "- 대학교: 교육부 「대학교 주소기반 좌표정보」에서 학교구분이 대학·전문대학·대학원대학이고 폐교가 아닌 곳(캠퍼스별 한 점). 대학 안의 대학원(학교구분 '대학원')은 같은 자리에 겹쳐 빼고, 사이버대학·원격대학도 뺍니다. 구분은 학제(대학교·전문대학·교육대학 등).",
           "- 표준데이터(초·중·고등학교, 도서관, 도시공원, 주차장, 박물관·미술관, 전통시장)는 자료 화면의 전국 통합 자료(제공기관별 파일을 합친 것)를 받습니다. 출처의 기관은 원자료의 제공기관명 열로 적습니다.",
           "- 전통시장: 전국전통시장표준데이터의 위도·경도를 씁니다. 이 자료를 받지 못한 달에는 소상공인시장진흥공단 「전통시장현황」(좌표 없음)의 도로명주소(없으면 지번주소)가 같은 상가(상권)정보 점들의 좌표 가운데값을 시장 자리로 씁니다.",
           "- 대표자·전화번호·사업자번호 같은 열은 받을 때 뺍니다. 상호는 공개된 상가 목록 그대로입니다.",

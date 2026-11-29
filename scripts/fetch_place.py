@@ -1778,9 +1778,13 @@ def job_poi_subway():
         nm, b, meta = portal_latest("15093755", ("fileData",))
     except Exception as e:  # noqa: BLE001
         errs["portal"] = safe(e)
-        page = http(KRIC_PAGE, tries=2, timeout=60)
+        try:
+            page = http(KRIC_PAGE, tries=4, timeout=60)
+        except Exception as e2:  # noqa: BLE001
+            errs["kric_page"] = safe(e2)
+            page = ""
         title = re.search(r'<h6 class="xlsx">([^<]+)</h6>', page)
-        b = http(KRIC_SUBWAY, raw=True, tries=3, timeout=300)
+        b = http(KRIC_SUBWAY, raw=True, tries=5, timeout=300)
         nm = (title.group(1).strip() if title else "전체_도시철도역사정보") + ".xlsx"
         pm = {}
         for k in ("수정일", "등록일", "업데이트주기", "차기등록예정일"):
@@ -1862,6 +1866,31 @@ def job_poi_large():
     poi_save("large", head + ["위도", "경도"], body, {"pk": "15045013", "kind": "fileData", "file": nm, "member": fn, "via": u, "bytes": len(b),
                                                      "crs": "EPSG:5174 → WGS84(pyproj, towgs84 7변수)" if tr else "좌표 변환 못함",
                                                      "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
+
+
+def job_poi_api_probe():
+    """오픈API 자료 화면(POI_API_PAGES='번호 …')의 요청주소를 찾아 인증키로 한 쪽만 불러 본다(활용신청 여부 확인용, 목록만)."""
+    out = {}
+    for pid in os.environ.get("POI_API_PAGES", "").split():
+        try:
+            t = http("https://www.data.go.kr/data/%s/openapi.do" % pid, tries=2, timeout=60)
+        except Exception as e:  # noqa: BLE001
+            out[pid] = {"page": safe(e)}
+            continue
+        urls = []
+        for u in re.findall(r"https?://apis?\.data\.go\.kr/[A-Za-z0-9_./-]+", t):
+            if u not in urls:
+                urls.append(u)
+        rec = {"title": portal_meta(t).get("_title"), "urls": urls[:12], "calls": {}}
+        for u in urls[:6]:
+            q = "%s%sserviceKey=%s&pageNo=1&numOfRows=2&type=json&returnType=json&_type=json" % (u, "&" if "?" in u else "?", urllib.parse.quote(KEY, safe=""))
+            try:
+                rec["calls"][u] = safe(http(q, tries=1, timeout=60)[:700])
+            except Exception as e:  # noqa: BLE001
+                rec["calls"][u] = "오류: " + safe(e)[:200]
+        out[pid] = rec
+        print("API", pid, rec["title"], json.dumps(rec["calls"], ensure_ascii=False)[:1500], flush=True)
+    json.dump(out, open(OUT / "poi_api_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def job_poi_hira():
@@ -2064,6 +2093,7 @@ RUN = {
     "poi_stores": job_poi_stores,
     "poi_subway": job_poi_subway,
     "poi_large": job_poi_large,
+    "poi_api_probe": job_poi_api_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
