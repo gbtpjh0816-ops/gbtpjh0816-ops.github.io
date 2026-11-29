@@ -36,7 +36,7 @@
         v.classList.remove('enter');
         if (on) { void v.offsetWidth; v.classList.add('enter'); }
       });
-      $$('.nav a, .nav button[data-fam], .tabbar a').forEach(function (a) {
+      $$('.nav a, .nav button[data-fam], .tabbar a, .msheet a').forEach(function (a) {
         if (a.getAttribute('href') === '#' + c.view) {
           a.setAttribute('aria-current', 'page');
           var row = a.parentNode; // 휴대폰: 한 줄 메뉴에서 지금 화면 단추가 가려지지 않게 옆으로 민다
@@ -66,6 +66,53 @@
     function setH() { document.documentElement.style.setProperty('--head-h', Math.round(head.getBoundingClientRect().height) + 'px'); }
     setH();
     if (window.ResizeObserver) new ResizeObserver(setH).observe(head); else window.addEventListener('resize', setH);
+  })();
+  /* 글자 배율: 카카오톡 등 앱 안 브라우저나 휴대폰 설정에서 글자를 키우면 메뉴 글자가 겹치므로, 키운 배율을 재서(--tz) 메뉴 글자만 원래 크기로 맞춘다.
+     같은 글자를 화면(배율 적용)과 캔버스(배율 미적용)에서 잰 너비의 비율이 배율이다 */
+  (function () {
+    function measure() {
+      try {
+        var t = '가나다라마바사아자차', sp = document.createElement('span');
+        sp.textContent = t; sp.setAttribute('aria-hidden', 'true');
+        sp.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font:400 100px/1 sans-serif;letter-spacing:0';
+        document.body.appendChild(sp);
+        var w = sp.getBoundingClientRect().width; sp.remove();
+        var cx = document.createElement('canvas').getContext('2d'); cx.font = '400 100px sans-serif';
+        var w0 = cx.measureText(t).width, tz = w0 ? w / w0 : 1;
+        if (!(tz > 0.7 && tz < 3)) tz = 1;
+        tz = Math.max(1, Math.min(1.7, tz));
+        if (tz > 1.06) document.documentElement.style.setProperty('--tz', tz.toFixed(3));
+        else document.documentElement.style.removeProperty('--tz');
+      } catch (e) { /* 재지 못하면 그대로 둔다 */ }
+    }
+    measure();
+    window.addEventListener('resize', function () { clearTimeout(measure._t); measure._t = setTimeout(measure, 300); });
+  })();
+  /* 휴대폰 전체 메뉴 판: 오른쪽 위 네모 단추나 아래 '전체 메뉴' 탭으로 열고, 메뉴를 고르거나 바깥·닫기·Esc로 닫는다 */
+  (function () {
+    var sheet = document.getElementById('msheet'); if (!sheet) return;
+    var openers = $$('[data-msheet]'), last = null;
+    function set(open) {
+      sheet.hidden = !open;
+      document.documentElement.classList.toggle('ms-open', open);
+      openers.forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      if (open) { var x = $('.msheet-x', sheet); if (x) x.focus(); }
+      else if (last) { try { last.focus({ preventScroll: true }); } catch (e) { last.focus(); } }
+    }
+    openers.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', function () { last = b; set(sheet.hidden); }); });
+    $$('[data-close]', sheet).forEach(function (b) { b.addEventListener('click', function () { set(false); }); });
+    $$('a', sheet).forEach(function (a) { a.addEventListener('click', function () { last = null; set(false); }); });
+    document.addEventListener('keydown', function (e) {
+      if (sheet.hidden) return;
+      if (e.key === 'Escape') { set(false); return; }
+      if (e.key === 'Tab') { // 판 안에서만 이동
+        var f = $$('a, button', sheet).filter(function (x) { return x.offsetParent !== null; }); if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    window.addEventListener('hashchange', function () { if (!sheet.hidden) { last = null; set(false); } });
+    window.matchMedia('(min-width: 721px)').addEventListener('change', function (m) { if (m.matches && !sheet.hidden) set(false); });
   })();
   /* 지역통계 분석 펼침 메뉴: 단추를 누르면 열고 닫는다. 메뉴를 고르거나 바깥을 누르거나 Esc를 누르면 닫는다 */
   (function () {
