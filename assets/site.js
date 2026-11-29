@@ -78,6 +78,25 @@
     window.addEventListener('resize', run); window.addEventListener('gbthemechange', run); window.addEventListener('load', run);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   })();
+  /* 방문 수: 화면(주소의 # 뒤까지)마다 한 번 세고, 오늘·누적 방문자 수를 아래쪽에 보여 준다(개인정보 없음, GoatCounter) */
+  (function () {
+    var last = null, tries = 0;
+    function count() {
+      var gc = window.goatcounter; if (!gc || !gc.count) { if (tries++ < 20) setTimeout(count, 500); return; }
+      var path = location.pathname + (location.hash || '');
+      path = path.replace(/[?&].*$/, '').slice(0, 200); if (path === last) return; last = path;
+      try { gc.count({ path: path, title: document.title }); } catch (e) { /* 집계만 안 될 뿐 */ }
+    }
+    window.addEventListener('hashchange', function () { setTimeout(count, 300); });
+    window.addEventListener('load', function () { setTimeout(count, 300); });
+    var box = document.querySelector('[data-visits]'); if (!box) return;
+    var base = 'https://gbstatistics.goatcounter.com/counter/TOTAL.json';
+    var d = new Date(Date.now() + 9 * 3600e3), today = d.toISOString().slice(0, 10); // 한국 날짜
+    function num(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.count_unique || j.count || '0'; }); }
+    Promise.all([num(base + '?start=' + today), num(base)]).then(function (v) {
+      box.querySelector('[data-v="today"]').textContent = v[0]; box.querySelector('[data-v="total"]').textContent = v[1]; box.hidden = false;
+    }).catch(function () { /* 숫자를 못 받으면 칸을 숨긴 채로 둔다 */ });
+  })();
   /* 펼침 메뉴·휴대폰 바로 가기의 하위 화면(예: 산업테마 › 성장엔진)도 지금 화면이면 표시 */
   function markSub() {
     var h = location.hash || '';

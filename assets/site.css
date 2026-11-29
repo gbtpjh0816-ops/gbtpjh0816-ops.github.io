@@ -79,6 +79,11 @@ img { max-width: 100%; }
 /* 글자 크기 선택(보기 설정): rem으로 정한 글자 전체를 같은 비율로 */
 html[data-fs="l"] { font-size: 112.5%; }
 html[data-fs="xl"] { font-size: 125%; }
+/* 아래쪽 방문자 수 */
+footer .visits { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 0.86rem; }
+footer .visits svg { width: 15px; height: 15px; color: var(--accent); }
+footer .visits b { color: var(--ink); font-variant-numeric: tabular-nums; }
+footer .visits small { font-size: 0.78rem; }
 /* 보기 설정 단추와 판 */
 .disp-btn { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 4px 12px 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 var(--nav-hl), var(--nav-raise); }
 .disp-btn svg { width: 17px; height: 17px; color: var(--accent); }
