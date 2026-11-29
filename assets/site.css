@@ -1874,3 +1874,7 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .ec-cb-f.a { background: var(--viz-a); } .ec-cb-f.b { background: var(--viz-b); }
 .ec-cb-v { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ec-cb-f { transition: none; } }
+
+/* 원자료 내려받기: 분야 묶음 줄과 이용 조건 */
+#src-raw tr.raw-grp th { padding: 14px 10px 6px; text-align: left; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.03em; color: var(--accent); background: var(--bg); border-bottom: 1px solid var(--line); }
+#src-raw td small.raw-lic { display: block; margin-top: 2px; font-size: 0.72rem; color: var(--muted); }

@@ -572,12 +572,15 @@
   function fillRaw() {
     var tb = $('#src-raw tbody'), all = $('#raw-all'), note = $('#raw-all-note'); if (!tb || rawDone) return; rawDone = true;
     fetch('data/region/raw-files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
-      tb.textContent = ''; var total = 0;
+      tb.textContent = ''; var total = 0, gcur = null, gcnt = {};
+      m.files.forEach(function (f) { gcnt[f.grp || '기타'] = (gcnt[f.grp || '기타'] || 0) + 1; });
       m.files.forEach(function (f) {
         total += f.bytes;
+        var g = f.grp || '기타';
+        if (g !== gcur) { gcur = g; var gr = el('tr', 'raw-grp'), gh = el('th', null, g + ' · ' + gcnt[g] + '개'); gh.colSpan = 6; gh.scope = 'colgroup'; gr.appendChild(gh); tb.appendChild(gr); }
         var tr = el('tr');
         tr.appendChild(el('td', null, f.org));
-        tr.appendChild(el('td', null, f.stat));
+        var st = el('td'); st.appendChild(el('span', null, f.stat)); if (f.lic) st.appendChild(el('small', 'raw-lic', '이용 조건: ' + f.lic)); tr.appendChild(st);
         tr.appendChild(el('td', null, f.scope));
         tr.appendChild(el('td', null, f.period || '–'));
         tr.appendChild(el('td', 'num', fmt(f.rows)));

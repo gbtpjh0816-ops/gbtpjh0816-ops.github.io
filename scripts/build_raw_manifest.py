@@ -35,6 +35,77 @@ FIXED = {"data/raw/ksic11_names.csv.gz": "제11차(2024년 시행)", "data/facto
          "data/dart/listed.csv": "2026년 11월 조회"}
 
 
+# 분야(표에서 묶어 보이는 단위)와 이용 조건
+LIC_KOSIS = "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+LIC_PORTAL = "공공데이터포털 이용허락범위 제한 없음"
+LIC_BOK = "출처 표시 후 자유 이용(한국은행 저작권보호방침, 가공 시 그 사실 표시)"
+GROUP = {
+    "data/raw/establishments_sido_2020_2024.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/est_hist_2006_2020.csv.gz": ("산업·사업체", LIC_KOSIS),
+    "data/raw/est_hist_fill_2006_2020.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/mmc_sigungu_2020_2024.csv.gz": ("산업·사업체", LIC_KOSIS),
+    "data/raw/mmc_hist_2007_2020.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/moel_sigungu_2017_2024.csv.gz": ("산업·사업체", LIC_KOSIS),
+    "data/raw/moel_hist_2004_2016.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/gyeongbuk_sigun_sobunryu.csv.gz": ("산업·사업체", LIC_KOSIS),
+    "data/raw/ksic11_names.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/customs_sido_hs2.csv.gz": ("무역", LIC_PORTAL),
+    "data/factory/factories.csv.gz": ("입지·산업단지", LIC_PORTAL), "data/dart/listed.csv": ("산업·사업체", "출처 표시(금융감독원 전자공시시스템)"),
+    "data/raw/kicox_complex.csv.gz": ("입지·산업단지", LIC_PORTAL), "data/ecos/econ_long.csv.gz": ("물가·금융·경기", LIC_BOK),
+}
+INFO.update({
+    "data/raw/kicox_complex.csv.gz": ("한국산업단지공단", "전국산업단지현황통계(국가·일반·도시첨단·농공)", "단지별 · 분기 · 지정·분양·입주·가동업체·생산·수출·고용", "산업단지현황통계"),
+    "data/ecos/econ_long.csv.gz": ("한국은행", "경제통계시스템(ECOS) 물가·금리·환율·수출입·경기심리·지역 금융", "전국 월별·시도 월별·시도 연간 · 받은 값 그대로(한 줄에 값 하나)", "한국은행_경제통계"),
+})
+FIXED.update({"data/raw/kicox_complex.csv.gz": "분기별", "data/ecos/econ_long.csv.gz": "2015년~(지표마다 다름)"})
+# 국가통계포털에서 받은 표(data/raw/place/kosis_*.csv.gz)는 받기 기록(log_*.json)의 설명으로 자동 등록
+KOSIS_GROUP = [("인구", "인구·지역"), ("이동", "인구·지역"), ("출생", "인구·지역"), ("고령", "인구·지역"), ("청년", "인구·지역"), ("노인", "인구·지역"),
+               ("주택", "인구·지역"), ("빈집", "인구·지역"), ("재정", "인구·지역"), ("의사", "인구·지역"), ("의료", "인구·지역"), ("생활인구", "인구·지역"),
+               ("경제활동", "고용"), ("고용", "고용"), ("종사자", "산업·사업체"), ("광업제조업", "산업·사업체"), ("지역내총생산", "산업·사업체"),
+               ("농가", "농림수산·식품"), ("작물", "농림수산·식품"), ("생산량", "농림수산·식품"), ("마릿수", "농림수산·식품"), ("어업", "농림수산·식품"),
+               ("수산", "농림수산·식품"), ("식품", "농림수산·식품"), ("벼", "농림수산·식품"), ("과실", "농림수산·식품"), ("채소", "농림수산·식품")]
+
+
+def kosis_auto():
+    desc = {}
+    for lg in sorted((ROOT / "data" / "raw" / "place").glob("log_*.json")):
+        try:
+            d = json.loads(lg.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        for k, v in (d.get("tables") or {}).items():
+            if isinstance(v, dict) and v.get("desc"):
+                desc[k] = v["desc"]
+    for p in sorted((ROOT / "data" / "raw" / "place").glob("kosis_*.csv.gz")):
+        key = p.name[len("kosis_"):-len(".csv.gz")]
+        d = desc.get(key)
+        if not d:
+            continue
+        rel = str(p.relative_to(ROOT))
+        tbl = key.rsplit("_", 1)[0] if key.count("_") >= 2 else key
+        grp = next((g for w, g in KOSIS_GROUP if w in d), "기타")
+        INFO[rel] = ("국가통계포털(작성기관별)", d, "통계표 " + tbl + " · 국가통계포털 원자료(한 줄에 값 하나)", "국가통계포털_" + key)
+        GROUP[rel] = (grp, LIC_KOSIS)
+
+
+def ecos_export():
+    """한국은행 자료(econ.json)를 한 줄에 값 하나인 표로 풀어 내려받기용으로 만든다(값은 받은 그대로)."""
+    src = ROOT / "data" / "ecos" / "econ.json"
+    if not src.exists():
+        return
+    d = json.loads(src.read_text(encoding="utf-8"))
+    buf = io.StringIO(); w = csv.writer(buf)
+    w.writerow(["시점", "구분", "지표", "단위", "통계표", "지역", "값"])
+    rows = []
+    for k, s in (d.get("nat") or {}).items():
+        for t, v in zip(s["t"], s["v"]):
+            rows.append([t, "전국(월)", s["name"], s.get("unit") or "", s.get("stat", ""), "전국", v])
+    for grp, label in (("reg", "지역(월)"), ("ann", "지역(연)")):
+        for k, s in (d.get(grp) or {}).items():
+            for r, ser in (s.get("regions") or {}).items():
+                for t, v in zip(ser["t"], ser["v"]):
+                    rows.append([t, label, s["name"], s.get("unit") or "", s.get("stat", ""), r, v])
+    rows.sort(key=lambda r: (r[1], r[2], r[5], r[0]))
+    w.writerows(rows)
+    with gzip.open(ROOT / "data" / "ecos" / "econ_long.csv.gz", "wt", encoding="utf-8", compresslevel=9) as f:
+        f.write(buf.getvalue())
+
+
 def open_text(p):
     if p.suffix == ".gz":
         return io.TextIOWrapper(gzip.open(p), encoding="utf-8", newline="")
@@ -47,7 +118,7 @@ def period(p):
         r = csv.reader(f)
         head = next(r, [])
         n, lo, hi = 0, None, None
-        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE") else None
+        yi = 0 if head and head[0] in ("연도", "year", "PRD_DE", "시점") else None
         for row in r:
             n += 1
             if yi is not None and row and row[yi][:4].isdigit():
@@ -56,6 +127,8 @@ def period(p):
 
 
 def main():
+    ecos_export()
+    kosis_auto()
     files = []
     for rel, (org, stat, scope, name) in INFO.items():
         p = ROOT / rel
@@ -64,8 +137,11 @@ def main():
         n, head, per = period(p)
         if n < 1:
             continue
+        grp, lic = GROUP.get(rel, ("기타", "각 기관의 이용 조건"))
         files.append({"path": rel, "org": org, "stat": stat, "scope": scope, "period": per or FIXED.get(rel, ""), "rows": n,
-                      "cols": len(head), "bytes": p.stat().st_size, "name": name})
+                      "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic})
+    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
+    files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"raw-files.json: {len(files)} files")
