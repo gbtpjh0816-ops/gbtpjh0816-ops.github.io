@@ -1415,8 +1415,8 @@
         var ref = median(used.map(function (u) { return u.adj; })), raw = median(used.map(function (u) { return u.r[C.price]; }));
         var bv = el('div', 'bigv', man(rnd(ref, -1) || ref)); bv.appendChild(el('small', null, '참고가 · 거래 ' + used.length + '건')); cd.appendChild(bv);
         cd.appendChild(el('div', 'formula', '참고가 = 중위값{ 거래금액 × (최근 지수 ÷ 거래한 달 지수) }\n최근 지수: ' + I.name + ' ' + ymL(I.last) + ' ' + fmt(Ilast, 1) + (HPI.base ? ' (' + HPI.base + ')' : '') + ' · 보정 전 중위 거래금액 ' + man(raw)));
-        var tw = el('div', 'tw'), tb = el('table', 'tbl'), tr = el('tr'); ['계약일', '층', '거래금액', '그 달 지수', '보정 금액'].forEach(function (h, i) { tr.appendChild(el('th', i > 1 ? 'r' : null, h)); }); var th = el('thead'); th.appendChild(tr); tb.appendChild(th);
-        var tbd = el('tbody'); used.forEach(function (u) { var x = el('tr'); [ymdL(u.r[C.ymd]), C.floor != null ? (u.r[C.floor] == null ? '' : u.r[C.floor] + '층') : '', man(u.r[C.price]), fmt(u.iv, 1), man(Math.round(u.adj))].forEach(function (z, i) { x.appendChild(el('td', i > 1 ? 'r' : null, z)); }); tbd.appendChild(x); }); tb.appendChild(tbd); tw.appendChild(tb); cd.appendChild(tw);
+        var tw = el('div', 'tw'), tb = el('table', 'tbl'), tr = el('tr'); ['계약일', '층', '거래금액', '그 달 지수', '보정 금액'].forEach(function (h, i) { tr.appendChild(el('th', i > 1 ? 'r' : null, h)); }); tb.style.fontSize = '0.76rem'; var th = el('thead'); th.appendChild(tr); tb.appendChild(th);
+        var tbd = el('tbody'); used.forEach(function (u) { var x = el('tr'); [ymdS(u.r[C.ymd]), C.floor != null ? (u.r[C.floor] == null ? '' : u.r[C.floor] + '층') : '', manS(u.r[C.price]), fmt(u.iv, 1), manS(Math.round(u.adj))].forEach(function (z, i) { x.appendChild(el('td', i > 1 ? 'r' : null, z)); }); tbd.appendChild(x); }); tb.appendChild(tbd); tw.appendChild(tb); cd.appendChild(tw);
         if (skip) cd.appendChild(el('p', 'note', '지수가 아직 없는 달의 거래 ' + skip + '건은 뺐습니다.'));
         b.hold.appendChild(cd);
       });
@@ -1560,12 +1560,13 @@
     AUC.p = getJSON('../data/rtms/auction_items.json').then(function (d) {
       var items = d.items || d.rows || (Array.isArray(d) ? d : []);
       if (items.length && Array.isArray(items[0]) && d.cols) items = items.map(function (r) { var o = {}; d.cols.forEach(function (c, i) { o[c] = r[i]; }); return o; });
-      AUC.fields = d.fields || {}; AUC.src = d.src || d.source || '한국자산관리공사 「온비드 부동산 물건」(공공데이터포털)'; AUC.built = d.built || '';
+      AUC.fields = d.fields || {}; var unit = function (k) { var t = String(AUC.fields[k] || ''); return /만\s?원/.test(t) ? 10000 : /천\s?원/.test(t) ? 1000 : 1; };
+      AUC.src = d.src || d.source || '한국자산관리공사 「온비드 부동산 물건」(공공데이터포털)'; AUC.built = d.built || '';
       AUC.items = items.map(function (it) {
         var sgg = String(pick(it, ['sgg5', 'sgg_cd', 'lawd', 'sggCd']) || String(pick(it, ['bjd', 'bjdCd']) || '').slice(0, 5));
         return { raw: it, sgg: sgg, dong: String(pick(it, ['dong', 'emd', 'bjdNm'])), jb: parseJibun(pick(it, ['jibun', 'lnm', 'lotno'])), jibun: String(pick(it, ['jibun', 'lnm', 'lotno'])),
           addr: String(pick(it, ['addr', 'address', 'loc']) || [it.sido, it.sgg, it.dong, it.jibun].filter(Boolean).join(' ')), road: String(pick(it, ['road', 'roadAddr'])),
-          use: String(pick(it, ['use', 'purpose', 'usage', 'kind'])), appr: num(pick(it, ['appr', 'apslAmt', 'appraisal'])), min: num(pick(it, ['minbid', 'minBidPrc', 'lowstBidPrc'])),
+          use: String(pick(it, ['use', 'purpose', 'usage', 'kind'])), appr: num(pick(it, ['appr', 'apslAmt', 'appraisal'])) * unit('appr') || null, min: num(pick(it, ['minbid', 'minBidPrc', 'lowstBidPrc'])) * unit('minbid') || null,
           area: num(pick(it, ['area', 'ar'])), start: String(pick(it, ['start', 'bidBgnDt'])), end: String(pick(it, ['end', 'bidClsDt'])), status: String(pick(it, ['status', 'pbctStatNm', 'result'])),
           fails: pick(it, ['fails', 'usbdCnt']), url: String(pick(it, ['url', 'link'])), id: String(pick(it, ['id', 'cltrMngNo', 'no'])) };
       });
