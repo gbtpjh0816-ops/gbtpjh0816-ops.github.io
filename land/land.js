@@ -978,7 +978,8 @@
     function mk(tag, at, txt) { var e = document.createElementNS(ns, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
     for (var v = y0; v <= y1v + 1e-6; v += step) { mk('line', { x1: ml, x2: W - mr, y1: Y(v), y2: Y(v), class: 'gl' }); mk('text', { x: ml - 6, y: Y(v) + 3.5, 'text-anchor': 'end', class: 'ax' }, axisMan(v)); }
     var span = x1 - x0, ys2 = span > 12 ? 4 : span > 6 ? 2 : 1;
-    for (var yy = x0; yy <= x1; yy += ys2) mk('text', { x: X(yy), y: H - 6, 'text-anchor': yy === x0 ? 'start' : 'middle', class: 'ax' }, span > 3 ? String(yy) : String(yy) + '년');
+    var xm = Math.max.apply(null, xs);
+    for (var yy = x0; yy <= x1; yy += ys2) if (yy === x0 || yy <= xm) mk('text', { x: X(yy), y: H - 6, 'text-anchor': yy === x0 ? 'start' : 'middle', class: 'ax' }, span > 3 ? String(yy) : String(yy) + '년');
     // 분기 중위선(해제 제외, 2건 이상인 분기)
     var q = {}; rows.forEach(function (r, i) { if (r[C.cancel]) return; var t = String(r[C.ymd]), k = +t.slice(0, 4) * 4 + Math.floor((+t.slice(4, 6) - 1) / 3); (q[k] = q[k] || []).push(ys[i]); });
     var qk = Object.keys(q).map(Number).sort(function (a, b) { return a - b; }), pts = [];

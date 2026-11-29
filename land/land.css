@@ -473,6 +473,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
   .ls-head h2 { font-size: 1.06rem; }
   .ld-legend { bottom: calc(var(--sheet, 168px) + 12px); left: 10px; max-width: calc(100% - 80px); padding: 7px 9px 8px; }
   .ld-legend.min { padding: 5px 8px; }
+  .ld-legend .lg-body > .note { display: none; }
   .ld-zoom { display: none; }
   .ld-ctl { top: 10px; right: 10px; gap: 6px; }
   .ld-ctl button { width: 46px; padding: 5px 1px 4px; font-size: 0.58rem; letter-spacing: -0.04em; }
