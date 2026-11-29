@@ -1,0 +1,65 @@
+{
+ "run": "2026-11-29T18:56:48.168395+09:00",
+ "types": {
+  "apt": {
+   "name": "아파트 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "apt_rent": {
+   "name": "아파트 전월세",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "apt_silv": {
+   "name": "아파트 분양권전매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "rh": {
+   "name": "연립다세대 매매",
+   "ok": false,
+   "error": "HTTP Error 403: Forbidden"
+  },
+  "rh_rent": {
+   "name": "연립다세대 전월세",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "sh": {
+   "name": "단독/다가구 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "sh_rent": {
+   "name": "단독/다가구 전월세",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "offi": {
+   "name": "오피스텔 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "offi_rent": {
+   "name": "오피스텔 전월세",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "land": {
+   "name": "토지 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "nrg": {
+   "name": "상업업무용 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  },
+  "indu": {
+   "name": "공장·창고 등 매매",
+   "ok": false,
+   "error": "결과코드 04 HTTP 에러"
+  }
+ }
+}
