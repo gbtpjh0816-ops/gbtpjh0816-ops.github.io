@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "받을 자료(빈칸이면 전부): poi_lawd poi_std poi_busstop poi_hira poi_stores / poi_probe(후보 찾기만)"
+        description: "받을 자료(빈칸이면 전부): poi_lawd poi_std poi_subway poi_large poi_busstop poi_hira poi_stores / poi_probe(후보 찾기만)"
         required: false
         default: ""
       push:
@@ -38,7 +38,7 @@ jobs:
       - name: 원자료 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          JOBS: ${{ inputs.jobs || 'poi_lawd poi_std poi_busstop poi_hira poi_stores' }}
+          JOBS: ${{ inputs.jobs || 'poi_lawd poi_std poi_subway poi_large poi_busstop poi_hira poi_stores' }}
         run: python -u scripts/fetch_place.py
       - name: 원자료 보관(묶기가 실패해도 다시 받지 않게)
         if: always()

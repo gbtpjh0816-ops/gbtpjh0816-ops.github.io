@@ -255,7 +255,7 @@ class Grid:
 CATS = [
     ("subway", "지하철·도시철도역", "교통"), ("rail", "철도역", "교통"), ("bus", "버스정류장", "교통"), ("airport", "공항", "교통"), ("terminal", "버스터미널", "교통"),
     ("school", "초·중·고등학교", "교육"), ("kinder", "유치원", "교육"), ("daycare", "어린이집", "교육"), ("univ", "대학교", "교육"), ("academy", "학원", "교육"),
-    ("food", "음식점", "생활"), ("cafe", "카페", "생활"), ("bar", "주점", "생활"), ("conv", "편의점", "생활"), ("mart", "슈퍼마켓", "생활"), ("market", "전통시장", "생활"),
+    ("food", "음식점", "생활"), ("cafe", "카페", "생활"), ("bar", "주점", "생활"), ("conv", "편의점", "생활"), ("mart", "슈퍼마켓", "생활"), ("large", "대형마트·백화점", "생활"), ("market", "전통시장", "생활"),
     ("sport", "체육시설", "생활"), ("hosp", "병원·의원", "의료"), ("pharm", "약국", "의료"),
     ("pub", "관공서", "공공"), ("library", "도서관", "공공"), ("park", "공원", "공공"), ("parking", "주차장", "공공"), ("museum", "박물관·미술관", "공공"), ("culture", "문화시설", "공공"),
 ]
@@ -289,8 +289,8 @@ def src_info(names):
         if md:
             d = "%s-%s-%s" % md.groups()
             t = t[:md.start()]
-        org = PROVIDERS.get(n) or (t.split("_", 1)[0] if "_" in t else "") or ((m.get("file") or "").split("_", 1)[0] if "_" in (m.get("file") or "") else "")
-        stat = t.split("_", 1)[1] if "_" in t else t
+        org = FIXED_ORG.get(n) or PROVIDERS.get(n) or (t.split("_", 1)[0] if "_" in t else "") or ((m.get("file") or "").split("_", 1)[0] if "_" in (m.get("file") or "") else "")
+        stat = (t.split("_", 1)[1] if "_" in t else t).replace("_", " ")
         for o in org.split("·"):
             if o and o not in orgs:
                 orgs.append(o)
@@ -309,6 +309,7 @@ def src_info(names):
 
 
 PROVIDERS = {}   # 표준데이터: 원자료의 제공기관명 열로 정한 기관 이름
+FIXED_ORG = {"subway": "국가철도공단"}   # 전국도시철도역사정보표준데이터: 자료 화면의 제공기관(운영기관 자료를 국가철도공단이 모아 냄)
 
 
 def providers(src, head, rows):
@@ -317,7 +318,7 @@ def providers(src, head, rows):
     if i is None:
         return
     c = Counter(clean(r[i]) for r in rows if i < len(r) and clean(r[i]))
-    if not c:
+    if not c or src in FIXED_ORG:
         return
     if len(c) <= 2:
         PROVIDERS[src] = "·".join(sorted(c))
@@ -726,6 +727,41 @@ def b_univ():
     return out
 
 
+def b_large():
+    """대형마트·백화점 등 대규모점포(행정안전부 「생활_대규모점포」, 지방자치단체 인허가 자료): 영업 중인 곳만.
+    좌표는 받을 때 EPSG:5174 → WGS84 로 바꿔 둔 위도·경도 열(scripts/fetch_place.py job_poi_large)."""
+    head, rows = rows_of("large")
+    if not head:
+        return []
+    ni = find(head, r"^사업장명$", r"사업장명")
+    si = find(head, r"^업태구분명$", r"업태구분", r"점포구분")
+    st = find(head, r"^영업상태명$", r"영업상태명")
+    ra, ja = find(head, r"도로명전체주소", r"도로명주소"), find(head, r"소재지전체주소", r"지번주소")
+    la, lo = find(head, r"^위도$"), find(head, r"^경도$")
+    ai = find(head, r"^매장면적$", r"매장면적")
+    di = find(head, r"데이터갱신일자", r"최종수정시점")
+    out, best = [], ""
+    for r in rows:
+        r = r + [""] * (len(head) - len(r))
+        if st is not None and not clean(r[st]).startswith("영업"):
+            continue
+        ll = latlng(r[la], r[lo]) if la is not None and lo is not None else None
+        nm = clean(r[ni]) if ni is not None else ""
+        if not ll or not nm:
+            continue
+        a = clean(r[ra]) if ra is not None else ""
+        p = P("large", nm, ll, clean(r[si]) if si is not None else "", a or (clean(r[ja]) if ja is not None else ""),
+              {"area": clean(r[ai]) if ai is not None else ""})
+        p.how = clean(r[ja]) if a and ja is not None else ""
+        out.append(p)
+        m = re.search(r"(20\d{2})-?(\d{2})-?(\d{2})", r[di] if di is not None else "")
+        if m:
+            best = max(best, "%s-%s-%s" % m.groups())
+    ASOF["large"] = best
+    EXTCOLS["large"] = ["area"]
+    return out
+
+
 def market_keys():
     if (RAW / "market_std.csv.gz").exists():
         return set()   # 표준데이터에 좌표가 있으면 상가 좌표를 빌리지 않는다
@@ -768,6 +804,7 @@ def main(check=False):
     pts += b_simple("parking", "parking", [r"^주차장명$", r"prkplcenm"], [r"주차장구분", r"prkplcese"],
                     {"kind": [r"주차장유형", r"prkplcetype"], "lots": [r"주차구획수", r"prkcmprt"]})
     pts += b_market_std() or b_market(got)
+    pts += b_large()
     pts += b_simple("museum", "museum", [r"^시설명$", r"fcltynm"], [r"박물관미술관구분", r"fcltytype"])
     for src, cat, np_, sp in EXTRA_STD:
         pts += b_simple(src, cat, np_, sp)
@@ -871,7 +908,7 @@ def write(pts, stores, scnt, how, check):
     bycat = defaultdict(list)
     for p in pts:
         bycat[p.cat].append(p)
-    srcmap = {"subway": ["subway"], "rail": ["rail_kr", "rail_korail"], "airport": ["airport"], "univ": ["univ"], "school": ["school"], "library": ["library"], "park": ["park"], "parking": ["parking"], "market": ["market"],
+    srcmap = {"subway": ["subway"], "rail": ["rail_kr", "rail_korail"], "large": ["large"], "airport": ["airport"], "univ": ["univ"], "school": ["school"], "library": ["library"], "park": ["park"], "parking": ["parking"], "market": ["market"],
               "museum": ["museum"], "bus": ["busstop"], "hosp": ["hira_hosp"], "pharm": ["hira_pharm"],
               "food": ["stores"], "cafe": ["stores"], "bar": ["stores"], "conv": ["stores"], "mart": ["stores"], "academy": ["stores"], "sport": ["stores"],
               "market": ["market_std"] if NOTE.get("market", {}).get("how") == "std" else ["market", "stores"]}
@@ -985,6 +1022,8 @@ def csv_of(cat, ps):
     ext = EXTCOLS.get(cat, [])
     lab = {"line": "노선", "level": "학교급", "est": "설립형태", "docs": "의사 수", "kind": "유형", "lots": "주차구획 수", "grade": "역등급", "stops": "열차 정차",
            "campus": "본분교", "shops": "점포 수", "cycle": "개설주기", "area": "면적(㎡)"}
+    if cat == "large":
+        lab = dict(lab, area="매장면적(㎡)")
     head = ["이름", "위도", "경도", "구분", "주소"] + [lab.get(k, k) for k in ext] + ["시군구코드", "시도", "시군구"]
     rows = []
     for p in ps:
@@ -1015,7 +1054,8 @@ def readme(cats, stat):
     L += ["", "## 만드는 규칙", "",
           "- 시군구: 원자료의 법정동코드(상가정보) → 주소 글(시도·시군구 이름) → 주소가 없거나 모호하면(버스정류장, 2024년 구가 다시 생긴 부천시처럼 옛 주소) 둘레 200m 칸에 있는 상가가 가장 많이 속한 시군구. 군위군은 대구(27720), 강원·전북은 특별자치도 코드(51·52)로.",
           "- 주소의 시군구와 좌표가 10km 넘게 어긋나면 좌표가 있는 쪽 시군구로 옮깁니다. 우리나라 밖 좌표는 뺍니다.",
-          "- 지하철·도시철도역: 노선마다 따로 있는 같은 이름의 역을 1km 안끼리 하나로 묶고 노선을 ·로 잇습니다(좌표는 노선별 좌표의 평균).",
+          "- 지하철·도시철도역: 전국도시철도역사정보표준데이터(국가철도공단이 전국 도시철도 운영기관 자료를 모아 레일포털에 올리는 파일). 노선마다 따로 있는 같은 이름의 역을 1km 안끼리 하나로 묶고 노선을 ·로 잇습니다(좌표는 노선별 좌표의 평균).",
+          "- 대형마트·백화점: 행정안전부 「생활_대규모점포」(지방자치단체 대규모점포 인허가 자료를 전국으로 모은 것)에서 영업 중인 곳만. 원자료 좌표(보정계수 없는 Bessel 중부원점TM, EPSG:5174)를 받을 때 WGS84 위도·경도로 바꿉니다(pyproj, 7변수 좌표 변환).",
           "- 초·중·고등학교: 운영상태가 '운영'인 학교만. 버스정류장: 이름·자리(약 10m)가 같은 중복은 하나만.",
           "- 상가(상권)정보 업종(상권업종 대·중·소분류) → 분류: 음식 중 비알코올(카페) → 카페, 음식 중 주점 → 주점, 그 밖의 음식 → 음식점, 소분류 편의점 → 편의점, 슈퍼마켓 → 슈퍼마켓, "
           "입시·교과·외국어·음악·미술·컴퓨터·태권도/무술·전문자격/고시·기타 기술/직업 훈련·운전 학원 → 학원, 헬스장·수영장·골프 연습장·테니스장·탁구장·볼링장·종합 스포츠시설·스쿼시/라켓볼장·기타 스포츠시설·요가/필라테스 → 체육시설. "

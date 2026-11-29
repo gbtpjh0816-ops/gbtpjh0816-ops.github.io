@@ -34,6 +34,8 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   생활 인프라 위치(부동산 지도 주변 시설, data/raw/place/poi/ → tools/poi/build.py → data/poi):
   poi_lawd     국토교통부 전국 법정동(파일) — 시군구 코드·이름
   poi_std      표준데이터(도시철도역사·초중등학교·도서관·도시공원·주차장·전통시장·박물관미술관 등): 파일, 안 되면 표준 오픈API
+  poi_subway   전국도시철도역사정보표준데이터(국가철도공단, 포털에서 받히지 않으면 레일포털 파일)
+  poi_large    행정안전부 생활_대규모점포(지방행정 인허가 자료 누리집 파일, EPSG:5174 → WGS84)
   poi_busstop  국토교통부 전국 버스정류장 위치정보(파일)
   poi_hira     건강보험심사평가원 전국 병의원 및 약국 현황(파일)
   poi_stores   소상공인시장진흥공단 상가(상권)정보(파일) — 필요한 열만, 행은 모두
@@ -1518,7 +1520,7 @@ def job_uni_check():
 # ── 생활 인프라 위치 자료(부동산 지도의 주변 시설, tools/poi/build.py 가 data/poi 로 묶음) ──
 # 원자료는 data/raw/place/poi/<이름>.csv.gz(받은 열 그대로, 대표자·전화·사업자번호 같은 열은 뺌)와 <이름>.meta.json(자료 번호·제목·파일·화면의 수정일)
 POI = OUT / "poi"
-POI_DROP = re.compile(r"대표|성명|전화|팩스|휴대|이메일|e-?mail|사업자.?번호|사업자등록|법인등록|홈페이지|암호화|우편번호|담당자", re.I)
+POI_DROP = re.compile(r"대표|성명|총장|원장명|교장|전화|팩스|휴대|이메일|e-?mail|사업자.?번호|사업자등록|법인등록|홈페이지|암호화|우편번호|담당자", re.I)
 UDDI = re.compile(r"uddi:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_\d+)?")
 
 
@@ -1698,7 +1700,6 @@ def poi_std_api(svc):
 # 받는 방법(kinds): "std" 표준데이터 전국 통합(portal_std) · "fileData"/"standard" 자료 화면의 파일(portal_latest) · 끝으로 표준 오픈API(apis, 활용신청한 키만)
 # 표준데이터 화면의 파일 목록은 제공기관(시군구)별 파일이라 "standard" 로 받으면 한 기관 것만 받게 되므로 전국 통합은 "std" 로만 받는다.
 POI_STD = [
-    ("subway", "15093755", ("fileData",), [], None),        # 전국도시철도역사정보표준데이터(15013205)의 파일: 국가철도공단_도시광역철도_역사정보(레일포털에서 내려받는 자료)
     ("school", "15021148", ("std", "standard", "fileData"), ["tn_pubr_public_elesch_mskul_lc_api"], None),
     ("library", "15013109", ("std",), ["tn_pubr_public_lbrry_api"], None),
     ("park", "15012890", ("std",), ["tn_pubr_public_cty_park_info_api"], None),
@@ -1763,6 +1764,104 @@ def _poi_one(name, pk, want=None):
     mem = [m for m in table_members(nm, b, want) if len(m[1]) > 1]
     fn, rows = max(mem, key=lambda m: len(m[1]))
     poi_save(name, rows[0], rows[1:], dict(meta, member=fn))
+
+
+KRIC_SUBWAY = "https://data.kric.go.kr/rips/dataset/download.file?type=filedata&id=32&operation=1"
+KRIC_PAGE = "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32"
+
+
+def job_poi_subway():
+    """전국도시철도역사정보표준데이터(15013205): 공공데이터포털 파일(국가철도공단_도시광역철도_역사정보, 15093755)이
+    '기관자체에서 다운로드'라 포털에서 받히지 않으면, 연결된 레일포털(국가철도공단 철도산업정보센터) 자료 화면의 내려받기 단추 주소로 받는다."""
+    errs = {}
+    try:
+        nm, b, meta = portal_latest("15093755", ("fileData",))
+    except Exception as e:  # noqa: BLE001
+        errs["portal"] = safe(e)
+        page = http(KRIC_PAGE, tries=2, timeout=60)
+        title = re.search(r'<h6 class="xlsx">([^<]+)</h6>', page)
+        b = http(KRIC_SUBWAY, raw=True, tries=3, timeout=300)
+        nm = (title.group(1).strip() if title else "전체_도시철도역사정보") + ".xlsx"
+        pm = {}
+        for k in ("수정일", "등록일", "업데이트주기", "차기등록예정일"):
+            m = re.search(r"<th[^>]*>\s*%s\s*</th>\s*<td[^>]*>(.*?)</td>" % k, page, re.S)
+            if m:
+                pm[k] = re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()
+        pm["_title"] = "전국도시철도역사정보표준데이터 | 레일포털"
+        meta = {"pk": "15013205", "kind": "standard", "file": nm, "bytes": len(b), "via": "레일포털(data.kric.go.kr) 자료 32", "page": pm, "errors": errs}
+    mem = [m for m in table_members(nm, b) if len(m[1]) > 1]
+    if not mem:
+        raise RuntimeError("표 없음: %s %s" % (nm, safe(b[:200])))
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    poi_save("subway", rows[0], rows[1:], dict(meta, member=fn))
+
+
+LOCALDATA = "https://file.localdata.go.kr/file/%s/info"
+
+
+def _tm5174():
+    """보정계수 안들어간 Bessel 중부원점TM(EPSG:5174, 지방행정 인허가 자료 좌표) → WGS84. pyproj 가 있을 때만."""
+    try:
+        from pyproj import Transformer  # noqa: PLC0415
+    except ImportError:
+        return None
+    src = ("+proj=tmerc +lat_0=38 +lon_0=127.0028902777778 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +units=m +no_defs "
+           "+towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43")
+    return Transformer.from_crs(src, "EPSG:4326", always_xy=True)
+
+
+def job_poi_large():
+    """행정안전부 「생활_대규모점포」(15045013, 지방자치단체 인허가 자료를 전국으로 모은 것): 공공데이터포털 화면이 알려 주는
+    지방행정 인허가 자료 누리집(file.localdata.go.kr)의 내려받기 주소를 찾아 받고, 좌표(EPSG:5174)를 WGS84 위도·경도로 바꿔 열을 더한다."""
+    info = LOCALDATA % "large_scale_retail_stores"
+    page = http(info, tries=2, timeout=60)
+    pg = OUT / "poi_pages"
+    pg.mkdir(parents=True, exist_ok=True)
+    (pg / "localdata_large_scale_retail_stores.html").write_text(safe_all(page), encoding="utf-8")
+    host = "https://file.localdata.go.kr"
+    cands = []
+    for h in re.findall(r"""(?:href|action|data-url|data-href)=["']([^"']+)["']""", page) + re.findall(r"""location\.href\s*=\s*["']([^"']+)["']""", page) + \
+            re.findall(r"""["'](/[^"'\s]*(?:down|Down|file)[^"'\s]*)["']""", page):
+        u = h if h.startswith("http") else host + (h if h.startswith("/") else "/" + h)
+        if re.search(r"down|\.csv|\.zip|\.xlsx", u, re.I) and u not in cands:
+            cands.append(u)
+    errs, got = {}, None
+    for u in cands[:12]:
+        try:
+            b = http(u, raw=True, tries=2, timeout=300)
+        except Exception as e:  # noqa: BLE001
+            errs[u] = safe(e)[:150]
+            continue
+        nm = u.rsplit("/", 1)[-1].split("?")[0] or "large.csv"
+        mem = [m for m in table_members(nm if "." in nm else nm + ".csv", b) if len(m[1]) > 1]
+        if mem and any("사업장명" in "".join(m[1][0]) for m in mem):
+            got = (u, nm, b, mem)
+            break
+        errs[u] = "표 아님(%d바이트): %s" % (len(b), safe(b[:120]))
+    LOG["jobs"]["poi_large"].update(cands=cands[:12], errors=errs)
+    if not got:
+        raise RuntimeError("내려받기 주소를 찾지 못함: %s" % json.dumps(errs, ensure_ascii=False)[:500])
+    u, nm, b, mem = got
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    head = [str(h).replace("\ufeff", "").strip() for h in rows[0]]
+    xi = next((i for i, h in enumerate(head) if re.search(r"좌표정보.?x", h, re.I)), None)
+    yi = next((i for i, h in enumerate(head) if re.search(r"좌표정보.?y", h, re.I)), None)
+    tr = _tm5174() if xi is not None and yi is not None else None
+    body = []
+    for r in rows[1:]:
+        r = list(r) + [""] * (len(head) - len(r))
+        la = lo = ""
+        if tr:
+            try:
+                x, y = float(str(r[xi]).replace(",", "")), float(str(r[yi]).replace(",", ""))
+                lo, la = tr.transform(x, y)
+                la, lo = "%.6f" % la, "%.6f" % lo
+            except (ValueError, TypeError):
+                pass
+        body.append(r + [la, lo])
+    poi_save("large", head + ["위도", "경도"], body, {"pk": "15045013", "kind": "fileData", "file": nm, "member": fn, "via": u, "bytes": len(b),
+                                                     "crs": "EPSG:5174 → WGS84(pyproj, towgs84 7변수)" if tr else "좌표 변환 못함",
+                                                     "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
 
 
 def job_poi_hira():
@@ -1963,6 +2062,8 @@ RUN = {
     "poi_busstop": lambda: _poi_one("busstop", "15067528"),
     "poi_hira": job_poi_hira,
     "poi_stores": job_poi_stores,
+    "poi_subway": job_poi_subway,
+    "poi_large": job_poi_large,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
