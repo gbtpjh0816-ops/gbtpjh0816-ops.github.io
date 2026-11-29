@@ -588,7 +588,8 @@
     }
     if (R0.nps && R0.nps.length) {
       var e = 0; R0.nps.forEach(function (x) { e += x.emp; });
-      out.push(['국민연금 가입자', fmt(e), '명', (IDX.nps.ym || '').replace('-', '년 ') + '월 · 사업장 가입자' + (R0.nps.length > 1 ? ' · 새 구 합계' : '')]);
+      var lb = R0.nps.map(function (x) { return x.label; }).filter(Boolean);
+      out.push(['국민연금 가입자', fmt(e), '명', (IDX.nps.ym || '').replace('-', '년 ') + '월 · 사업장 가입자' + (lb.length > 1 ? ' · 새 구 ' + lb.join('·') + ' 합계' : lb.length ? ' · 새 ' + lb[0] + ' 전체' : '')]);
     }
     if (R0.factory) out.push(['등록공장', fmt(R0.factory.n), '곳', '팩토리온 · 산업단지 안 ' + fmt(R0.factory.in_complex / R0.factory.n * 100, 0) + '%']);
     var box = el('div', 'stats rx-stats');

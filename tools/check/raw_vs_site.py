@@ -171,6 +171,19 @@ for r in rd('customs_sido_hs2.csv.gz'):
     cmp('trade', r['시도코드'], r['HS2'], 'exp', y, num(r['수출(천달러)']), blk[0][Y.index(y)])
     cmp('trade', r['시도코드'], r['HS2'], 'imp', y, num(r['수입(천달러)']), blk[1][Y.index(y)])
 
+# ── 20년 추이 옛 전국사업체조사(esh, 2006~2020, 제10차 분류 소급): 대·중분류, 사업체구분 '계' ──
+LY = IDX['long_years']['esh']
+for f in ('est_hist_2006_2020.csv.gz', 'est_hist_fill_2006_2020.csv.gz'):
+    for r in rd(f):
+        code, rid = r['분류2_코드'], r['분류1_코드']
+        if len(code) > 3 or r['분류3_명칭'] != '계' or rid not in site or 'long' not in site[rid]:
+            continue
+        blk = site[rid]['long'].get('esh', {}).get(code)
+        y = int(r['연도'])
+        if blk is None or y not in LY:
+            continue
+        cmp('esh', rid, code, r['항목'], y, num(r['값']), blk[0 if r['항목'] == '사업체수' else 1][LY.index(y)])
+
 out = {k: (dict(v) if isinstance(v, Counter) else v) for k, v in res.items()}
 os.makedirs(os.path.join(ROOT, 'tools', 'check', 'sim_out'), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, 'tools', 'check', 'sim_out', 'raw_vs_site.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
