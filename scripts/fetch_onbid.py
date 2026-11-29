@@ -25,6 +25,7 @@ import io
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -58,8 +59,15 @@ SVC = {
     "code": ("15157768", "", "코드 및 주소 조회"),
 }
 FILES = {"kamco_region_m": ("15140290", "온비드 지역별 압류재산 통계(월)"), "kamco_usage_y": ("15054750", "온비드 용도별 통계분석(연)"),
+         "kamco_region_y": ("15054749", "온비드 지역별 통계분석(연)"), "kamco_bidder_m": ("15120358", "온비드 월별 입찰참가자 현황"),
          "kamco_usage_code": ("15121030", "온비드 용도별 코드정보")}
 CALLS = {}
+PRPT_ALL = PRPT_ALL + ",0013"  # 0013 파산자산(서비스 안내의 재산유형 코드 목록)
+DIR = OUT / "onbid"
+LIMIT = int(os.environ.get("ONBID_MAX_CALLS", "950"))      # 서비스마다 하루 한도(개발 계정 약 1,000번) 안에서
+BUDGET_MIN = float(os.environ.get("ONBID_BUDGET_MIN", "200"))
+T0 = time.time()
+STOP = {}                                                     # 한도에 걸린 서비스
 
 
 def hide(s):
@@ -135,7 +143,8 @@ def api(svc, params, rows=100, page=1):
     q = {"serviceKey": "__K__", "pageNo": page, "numOfRows": rows, "resultType": "json"}
     q.update(params)
     qs = "&".join("%s=%s" % (k, keyq() if v == "__K__" else urllib.parse.quote(str(v), safe=",")) for k, v in q.items())
-    CALLS[svc] = CALLS.get(svc, 0) + 1
+    q0 = svc.replace("_org", "")  # 이용기관 기능은 같은 서비스(같은 한도)
+    CALLS[q0] = CALLS.get(q0, 0) + 1
     st, b = http(BASE + path + "?" + qs)
     t = b.decode("utf-8", "replace").strip()
     try:
@@ -363,7 +372,373 @@ def job_files():
     return out
 
 
+# ───────── 받기(run): 진행 중 물건 전체, 입찰 통계, 입찰 결과(달마다), 물건 상세 주소 ─────────
+class Budget(Exception):
+    pass
+
+
+def capi(svc, params, rows=1000, page=1):
+    """한도를 지키며 부른다. 하루 한도(22)·시간 한도면 Budget."""
+    q0 = svc.replace("_org", "")
+    if q0 in STOP:
+        raise Budget(STOP[q0])
+    if CALLS.get(q0, 0) >= LIMIT:
+        STOP[q0] = "호출 한도(%d번)" % LIMIT
+        raise Budget(STOP[q0])
+    if (time.time() - T0) / 60 > BUDGET_MIN:
+        STOP[q0] = "시간 한도(%d분)" % BUDGET_MIN
+        raise Budget(STOP[q0])
+    for i in range(4):
+        try:
+            return api(svc, params, rows=rows, page=page)
+        except ApiErr as e:
+            if e.code in ("22", "20", "30", "31", "32", "33"):
+                STOP[q0] = str(e)[:160]
+                raise Budget(STOP[q0])
+            if i == 3:
+                raise
+            time.sleep(3 + 4 * i)
+        except RuntimeError:
+            if i == 3:
+                raise
+            time.sleep(5 + 5 * i)
+    return [], 0, {}
+
+
+def all_pages(svc, params, rows=1000):
+    """모든 쪽. 돌려주는 것: (항목, totalCount, 끝까지 받았는지)."""
+    out, tot, page = [], None, 1
+    while True:
+        it, t, _ = capi(svc, params, rows=rows, page=page)
+        tot = t if t is not None else tot
+        out.extend(it)
+        if not it or tot is None or len(out) >= tot or len(it) < rows:
+            break
+        page += 1
+    return out, tot, (tot is None or len(out) >= tot)
+
+
+def cell(v):
+    if v is None:
+        return ""
+    if isinstance(v, (list, dict)):
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    return str(v).strip()
+
+
+def write_rows(p, rows, cols=None, first=()):
+    """받은 항목(사전) 목록 → csv.gz(항목 이름 그대로, 정렬, 압축 시각 0)."""
+    cols = cols or sorted({k for r in rows for k in r if k not in first})
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    with io.TextIOWrapper(gzip.GzipFile(tmp, "wb", mtime=0), encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(list(first) + cols)
+        for r in rows:
+            w.writerow([cell(r.get(k)) for k in list(first) + cols])
+    if p.exists() and p.read_bytes() == tmp.read_bytes():
+        tmp.unlink()
+    else:
+        tmp.replace(p)
+    return cols
+
+
+def read_rows(p):
+    if not p.exists():
+        return []
+    with gzip.open(p, "rt", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def run_items(log):
+    """부동산 물건목록: 재산유형 전부 × 수의계약 가능(Y)·불가(N). 한 줄 = 물건 × 공매조건(회차)."""
+    rows, info = [], {}
+    for pv in ("N", "Y"):
+        it, tot, full = all_pages("list", {"prptDivCd": PRPT_ALL, "pvctTrgtYn": pv})
+        for x in it:
+            x["_pvct"] = pv
+        rows.extend(it)
+        info[pv] = {"total": tot, "got": len(it), "full": full}
+    seen, uniq = set(), []
+    for r in rows:
+        k = (cell(r.get("cltrMngNo")), cell(r.get("pbctCdtnNo")))
+        if k in seen:
+            continue
+        seen.add(k)
+        uniq.append(r)
+    uniq.sort(key=lambda r: (cell(r.get("cltrMngNo")), cell(r.get("pbctCdtnNo")).zfill(12)))
+    if all(v["full"] for v in info.values()) and uniq:
+        write_rows(DIR / "items.csv.gz", uniq, first=("_pvct",))
+    log["items"] = {"q": info, "rows": len(uniq), "items": len({r.get("cltrMngNo") for r in uniq}), "saved": all(v["full"] for v in info.values())}
+    return uniq
+
+
+def ym_list(a, b):
+    y, m = int(a[:4]), int(a[4:])
+    out = []
+    while (y, m) <= (int(b[:4]), int(b[4:])):
+        out.append("%d%02d" % (y, m))
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+    return out
+
+
+def run_stats(log):
+    """지역별·용도별 입찰 통계(캠코 물건 4개 재산유형, 이용기관 물건): 해마다·달마다, 가장 이른 해부터. 지난 달은 다시 부르지 않는다."""
+    lm = NOW.strftime("%Y%m")
+    recent = set(ym_list((NOW.replace(day=1) - timedelta(days=62)).strftime("%Y%m"), lm))
+    years = [str(y) for y in range(2002, NOW.year + 1)]
+    for svc, codes, org_op in (("st_rg", ("0021", "0024", "0025", "0026"), "OnbidClarBidStatsSrvc/getOrgCltrClarStats"),
+                               ("st_us", ("0041", "0044", "0045", "0046"), "OnbidUsgBidStatsSrvc/getOrgCltrUsgStats")):
+        p = DIR / ("stats_%s.csv.gz" % svc)
+        have = read_rows(p)
+        done = {(r["_op"], r["statsTypeCd_q"], r["inqPerd_q"]) for r in have}
+        keep = [r for r in have if r["inqPerd_q"] not in recent and r["inqPerd_q"] != str(NOW.year)]
+        done = {k for k in done if k[2] not in recent and k[2] != str(NOW.year)}
+        new, st = [], {"calls0": CALLS.get(svc, 0)}
+        kamco = SVC[svc]
+        tasks = [("kamco", c, y) for c in codes for y in years]
+        try:
+            # 1) 해마다(모든 유형) → 2) 달마다(자료가 있는 해부터) → 3) 이용기관 물건(해마다 → 달마다)
+            yearly = {}
+            for op, c, y in tasks:
+                if (op, c, y) in done:
+                    yearly[(c, y)] = any(r for r in have if r["_op"] == op and r["statsTypeCd_q"] == c and r["inqPerd_q"] == y and (r.get("pbctCltrCnt") or "0") not in ("0", ""))
+                    continue
+                it, tot, full = all_pages(svc, {"statsTypeCd": c, "inqPerd": y}, rows=100)
+                for x in it:
+                    x.update(_op=op, statsTypeCd_q=c, inqPerd_q=y)
+                new.extend(it)
+                yearly[(c, y)] = any((x.get("pbctCltrCnt") or 0) for x in it)
+            for c in codes:
+                ys = [y for y in years if yearly.get((c, y))]
+                if not ys:
+                    continue
+                for ym in reversed(ym_list(ys[0] + "01", lm)):
+                    if ("kamco", c, ym) in done:
+                        continue
+                    it, tot, full = all_pages(svc, {"statsTypeCd": c, "inqPerd": ym}, rows=100)
+                    for x in it:
+                        x.update(_op="kamco", statsTypeCd_q=c, inqPerd_q=ym)
+                    new.extend(it)
+            SVC[svc + "_org"] = (kamco[0], org_op, kamco[2] + "(이용기관)")
+            for y in years:
+                if ("org", "", y) in done:
+                    continue
+                it, tot, full = all_pages(svc + "_org", {"inqPerd": y}, rows=100)
+                for x in it:
+                    x.update(_op="org", statsTypeCd_q="", inqPerd_q=y)
+                new.extend(it)
+            oy = sorted({r["inqPerd_q"] for r in have + new if r.get("_op") == "org" and len(r["inqPerd_q"]) == 4 and (cell(r.get("pbctCltrCnt")) or "0") != "0"})
+            if oy:
+                for ym in reversed(ym_list(oy[0] + "01", lm)):
+                    if ("org", "", ym) in done:
+                        continue
+                    it, tot, full = all_pages(svc + "_org", {"inqPerd": ym}, rows=100)
+                    for x in it:
+                        x.update(_op="org", statsTypeCd_q="", inqPerd_q=ym)
+                    new.extend(it)
+        except Budget as e:
+            st["stopped"] = str(e)
+        except Exception as e:  # noqa: BLE001
+            st["error"] = hide(e)[:200]
+        allr = keep + [{k: cell(v) for k, v in x.items()} for x in new]
+        allr.sort(key=lambda r: (r["_op"], r["statsTypeCd_q"], r["inqPerd_q"], cell(r.get("clsCdNm"))))
+        if allr:
+            write_rows(p, allr, first=("_op", "statsTypeCd_q", "inqPerd_q"))
+        st.update(rows=len(allr), new=len(new), calls=CALLS.get(svc, 0) - st["calls0"])
+        log[svc] = st
+
+
+# 입찰 결과: 달마다 전체를 받아 (1) 묶음 집계(시도·시군구·용도·재산유형·결과별 건수·금액 합계)와 (2) 낙찰된 줄(항목 그대로)을 남긴다.
+WIN_COLS = ["cltrMngNo", "pbctCdtnNo", "onbidCltrno", "onbidPbancNo", "pbctNo", "pbctNsq", "pbctsn", "prptDivCd", "prptDivNm", "dspsMthodCd", "dspsMthodNm",
+            "cltrUsgLclsCtgrId", "cltrUsgMclsCtgrId", "cltrUsgSclsCtgrId", "cltrUsgMclsCtgrNm", "cltrUsgSclsCtgrNm", "onbidCltrNm", "landSqms", "bldSqms",
+            "apslEvlAmt", "lowstBidPrcIndctCont", "apslPrcCtrsLowstBidRto", "frstCtrsLowstBidPrcRto", "feeRate", "scfbAmt", "apslPrcCtrsScfbPrcRto",
+            "lowstBidCtrsScfbPrcRto", "cltrOpbdDt", "pbctStatCd", "pbctStatNm", "vldBddrNope", "nfctBddrNope"]
+SIDO_ABBR = {"서울": "서울특별시", "부산": "부산광역시", "대구": "대구광역시", "인천": "인천광역시", "광주": "광주광역시", "대전": "대전광역시", "울산": "울산광역시",
+             "세종": "세종특별자치시", "경기": "경기도", "강원": "강원특별자치도", "충북": "충청북도", "충남": "충청남도", "전북": "전북특별자치도", "전남": "전라남도",
+             "경북": "경상북도", "경남": "경상남도", "제주": "제주특별자치도", "강원도": "강원특별자치도", "전라북도": "전북특별자치도", "제주도": "제주특별자치도"}
+
+
+def addr_sido_sgg(name):
+    """물건명 앞머리('경북 영천시 …', '인천광역시 영종구 …') → (시도 이름, 시군구 이름). 모르면 빈칸."""
+    parts = (name or "").replace("*", " ").split()
+    if not parts:
+        return "", ""
+    sd = SIDO_ABBR.get(parts[0], parts[0] if re.search(r"(특별시|광역시|특별자치시|특별자치도|도|통합특별시)$", parts[0]) else "")
+    if not sd:
+        return "", ""
+    sg = ""
+    if len(parts) > 1 and re.search(r"(시|군|구)$", parts[1]):
+        sg = parts[1]
+        if len(parts) > 2 and parts[1].endswith("시") and re.search(r"구$", parts[2]):
+            sg = parts[1] + " " + parts[2]
+    return sd, sg
+
+
+def num(v):
+    try:
+        return float(str(v).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def run_results(log):
+    lm = NOW.strftime("%Y%m")
+    idx_p = DIR / "rslt_index.csv"
+    idx = {}
+    if idx_p.exists():
+        with open(idx_p, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                idx[r["ym"]] = r
+    stale = (NOW - timedelta(days=6)).strftime("%Y-%m-%d")
+    recent = set(ym_list((NOW.replace(day=1) - timedelta(days=62)).strftime("%Y%m"), lm))
+    first = os.environ.get("ONBID_FIRST", "200201")
+    months = list(reversed(ym_list(first, lm)))
+    # 가장 이른 달: 결과가 0건인 달이 연달아 6번이면 그 앞은 없는 것으로(기록에 남김)
+    zero_run = 0
+    agg_p, st = DIR / "rslt_agg.csv.gz", {"calls0": CALLS.get("rslt", 0), "months": []}
+    agg = {}
+    for r in read_rows(agg_p):
+        agg.setdefault(r["ym"], []).append(r)
+    wins = {}
+    try:
+        for ym in months:
+            if ym in idx and ym not in recent:
+                zero_run = zero_run + 1 if idx[ym].get("total") == "0" else 0
+                if zero_run >= 6:
+                    break
+                continue
+            if ym in idx and ym in recent and (idx[ym].get("fetched") or "") >= stale and ym != lm:
+                continue
+            y, m = int(ym[:4]), int(ym[4:])
+            end = (datetime(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).strftime("%Y%m%d")
+            it, tot, full = all_pages("rslt", {"cltrTypeCd": "0001", "prptDivCd": PRPT_ALL, "opbdDtStart": ym + "01", "opbdDtEnd": end})
+            if not full:
+                st["months"].append([ym, "덜 받음", len(it), tot])
+                break
+            groups = {}
+            win = []
+            for x in it:
+                sd, sg = addr_sido_sgg(x.get("onbidCltrNm"))
+                k = (sd, sg, cell(x.get("cltrUsgMclsCtgrNm")), cell(x.get("cltrUsgSclsCtgrNm")), cell(x.get("prptDivCd")), cell(x.get("dspsMthodCd")), cell(x.get("pbctStatCd")))
+                g = groups.setdefault(k, [0, 0.0, 0.0, 0.0, 0])
+                g[0] += 1
+                g[1] += num(x.get("apslEvlAmt"))
+                g[2] += num(x.get("lowstBidPrcIndctCont"))
+                g[3] += num(x.get("scfbAmt"))
+                g[4] += int(num(x.get("vldBddrNope")))
+                if cell(x.get("pbctStatCd")) == "0010":
+                    win.append(x)
+            agg[ym] = [{"ym": ym, "sido": k[0], "sgg": k[1], "usg_m": k[2], "usg_s": k[3], "prpt": k[4], "dsps": k[5], "stat": k[6], "n": v[0],
+                        "apsl": "%d" % v[1], "lowst": "%d" % v[2], "scfb": "%d" % v[3], "bidders": v[4]} for k, v in sorted(groups.items())]
+            wins.setdefault(ym[:4], {})[ym] = win
+            idx[ym] = {"ym": ym, "total": tot or 0, "rows": len(it), "wins": len(win), "fetched": NOW.strftime("%Y-%m-%d")}
+            st["months"].append([ym, len(it), len(win)])
+            zero_run = zero_run + 1 if not it else 0
+            if zero_run >= 6:
+                break
+    except Budget as e:
+        st["stopped"] = str(e)
+    except Exception as e:  # noqa: BLE001
+        st["error"] = hide(e)[:200]
+    # 저장: 묶음 집계(전체 한 파일), 낙찰 줄(해마다 한 파일), 받은 달 목록
+    allg = [r for ym in sorted(agg) for r in agg[ym]]
+    if allg:
+        write_rows(agg_p, allg, cols=["ym", "sido", "sgg", "usg_m", "usg_s", "prpt", "dsps", "stat", "n", "apsl", "lowst", "scfb", "bidders"])
+    for y, bym in wins.items():
+        p = DIR / ("win_%s.csv.gz" % y)
+        old = [r for r in read_rows(p) if r.get("cltrOpbdDt", "")[:6] not in bym]
+        rows = old + [x for ym in sorted(bym) for x in bym[ym]]
+        rows.sort(key=lambda r: (cell(r.get("cltrOpbdDt")), cell(r.get("cltrMngNo")), cell(r.get("pbctCdtnNo")).zfill(12)))
+        write_rows(p, rows, cols=WIN_COLS)
+    with open(idx_p, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["ym", "total", "rows", "wins", "fetched"])
+        for ym in sorted(idx):
+            r = idx[ym]
+            w.writerow([ym, r["total"], r["rows"], r["wins"], r["fetched"]])
+    st.update(calls=CALLS.get("rslt", 0) - st["calls0"], months_done=len(idx), first_done=min(idx) if idx else None)
+    st["months"] = st["months"][:60]
+    log["rslt"] = st
+
+
+DTL_COLS = ["cltrMngNo", "pbctCdtnNo", "zadrNm", "cltrRadr", "utlzPscdCont", "locVntyPscdCont", "sqms", "frstPbancYmd", "fetched"]
+
+
+def run_detail(log, items):
+    """물건상세: 지번·도로명 주소, 이용현황, 위치 및 부근현황, 면적 내역만(임대차·권리·점유 내역은 받지 않음). 새 물건부터 한도 안에서."""
+    p = DIR / "dtl.csv.gz"
+    have = {r["cltrMngNo"]: r for r in read_rows(p)}
+    live = {}
+    for r in items:
+        cm = cell(r.get("cltrMngNo"))
+        if cm and cm not in have and cm not in live and cell(r.get("pbctStatCd")) in ("0001", "0002", "0003", "0006", "0009"):
+            live[cm] = cell(r.get("pbctCdtnNo"))
+    st = {"todo": len(live), "got": 0}
+    try:
+        for cm, pc in sorted(live.items(), key=lambda kv: kv[0], reverse=True):
+            it, tot, _ = capi("dtl", {"cltrMngNo": cm, "pbctCdtnNo": pc} if pc else {"cltrMngNo": cm}, rows=10)
+            if not it:
+                continue
+            x = it[0]
+            sq = "; ".join("%s %s" % (cell(s.get("clandCont")), cell(s.get("sqmsCont"))) for s in (x.get("sqmsList") or []) if isinstance(s, dict))
+            have[cm] = {"cltrMngNo": cm, "pbctCdtnNo": pc, "zadrNm": cell(x.get("zadrNm")), "cltrRadr": cell(x.get("cltrRadr")),
+                        "utlzPscdCont": cell(x.get("utlzPscdCont"))[:300], "locVntyPscdCont": cell(x.get("locVntyPscdCont"))[:300], "sqms": sq[:300],
+                        "frstPbancYmd": cell(x.get("frstPbancYmd")), "fetched": NOW.strftime("%Y-%m-%d")}
+            st["got"] += 1
+    except Budget as e:
+        st["stopped"] = str(e)
+    except Exception as e:  # noqa: BLE001
+        st["error"] = hide(e)[:200]
+    cur = {cell(r.get("cltrMngNo")) for r in items}
+    rows = [have[k] for k in sorted(have) if k in cur or not items]
+    if rows:
+        write_rows(p, rows, cols=DTL_COLS)
+    st["rows"] = len(rows)
+    log["dtl"] = st
+
+
+def run():
+    """ONBID_PARTS(띄어 적기, 기본 전부): items stats rslt dtl files"""
+    DIR.mkdir(parents=True, exist_ok=True)
+    parts = os.environ.get("ONBID_PARTS", "items stats rslt dtl files").split()
+    log = {"run": NOW.isoformat(), "parts": parts}
+    items = []
+    if "items" in parts:
+        try:
+            items = run_items(log)
+        except Budget as e:
+            log["items"] = {"stopped": str(e)}
+        except Exception as e:  # noqa: BLE001
+            log["items"] = {"error": hide(e)[:300]}
+    if "files" in parts:
+        log["files"] = job_files()
+    if "stats" in parts:
+        run_stats(log)
+    if "rslt" in parts:
+        run_results(log)
+    if "dtl" in parts:
+        if not items:
+            items = read_rows(DIR / "items.csv.gz")
+        run_detail(log, items)
+    log["calls"] = dict(CALLS)
+    log["stopped"] = dict(STOP)
+    log["finished"] = datetime.now(KST).isoformat()
+    (DIR / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 화면 자료 묶기(scripts/build_auction.py)
+    try:
+        import importlib
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        ba = importlib.import_module("build_auction")
+        log["build"] = ba.main()
+    except Exception as e:  # noqa: BLE001
+        log["build"] = {"error": hide(e)[:300]}
+    return {k: (v if k not in ("files",) else {n: {kk: vv for kk, vv in x.items() if kk != "head"} for n, x in v.items()}) for k, v in log.items()}
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     m = os.environ.get("ONBID", "probe")
-    print(json.dumps(probe() if m == "probe" else job_files(), ensure_ascii=False)[:2000])
+    print(json.dumps(probe() if m == "probe" else job_files() if m == "files" else run(), ensure_ascii=False)[:4000])
