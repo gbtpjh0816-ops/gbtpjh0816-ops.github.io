@@ -268,39 +268,55 @@ EXTCOLS = {}  # 분류 → 덧붙인 열
 
 
 def src_info(names):
-    """원자료들 → (기관, 「자료명」(공공데이터포털), 링크, 기준일)."""
+    """원자료들 → (기관, 「자료명」(공공데이터포털), 링크, 기준일). 화면 제목은 '기관_자료명_YYYYMMDD' 꼴."""
     orgs, titles, links, asof = [], [], [], []
     for n in names:
         m = meta_of(n)
         if not m:
             continue
         pg = m.get("page") or {}
-        t = re.sub(r"\s*\|.*$", "", pg.get("_title", "")).strip()
-        t = re.sub(r"\s*-\s*공공데이터포털$", "", t)
-        t = pg.get("파일데이터명") or pg.get("데이터명") or pg.get("표준데이터명") or t or m.get("title") or n
-        org = pg.get("제공기관") or pg.get("제공기관명") or m.get("org") or ""
-        if "_" in t and not org:
-            org = t.split("_", 1)[0]
+        t = re.sub(r"\s*\|.*$", "", pg.get("_title", "")).strip() or m.get("title") or n
+        d = ""
+        md = re.search(r"_(20\d{2})(\d{2})(\d{2})$", t)
+        if md:
+            d = "%s-%s-%s" % md.groups()
+            t = t[:md.start()]
+        org = PROVIDERS.get(n) or (t.split("_", 1)[0] if "_" in t else "")
         stat = t.split("_", 1)[1] if "_" in t else t
-        if org and org not in orgs:
-            orgs.append(org)
+        for o in org.split("·"):
+            if o and o not in orgs:
+                orgs.append(o)
         if stat not in titles:
             titles.append(stat)
         links.append(PORTAL % (m.get("pk", ""), "standard" if m.get("kind") == "standard" else "openapi" if m.get("kind") == "openapi" else "fileData"))
-        d = m.get("asof") or ""
         if not d:
             fm = re.search(r"(20\d{2})[-.]?(\d{2})[-.]?(\d{2})", m.get("file") or "")
-            if fm:
-                d = "%s-%s-%s" % fm.groups()
-        if not d:
-            md = re.search(r"(20\d{2})-(\d{2})-(\d{2})", pg.get("수정일", "") or pg.get("등록일", ""))
-            d = md.group(0) if md else ""
+            d = "%s-%s-%s" % fm.groups() if fm else ""
         if d:
             asof.append(d)
     if not titles:
         return None
     src = "%s, %s(공공데이터포털)" % ("·".join(orgs), "·".join("「%s」" % t for t in titles)) if orgs else "%s(공공데이터포털)" % "·".join("「%s」" % t for t in titles)
     return src, links[0] if links else "", max(asof) if asof else ""
+
+
+PROVIDERS = {}   # 표준데이터: 원자료의 제공기관명 열로 정한 기관 이름
+
+
+def providers(src, head, rows):
+    """표준데이터의 제공기관명 열 → 출처에 적을 기관 이름(한두 곳이면 이름, 많으면 '지방자치단체 등 N개 기관')."""
+    i = find(head, r"^제공기관명$", r"insttnm")
+    if i is None:
+        return
+    c = Counter(clean(r[i]) for r in rows if i < len(r) and clean(r[i]))
+    if not c:
+        return
+    if len(c) <= 2:
+        PROVIDERS[src] = "·".join(sorted(c))
+    elif all(k.endswith("교육청") for k in c):
+        PROVIDERS[src] = "%d개 시도교육청" % len(c)
+    else:
+        PROVIDERS[src] = "지방자치단체 등 %d개 기관" % len(c)
 
 
 def data_date(head, rows):
@@ -325,6 +341,7 @@ def std_rows(src, cat, name_p, sub_p=None, keep=None, ext=None, subf=None, namef
     if not head:
         return []
     ASOF[src] = data_date(head, rows)
+    providers(src, head, rows)
     ni = find(head, *name_p)
     la = find(head, r"^위도$", r"latitude", r"^lat", r"위도")
     lo = find(head, r"^경도$", r"longitude", r"^lon|^lng", r"경도")
@@ -362,6 +379,7 @@ def b_subway():
     if not head:
         return []
     ASOF["subway"] = data_date(head, rows)
+    providers("subway", head, rows)
     ni = find(head, r"^역사명$", r"역명", r"sttnnm|stinnm|역사명")
     li = find(head, r"^노선명$", r"routenm|linenm|노선명")
     la, lo = find(head, r"위도", r"latitude", r"lat"), find(head, r"경도", r"longitude", r"lot|lon")
