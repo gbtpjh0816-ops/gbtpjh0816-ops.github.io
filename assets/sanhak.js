@@ -1059,6 +1059,8 @@
       else if (param === 'bi') biView(body); else if (param === 'rnd') rndView(body); else overview(body);
     } catch (e) { body.appendChild(el('p', 'note', '화면을 그리지 못했습니다(' + e.message + ').')); if (window.console) console.error(e); }
     var nm = TABS.filter(function (x) { return x[0] === param; })[0][1], t = $('#sanhak-title'); if (t) t.textContent = nm;
+    // 휴대폰 전체 메뉴: 산학연 바로 가기 가운데 지금 화면만 표시(site.js는 화면 이름 '#sanhak'만 맞춰 본다)
+    V.$$('.msheet a[href^="#sanhak"]').forEach(function (a) { if (a.getAttribute('href') === '#sanhak' + (param ? '/' + param : '')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = nm + ' · 산학연 정보 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
   }
   function load() {
