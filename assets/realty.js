@@ -823,10 +823,11 @@
   }
   function coverage(t) {
     var m = SUM.types[t], p = el('p', 'rt-cov');
-    var parts = ['자료 범위 ' + ym(m.t0) + '~' + ym(m.t1) + ' 계약분', '대구·경북 32개 시군구', '원자료 ' + fmt(m.rows) + '건' + (m.cancel || m.share ? '(해제 ' + fmt(m.cancel) + '건' + (m.share ? '·지분 거래 ' + fmt(m.share) + '건' : '') + ' 제외)' : ''), (m.asof ? m.asof.replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, mo, d) { return y + '년 ' + (+mo) + '월 ' + (+d) + '일'; }) + ' 받음' : ''), '매주 월요일 갱신'];
+    var ex = [m.cancel ? '해제 ' + fmt(m.cancel) + '건' : '', m.share ? '지분 거래 ' + fmt(m.share) + '건' : '', m.bad ? (isRent(t) ? '보증금·월세가 없는 ' : '거래금액이 없는 ') + fmt(m.bad) + '건' : ''].filter(Boolean);
+    var parts = ['자료 범위 ' + ym(m.t0) + '~' + ym(m.t1) + ' 계약분', '대구·경북 32개 시군구', '집계 ' + fmt(m.used) + '건' + (ex.length ? '(원자료 ' + fmt(m.rows) + '건에서 ' + ex.join('·') + ' 제외)' : ''), (m.asof ? m.asof.replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, mo, d) { return y + '년 ' + (+mo) + '월 ' + (+d) + '일'; }) + ' 받음' : ''), '매주 월요일 갱신'];
     p.appendChild(el('b', null, TY[t].nm)); p.appendChild(document.createTextNode(' · ' + parts.filter(Boolean).join(' · ')));
     var g = m.got;
-    if (g && g.all && g.done < g.all) p.appendChild(el('span', 'rt-cov-w', ' · 아직 받는 중: ' + ym(g.first) + '~' + ym(g.last) + ' 32개 시군구×달 ' + fmt(g.all) + '개 가운데 ' + fmt(g.done) + '개(' + fmt(g.done / g.all * 100, 1) + '%)를 받았고, 나머지는 받는 대로 채웁니다'));
+    if (g && g.all && g.done < g.all) p.appendChild(el('span', 'rt-cov-w', '아직 받는 중: ' + ym(g.first) + '부터 ' + ym(g.last) + '까지 32개 시군구의 달별 자료 ' + fmt(g.all) + '개 가운데 ' + fmt(g.done) + '개(' + fmt(g.done / g.all * 100, 1) + '%)를 받았고, 나머지는 받는 대로 채웁니다.'));
     return p;
   }
   function draw(holder, F, t, nm, code) {

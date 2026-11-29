@@ -1983,7 +1983,7 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .rt-pick .ec-sel { max-width: 100%; }
 .rt-cov { margin: -4px 0 0; font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
 .rt-cov b { color: var(--ink); font-weight: 700; }
-.rt-cov-w { color: var(--ochre); font-weight: 600; }
+.rt-cov-w { display: block; margin-top: 2px; color: var(--ochre); font-weight: 600; }
 .rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rt-hero .ec-kpi-v small { white-space: nowrap; }
 .chart .rt-bar { stroke: none; }
