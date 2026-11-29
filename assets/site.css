@@ -412,6 +412,12 @@ table.mini td:nth-child(2) { white-space: nowrap; }
 .cv-book { display: block; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.45); transition: transform .18s, box-shadow .18s; }
 .cv-book img { display: block; width: 100%; height: auto; aspect-ratio: 440 / 602; object-fit: cover; }
 .cv-book:hover, .cv-book:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.5); }
+.cv-txt.c1 { background: var(--cover-1); }
+.cv-txt { display: flex; flex-direction: column; aspect-ratio: 440 / 602; padding: 8px 7px; color: var(--cover-ink); text-decoration: none; border-radius: 3px 4px 4px 3px; box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.18), 0 6px 14px -10px rgba(0, 0, 0, 0.45); }
+.cv-txt .k { font-family: var(--f-mono); font-size: 0.5rem; letter-spacing: 0.08em; opacity: 0.75; }
+.cv-txt .t { margin-top: 6px; font-family: var(--f-display); font-weight: 700; font-size: 0.68rem; line-height: 1.35; word-break: keep-all; }
+.cv-txt .a { margin-top: auto; padding-top: 4px; border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); font-size: 0.5rem; opacity: 0.85; }
+@media (max-width: 560px) { .cv-txt { padding: 5px 4px; } .cv-txt .t { font-size: 0.5rem; } .cv-txt .k, .cv-txt .a { font-size: 0.42rem; } }
 .cv-more { justify-self: start; margin-top: 6px; font-size: 0.88rem; font-weight: 600; color: var(--accent); }
 .cv-more::after { content: " →"; }
 .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 0.85rem; color: var(--muted); }
