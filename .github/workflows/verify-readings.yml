@@ -1,0 +1,59 @@
+name: 그래프 해설 자동 검증
+
+# 사이트를 실제로 열어 '그래프 읽기' 문장을 모두 모아, 한국은행 원자료로 다시 계산하고 같은 카드의 표와 대조한다.
+# 매일 아침, 그리고 자료 갱신 작업이 끝날 때마다 돈다. 틀린 문장이 있으면 작업이 실패로 표시되고(관리자 메일 알림),
+# 같은 내용의 이슈를 열어 둔다. 결과는 data/check/readings.json(자료 출처 화면에 표시).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13 22 * * *"   # 매일 07:13(한국 시각)
+  workflow_run:
+    workflows: ["통계 자료 갱신", "한국은행 경제통계 갱신", "인구·식품·산학연 자료 월간 갱신", "부동산 실거래가 갱신"]
+    types: [completed]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: verify-readings
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 검증 도구 설치
+        run: |
+          pip install --quiet playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: 사이트 띄우고 해설 검증
+        id: v
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 2
+          python -u tools/check/verify_readings.py
+      - name: 검증 결과 저장
+        if: always()
+        run: bash scripts/push_data.sh "그래프 해설 자동 검증 $(date -u +%Y-%m-%d)" data/check
+      - name: 틀린 문장이 있으면 이슈로 알림
+        if: failure() && steps.v.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY' > /tmp/body.md
+          import json
+          d = json.load(open("data/check/readings.json", encoding="utf-8"))
+          print("자동 검증(%s)에서 틀린 해설 문장 %d개가 나왔습니다.\n" % (d.get("checked_at"), len(d["fail"])))
+          for f in d["fail"][:40]:
+              print("- **%s** · %s\n  - 문장: %s\n  - 이유: %s" % (f["page"], f["card"], f["line"], f["why"]))
+          PY
+          n=$(gh issue list --state open --search "그래프 해설 자동 검증 실패 in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/body.md; else gh issue create --title "그래프 해설 자동 검증 실패" --body-file /tmp/body.md; fi

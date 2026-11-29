@@ -33,7 +33,7 @@
   }
   function jo(w, a, b) { return w + (bat(w) ? a : b); }
   function ro(w) { var k = bat(w); return w + (k && k !== 8 ? '으로' : '로'); }
-  function fmt(n, d) { return n == null || !isFinite(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function fmt(n, d) { return n == null || !isFinite(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/^-/, '−').replace(/^−(0(\.0+)?)$/, '$1'); } // 음수는 긴 빼기표, −0은 0
   function r(n, d) { var p = Math.pow(10, d || 0), a = Math.round(Math.abs(n) * p + 1e-9) / p; return n < 0 ? -a : a; } // 화면에 보이는 자릿수로 반올림(0.5는 올림)
   function gp(a, b, d) { return r(r(a, d) - r(b, d), d); } // 보이는 값끼리의 차이
 

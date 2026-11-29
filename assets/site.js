@@ -572,6 +572,11 @@
   function fillRaw() {
     var tb = $('#src-raw tbody'), all = $('#raw-all'), note = $('#raw-all-note'); if (!tb || rawDone) return; rawDone = true;
     fetch('data/region/raw-files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+      fetch('data/check/readings.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+        var pv = $('#src-verify'); if (!pv) return;
+        if (!v) { pv.textContent = '그래프 해설 자동 검증: 첫 검증을 준비 중입니다.'; return; }
+        pv.textContent = '그래프 해설 자동 검증(매일 아침, 자료 갱신 직후): 마지막 검증 ' + v.checked_at + ' · 해설 문장 ' + fmt(v.sentences) + '개 가운데 원자료 재계산·표 대조로 확인 ' + fmt(v.verified) + '개, 틀린 문장 ' + fmt(v.fail.length) + '개' + (v.fail.length ? '(바로잡는 중)' : '') + '.';
+      }).catch(function () {});
       var cy = $('#src-cycle tbody');
       if (cy && m.updates) {
         cy.textContent = '';
