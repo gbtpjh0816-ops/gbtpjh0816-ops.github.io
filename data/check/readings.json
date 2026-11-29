@@ -22,7 +22,12 @@
   "analysis/ksic",
   "analysis/vs-sgg",
   "analysis/daegyeong",
-  "analysis/smart"
+  "analysis/smart",
+  "realty/apt",
+  "realty/rent",
+  "realty/house",
+  "realty/land",
+  "realty/etc"
  ],
  "sentences": 523,
  "verified": 205,
@@ -30,6 +35,6 @@
  "fail": [],
  "warn": [],
  "no_reading": [],
- "checked_at": "2026-11-29 22:53",
+ "checked_at": "2026-11-30 00:19",
  "ok": true
 }
