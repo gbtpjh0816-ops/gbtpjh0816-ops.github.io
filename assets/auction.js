@@ -38,11 +38,16 @@
   var MC = { bid: 0, win: 1, wr: 2, apsl: 3, lowst: 4, scfb: 5, ra: 6, rl: 7, bidders: 8, comp: 9 };
   function mrow(sd, i) { var v = A.m.v[sd]; return v ? v[i] : null; }
   function rateOk(x, k) { return x && x[MC[k]] != null && !(x[MC[k]] === 0 && (x[MC.win] || 0) > 0); } // 낙찰이 있는데 공표값이 0이면(감정가 정보 없음) 값 없음으로
-  function sum12(sd, end) { // 끝 달 포함 12개월 합계와 합계로 다시 낸 비율
-    var a = Math.max(0, end - 11), s = [0, 0, 0, 0, 0, 0, 0, 0, 0], n = 0;
-    for (var i = a; i <= end; i++) { var x = mrow(sd, i); if (!x) continue; n++; [0, 1, 3, 4, 5, 8].forEach(function (k) { s[k] += x[k] || 0; }); }
+  function sum12(sd, end) { // 끝 달 포함 12개월: 건수·금액·참가자는 합계, 낙찰가율은 달마다 공표값(낙찰 물건 평균)을 낙찰 건수로 가중 평균(= 열두 달 낙찰 물건 평균)
+    var a = Math.max(0, end - 11), s = [0, 0, 0, 0, 0, 0, 0, 0, 0], n = 0, ra = 0, rl = 0, na = 0, nl = 0;
+    for (var i = a; i <= end; i++) {
+      var x = mrow(sd, i); if (!x) continue; n++; [0, 1, 3, 4, 5, 8].forEach(function (k) { s[k] += x[k] || 0; });
+      if (rateOk(x, 'ra') && x[1]) { ra += x[6] * x[1]; na += x[1]; }
+      if (rateOk(x, 'rl') && x[1]) { rl += x[7] * x[1]; nl += x[1]; }
+    }
     if (!n) return null;
-    return { bid: s[0], win: s[1], apsl: s[3], lowst: s[4], scfb: s[5], bidders: s[8], wr: s[0] ? s[1] / s[0] * 100 : null, ra: s[3] ? s[5] / s[3] * 100 : null, rl: s[4] ? s[5] / s[4] * 100 : null, comp: s[1] ? s[8] / s[1] : null, a: a, months: n };
+    return { bid: s[0], win: s[1], apsl: s[3], lowst: s[4], scfb: s[5], bidders: s[8], wr: s[0] ? s[1] / s[0] * 100 : null, ra: na ? ra / na : null, rl: nl ? rl / nl : null, comp: s[1] ? s[8] / s[1] : null,
+      raS: ra, raN: na, rlS: rl, rlN: nl, a: a, months: n };
   }
   var MET = [['ra', '낙찰가율(감정가 대비)', '%', 1], ['rl', '낙찰가율(최저입찰가 대비)', '%', 1], ['wr', '낙찰률', '%', 1], ['comp', '경쟁률', '배', 2], ['bid', '입찰 건수', '건', 0], ['win', '낙찰 건수', '건', 0]];
 
@@ -80,15 +85,15 @@
 
   function sidoCard(cards) {
     var M = A.m, i = M.months.length - 1, K1 = K, m = MET.filter(function (x) { return x[0] === st.m; })[0] || MET[0];
-    var c = K1.card(cards, '시도별 비교(최근 12개월)', K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]) + ' 압류재산 공매를 시도별로 모았습니다. 건수·금액·참가자 수는 열두 달을 더했고, 낙찰률(낙찰 ÷ 입찰), 낙찰가율(낙찰가 합계 ÷ 낙찰 물건 감정가·최저입찰가 합계), 경쟁률(입찰 참가자 ÷ 낙찰)은 그 합계로 다시 냈습니다. 막대를 누르면 그 시도로 바뀝니다.', true);
+    var c = K1.card(cards, '시도별 비교(최근 12개월)', K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]) + ' 압류재산 공매를 시도별로 모았습니다. 건수와 참가자 수는 열두 달을 더했고, 낙찰률은 낙찰 ÷ 입찰, 경쟁률은 입찰 참가자 ÷ 낙찰입니다. 낙찰가율은 달마다 공표된 값(낙찰 물건마다의 낙찰가율 평균)을 낙찰 건수로 가중 평균한 열두 달 낙찰 물건 평균입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
     K1.chips(c, MET.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.m = v; K1.redraw(); }, '비교 지표');
     var rows = M.regions.map(function (sd) { var s = sum12(sd, i); return s && s.months === 12 && s[m[0]] != null && (m[0] === 'bid' || s.win > 0) ? { sd: sd, s: s } : null; }).filter(Boolean);
     var vals = rows.map(function (x) { return { label: x.sd + (x.s.win < 10 && m[0] !== 'bid' && m[0] !== 'win' ? ' (낙찰 ' + K1.fmt(x.s.win) + '건)' : ''), v: x.s[m[0]], hi: x.sd === st.sd, sd: x.sd, tip: [['입찰', K1.fmt(x.s.bid) + '건'], ['낙찰', K1.fmt(x.s.win) + '건']] }; })
       .sort(function (a, b) { return b.v - a.v || (a.sd < b.sd ? -1 : 1); });
     vals.forEach(function (x) { x.on = function () { st.sd = x.sd; st.sgg = ''; K1.redraw(); }; });
-    var tot = { bid: 0, win: 0, apsl: 0, lowst: 0, scfb: 0, bidders: 0 };
-    rows.forEach(function (x) { ['bid', 'win', 'apsl', 'lowst', 'scfb', 'bidders'].forEach(function (k) { tot[k] += x.s[k]; }); });
-    var tv = { bid: tot.bid, win: tot.win, wr: tot.bid ? tot.win / tot.bid * 100 : null, ra: tot.apsl ? tot.scfb / tot.apsl * 100 : null, rl: tot.lowst ? tot.scfb / tot.lowst * 100 : null, comp: tot.win ? tot.bidders / tot.win : null }[m[0]];
+    var tot = { bid: 0, win: 0, bidders: 0, raS: 0, raN: 0, rlS: 0, rlN: 0 };
+    M.regions.forEach(function (sd) { var s = sum12(sd, i); if (s) ['bid', 'win', 'bidders', 'raS', 'raN', 'rlS', 'rlN'].forEach(function (k) { tot[k] += s[k]; }); }); // 전국: 모든 지역(낙찰이 없는 곳 포함)
+    var TV = { bid: tot.bid, win: tot.win, wr: tot.bid ? tot.win / tot.bid * 100 : null, ra: tot.raN ? tot.raS / tot.raN : null, rl: tot.rlN ? tot.rlS / tot.rlN : null, comp: tot.win ? tot.bidders / tot.win : null }, tv = TV[m[0]];
     var isN = m[0] === 'bid' || m[0] === 'win';
     K1.hbars(K1.chartBox(c), vals, { fmt: function (v) { return K1.fmt(v, m[3]) + m[2]; }, name: m[1], ref: !isN && tv != null ? { v: tv, label: '전국' } : null, aria: '시도별 ' + m[1] });
     if (window.GBR) {
@@ -99,7 +104,7 @@
     }
     var head = ['시도', '입찰(건)', '낙찰(건)', '낙찰률(%)', '낙찰가율 감정가 대비(%)', '낙찰가율 최저가 대비(%)', '입찰 참가자(명)', '경쟁률(배)'];
     var trs = rows.map(function (x) { var s = x.s; return { pin: x.sd === st.sd, cells: [x.sd, K1.fmt(s.bid), K1.fmt(s.win), K1.fmt(s.wr, 1), K1.fmt(s.ra, 1), K1.fmt(s.rl, 1), K1.fmt(s.bidders), K1.fmt(s.comp, 2)] }; });
-    trs.push({ cells: ['전국', K1.fmt(tot.bid), K1.fmt(tot.win), K1.fmt(tot.bid ? tot.win / tot.bid * 100 : null, 1), K1.fmt(tot.apsl ? tot.scfb / tot.apsl * 100 : null, 1), K1.fmt(tot.lowst ? tot.scfb / tot.lowst * 100 : null, 1), K1.fmt(tot.bidders), K1.fmt(tot.win ? tot.bidders / tot.win : null, 2)] });
+    trs.push({ cells: ['전국', K1.fmt(TV.bid), K1.fmt(TV.win), K1.fmt(TV.wr, 1), K1.fmt(TV.ra, 1), K1.fmt(TV.rl, 1), K1.fmt(tot.bidders), K1.fmt(TV.comp, 2)] });
     K1.tableView(c, head, trs);
     K1.csvBtn(K1.dlBar(c), '시도·월별 원자료 CSV', '온비드_지역별_압류재산_통계_월별', ['지역', '연월'].concat(A.m.head.slice(2)), function () {
       var out = []; A.m.regions.forEach(function (sd) { A.m.months.forEach(function (t, k) { var z = mrow(sd, k); if (z) out.push([sd, t.slice(0, 4) + '-' + t.slice(4)].concat(z.map(function (v) { return v == null ? '' : v; }))); }); }); return out;
@@ -357,7 +362,7 @@
     if (window.GBX && GBX.reportButton) GBX.reportButton(body, '이 화면을 보고서로 저장(한글, 그래프·해설 포함)', function () {
       return GBX.pageReport({ title: fullSd(st.sd) + ' 공매(온비드) 동향(' + K.ym(A.m.months[A.m.months.length - 1]) + ' 기준)', sub: '한국자산관리공사 온비드 공표 통계·공개 물건 자료', root: cards,
         lead: [{ h: fullSd(st.sd) + ' 압류재산 공매 요약', lines: hr._read || [], src: SRC_M }], tables: cmpT ? [cmpT] : [], figH: '그래프와 해설',
-        notes: ['낙찰가율 공표값은 낙찰 물건마다의 낙찰가율 평균이고, 최근 12개월 비교의 낙찰가율은 낙찰가 합계 ÷ 감정가 합계로 다시 낸 값입니다.', '법원경매는 공개 자료가 없어 넣지 않았습니다.'] });
+        notes: ['낙찰가율 공표값은 낙찰 물건마다의 낙찰가율 평균이고, 최근 12개월 비교의 낙찰가율은 달마다 공표값을 낙찰 건수로 가중 평균한 값입니다.', '법원경매는 공개 자료가 없어 넣지 않았습니다.'] });
     });
   }
 
