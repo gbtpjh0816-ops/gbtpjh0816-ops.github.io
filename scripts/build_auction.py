@@ -1,0 +1,446 @@
+"""공매(한국자산관리공사 온비드) 화면 자료: data/raw/place 의 원자료 → data/rtms/auction*.json
+
+입력(scripts/fetch_onbid.py 가 받음)
+  kamco_region_m.csv.gz   공공데이터포털 15140290 「한국자산관리공사_온비드 지역별 압류재산 통계」(월, 2024년 1월~)
+  kamco_region_y.csv.gz   15054749 「온비드 지역별 통계분석」(연, 2013년~)
+  kamco_usage_y.csv.gz    15054750 「온비드 용도별 통계분석」(연, 2013년~)
+  kamco_bidder_m.csv.gz   15120358 「온비드 월별 입찰참가자 현황」(월, 2013년 1월~)
+  onbid/stats_st_rg.csv.gz, onbid/stats_st_us.csv.gz   오픈API 15157756·15157757 지역별·용도별 입찰 통계(연·월)
+  onbid/items.csv.gz, onbid/dtl.csv.gz                 오픈API 15157207 부동산 물건목록, 15157247 물건상세(주소만)
+  onbid/rslt_agg.csv.gz, onbid/win_<연도>.csv.gz       오픈API 15157252 물건 입찰결과목록(달마다 집계, 낙찰 줄)
+출력
+  data/rtms/auction.json        파일데이터 통계(시도·월, 지역·연, 용도·연, 입찰참가자·월) + 진행 중 물건 요약 + 입찰 결과 시도·시군구 월별 집계
+  data/rtms/auction_api.json    오픈API 지역별·용도별 입찰 통계(캠코 물건 재산유형별·이용기관 물건, 연·월)
+  data/rtms/auction_items.json  진행 중인 부동산 공매 물건(물건 하나가 한 줄) — 지도 화면(land/)과 공매 화면이 읽음
+  data/rtms/auction_wins.json   최근 12개월 낙찰 물건(물건 하나의 낙찰 회차가 한 줄)
+개인 정보: 공고기관·의뢰기관 이름은 기관으로 보이는 것만 남기고, 상세의 임대차·권리·점유 내역은 받지도 쓰지도 않는다.
+표준 라이브러리만 쓴다. 같은 입력이면 같은 출력(정렬, 'built' 만 다름).
+"""
+import csv
+import gzip
+import json
+import os
+import re
+import statistics
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = Path(os.environ.get("AUCTION_RAW") or ROOT / "data" / "raw" / "place")  # 시험할 때만 바꿈
+OB = RAW / "onbid"
+OUT = Path(os.environ.get("AUCTION_OUT") or ROOT / "data" / "rtms")
+KST = timezone(timedelta(hours=9))
+CODES = OUT / "sgg_codes.json"
+
+# 시도 짧은 이름(통계 파일에 쓰인 이름) ← 주소의 시도 이름
+SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산",
+              "세종특별자치시": "세종", "경기도": "경기", "강원도": "강원", "강원특별자치도": "강원", "충청북도": "충북", "충청남도": "충남", "전라북도": "전북",
+              "전북특별자치도": "전북", "전라남도": "전남", "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주", "제주도": "제주",
+              "전남광주통합특별시": "전남광주", "세종특별자치시 ": "세종"}
+SIDO_ORDER = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "전남광주", "경북", "경남", "제주"]
+SIDO_CODE = {"서울": "11", "부산": "26", "대구": "27", "인천": "28", "광주": "29", "대전": "30", "울산": "31", "세종": "36", "경기": "41", "강원": "51", "충북": "43",
+             "충남": "44", "전북": "52", "전남": "46", "전남광주": "12", "경북": "47", "경남": "48", "제주": "50"}
+PRPT = {"0002": "공유재산", "0003": "금융권담보재산", "0004": "불용품", "0005": "기타일반재산", "0006": "유입재산", "0007": "압류재산", "0008": "수탁재산",
+        "0010": "국유재산", "0011": "공공개발재산", "0013": "파산자산"}
+STAT = {"0001": "입찰준비중", "0002": "입찰진행중", "0003": "입찰마감", "0004": "개찰중", "0006": "개찰중", "0009": "수의계약가능", "0010": "낙찰", "0011": "유찰", "0012": "취소"}
+ORG_OK = re.compile(r"(공사|공단|공기업|청|처|부|원|시|군|구|도|국|소|서|회|은행|금고|신탁|주식회사|\(주\)|㈜|조합|재단|법인|대학교|학교|센터|사무소|본부|지사|공제|보험|캐피탈|저축|증권|자산|개발|산업|기업|그룹|코리아|한국|국가|정부|지방|특별|광역|교육|법원|세무|경찰|군청|시청|구청|도청)")
+PERSON_HINT = re.compile(r"(파산관재인|관재인|소유자|채무자|명의|대표자|변호사)")
+
+
+def rd(p):
+    if not p.exists():
+        return []
+    with gzip.open(p, "rt", encoding="utf-8-sig", newline="") as f:
+        return list(csv.reader(f))
+
+
+def rdict(p):
+    if not p.exists():
+        return []
+    with gzip.open(p, "rt", encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def num(v):
+    s = str(v if v is not None else "").replace(",", "").strip()
+    if s in ("", "-", "null", "None"):
+        return None
+    try:
+        x = float(s)
+    except ValueError:
+        m = re.match(r"^([\d.]+)\s*:\s*1$", s)  # 경쟁률 '1.75:1'
+        return float(m.group(1)) if m else None
+    return int(x) if x == int(x) and abs(x) < 1e15 else x
+
+
+def short(sd):
+    sd = (sd or "").strip()
+    return SIDO_SHORT.get(sd, sd)
+
+
+def sgg_disp(nm):
+    """'포항시북구' → '포항시 북구'(구가 있는 시)."""
+    nm = (nm or "").strip()
+    m = re.match(r"^(.+?시)(.+구)$", nm)
+    return m.group(1) + " " + m.group(2) if m and " " not in nm else nm
+
+
+def org_ok(s):
+    s = (s or "").strip()
+    if not s or PERSON_HINT.search(s):
+        return ""
+    return s if ORG_OK.search(s) else ""
+
+
+# ───────── 파일데이터 ─────────
+def file_region_m(meta):
+    rows = rd(RAW / "kamco_region_m.csv.gz")
+    if len(rows) < 2:
+        return None
+    h = [x.strip() for x in rows[0]]
+    cols = ["bid", "win", "wr", "apsl", "lowst", "scfb", "ra", "rl", "bidders", "comp"]
+    months, v = set(), {}
+    for r in rows[1:]:
+        if len(r) < 12:
+            continue
+        reg = short(r[0].strip().replace("세종특별자치시", "세종"))
+        m = re.match(r"(\d{4})-(\d{2})", r[1].strip())
+        if not m:
+            continue
+        ym = m.group(1) + m.group(2)
+        months.add(ym)
+        v.setdefault(reg, {})[ym] = [num(x) for x in r[2:12]]
+    months = sorted(months)
+    regs = [s for s in SIDO_ORDER if s in v] + sorted(s for s in v if s not in SIDO_ORDER)
+    out = {"pk": "15140290", "name": "한국자산관리공사_온비드 지역별 압류재산 통계", "file": meta.get("kamco_region_m", ""), "head": h, "cols": cols,
+           "units": {"apsl": "백만 원", "lowst": "백만 원", "scfb": "백만 원", "wr": "%", "ra": "%", "rl": "%", "bidders": "명", "comp": "배"},
+           "months": months, "regions": regs, "v": {g: [v[g].get(ym) for ym in months] for g in regs}}
+    # 전국: 건수·금액·참가자 수는 더하고, 비율은 공표값이 없어 건수·금액으로 다시 내지 않는다(낙찰가율은 낙찰 물건 기준이라 합계로 낼 수 없음)
+    tot = []
+    for i, ym in enumerate(months):
+        rs = [out["v"][g][i] for g in regs if out["v"][g][i]]
+        tot.append([sum(x[0] or 0 for x in rs), sum(x[1] or 0 for x in rs), None, sum(x[3] or 0 for x in rs), sum(x[4] or 0 for x in rs), sum(x[5] or 0 for x in rs), None, None,
+                    sum(x[8] or 0 for x in rs), None] if rs else None)
+    out["total"] = tot
+    return out
+
+
+def file_year(name, pk, title, key_col):
+    rows = rd(RAW / (name + ".csv.gz"))
+    if len(rows) < 2:
+        return None
+    h = [x.strip() for x in rows[0]]
+    v, years, keys = {}, set(), []
+    for r in rows[1:]:
+        if len(r) < len(h):
+            continue
+        y = re.sub(r"\D", "", r[0])[:4]
+        k = r[key_col].strip()
+        if not y:
+            continue
+        years.add(y)
+        if k not in keys:
+            keys.append(k)
+        v.setdefault(k, {})[y] = [num(x) for x in r[key_col + 1:]]
+    years = sorted(years)
+    return {"pk": pk, "name": title, "head": h, "years": years, "keys": keys, "v": {k: [v[k].get(y) for y in years] for k in keys}}
+
+
+def file_bidder():
+    rows = rd(RAW / "kamco_bidder_m.csv.gz")
+    if len(rows) < 2:
+        return None
+    h = [x.strip() for x in rows[0]]
+    out = {"pk": "15120358", "name": "한국자산관리공사_온비드 월별 입찰참가자 현황", "head": h, "months": [], "v": []}
+    for r in rows[1:]:
+        d = re.sub(r"\D", "", r[0])
+        if len(d) < 6:
+            continue
+        out["months"].append(d[:6])
+        out["v"].append([num(x) for x in r[1:]])
+    z = sorted(zip(out["months"], out["v"]))
+    out["months"], out["v"] = [a for a, _ in z], [b for _, b in z]
+    return out
+
+
+# ───────── 오픈API 통계 ─────────
+ST_COLS = ["pbctCltrCnt", "mtSumCnt", "scbrt", "bidQnty", "compRate", "apslEvlAmt", "minBidPrc", "scfbAmt", "scfbAmtRto1", "scfbAmtRto2"]
+ST_TYPES = {"st_rg": {"0021": "압류재산", "0024": "국유재산", "0025": "수탁/유입자산", "0026": "공유재산", "": "이용기관 물건"},
+            "st_us": {"0041": "압류재산", "0044": "국유재산", "0045": "수탁/유입자산", "0046": "공유재산", "": "이용기관 물건"}}
+
+
+def api_stats():
+    out = {"cols": ST_COLS, "names": ["입찰건수", "낙찰건수", "낙찰률(%)", "입찰참가자수(명)", "경쟁률(배)", "감정가(원)", "최저입찰가(원)", "낙찰가(원)",
+                                       "감정가 대비 낙찰가율(%)", "최저입찰가 대비 낙찰가율(%)"]}
+    for svc in ("st_rg", "st_us"):
+        rows = rdict(OB / ("stats_%s.csv.gz" % svc))
+        if not rows:
+            continue
+        d = {}
+        for r in rows:
+            t = r.get("statsTypeCd_q", "")
+            per = (r.get("inqPerd_q") or "").strip()
+            kind = "y" if len(per) == 4 else "m" if len(per) == 6 else "q"
+            if kind == "q":
+                continue
+            g = d.setdefault(t or "org", {"name": ST_TYPES[svc].get(t, t), "y": {}, "m": {}, "keys": []})
+            k = (r.get("clsCdNm") or "").strip()
+            if k not in g["keys"]:
+                g["keys"].append(k)
+            g[kind].setdefault(per, {})[k] = [num(r.get(c)) for c in ST_COLS]
+        for g in d.values():
+            for kind in ("y", "m"):
+                pers = sorted(p for p, x in g[kind].items() if any((v[0] or 0) > 0 for v in x.values()))
+                g[kind] = {"p": pers, "v": {k: [g[kind][p].get(k) for p in pers] for k in g["keys"]}}
+        out[svc] = d
+    return out
+
+
+# ───────── 진행 중 물건 ─────────
+def pnu_parts(pnu):
+    p = re.sub(r"\D", "", pnu or "")
+    if len(p) != 19:
+        return "", "", ""
+    bon, bu = int(p[11:15]), int(p[15:19])
+    jb = ("산 " if p[10] == "2" else "") + (str(bon) + ("-" + str(bu) if bu else "") if bon else "")
+    return p[:5], p[:10], jb
+
+
+def dt(s):
+    s = re.sub(r"\D", "", s or "")
+    if len(s) < 8 or s[:4] >= "2900":
+        return ""
+    return s[:12]
+
+
+def items_build(asof):
+    rows = rdict(OB / "items.csv.gz")
+    if not rows:
+        return None, None
+    dtl = {r["cltrMngNo"]: r for r in rdict(OB / "dtl.csv.gz")}
+    wins = {}
+    for p in sorted(OB.glob("win_*.csv.gz")):
+        for r in rdict(p):
+            k = r.get("cltrMngNo")
+            if k and (k not in wins or r.get("cltrOpbdDt", "") > wins[k].get("cltrOpbdDt", "")):
+                wins[k] = r
+    now = asof.replace("-", "") + "0000"
+    by = {}
+    for r in rows:
+        by.setdefault(r.get("cltrMngNo", ""), []).append(r)
+    cols = ["no", "cltr", "pbanc", "prpt", "dsps", "usgL", "usgM", "usgS", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
+            "landA", "bldA", "apsl", "lowst", "lrate", "bgn", "end", "rnd", "fail", "stat", "pvct", "share", "batch", "org", "rqst", "rounds",
+            "win", "wrate", "wdt", "wbid"]
+    out = []
+    for no, rs in by.items():
+        if not no:
+            continue
+
+        def score(r):
+            s, b = r.get("pbctStatCd", ""), dt(r.get("cltrBidBgngDt"))
+            e = dt(r.get("cltrBidEndDt"))
+            if s == "0002":
+                return (0, b)
+            if s in ("0001",) and b and b >= now[:12]:
+                return (1, b)
+            if s == "0009":
+                return (2, "")
+            return (3, "" if not e else str(10 ** 12 - int(e)))
+        rs.sort(key=score)
+        r = rs[0]
+        sgg5, bjd, jb = pnu_parts(r.get("ltnoPnu"))
+        d = dtl.get(no, {})
+        w = wins.get(no)
+        lowst = num(r.get("lowstBidPrcIndctCont"))
+        apsl = num(r.get("apslEvlAmt"))
+        name = r.get("onbidCltrNm", "").strip()
+        if PERSON_HINT.search(name):
+            name = ""
+        out.append([no, num(r.get("onbidCltrno")), num(r.get("onbidPbancNo")), PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")), r.get("dspsMthodNm", ""),
+                    r.get("cltrUsgLclsCtgrNm", ""), r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), name,
+                    short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm")), sgg5, r.get("lctnEmdNm", ""), bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
+                    num(r.get("landSqms")), num(r.get("bldSqms")), apsl, lowst if isinstance(lowst, (int, float)) else None,
+                    round(lowst / apsl * 100, 2) if isinstance(lowst, (int, float)) and apsl else None,
+                    dt(r.get("cltrBidBgngDt")), dt(r.get("cltrBidEndDt")), r.get("pbctNsq", ""), num(r.get("usbdNft")),
+                    STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), r.get("pvctTrgtYn", ""), 1 if r.get("alcYn") == "Y" else 0,
+                    1 if r.get("batcBidYn") == "Y" else 0, org_ok(r.get("orgNm")), org_ok(r.get("rqstOrgNm")), len(rs),
+                    num(w.get("scfbAmt")) if w else None, num(w.get("apslPrcCtrsScfbPrcRto")) if w else None, dt(w.get("cltrOpbdDt"))[:8] if w else "",
+                    num(w.get("vldBddrNope")) if w else None])
+    out.sort(key=lambda x: (SIDO_ORDER.index(x[9]) if x[9] in SIDO_ORDER else 99, x[11], x[0]))
+    fields = {"no": "물건관리번호", "cltr": "온비드 물건번호", "pbanc": "온비드 공고번호", "prpt": "재산 유형", "dsps": "처분 방식(매각·임대)",
+              "usgL": "용도 대분류", "usgM": "용도 중분류", "usgS": "용도 소분류", "name": "물건명(공고 그대로)", "sido": "시도(짧은 이름)", "sgg": "시군구",
+              "sgg5": "시군구 코드(지번 PNU 앞 5자리)", "dong": "읍면동", "bjd": "법정동 코드(PNU 앞 10자리)", "jibun": "지번(PNU에서, 산은 '산 ')",
+              "addr": "지번 주소(물건상세, 받은 물건만)", "road": "도로명 주소(물건상세, 받은 물건만)", "landA": "토지 면적(㎡)", "bldA": "건물 면적(㎡)",
+              "apsl": "감정평가금액(원)", "lowst": "최저입찰가(원, 비공개면 빈칸)", "lrate": "감정가 대비 최저입찰가(%)", "bgn": "입찰 시작(yyyymmddhhmm)",
+              "end": "입찰 종료(yyyymmddhhmm)", "rnd": "회차", "fail": "유찰 횟수", "stat": "진행 상태", "pvct": "수의계약 가능(Y/N)", "share": "지분 물건(1)",
+              "batch": "일괄 입찰(1)", "org": "공고 기관", "rqst": "의뢰 기관(압류재산)", "rounds": "목록에 있는 공매 조건(회차) 수",
+              "win": "낙찰가(원, 받은 입찰 결과에 있을 때)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일(yyyymmdd)", "wbid": "유효 입찰자 수"}
+    # 요약: 시도 × 용도 중분류
+    summ = {"asof": asof, "n": len(out), "by": {}, "usg": {}, "prpt": {}, "stat": {}}
+    for x in out:
+        if x[4] and x[4] != "매각":
+            summ["by"].setdefault(x[9] or "미상", {}).setdefault("_rent", 0)
+            summ["by"][x[9] or "미상"]["_rent"] += 1
+            continue
+        b = summ["by"].setdefault(x[9] or "미상", {})
+        b[x[6] or "미상"] = b.get(x[6] or "미상", 0) + 1
+        summ["usg"][x[6] or "미상"] = summ["usg"].get(x[6] or "미상", 0) + 1
+        summ["prpt"][x[3] or "미상"] = summ["prpt"].get(x[3] or "미상", 0) + 1
+        summ["stat"][x[26] or "미상"] = summ["stat"].get(x[26] or "미상", 0) + 1
+    # 시도별 감정가 대비 최저입찰가 중위값(매각, 값이 있는 것)
+    med = {}
+    for x in out:
+        if x[4] == "매각" and x[21] is not None:
+            med.setdefault(x[9], []).append(x[21])
+    summ["lrate_med"] = {k: round(statistics.median(v), 2) for k, v in med.items() if len(v) >= 1}
+    summ["lrate_n"] = {k: len(v) for k, v in med.items()}
+    return {"built": "", "asof": asof, "cols": cols, "fields": fields, "rows": out,
+            "src": "한국자산관리공사 「차세대 온비드 부동산 물건목록 조회서비스」(공공데이터포털 15157207)·「부동산 물건상세 조회서비스」(15157247, 주소만)·「물건 입찰결과목록 조회서비스」(15157252)"}, summ
+
+
+# ───────── 입찰 결과 집계 ─────────
+def results_build():
+    rows = rdict(OB / "rslt_agg.csv.gz")
+    if not rows:
+        return None, None
+    idx = {}
+    p = OB / "rslt_index.csv"
+    if p.exists():
+        with open(p, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                idx[r["ym"]] = r
+    months = sorted(idx) if idx else sorted({r["ym"] for r in rows})
+    # 시도·시군구 × 달: [개찰 회차(낙찰+유찰), 낙찰, 낙찰 감정가 합, 낙찰가 합, 낙찰 최저입찰가 합, 낙찰 유효입찰자 합, 취소] — 매각만
+    sd, sg = {}, {}
+    mi = {m: i for i, m in enumerate(months)}
+    for r in rows:
+        if r.get("dsps") not in ("0001", ""):
+            continue
+        i = mi.get(r["ym"])
+        if i is None:
+            continue
+        st, n = r["stat"], int(r["n"] or 0)
+        k1 = short(r["sido"]) or "미상"
+        k2 = k1 + "|" + sgg_disp(r["sgg"]) if r["sgg"] else None
+        for d, k in ((sd, k1), (sg, k2)):
+            if not k:
+                continue
+            a = d.setdefault(k, [[0, 0, 0, 0, 0, 0, 0] for _ in months])[i]
+            if st in ("0010", "0011"):
+                a[0] += n
+            if st == "0010":
+                a[1] += n
+                a[2] += int(float(r["apsl"] or 0))
+                a[3] += int(float(r["scfb"] or 0))
+                a[4] += int(float(r["lowst"] or 0))
+                a[5] += int(r["bidders"] or 0)
+            if st == "0012":
+                a[6] += n
+    cols = ["개찰 회차(낙찰+유찰)", "낙찰", "낙찰 물건 감정가 합계(원)", "낙찰가 합계(원)", "낙찰 물건 최저입찰가 합계(원)", "낙찰 회차 유효 입찰자 수 합계", "취소"]
+    res = {"months": months, "cols": cols, "sido": {k: sd[k] for k in sorted(sd, key=lambda s: (SIDO_ORDER.index(s) if s in SIDO_ORDER else 99, s))},
+           "sgg": {k: sg[k] for k in sorted(sg)}, "first": months[0] if months else None, "last": months[-1] if months else None,
+           "fetched": {m: idx[m].get("fetched") for m in months if m in idx}}
+    # 최근 12개월 낙찰 줄
+    wins = []
+    if months:
+        lim = months[-12] if len(months) >= 12 else months[0]
+        for p in sorted(OB.glob("win_*.csv.gz")):
+            for r in rdict(p):
+                if (r.get("cltrOpbdDt") or "")[:6] >= lim and r.get("dspsMthodCd") == "0001":
+                    from_name = r.get("onbidCltrNm", "")
+                    sdn, sgn = addr2(from_name)
+                    wins.append([(r.get("cltrOpbdDt") or "")[:8], sdn, sgn, "" if PERSON_HINT.search(from_name) else from_name, PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")),
+                                 r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), num(r.get("landSqms")), num(r.get("bldSqms")), num(r.get("apslEvlAmt")),
+                                 num(r.get("lowstBidPrcIndctCont")), num(r.get("scfbAmt")), num(r.get("apslPrcCtrsScfbPrcRto")), num(r.get("lowstBidCtrsScfbPrcRto")),
+                                 num(r.get("vldBddrNope")), r.get("pbctNsq", ""), r.get("cltrMngNo", "")])
+        wins.sort(key=lambda x: (x[0], x[16]), reverse=True)
+    wj = {"cols": ["개찰일", "시도", "시군구", "물건명", "재산 유형", "용도 중분류", "용도 소분류", "토지 면적(㎡)", "건물 면적(㎡)", "감정가(원)", "최저입찰가(원)", "낙찰가(원)",
+                   "감정가 대비 낙찰가율(%)", "최저입찰가 대비 낙찰가율(%)", "유효 입찰자 수", "회차", "물건관리번호"], "rows": wins,
+          "src": "한국자산관리공사 「차세대 온비드 물건 입찰결과목록 조회서비스」(공공데이터포털 15157252), 매각 물건의 낙찰 회차"}
+    return res, wj
+
+
+def addr2(name):
+    sys_path = str(Path(__file__).resolve().parent)
+    import sys
+    if sys_path not in sys.path:
+        sys.path.insert(0, sys_path)
+    from fetch_onbid import addr_sido_sgg  # noqa: E402
+    a, b = addr_sido_sgg(name)
+    return short(a), sgg_disp(b)
+
+
+def dump(p, obj):
+    s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        old = json.loads(p.read_text(encoding="utf-8"))
+        if {k: v for k, v in old.items() if k != "built"} == {k: v for k, v in obj.items() if k != "built"}:
+            return False
+    except (OSError, ValueError):
+        pass
+    p.write_text(s, encoding="utf-8")
+    return True
+
+
+def main():
+    built = datetime.now(KST).isoformat(timespec="seconds")
+    meta = {}
+    try:
+        lg = json.loads((OB / "log.json").read_text(encoding="utf-8"))
+        for k, v in (lg.get("files") or {}).items():
+            if isinstance(v, dict) and v.get("file"):
+                meta[k] = v["file"]
+        asof = (lg.get("run") or "")[:10]
+    except (OSError, ValueError):
+        asof = ""
+    for k in ("kamco_region_m", "kamco_region_y", "kamco_usage_y", "kamco_bidder_m"):
+        lp = RAW / ("log_onbid_files.json")
+        if k not in meta and lp.exists():
+            try:
+                meta[k] = (json.loads(lp.read_text(encoding="utf-8")).get("result") or {}).get(k, {}).get("file", "")
+            except ValueError:
+                pass
+    A = {"built": built, "src": {}}
+    rm = file_region_m(meta)
+    if rm:
+        A["m"] = rm
+    ry = file_year("kamco_region_y", "15054749", "한국자산관리공사_온비드 지역별 통계분석", 1)
+    if ry:
+        ry["file"] = meta.get("kamco_region_y", "")
+        A["y_region"] = ry
+    uy = file_year("kamco_usage_y", "15054750", "한국자산관리공사_온비드 용도별 통계분석", 1)
+    if uy:
+        uy["file"] = meta.get("kamco_usage_y", "")
+        A["y_usage"] = uy
+    bm = file_bidder()
+    if bm:
+        bm["file"] = meta.get("kamco_bidder_m", "")
+        A["bidder_m"] = bm
+    items, summ = items_build(asof or datetime.now(KST).strftime("%Y-%m-%d"))
+    if summ:
+        A["items"] = summ
+    res, wins = results_build()
+    if res:
+        A["res"] = res
+    api = api_stats()
+    out = {"auction": dump(OUT / "auction.json", A)}
+    if len(api) > 2:
+        api["built"] = built
+        out["auction_api"] = dump(OUT / "auction_api.json", api)
+    if items:
+        items["built"] = built
+        out["auction_items"] = dump(OUT / "auction_items.json", items)
+        out["items"] = len(items["rows"])
+    if wins:
+        wins["built"] = built
+        out["auction_wins"] = dump(OUT / "auction_wins.json", wins)
+        out["wins"] = len(wins["rows"])
+    for p in OUT.glob("auction*.json"):
+        out[p.name + "_bytes"] = p.stat().st_size
+    print(json.dumps(out, ensure_ascii=False))
+    return out
+
+
+if __name__ == "__main__":
+    main()
