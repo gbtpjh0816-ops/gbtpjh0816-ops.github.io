@@ -409,6 +409,9 @@ KOSIS_TABLES2 = [  # 인구·지역소멸 화면의 고용·산업·생활 지�
 
 def kosis_rows(org, tbl, prd, recent, order):
     p = {"method": "getList", "apiKey": KOSIS, "format": "json", "jsonVD": "Y", "prdSe": prd, "newEstPrdCnt": recent, "orgId": org, "tblId": tbl, "itmId": "ALL"}
+    if isinstance(recent, str):  # 특정 시점(예: '202512')
+        del p["newEstPrdCnt"]
+        p["startPrdDe"] = p["endPrdDe"] = recent
     for i in range(1, 9):
         p["objL%d" % i] = order[i - 1] if i <= len(order) else ""
     q = "&".join("%s=%s" % (k, urllib.parse.quote(str(v), safe="+")) for k, v in p.items())
@@ -456,6 +459,8 @@ def job_kosis_pop(tables=None, name="kosis_pop"):
             codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
             rows = kosis_split(org, tbl, prd, recent, ["ALL"] * len(objs), codes)
             cols = ["PRD_DE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT"] + [c for i in range(1, len(objs) + 1) for c in ("C%d" % i, "C%d_NM" % i)]
+            if isinstance(recent, str):
+                key = "%s_%s" % (key, recent)
             p = OUT / ("kosis_%s.csv.gz" % key)
             with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
                 w = csv.writer(f)
@@ -564,6 +569,7 @@ RUN = {
     "kosis_probe2": job_kosis_probe2,
     "kosis_pop": job_kosis_pop,
     "kosis_pop2": lambda: job_kosis_pop(KOSIS_TABLES2, "kosis_pop2"),
+    "kosis_pop3": lambda: job_kosis_pop([("101", "DT_1B04006", "M", "202512", "행정구역(시군구)별·1세별 주민등록인구(2025년 12월, 옛 행정구역 기준 지도와 맞춤)")], "kosis_pop3"),
     "nps_closed": job_nps_closed,
 }
 
