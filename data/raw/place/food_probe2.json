@@ -1,0 +1,3990 @@
+{
+ "어업생산동향조사 시도별": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20202",
+   "TBL_NM": "전산업생산지수(계절조정지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20201",
+   "TBL_NM": "전산업생산지수(원지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1MA0002",
+   "TBL_NM": "등록취업여부별 인구",
+   "STRT_PRD_DE": "2016",
+   "END_PRD_DE": "2021"
+  }
+ ],
+ "시도별 어업별 생산량": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02033",
+   "TBL_NM": "시도별 · 어업 유형별 귀어인",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20201",
+   "TBL_NM": "전산업생산지수(원지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1JH20202",
+   "TBL_NM": "전산업생산지수(계절조정지수)",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S_NEW",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1C91",
+   "TBL_NM": "시도별 경제활동별 지역내총생산",
+   "STRT_PRD_DE": "1985",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B06S",
+   "TBL_NM": "시도/직업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1DA7E33S",
+   "TBL_NM": "행정구역(시도)/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ES3B05S",
+   "TBL_NM": "시도/산업별 취업자",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2502",
+   "TBL_NM": "직업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN062",
+   "TBL_NM": "직종별·규모별(2026년 이후)",
+   "STRT_PRD_DE": "2026",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2501",
+   "TBL_NM": "산업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2509",
+   "TBL_NM": "성별/직업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2505",
+   "TBL_NM": "성별/직업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2506",
+   "TBL_NM": "성별/산업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2507",
+   "TBL_NM": "성별/직업(중분류)별/종사상지위별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2508",
+   "TBL_NM": "성별/산업(중분류)별/근로장소별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN065",
+   "TBL_NM": "직종별·규모별(2024년~2025년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2525",
+   "TBL_NM": "성별/산업(대분류)별/전공분야별 인구(15세 이상, 대학 이상 인구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2520",
+   "TBL_NM": "성별/산업(대분류)별/현 직업 근무연수별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2504",
+   "TBL_NM": "성별/산업(중분류)별/연령별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PQ2506",
+   "TBL_NM": "연령별/산업(대분류)별 경력보유취업여성인구(20세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PK2507",
+   "TBL_NM": "성별/산업별/활동제약유형별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PR2505",
+   "TBL_NM": "성별/연령별/산업별 1인가구(15세 이상, 일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2518",
+   "TBL_NM": "현 거주지별/성별/산업별/5년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PB2520",
+   "TBL_NM": "현 거주지별/성별/산업별/1년 전 거주지별 이동 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PA2513",
+   "TBL_NM": "성별/산업별/이용 교통수단별 통근 인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PG2504",
+   "TBL_NM": "성별/연령별/산업별/종사상지위별 고령자(60세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PC2509",
+   "TBL_NM": "성별/연령별/산업별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PH2503",
+   "TBL_NM": "가구주의 경제활동상태별/산업별/거주기간별 가구(일반가구)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_DEN068",
+   "TBL_NM": "직종별·규모별·직능수준별(2024년 상반기)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1C92",
+   "TBL_NM": "시도별 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "1985",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "해면어업 시도별 생산량": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B03",
+   "TBL_NM": "시도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B06",
+   "TBL_NM": "시도 · 산업 · 종사자성별 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B05",
+   "TBL_NM": "시도 · 산업 · 대표자성별 사업체수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B07",
+   "TBL_NM": "시도 · 산업 · 대표자연령대별 사업체수(＇12~   )",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B02",
+   "TBL_NM": "시도 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B01",
+   "TBL_NM": "시도 · 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52B04",
+   "TBL_NM": "시도 · 산업 · 종사상 지위별 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_25",
+   "TBL_NM": "대전광역시 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_25",
+   "TBL_NM": "대전광역시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_25",
+   "TBL_NM": "대전광역시 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_32",
+   "TBL_NM": "강원도 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_25",
+   "TBL_NM": "대전광역시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_25",
+   "TBL_NM": "대전광역시 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_25",
+   "TBL_NM": "대전광역시 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_26",
+   "TBL_NM": "울산광역시 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_26",
+   "TBL_NM": "울산광역시 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_35",
+   "TBL_NM": "전라북도 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_26",
+   "TBL_NM": "울산광역시 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_26",
+   "TBL_NM": "울산광역시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_26",
+   "TBL_NM": "울산광역시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_32",
+   "TBL_NM": "강원도 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_26",
+   "TBL_NM": "울산광역시 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_32",
+   "TBL_NM": "강원도 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_11",
+   "TBL_NM": "서울특별시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_11",
+   "TBL_NM": "서울특별시 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_21",
+   "TBL_NM": "부산광역시 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_21",
+   "TBL_NM": "부산광역시 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_36",
+   "TBL_NM": "전라남도 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B05_21",
+   "TBL_NM": "부산광역시 · 산업 · 대표자성별 사업체수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_32",
+   "TBL_NM": "강원도 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B06_36",
+   "TBL_NM": "전라남도 · 산업 · 종사자성별 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_32",
+   "TBL_NM": "강원도 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_35",
+   "TBL_NM": "전라북도 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B03_11",
+   "TBL_NM": "서울특별시 · 산업 · 종사자규모별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B02_11",
+   "TBL_NM": "서울특별시 · 산업 · 조직형태별 사업체수, 종사자수(`06~   )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_11",
+   "TBL_NM": "서울특별시 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B04_11",
+   "TBL_NM": "서울특별시 · 산업 · 종사자지위별, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52B01_32",
+   "TBL_NM": "강원도 산업 · 사업체구분별 사업체수, 종사자수(`06~  )",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2016"
+  }
+ ],
+ "양식어업 시도 생산량": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1A02033",
+   "TBL_NM": "시도별 · 어업 유형별 귀어인",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1PD2501",
+   "TBL_NM": "산업(소분류)별/성별 취업인구(15세 이상)-시도",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ZB7008",
+   "TBL_NM": "양식품종별 어가",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_25",
+   "TBL_NM": "대전광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_11",
+   "TBL_NM": "서울특별시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_24",
+   "TBL_NM": "광주광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_33",
+   "TBL_NM": "충청북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_26",
+   "TBL_NM": "울산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_36",
+   "TBL_NM": "전라남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_39",
+   "TBL_NM": "제주특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_23",
+   "TBL_NM": "인천광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_35",
+   "TBL_NM": "전북특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_32",
+   "TBL_NM": "강원도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_22",
+   "TBL_NM": "대구광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_29",
+   "TBL_NM": "세종특별자치시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D04_25",
+   "TBL_NM": "대전광역시·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D05_25",
+   "TBL_NM": "대전광역시·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D06_21",
+   "TBL_NM": "부산광역시·산업·종사자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D04_29",
+   "TBL_NM": "세종특별자치시·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_29",
+   "TBL_NM": "세종특별자치시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D06_26",
+   "TBL_NM": "울산광역시·산업·종사자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D06_25",
+   "TBL_NM": "대전광역시·산업·종사자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "채소생산량 엽채류": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0028",
+   "TBL_NM": "채소생산량(엽채류)",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114018_001",
+   "TBL_NM": "채소류 생산실적 총괄",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2014_S0003",
+   "TBL_NM": "농림업생산지수(2019~2021 평균=100)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0017",
+   "TBL_NM": "시설작물 재배면적",
+   "STRT_PRD_DE": "1979",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "593",
+   "TBL_ID": "DT_59301_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "622",
+   "TBL_ID": "DT_62201_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "657",
+   "TBL_ID": "DT_65701_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "624",
+   "TBL_ID": "DT_624001_E012",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "651",
+   "TBL_ID": "DT_65101_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "582",
+   "TBL_ID": "DT_58201_E001071",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "636",
+   "TBL_ID": "DT_63601_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "779",
+   "TBL_ID": "DT_77901_E001069",
+   "TBL_NM": "채소류 생산량(엽채류)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "714",
+   "TBL_ID": "DT_71401_E010",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "605",
+   "TBL_ID": "DT_605001_E013",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "733",
+   "TBL_ID": "DT_733001_E015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "569",
+   "TBL_ID": "DT_56901_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "741",
+   "TBL_ID": "DT_74101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "779",
+   "TBL_ID": "DT_77901_E001015_1",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "735",
+   "TBL_ID": "DT_AH39070",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "621",
+   "TBL_ID": "DT_A060903",
+   "TBL_NM": "채소류생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "803",
+   "TBL_ID": "DT_80301_E011",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "694",
+   "TBL_ID": "DT_69401_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "633",
+   "TBL_ID": "DT_63301_E000141",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "611",
+   "TBL_ID": "DT_E130001",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "702",
+   "TBL_ID": "DT_70201_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "742",
+   "TBL_ID": "DT_74201_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "680",
+   "TBL_ID": "DT_68001_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "595",
+   "TBL_ID": "DT_59501_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "762",
+   "TBL_ID": "DT_76201_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "653",
+   "TBL_ID": "DT_653001_E000011",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "594",
+   "TBL_ID": "DT_594002_E000031",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "671",
+   "TBL_ID": "DT_67101_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "804",
+   "TBL_ID": "DT_80401_E010",
+   "TBL_NM": "채소류생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "668",
+   "TBL_ID": "DT_66801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "750",
+   "TBL_ID": "DT_75001_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "765",
+   "TBL_ID": "DT_76501_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "546",
+   "TBL_ID": "DT_54601_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "570",
+   "TBL_ID": "DT_57001_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "778",
+   "TBL_ID": "DT_77801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "774",
+   "TBL_ID": "DT_77401_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "채소생산량 과채류": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0027",
+   "TBL_NM": "채소생산량(과채류)",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114018_001",
+   "TBL_NM": "채소류 생산실적 총괄",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2014_S0003",
+   "TBL_NM": "농림업생산지수(2019~2021 평균=100)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0017",
+   "TBL_NM": "시설작물 재배면적",
+   "STRT_PRD_DE": "1979",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "593",
+   "TBL_ID": "DT_59301_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "799",
+   "TBL_ID": "DT_79901_E011",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "581",
+   "TBL_ID": "DT_58101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "736",
+   "TBL_ID": "DT_73603_E001085",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "632",
+   "TBL_ID": "DT_63201_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "567",
+   "TBL_ID": "DT_56701_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "617",
+   "TBL_ID": "DT_61701_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "213",
+   "TBL_ID": "DT_21303_E000089",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "616",
+   "TBL_ID": "DT_61601_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "217",
+   "TBL_ID": "DT_217003N_E014",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "568",
+   "TBL_ID": "DT_56801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "796",
+   "TBL_ID": "DT_79601_E000014",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "750",
+   "TBL_ID": "DT_75001_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "779",
+   "TBL_ID": "DT_77901_E001015",
+   "TBL_NM": "채소류 생산량(과채류)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "546",
+   "TBL_ID": "DT_54601_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "626",
+   "TBL_ID": "DT_62601_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "212",
+   "TBL_ID": "DT_F19",
+   "TBL_NM": "채소류 및 특용작물 생산량",
+   "STRT_PRD_DE": "1992",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "202",
+   "TBL_ID": "DT_202N_BSY511",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "1995",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "615",
+   "TBL_ID": "DT_E180001",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "749",
+   "TBL_ID": "DT_74901_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "583",
+   "TBL_ID": "DT_58301_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "713",
+   "TBL_ID": "DT_71301_E011",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "628",
+   "TBL_ID": "DT_62801_E000074",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "584",
+   "TBL_ID": "DT_58401_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "682",
+   "TBL_ID": "DT_68201_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "611",
+   "TBL_ID": "DT_E130001",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "752",
+   "TBL_ID": "DT_75201_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "591",
+   "TBL_ID": "DT_59101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "218",
+   "TBL_ID": "DT_21802_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "546",
+   "TBL_ID": "DT_54601_E001072",
+   "TBL_NM": "과채류",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "742",
+   "TBL_ID": "DT_74201_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "761",
+   "TBL_ID": "DT_76101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "774",
+   "TBL_ID": "DT_77401_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "711",
+   "TBL_ID": "DT_FB0006",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "737",
+   "TBL_ID": "DT_73701_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "733",
+   "TBL_ID": "DT_733001_E015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "채소생산량 근채류": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0029",
+   "TBL_NM": "채소생산량(근채류)",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114018_001",
+   "TBL_NM": "채소류 생산실적 총괄",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2014_S0003",
+   "TBL_NM": "농림업생산지수(2019~2021 평균=100)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "360",
+   "TBL_ID": "DT_1R11001_FRM101",
+   "TBL_NM": "품목별 수출액, 수입액",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "628",
+   "TBL_ID": "DT_62801_E000074",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "639",
+   "TBL_ID": "DT_63901_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "748",
+   "TBL_ID": "DT_74801_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "809",
+   "TBL_ID": "DT_809001_E000012",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "657",
+   "TBL_ID": "DT_65701_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "591",
+   "TBL_ID": "DT_59101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "568",
+   "TBL_ID": "DT_56801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "675",
+   "TBL_ID": "DT_67502_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "581",
+   "TBL_ID": "DT_58101_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "216",
+   "TBL_ID": "DT_21603_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "569",
+   "TBL_ID": "DT_56901_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "705",
+   "TBL_ID": "DT_70501_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "654",
+   "TBL_ID": "DT_65401_E000074",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "779",
+   "TBL_ID": "DT_77901_E001068",
+   "TBL_NM": "채소류 생산량(근채류)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "745",
+   "TBL_ID": "DT_74501_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "767",
+   "TBL_ID": "DT_76701_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "630",
+   "TBL_ID": "DT_63001_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "594",
+   "TBL_ID": "DT_594002_E000031",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "640",
+   "TBL_ID": "DT_64001_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "623",
+   "TBL_ID": "DT_62301_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "663",
+   "TBL_ID": "DT_66301_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "546",
+   "TBL_ID": "DT_54601_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "665",
+   "TBL_ID": "DT_66501_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "778",
+   "TBL_ID": "DT_77801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "678",
+   "TBL_ID": "DT_67801_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "595",
+   "TBL_ID": "DT_59501_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "217",
+   "TBL_ID": "DT_217003N_E014",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "732",
+   "TBL_ID": "DT_732001_E011",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "782",
+   "TBL_ID": "DT_78202_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "733",
+   "TBL_ID": "DT_733001_E015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "203",
+   "TBL_ID": "DT_E1D001",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "205",
+   "TBL_ID": "DT_20503_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "701",
+   "TBL_ID": "DT_701001_E000002",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "696",
+   "TBL_ID": "DT_696001_E016",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "673",
+   "TBL_ID": "DT_67301_E000007",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "583",
+   "TBL_ID": "DT_58301_E001015",
+   "TBL_NM": "채소류 생산량",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "식량작물 생산량 시도별": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0021",
+   "TBL_NM": "식량작물 생산량(정곡)",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_29",
+   "TBL_NM": "세종특별자치시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_35",
+   "TBL_NM": "전북특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_32",
+   "TBL_NM": "강원도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_22",
+   "TBL_NM": "대구광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_26",
+   "TBL_NM": "울산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_33",
+   "TBL_NM": "충청북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_36",
+   "TBL_NM": "전라남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_39",
+   "TBL_NM": "제주특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_23",
+   "TBL_NM": "인천광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_25",
+   "TBL_NM": "대전광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_11",
+   "TBL_NM": "서울특별시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_24",
+   "TBL_NM": "광주광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_21",
+   "TBL_NM": "부산광역시·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_25",
+   "TBL_NM": "대전광역시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_33",
+   "TBL_NM": "충청북도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_25",
+   "TBL_NM": "대전광역시·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_21",
+   "TBL_NM": "부산광역시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D04_33",
+   "TBL_NM": "충청북도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D04_21",
+   "TBL_NM": "부산광역시·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D05_25",
+   "TBL_NM": "대전광역시·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "맥류 생산량 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0021",
+   "TBL_NM": "식량작물 생산량(정곡)",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0231",
+   "TBL_NM": "맥류생산량(정곡)",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0232",
+   "TBL_NM": "맥류생산량(조곡)",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "177",
+   "TBL_ID": "DT_117106_2023_005",
+   "TBL_NM": "지역별 질병분류코드별 발생자 수",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "두류 생산량 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0025",
+   "TBL_NM": "두류생산량",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0021",
+   "TBL_NM": "식량작물 생산량(정곡)",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1106",
+   "TBL_NM": "시도/산업분류별 유형자산 증가액, 감소액 및 연말잔액(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1110",
+   "TBL_NM": "시도/산업분류별, 성별 대표자수 및 종사자수(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1109",
+   "TBL_NM": "시도/산업분류별 사업체수, 종사자수 및 급여액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1105",
+   "TBL_NM": "시도/산업분류별 재고액(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1101",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1103",
+   "TBL_NM": "시도/산업분류/출하액규모별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1102",
+   "TBL_NM": "시도/산업분류/종사자 규모별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1104",
+   "TBL_NM": "시도/산업분류별 출하액,생산액,부가가치 및 주요생산비(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1006_S",
+   "TBL_NM": "시도/산업분류별 유형자산 증가액, 감소액 및 연말잔액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1010_S",
+   "TBL_NM": "시도/산업분류별, 성별 대표자수 및 종사자수(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1003_S",
+   "TBL_NM": "시도/산업분류/출하액규모별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1004_S",
+   "TBL_NM": "시도/산업분류별 출하액, 생산액, 부가가치 및 주요생산비(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1009_S",
+   "TBL_NM": "시도/산업분류별 사업체수, 종사자수 및 급여액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1005_S",
+   "TBL_NM": "시도/산업분류별 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1002_S",
+   "TBL_NM": "시도/산업분류/종사자규모별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_24",
+   "TBL_NM": "광주광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_11",
+   "TBL_NM": "서울특별시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_39",
+   "TBL_NM": "제주특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_26",
+   "TBL_NM": "울산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_35",
+   "TBL_NM": "전북특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_32",
+   "TBL_NM": "강원도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_22",
+   "TBL_NM": "대구광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_33",
+   "TBL_NM": "충청북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_25",
+   "TBL_NM": "대전광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_29",
+   "TBL_NM": "세종특별자치시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_23",
+   "TBL_NM": "인천광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_36",
+   "TBL_NM": "전라남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "서류 생산량 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0021",
+   "TBL_NM": "식량작물 생산량(정곡)",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_3KB9016",
+   "TBL_NM": "[도소매업] 시도/산업/상품 매입처별 구성비 현황",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1124A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2024년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0026",
+   "TBL_NM": "서류생산량(생서)",
+   "STRT_PRD_DE": "1991",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KB9016",
+   "TBL_NM": "[도소매업] 시도/산업/상품 매입처별 구성비 현황",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_31",
+   "TBL_NM": "경기도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_37",
+   "TBL_NM": "경상북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52F03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1022A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2022년)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1116A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2023년)",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_36",
+   "TBL_NM": "전라남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_23",
+   "TBL_NM": "인천광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_26",
+   "TBL_NM": "울산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_34",
+   "TBL_NM": "충청남도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_32",
+   "TBL_NM": "강원도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_35",
+   "TBL_NM": "전북특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_22",
+   "TBL_NM": "대구광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_29",
+   "TBL_NM": "세종특별자치시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_24",
+   "TBL_NM": "광주광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_25",
+   "TBL_NM": "대전광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_33",
+   "TBL_NM": "충청북도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_39",
+   "TBL_NM": "제주특별자치도·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_11",
+   "TBL_NM": "서울특별시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_1K52F01_21",
+   "TBL_NM": "부산광역시·산업·사업체구분별 사업체수, 종사자수",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D07",
+   "TBL_NM": "시도·산업·대표자연령대별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D01",
+   "TBL_NM": "시도·산업·사업체구분별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D05",
+   "TBL_NM": "시도·산업·대표자성별 사업체수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D06",
+   "TBL_NM": "시도·산업·종사자성별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D04",
+   "TBL_NM": "시도·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D03",
+   "TBL_NM": "시도·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1K52D02",
+   "TBL_NM": "시도·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D04_26",
+   "TBL_NM": "울산광역시·산업·종사상지위별 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D03_26",
+   "TBL_NM": "울산광역시·산업·종사자규모별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K52D02_26",
+   "TBL_NM": "울산광역시·산업·조직형태별 사업체수, 종사자수(＇20~ )",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "특용작물 생산량 시도": [
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2012_S0095",
+   "TBL_NM": "특용작물생산현황",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0293",
+   "TBL_NM": "특용작물생산량",
+   "STRT_PRD_DE": "1980",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EA1401",
+   "TBL_NM": "수익성·생산성·안정성지표(농가경제)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EA1201",
+   "TBL_NM": "주요지표(농가경제)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_DEN0014",
+   "TBL_NM": "직종별·규모별(16개시도별)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_DEN0018",
+   "TBL_NM": "직종별·규모별·직능수준별(16개시도별)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "623",
+   "TBL_ID": "DT_62301_E000022",
+   "TBL_NM": "특용작물 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "661",
+   "TBL_ID": "DT_661001_E250013",
+   "TBL_NM": "특용작물 생산량",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "750",
+   "TBL_ID": "DT_75001_E001016",
+   "TBL_NM": "특용작물 생산량",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "665",
+   "TBL_ID": "DT_66501_E000022",
+   "TBL_NM": "특용작물 생산량",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2023"
+  }
+ ],
+ "인삼 재배면적 시도": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ET0016",
+   "TBL_NM": "뽕밭, 기타수원지, 기타작물 재배면적",
+   "STRT_PRD_DE": "1975",
+   "END_PRD_DE": "2026"
+  }
+ ],
+ "버섯 생산량": [
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10878",
+   "TBL_NM": "시도·소속기관별 임산물 생산현황",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136034_2024_Q007",
+   "TBL_NM": "표고버섯 접종목 생산지역",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10900",
+   "TBL_NM": "시군구별 임산물 생산현황 - 울산광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136023_11470",
+   "TBL_NM": "겸업소득",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_A043",
+   "TBL_NM": "식품의약품안전처 허가품목-식품조사처리",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136022_10133",
+   "TBL_NM": "버섯재배업_버섯 재배업에서 가장 시급히 개선이 필요한 사항",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136022_10080",
+   "TBL_NM": "버섯재배업_버섯 재배업에서 가장 시급한 산림정책",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10902",
+   "TBL_NM": "시군구별 임산물 생산현황 - 경기도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_XNN256",
+   "TBL_NM": "버섯 및 트러플 생산량 - 동북·중앙아시아",
+   "STRT_PRD_DE": "1961",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2FA23006",
+   "TBL_NM": "버섯 및 트러플 생산량",
+   "STRT_PRD_DE": "1961",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_DT_XNS256",
+   "TBL_NM": "버섯 및 트러플 생산량 - 남부·동남아시아",
+   "STRT_PRD_DE": "1961",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10906",
+   "TBL_NM": "시군구별 임산물 생산현황 - 전북특별자치도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "145",
+   "TBL_ID": "TX_14503_B080",
+   "TBL_NM": "시군구 허가품목-기타식품류",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136033_9596",
+   "TBL_NM": "표고(톱밥배지) 만봉당 소득분석",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136034_I006",
+   "TBL_NM": "표고버섯 재배업_톱밥 및 톱밥배지 생산형태",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136036_11539",
+   "TBL_NM": "총괄표_품목별 판매처 현황",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10911",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 중부지방산림청",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "111",
+   "TBL_ID": "DT_111014_C103",
+   "TBL_NM": "작년 기준 농업경영체의 생산 품목별 판매액",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_A018",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 국립산림과학원",
+   "STRT_PRD_DE": "2019",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136023_11474",
+   "TBL_NM": "부채",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136023_11469",
+   "TBL_NM": "임업소득",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10912",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 서부지방산림청",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10903",
+   "TBL_NM": "시군구별 임산물 생산현황 - 강원특별자치도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10907",
+   "TBL_NM": "시군구별 임산물 생산현황 - 경상북도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10899",
+   "TBL_NM": "시군구별 임산물 생산현황 - 대전광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10905",
+   "TBL_NM": "시군구별 임산물 생산현황 - 충청남도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10908",
+   "TBL_NM": "시군구별 임산물 생산현황 - 경상남도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10895",
+   "TBL_NM": "시군구별 임산물 생산현황 - 부산광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10896",
+   "TBL_NM": "시군구별 임산물 생산현황 - 대구광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10897",
+   "TBL_NM": "시군구별 임산물 생산현황 - 인천광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10898",
+   "TBL_NM": "시군구별 임산물 생산현황 - 광주광역시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10909",
+   "TBL_NM": "시군구별 임산물 생산현황 - 제주특별자치도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10904",
+   "TBL_NM": "시군구별 임산물 생산현황 - 충청북도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10768",
+   "TBL_NM": "시군구별 임산물 생산현황 - 전라남도",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10894",
+   "TBL_NM": "시군구별 임산물 생산현황 - 서울특별시",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10771",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 북부지방산림청",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10770",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 동부지방산림청",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_136006_10910",
+   "TBL_NM": "소속기관별 임산물 생산현황 - 남부지방산림청",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "136",
+   "TBL_ID": "DT_13648_B024",
+   "TBL_NM": "버섯(시군구)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2018"
+  },
+  {
+   "ORG_ID": "111",
+   "TBL_ID": "DT_111014_C102",
+   "TBL_NM": "작년 기준 농업경영체의 생산 품목별 영농규모",
+   "STRT_PRD_DE": "2025",
+   "END_PRD_DE": "2025"
+  }
+ ],
+ "가축동향 시도별 축종별": {
+  "err": "30",
+  "errMsg": "데이터가 존재하지 않습니다."
+ },
+ "계란 생산": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EO091",
+   "TBL_NM": "(산란계) 1일 평균 식용계란 생산량",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE309_23",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2025"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2EE309",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114_2014_S0003",
+   "TBL_NM": "농림업생산지수(2019~2021 평균=100)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1124A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2024년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE309",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1022A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2022년)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1116A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2023년)",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_G001",
+   "TBL_NM": "식품제조업 농축수산물 수입산 사용이유",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_E001",
+   "TBL_NM": "식품제조업 농축수산물 국산 사용이유",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1021A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2021년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029_S",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1019A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2019년)",
+   "STRT_PRD_DE": "2019",
+   "END_PRD_DE": "2019"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1018A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2018년)",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2018"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1017A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2017년)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1016A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2016년)",
+   "STRT_PRD_DE": "2016",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_D00102",
+   "TBL_NM": "식품제조업 농축수산물 국산 구매처(2014년 이후)",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE0120",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632H",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2014년)",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2014"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1530",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1530",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632E",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2011년)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632G",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2013년)",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2013"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1EE219",
+   "TBL_NM": "계란 100개당 생산비",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2002"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3021",
+   "TBL_NM": "[광업,제조업]시도, 품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3021",
+   "TBL_NM": "[광업,제조업]시도, 품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632F",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2012년)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2012"
+  },
+  {
+   "ORG_ID": "114",
+   "TBL_ID": "DT_114010_D00101",
+   "TBL_NM": "식품제조업 농축수산물 국산 구매처(~2013)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2013"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632D",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상)",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2009"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1632A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명 이상, 2007년)",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1632C",
+   "TBL_NM": "품목분류별 사업체수, 생산액, 출하액 및 연말재고액(10명 이상, 2008년)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1532A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상, 2005년~2006년)",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1532",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상, 2004년)",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2004"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1530",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상,2003년)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1633A",
+   "TBL_NM": "임가공품목별 사업체수 및 수입액(10명 이상, 2007년)",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "714",
+   "TBL_ID": "DT_JUNGEUB_D010",
+   "TBL_NM": "축산물 생산액",
+   "STRT_PRD_DE": "1959",
+   "END_PRD_DE": "1959"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_IZGI02_N_102",
+   "TBL_NM": "계란 및 우유 생산량",
+   "STRT_PRD_DE": "1961",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1ZGAE13",
+   "TBL_NM": "계란 및 우유 생산량",
+   "STRT_PRD_DE": "1995",
+   "END_PRD_DE": "2024"
+  }
+ ],
+ "우유 생산량 시도": [
+  {
+   "ORG_ID": "301",
+   "TBL_ID": "DT_404Y016",
+   "TBL_NM": "생산자물가지수(품목별)",
+   "STRT_PRD_DE": "1965",
+   "END_PRD_DE": "2026"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1124A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2024년)",
+   "STRT_PRD_DE": "2024",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1022A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2022년)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1116A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2023년)",
+   "STRT_PRD_DE": "2023",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1021A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상, 2021년)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_2KI2029_S",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1019A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2019년)",
+   "STRT_PRD_DE": "2019",
+   "END_PRD_DE": "2019"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1018A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2018년)",
+   "STRT_PRD_DE": "2018",
+   "END_PRD_DE": "2018"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1017A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2017년)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2017"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FP1016A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2016년)",
+   "STRT_PRD_DE": "2016",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1530",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1530",
+   "TBL_NM": "[광업,제조업]시·도별/품목별 사업체수, 생산액, 출하 및 연말 재고액(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632H",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2014년)",
+   "STRT_PRD_DE": "2014",
+   "END_PRD_DE": "2014"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632E",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2011년)",
+   "STRT_PRD_DE": "2011",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632G",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2013년)",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2013"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3021",
+   "TBL_NM": "[광업,제조업]시도, 품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3021",
+   "TBL_NM": "[광업,제조업]시도, 품목분류별 사업체수,생산액,출하 및 연말재고액(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632F",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상, 2012년)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2012"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1632C",
+   "TBL_NM": "품목분류별 사업체수, 생산액, 출하액 및 연말재고액(10명 이상, 2008년)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2008"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1632A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명 이상, 2007년)",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1633A",
+   "TBL_NM": "임가공품목별 사업체수 및 수입액(10명 이상, 2007년)",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "399",
+   "TBL_ID": "TX_399030019",
+   "TBL_NM": "단지별 현황(2001.1/4~2007.4/4)",
+   "STRT_PRD_DE": "2001",
+   "END_PRD_DE": "2007"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1632D",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(10명이상)",
+   "STRT_PRD_DE": "2009",
+   "END_PRD_DE": "2009"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1532A",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상, 2005년~2006년)",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1532",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상, 2004년)",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2004"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1530",
+   "TBL_NM": "품목분류별 사업체수,생산액,출하 및 연말재고액(5명이상,2003년)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50001_11",
+   "TBL_NM": "서울특별시/구산업별/사업체구분별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50004_11",
+   "TBL_NM": "서울특별시/구산업별/종사상지위별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50002_35",
+   "TBL_NM": "전라북도/구산업별/조직형태별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50003_35",
+   "TBL_NM": "전라북도/구산업별/종사자규모별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50003_11",
+   "TBL_NM": "서울특별시/구산업별/종사자규모별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50001_24",
+   "TBL_NM": "광주광역시/구산업별/사업체구분별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50004_36",
+   "TBL_NM": "전라남도/구산업별/종사상지위별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50003_36",
+   "TBL_NM": "전라남도/구산업별/종사자규모별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50002_11",
+   "TBL_NM": "서울특별시/구산업별/조직형태별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50002_36",
+   "TBL_NM": "전라남도/구산업별/조직형태별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50004_35",
+   "TBL_NM": "전라북도/구산업별/종사상지위별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "INH_1K50001_36",
+   "TBL_NM": "전라남도/구산업별/사업체구분별(＇93-＇98)",
+   "STRT_PRD_DE": "1993",
+   "END_PRD_DE": "1998"
+  }
+ ],
+ "농림어업 지역내총부가가치": [
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_20603_O001010",
+   "TBL_NM": "경제활동별 지역내 총생산(2020년 기준년 연쇄가격)",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_20603_O001009",
+   "TBL_NM": "경제활동별 지역내 총생산(당해년 가격)",
+   "STRT_PRD_DE": "2013",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "711",
+   "TBL_ID": "DT_JEONJU_IE_02",
+   "TBL_NM": "경제활동별 지역내 총생산(기준년 가격)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "204",
+   "TBL_ID": "DT_204002_O000008",
+   "TBL_NM": "경제활동별 시내 총생산(2020년 기준년 연쇄가격)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "204",
+   "TBL_ID": "DT_204002_O000007",
+   "TBL_NM": "경제활동별 시내 총생산(당해년 가격)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "208",
+   "TBL_ID": "DT_20802N_421",
+   "TBL_NM": "경제활동별 시(도)내 총생산(당해년가격)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "208",
+   "TBL_ID": "DT_20802N_422",
+   "TBL_NM": "경제활동별 시(도)내 총생산(2020년 연쇄가격)",
+   "STRT_PRD_DE": "2021",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "205",
+   "TBL_ID": "DT_20503_O001002",
+   "TBL_NM": "경제활동별 시내 총생산(당해년 가격)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_GRDP201025_02",
+   "TBL_NM": "대전광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "205",
+   "TBL_ID": "DT_20503_O001003",
+   "TBL_NM": "경제활동별 시내 총생산(기준년가격)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "218",
+   "TBL_ID": "DT_21802_O001003N02",
+   "TBL_NM": "경제활동별 도내 총생산(2020기준년 연쇄가격)",
+   "STRT_PRD_DE": "2022",
+   "END_PRD_DE": "2023"
+  },
+  {
+   "ORG_ID": "214",
+   "TBL_ID": "DT_2015Y35GRDP2",
+   "TBL_NM": "전라북도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "218",
+   "TBL_ID": "DT_21802_O001003N01",
+   "TBL_NM": "경제활동별 도내 총생산(2015기준년 연쇄가격)",
+   "STRT_PRD_DE": "2017",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "201",
+   "TBL_ID": "DT_201012_D040011",
+   "TBL_NM": "서울특별시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "215",
+   "TBL_ID": "DT_GRDP201036_02",
+   "TBL_NM": "전라남도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "204",
+   "TBL_ID": "DT_GRDP201023_02",
+   "TBL_NM": "인천광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "212",
+   "TBL_ID": "DT_GRDP201033_02",
+   "TBL_NM": "충청북도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "214",
+   "TBL_ID": "DT_GRDP201035_02",
+   "TBL_NM": "전라북도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "215",
+   "TBL_ID": "DT_GRDP200536_02",
+   "TBL_NM": "전라남도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "207",
+   "TBL_ID": "DT_GRDP_2015_02",
+   "TBL_NM": "울산광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2021"
+  },
+  {
+   "ORG_ID": "770",
+   "TBL_ID": "DT_77001_O001002",
+   "TBL_NM": "경제활동별 지역내 총생산(당해년 가격)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "770",
+   "TBL_ID": "DT_77001_O001003",
+   "TBL_NM": "경제활동별 지역내 총생산(기준년 가격)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "205",
+   "TBL_ID": "DT_GRDP201024_02",
+   "TBL_NM": "광주광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "216",
+   "TBL_ID": "DT_GRDP201037_02",
+   "TBL_NM": "경상북도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "213",
+   "TBL_ID": "DT_GRDP201034_02",
+   "TBL_NM": "충청남도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "203",
+   "TBL_ID": "DT_GRDP201022_02",
+   "TBL_NM": "대구광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "202",
+   "TBL_ID": "DT_GRDP201021_02",
+   "TBL_NM": "부산광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "211",
+   "TBL_ID": "DT_GRDP201032_02",
+   "TBL_NM": "강원도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "210",
+   "TBL_ID": "DT_GRDP201031_02",
+   "TBL_NM": "경기도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "217",
+   "TBL_ID": "DT_GRDP201038_02",
+   "TBL_NM": "경상남도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "1998",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_20603_O001002",
+   "TBL_NM": "경제활동별 지역내 총생산(당해년 가격)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2012"
+  },
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_20603_O001003",
+   "TBL_NM": "경제활동별 지역내 총생산(2005 기준년 가격)",
+   "STRT_PRD_DE": "2012",
+   "END_PRD_DE": "2012"
+  },
+  {
+   "ORG_ID": "218",
+   "TBL_ID": "DT_21802_O001003N",
+   "TBL_NM": "경제활동별 도내 총생산(기준년 가격)(2010년기준)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "218",
+   "TBL_ID": "DT_21802_O001002N",
+   "TBL_NM": "경제활동별 도내 총생산(당해년 가격)(2010년기준)",
+   "STRT_PRD_DE": "2008",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "206",
+   "TBL_ID": "DT_20603_O001003_1",
+   "TBL_NM": "경제활동별 지역내 총생산(2005기준년가격)(2006~2011)",
+   "STRT_PRD_DE": "2006",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "203",
+   "TBL_ID": "DT_GRDP200522_02",
+   "TBL_NM": "대구광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "217",
+   "TBL_ID": "DT_GRDP200538_02",
+   "TBL_NM": "경상남도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2001",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "207",
+   "TBL_ID": "DT_GRDP201026_02",
+   "TBL_NM": "울산광역시 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2005",
+   "END_PRD_DE": "2016"
+  },
+  {
+   "ORG_ID": "211",
+   "TBL_ID": "DT_GRDP200532_02",
+   "TBL_NM": "강원도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2011"
+  },
+  {
+   "ORG_ID": "212",
+   "TBL_ID": "DT_GRDP200533_02",
+   "TBL_NM": "충청북도 경제활동별 지역내총부가가치 및 요소소득",
+   "STRT_PRD_DE": "2000",
+   "END_PRD_DE": "2011"
+  }
+ ],
+ "식료품 제조업 생산액 시군구": [
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1101",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2024"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1001_S",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2020",
+   "END_PRD_DE": "2022"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1001",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2007",
+   "END_PRD_DE": "2020"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1FS1101_R",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "2016",
+   "END_PRD_DE": "2019"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1528",
+   "TBL_NM": "[광업,제조업]산업분류별/행정구역별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1528_10",
+   "TBL_NM": "[광업,제조업]산업분류별/행정구역별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI1528",
+   "TBL_NM": "[광업,제조업]산업분류별/행정구역별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2015",
+   "END_PRD_DE": "2015"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F160622",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(10명 이상)",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2014"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3017",
+   "TBL_NM": "[광업,제조업]산업분류 및 행정구역별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1KI3017",
+   "TBL_NM": "[광업,제조업]산업분류 및 행정구역별 주요지표(10인 이상)",
+   "STRT_PRD_DE": "2010",
+   "END_PRD_DE": "2010"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F15062",
+   "TBL_NM": "시도(시군구)/산업분류별 주요지표(5명 이상)",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP36",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 종사상지위별 성별 종사자수",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP38",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 종사상지위별 종사자수",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP37",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 사업체수 및 종사자수(성별)",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP39",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 종사상지위별, 성별 종사자수",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP34",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 사업체수 및 종사자수(성별)",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP35",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 종사상지위별 종사자수",
+   "STRT_PRD_DE": "2004",
+   "END_PRD_DE": "2006"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1513",
+   "TBL_NM": "시도(시군구)/산업분류별 부지면적 및 임차료(5명이상)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP14",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 사업체수 및 종사자수(성별)",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP15",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 종사상지위별 종사자수",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP17",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 사업체수 및 종사자수(성별)",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP16",
+   "TBL_NM": "시군구별(7개시), 산업별, 규모별, 종사상지위별 성별 종사자수",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "101",
+   "TBL_ID": "DT_1F1524",
+   "TBL_NM": "시도(시군구)/산업분류별 부지면적 및 임차료(4명이하)",
+   "STRT_PRD_DE": "2003",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP19",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 종사상지위별, 성별 종사자수",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_118N_SAUP18",
+   "TBL_NM": "시군구별(9개도), 산업별, 규모별, 종사상지위별 종사자수",
+   "STRT_PRD_DE": "2002",
+   "END_PRD_DE": "2003"
+  },
+  {
+   "ORG_ID": "118",
+   "TBL_ID": "DT_SAUP120",
+   "TBL_NM": "시도별, 시군구별 사업체수 및 종사자수",
+   "STRT_PRD_DE": "1999",
+   "END_PRD_DE": "2002"
+  }
+ ]
+}
