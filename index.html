@@ -6,22 +6,22 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>박종혁의 지역산업 스마트 통계분석</title>
+<title>행정학박사 박종혁의 지역산업·공간정보 스마트 분석</title>
 <meta name="naver-site-verification" content="482cb6a3d9cb4585effe9996caf3c4cbfb46b7e3" />
 <meta name="description" content="공공데이터로 전국·시도·시군구·읍면동 산업 통계를 지도와 그래프로 분석하고 보고서로 만드는 비영리 사이트">
 <link rel="canonical" href="https://gbstatistics.kr/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="박종혁의 지역산업 스마트 통계분석">
-<meta property="og:title" content="박종혁의 지역산업 스마트 통계분석">
+<meta property="og:site_name" content="행정학박사 박종혁의 지역산업·공간정보 스마트 분석">
+<meta property="og:title" content="행정학박사 박종혁의 지역산업·공간정보 스마트 분석">
 <meta property="og:description" content="공공데이터로 지역산업을 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트">
 <meta property="og:url" content="https://gbstatistics.kr/">
 <meta property="og:image" content="https://gbstatistics.kr/og-image.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="박종혁의 지역산업 스마트 통계분석 — 5극3특 권역과 17개 시도 입체 지도">
+<meta property="og:image:alt" content="행정학박사 박종혁의 지역산업·공간정보 스마트 분석 — 5극3특 권역과 17개 시도 입체 지도">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="박종혁의 지역산업 스마트 통계분석">
+<meta name="twitter:title" content="행정학박사 박종혁의 지역산업·공간정보 스마트 분석">
 <meta name="twitter:description" content="공공데이터로 지역산업을 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트">
 <meta name="twitter:image" content="https://gbstatistics.kr/og-image.png?v=2">
 <meta name="theme-color" content="#1D5674">
@@ -35,9 +35,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129c8">
-<script src="assets/theme.js?v=20261129c8"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129c8"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261129c9">
+<script src="assets/theme.js?v=20261129c9"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129c9"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -67,7 +67,7 @@
 
 <header class="site-head">
   <div class="wrap">
-    <a class="brand" href="#home"><b>박종혁의</b><span>지역산업 스마트 통계분석</span></a>
+    <a class="brand" href="#home"><b>행정학박사 박종혁의</b><span>지역산업·공간정보 스마트 분석</span></a>
     <button type="button" class="m-disp-btn" data-disp aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="보기 설정: 화면 밝기와 글자 크기"><svg aria-hidden="true"><use href="#i-view"/></svg></button>
     <button type="button" class="m-menu-btn" data-msheet aria-haspopup="dialog" aria-controls="msheet" aria-label="전체 메뉴 열기"><svg aria-hidden="true"><use href="#i-grid"/></svg></button>
     <nav class="nav" aria-label="주요 메뉴">
@@ -83,7 +83,22 @@
     </nav>
     <nav class="nav nav-main" aria-label="분석 메뉴">
       <div class="nav-row main">
-        <a href="#indicators" class="nav-ic"><svg aria-hidden="true"><use href="#i-formula"/></svg>주요 경제지표 소개</a>
+        <div class="nav-grp">
+          <button type="button" class="nav-grp-btn" data-views="indicators econ" aria-expanded="false" aria-controls="nav-sub-econ"><svg class="nav-i" aria-hidden="true"><use href="#i-formula"/></svg>경제지표·동향<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub two" id="nav-sub-econ">
+            <div class="nav-col">
+              <p class="nav-col-t">경제 동향 · 한국은행</p>
+              <a href="#econ"><b>경제 동향 한눈에</b><span>물가·금리·환율·수출·경기심리</span></a>
+              <a href="#econ/region"><b>지역 경기·금융</b><span>경기 날씨 지도, 대출·연체율, 땅값, 미분양</span></a>
+              <a href="#econ/calc"><b>물가 계산기</b><span>그때 그 돈은 지금 얼마일까</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">지표 소개</p>
+              <a href="#indicators"><b>주요 경제지표 소개</b><span>입지계수·증가율 등 25가지 뜻과 계산법</span></a>
+              <a href="#calcs"><b>직접 계산해 보기</b><span>숫자를 바꿔 지표를 계산</span></a>
+            </div>
+          </div>
+        </div>
         <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
         <div class="nav-grp">
           <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" aria-expanded="false" aria-controls="nav-sub-region"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -154,7 +169,7 @@
     <div class="wrap">
       <div>
         <p class="eyebrow">공공데이터로 읽는 지역산업</p>
-        <h1>박종혁의<br><em>지역산업 <span class="nw">스마트 통계분석</span></em></h1>
+        <h1>행정학박사 박종혁의<br><em>지역산업·공간정보 <span class="nw">스마트 분석</span></em></h1>
         <p class="lead">어려운 통계를 누구나 읽을 수 있게. 지역산업을 국가데이터처(옛&nbsp;통계청)·고용노동부·관세청 등이 공개한 통계로 분석하고, 지표의 뜻과 계산법을 함께 풀어 씁니다. 숫자마다 출처와 기준 연도를 적습니다.</p>
         <div class="actions">
           <a class="btn smart" href="#analysis/smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
@@ -279,7 +294,7 @@
         </ul>
       </div>
       <article class="greet-letter">
-        <p>안녕하십니까. 「박종혁의 지역산업 스마트 통계분석」을 찾아 주셔서 감사합니다.</p>
+        <p>안녕하십니까. 「행정학박사 박종혁의 지역산업·공간정보 스마트 분석」을 찾아 주셔서 감사합니다.</p>
         <p>지역산업 정책은 정확한 진단에서 출발합니다. 그러나 현장에서 필요한 통계는 여러 기관에 흩어져 있고, 조사 범위와 산업분류, 공표 시기가 서로 달라 같은 지역, 같은 업종을 두고도 숫자가 엇갈리기 쉽습니다. 보고서 한 편을 쓰기 위해 표를 내려받고 코드를 맞추는 데 많은 시간을 들이는 일도 흔합니다.</p>
         <p>이 사이트는 그렇게 흩어진 공공데이터를 한데 모아, 전국 17개 시도와 시군구, 5극3특 권역을 같은 기준으로 비교할 수 있도록 만든 개인 비영리 데이터베이스입니다. 지도를 눌러 지역으로 들어가고, 업종을 대분류부터 세세분류까지 내려가며, 입지계수와 증가율, 변이할당분석 같은 지표를 기간을 바꿔 가며 직접 확인하실 수 있습니다.</p>
         <p>숫자 하나에도 근거가 있어야 한다는 생각으로, 모든 수치에 출처와 기준연도를 적고 계산 방법을 공개했습니다. 통계마다 숫자가 다른 이유와 지표를 읽는 법도 함께 풀어 두었습니다.</p>
@@ -295,6 +310,19 @@
         </div>
         <p class="greet-note">이 사이트의 분석과 해설은 관리자 개인의 견해이며 소속 기관이나 관련 기관의 공식 입장과 다를 수 있습니다.</p>
       </article>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────── 주요 경제지표 동향(한국은행) ───────────── -->
+<div class="view" id="econ" data-view="econ" hidden>
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>주요 경제지표 동향<small id="econ-title">경제 동향 한눈에</small></h2>
+        <p>한국은행 경제통계시스템의 물가·금리·환율·수출·경기심리와 지역 경기·금융 자료를 매달 자동으로 받아 그래프로 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
+      </div>
+      <div id="econ-root" class="econ" aria-live="polite"><p class="note">한국은행 자료를 불러오는 중입니다.</p></div>
     </div>
   </section>
 </div>
@@ -523,7 +551,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>개발자 및 관리자 소개</h2>
-        <p>「박종혁의 지역산업 스마트 통계분석」은 박종혁이 개인 자격으로 운영하는 비영리 사이트입니다. 분석과 해설은 관리자 개인의 견해이며 소속 기관이나 관련 기관의 공식 입장과 다를 수 있습니다.</p>
+        <p>「행정학박사 박종혁의 지역산업·공간정보 스마트 분석」은 박종혁이 개인 자격으로 운영하는 비영리 사이트입니다. 분석과 해설은 관리자 개인의 견해이며 소속 기관이나 관련 기관의 공식 입장과 다를 수 있습니다.</p>
       </div>
       <div class="profile">
         <div class="who">
@@ -664,7 +692,7 @@
           <a class="man-cover" href="manual/gbstatistics-manual.pdf" target="_blank" rel="noopener" aria-label="사용 매뉴얼 PDF 열기"><img src="manual/cover.webp?v=3" width="600" height="850" alt="사용 매뉴얼 표지" loading="lazy"></a>
           <div class="man-info">
             <p class="man-kicker">PDF · A4</p>
-            <h3>「박종혁의 지역산업 스마트 통계분석」<br>사용 매뉴얼</h3>
+            <h3>「행정학박사 박종혁의 지역산업·공간정보 스마트 분석」<br>사용 매뉴얼</h3>
             <dl class="man-meta">
               <div><dt>분량</dt><dd id="man-pages">25쪽</dd></div>
               <div><dt>파일 크기</dt><dd id="man-size">4.7MB</dd></div>
@@ -909,7 +937,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>개인정보처리방침</h2>
-        <p>「박종혁의 지역산업 스마트 통계분석」 누리집(gbstatistics.kr)과 안드로이드 앱에 함께 적용합니다.</p>
+        <p>「행정학박사 박종혁의 지역산업·공간정보 스마트 분석」 누리집(gbstatistics.kr)과 안드로이드 앱에 함께 적용합니다.</p>
       </div>
       <article class="policy">
         <p class="policy-lead">이 사이트와 앱은 이용자의 개인정보를 수집하지 않습니다.</p>
@@ -1004,7 +1032,7 @@
   <a href="#home"><svg aria-hidden="true"><use href="#i-home"/></svg><span>홈</span></a>
   <a href="#analysis" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg smart pop"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>지역분석</span></a>
   <a href="#analysis/theme" data-fam="theme"><svg aria-hidden="true"><use href="#i-layers"/></svg><span>산업테마</span></a>
-  <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg><span>경제지표</span></a>
+  <a href="#econ" data-views="indicators econ"><svg aria-hidden="true"><use href="#i-formula"/></svg><span>경제지표</span></a>
   <button type="button" class="tab-menu" data-msheet aria-haspopup="dialog" aria-controls="msheet"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>전체 메뉴</span></button>
 </nav>
 
@@ -1013,7 +1041,7 @@
   <section class="msheet-panel" role="dialog" aria-modal="true" aria-labelledby="msheet-t">
     <div class="msheet-grab" aria-hidden="true"></div>
     <div class="msheet-head">
-      <div><p class="msheet-k">박종혁의 지역산업 스마트 통계분석</p><h2 id="msheet-t">전체 메뉴</h2></div>
+      <div><p class="msheet-k">행정학박사 박종혁의 지역산업·공간정보 스마트 분석</p><h2 id="msheet-t">전체 메뉴</h2></div>
       <button type="button" class="msheet-x" data-close aria-label="메뉴 닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <div class="msheet-body">
@@ -1035,6 +1063,12 @@
         <a href="#analysis/vs-sido" data-fam="vs-sido"><svg aria-hidden="true"><use href="#i-compare"/></svg><b>광역 비교분석</b><span>시도·권역 나란히</span></a>
         <a href="#analysis/vs-sgg" data-fam="vs-sgg"><svg aria-hidden="true"><use href="#i-compare"/></svg><b>시군 비교분석</b><span>시군구 나란히</span></a>
         <a href="place/"><svg aria-hidden="true"><use href="#i-pin"/></svg><b>입지·산업단지</b><span>카카오 지도·로드뷰</span></a>
+      </div>
+      <p class="ms-sec">경제지표·동향</p>
+      <div class="ms-grid">
+        <a href="#econ"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>경제 동향 한눈에</b><span>물가·금리·환율·수출</span></a>
+        <a href="#econ/region"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 경기·금융</b><span>경기 날씨 지도·연체율</span></a>
+        <a href="#econ/calc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>물가 계산기</b><span>그때 그 돈은 지금</span></a>
         <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>주요 경제지표</b><span>뜻과 계산법</span></a>
       </div>
       <p class="ms-sec">사이트</p>
@@ -1051,8 +1085,9 @@
   </section>
 </div>
 
-<script src="assets/site.js?v=20261129c8" defer></script>
-<script src="assets/explore.js?v=20261129c8" defer></script>
-<script src="assets/indicators.js?v=20261129c8" defer></script>
+<script src="assets/site.js?v=20261129c9" defer></script>
+<script src="assets/explore.js?v=20261129c9" defer></script>
+<script src="assets/indicators.js?v=20261129c9" defer></script>
+<script src="assets/econ.js?v=20261129c9" defer></script>
 </body>
 </html>

@@ -95,14 +95,16 @@ def main():
                   "note": "월별 자료는 2015년 1월부터, 시도 가계 자산·부채·소득은 2017년부터. 지역 경기·소비자 심리는 한국은행 지역본부 조사(권역·도시 단위 포함)."},
          "nat": {}, "reg": {}, "ann": {}}
 
-    def nat(key, label, stat, cyc, *codes, unit=None):
-        s = search(stat, cyc, M0 if cyc == "M" else A0, M1 if cyc == "M" else A1, *codes)
+    def nat(key, label, stat, cyc, *codes, unit=None, start=None):
+        s = search(stat, cyc, start or (M0 if cyc == "M" else A0), M1 if cyc == "M" else A1, *codes)
         if s["t"]:
             D["nat"][key] = {"name": label, "unit": unit or s["unit"], "stat": stat, "table": s["table"], "t": s["t"], "v": s["v"]}
             print("nat", key, len(s["t"]), s["t"][-1])
 
     nat("rate", "한국은행 기준금리", "722Y001", "M", "0101000", unit="연%")
     nat("cpi", "소비자물가지수(총지수)", "901Y009", "M", "0", unit="2020=100")
+    # 물가 계산기용: 소비자물가 총지수를 공표 첫해(1965년)부터
+    nat("cpi_all", "소비자물가지수(총지수, 1965년부터)", "901Y009", "M", "0", unit="2020=100", start="196501")
     for code, nm in codes_of(items("901Y009"), "계정항목", "M"):
         if nm in ("식료품 및 비주류음료", "주택, 수도, 전기 및 연료", "교통", "음식 및 숙박"):
             nat("cpi_" + code, "소비자물가지수(" + nm + ")", "901Y009", "M", code, unit="2020=100")

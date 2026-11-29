@@ -1884,7 +1884,7 @@
     hold.appendChild(el('p', 'note', '불러오는 중…'));
     Promise.all(ids.map(function (id) { return FILES[id] || region(id); })).then(function () { st.cmp = ids; setCmpHash(); drawCompare(hold, ids); })
       .catch(function (e) { hold.textContent = '비교 자료를 불러오지 못했습니다. (' + e.message + ')'; });
-    document.title = (kind === 'sido' ? '광역 단위 비교분석' : '시군 단위 비교분석') + ' · 박종혁의 지역산업 스마트 통계분석';
+    document.title = (kind === 'sido' ? '광역 단위 비교분석' : '시군 단위 비교분석') + ' · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
   }
 
 
@@ -2250,7 +2250,7 @@
       var fT = '700 19px ' + fam, fS = '400 13px ' + fam, fR = '400 11.5px ' + fam, fL = '400 12px ' + fam;
       if (opt.bare) pad = 12, W = Math.max.apply(null, rows.map(rowW)) + pad * 2;
       var tl = opt.bare ? [] : wrap(h4 ? h4.textContent : '', fT, W - pad * 2), sl = !opt.bare && sub ? wrap(sub.textContent, fS, W - pad * 2) : [];
-      var srcl = []; if (!opt.bare) { srcs.forEach(function (s) { srcl = srcl.concat(wrap(s, fR, W - pad * 2)); }); srcl = srcl.concat(wrap('박종혁의 지역산업 스마트 통계분석 · gbstatistics.kr', fR, W - pad * 2)); }
+      var srcl = []; if (!opt.bare) { srcs.forEach(function (s) { srcl = srcl.concat(wrap(s, fR, W - pad * 2)); }); srcl = srcl.concat(wrap('행정학박사 박종혁의 지역산업·공간정보 스마트 분석 · gbstatistics.kr', fR, W - pad * 2)); }
       cx.font = fL; var legRows = 0, lxw = pad; leg.forEach(function (l, i) { var wd = (l.c ? 18 : 0) + cx.measureText(l.t).width + 22; if (i === 0 || lxw + wd > W - pad) { legRows++; lxw = pad; } lxw += wd; });
       var legH = leg.length ? 26 * legRows : 0;
       var fC = '700 14px ' + fam;
@@ -2323,7 +2323,7 @@
   function smBlocks(reps, style) {
     var o0 = reps[0].o, names = reps.map(function (rp) { return ipName(rp.o.r); }), I = o0.node === '0' ? '전체 산업' : o0.name;
     var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
-    var B = [{ t: 'title', text: names.join('·') + ' ' + I + ' 통계 분석(' + per(o0) + ')' }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) · 공표 통계를 정해진 계산식으로 정리' }];
+    var B = [{ t: 'title', text: names.join('·') + ' ' + I + ' 통계 분석(' + per(o0) + ')' }, { t: 'r', text: '작성 ' + today + ' · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) · 공표 통계를 정해진 계산식으로 정리' }];
     if (reps.length >= 2) {
       B.push({ t: 'h', text: '비교 요약' });
       B.push({ t: 'table', head: ['지역', '종사자(명)', '기준 지역 대비(%)', '입지계수', '연평균 증가율(%)', '지역할당효과(명)'], widths: [3, 2, 2, 1.5, 2, 2],
@@ -2671,7 +2671,7 @@
     }
     btn.addEventListener('click', function () { fromText(inp.value); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fromText(inp.value); } });
-    document.title = '스마트 분석 · 박종혁의 지역산업 스마트 통계분석';
+    document.title = '스마트 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     if (q && /^r:/.test(q)) { smParse(q); SM.notes = []; drawWz(); make(false); }
     else if (q) { inp.value = q; drawWz(); fromText(q); }
     else { if (!SM.regs.length) { SM.regs = ['37']; SM.act = '37'; setOne('C'); } drawWz(); }
@@ -3272,7 +3272,7 @@
       return settle().then(function () {
         var I = code === '0' ? '' : ' ' + kname(code, 'est');
         var B = [{ t: 'title', text: fullName(r) + I + ' 산업 분석 보고서' + (rp ? '(' + per(rp.o) + ')' : '') },
-          { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업 스마트 통계분석(gbstatistics.kr) · 분석 화면의 그래프와 공표 통계를 정해진 계산식으로 정리' }];
+          { t: 'r', text: '작성 ' + today + ' · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) · 분석 화면의 그래프와 공표 통계를 정해진 계산식으로 정리' }];
         if (rp) {
           B.push({ t: 'h', text: 'Ⅰ. 분석 요약' });
           rp.warn.forEach(function (w) { B.push({ t: 'r', text: '※ ' + w }); });
@@ -3701,7 +3701,7 @@
       }
       if (kst.sel) { var so = rows.filter(function (o) { return o.c === kst.sel; })[0]; if (so) showDetail(so); }
     }
-    document.title = '산업분류별 분석 · 박종혁의 지역산업 스마트 통계분석';
+    document.title = '산업분류별 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
   }
 
   /* ───── 5극3특 분석 ───── */
@@ -3767,7 +3767,7 @@
       var hh = el('div', 'card-top'); hh.appendChild(el('h4', null, '권역별 업종 입지계수와 추이')); cc.appendChild(hh);
       var hold = el('div', 'rx-cmp-body'); cc.appendChild(hold);
       st.vs = '5g3t'; st.cmp = KW.slice(); drawCompare(hold, KW.slice());
-      document.title = '5극3특 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '5극3특 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     });
   }
 
@@ -3911,7 +3911,7 @@
       csvButton(foot, cx.name + '_법인공장', ['회사명', '생산품'], function () { return rows(q.value.trim()); });
       src(foot, '자료: 한국산업단지공단 「전국등록공장현황」(공공데이터포털, 2024년 12월 31일 기준). 개인사업자 공장은 수에만 넣고 이름은 싣지 않습니다.');
       if (r) { var back = el('a', 'btn ghost', fullName(r) + ' 분석 보기'); back.href = '#analysis/' + r.id; body.appendChild(back); }
-      document.title = cx.name + ' · 박종혁의 지역산업 스마트 통계분석';
+      document.title = cx.name + ' · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function () { body.appendChild(el('p', 'note', '산업단지 자료를 불러오지 못했습니다.')); });
   }
 
@@ -4008,7 +4008,7 @@
         smalls.forEach(function (x) { t2.appendChild(tile(x, true)); });
       }
       thBody(body, f, g);
-      document.title = g.name + ' · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = g.name + ' · 산업테마 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '산업테마 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   function thBody(body, f, g) {
@@ -4235,7 +4235,7 @@
       });
       var grid = el('div', 'charts'); body.appendChild(grid);
       j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid); poFinder(grid, 'jr65');
-      document.title = '지역주력산업 65 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '지역주력산업 65 · 산업테마 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '지역주력산업 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   function j65Region(rid) { return J65.regions.filter(function (r) { return r.id === rid; })[0]; }
@@ -4444,7 +4444,7 @@
         ['지정 권역이 1위', String(first), '개 엔진', '비수도권 7개 권역 가운데 엔진 업종 종사자 1위'], ['특화 강점(입지계수 1.2 이상)', String(strong), '개 엔진', '두 권역 이상이 함께 쓰는 업종 ' + multi + '개']]);
       var grid = el('div', 'charts'); body.appendChild(grid);
       gxMap(grid); gxFit(grid, fits); gxShare(grid); gxList(grid, fits); poFinder(grid, 'gex');
-      document.title = '성장엔진 25개 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '성장엔진 25개 · 산업테마 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '성장엔진 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   function gxMap(grid) {
@@ -4592,7 +4592,7 @@
       body.appendChild(el('p', 'tm-lead', '세 가지 지역산업 정책 — 5극3특 성장엔진(산업통상부), 지역주력산업(2026 개편)과 개편 전 지역특화(주력)산업(중소벤처기업부·중진공) — 을 같은 분야 틀에 놓고, 시도끼리 견주고, 업종코드로 거꾸로 찾습니다.'));
       var grid = el('div', 'charts'); body.appendChild(grid);
       pcMatrix(grid); pcTwo(grid); pcOld(grid); pcCode(grid); poFinder(grid, 'pcmp');
-      document.title = '비교·찾기 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '비교·찾기 · 산업테마 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '비교 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   var PO_COLS = ['21', '26', '38', '22', '37', '24', '36', '25', '29', '33', '34', '35', '32', '39'];
@@ -4841,7 +4841,7 @@
       var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '시도')); lab.appendChild(ss); pk.appendChild(lab);
       seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { fc.sid = k; fcRe(); }, '자주 보는 시도');
       fcBody(body);
-      document.title = '식품 가치사슬 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '식품 가치사슬 · 산업테마 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '식품 가치사슬 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   function fcBody(body) {
@@ -5110,7 +5110,7 @@
       popDetail(grid, R);
       popDesCard(grid);
       popTable(grid, R, ids);
-      document.title = '인구·지역소멸 분석 · 박종혁의 지역산업 스마트 통계분석';
+      document.title = '인구·지역소멸 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
   function popCls(m, o, qs) {
@@ -5456,7 +5456,7 @@
           render();
           var pk = $('.rx-pick');
           if (moved && pk && pk.getBoundingClientRect().top < 0) pk.scrollIntoView({ block: 'start' });
-          document.title = fullName(r) + ' · 지역산업 분석 · 박종혁의 지역산업 스마트 통계분석';
+          document.title = fullName(r) + ' · 지역산업 분석 · 행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
         });
       }).catch(function (e) {
         body.textContent = '';
