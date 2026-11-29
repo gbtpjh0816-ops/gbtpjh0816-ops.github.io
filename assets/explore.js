@@ -1800,16 +1800,31 @@
   var SMART_EX = ['구미 반도체', '경북 자동차부품', '포항 1차금속', '대구 의료기기', '구미 창원 평택 비교', '이차전지', '대경권 로봇', '경산 제조업'];
   function norm(t) { return (t || '').replace(/\s+/g, '').toLowerCase(); }
   function findRegions(q) {
-    var out = [], nq = norm(q);
+    // 이름이 겹쳐 잡히는 것을 막는다: 띄어쓰기를 지운 검색어에서 더 긴 이름이 먼저 자리를 차지하고,
+    // 그 자리와 일부만 겹치는 짧은 이름(예: '종로구 로봇'의 '구로', '광진 도소매'의 '진도', '부산진'의 '부산')은 버린다.
+    // '경북 구미', '대구 중구'처럼 시도를 앞에 붙여 적은 시군구는 그 시군구 하나로 본다.
+    var nq = norm(q), cands = [];
+    function base(n) { return n.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구)$/, ''); }
     IDX.regions.forEach(function (r) {
-      var names = [r.name, r.short, fullName(r), r.name.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구)$/, '')].filter(Boolean).map(norm);
-      names.forEach(function (n) { if (n.length >= 2 && nq.indexOf(n) >= 0) out.push([r, n.length]); });
+      var names = [[r.name, 0], [r.short, 0], [fullName(r), 1], [base(r.name), 0]];
+      if (r.level === 2 && BY[r.parent]) [BY[r.parent].short, BY[r.parent].name].forEach(function (p) { if (p) { names.push([p + r.name, 1]); if (base(r.name).length >= 2) names.push([p + base(r.name), 1]); } });
+      names.forEach(function (x) {
+        var n = norm(x[0]); if (!x[0] || n.length < 2) return;
+        for (var i = nq.indexOf(n); i >= 0; i = nq.indexOf(n, i + 1)) cands.push({ r: r, s: i, e: i + n.length, q: x[1] });
+      });
     });
-    out.sort(function (a, b) { return b[1] - a[1]; });
-    var seen = {}, res = [];
-    out.forEach(function (o) { var r = o[0]; if (seen[r.id]) return; if (r.level === 2 && res.some(function (x) { return x.level === 1 && x.id === r.parent; }) === false && nq.indexOf(norm(r.name.replace(/(시|군|구)$/, ''))) < 0) return; seen[r.id] = 1; res.push(r); });
-    // 같은 이름이 겹치면(예: '중구') 앞에 시도가 함께 적힌 것만 남긴다
-    return res.filter(function (r) { if (r.level !== 2) return true; var dup = IDX.regions.filter(function (x) { return x.level === 2 && x.name === r.name; }).length > 1; return !dup || res.some(function (x) { return x.id === r.parent; }) || nq.indexOf(norm(fullName(r))) >= 0; })
+    cands.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s) || a.s - b.s || a.r.level - b.r.level; });
+    var spans = [], res = [], qual = {}, at = {};
+    cands.forEach(function (c) {
+      if (spans.some(function (sp) { return c.s < sp[1] && c.e > sp[0] && !(c.s === sp[0] && c.e === sp[1]); })) return;
+      if (!spans.some(function (sp) { return sp[0] === c.s && sp[1] === c.e; })) spans.push([c.s, c.e]);
+      if (c.q) qual[c.r.id] = 1;
+      if (at[c.r.id] == null) { at[c.r.id] = c.s + ':' + c.e; res.push(c.r); }
+    });
+    // 같은 글자를 시도와 시군구가 함께 차지하면(예: '광주' = 광주광역시·경기 광주시, '제주' = 제주도·제주시) 시도를 고른다. 시군구는 '광주시', '제주시'처럼 적으면 된다
+    res = res.filter(function (r) { return !(r.level === 2 && res.some(function (x) { return x.level !== 2 && at[x.id] === at[r.id]; })); });
+    // 같은 이름이 겹치면(예: '중구') 시도와 함께 적힌 것만 남긴다
+    return res.filter(function (r) { if (r.level !== 2) return true; var dup = IDX.regions.filter(function (x) { return x.level === 2 && x.name === r.name; }).length > 1; return !dup || qual[r.id] || res.some(function (x) { return x.id === r.parent; }); })
       .filter(function (r, i, arr) { return !(r.level === 1 && arr.some(function (x) { return x.level === 2 && x.parent === r.id; }) && nq.indexOf(norm(r.name)) < 0 && nq.indexOf(norm(r.short || '')) < 0); });
   }
   function findIndustries(q, regionsFound) {
