@@ -310,6 +310,51 @@ def probe2():
     return {"calls": CALLS, "ok": {k: sum(1 for r in v if r.get("ok")) for k, v in out["svc"].items()}}
 
 
+SVC.update({"gov_k": ("15157719", "OnbidGvwsGnrPrptInfSrvc/getGvwsGnrPrptInf", "정부재산목록 국유일반재산"),
+            "gov_p": ("15157725", "OnbidPbownGnrPrptInfSrvc/getPbownGnrPrptInf", "정부재산목록 공유일반재산"),
+            "gov_j": ("15157733", "OnbidPjpnBlnPrptInfSrvc/getPjpnBlnPrptInf", "정부재산목록 친일귀속재산"),
+            "rank_v": ("15157704", "OnbidInqRnkClgSrvc/getInqRnkClg", "순위물건목록 조회수 순위"),
+            "rank_i": ("15157699", "OnbidItrsCltrRnkClgSrvc/getItrsCltrRnkClg", "순위물건목록 관심물건순위"),
+            "rank_d": ("15157709", "Onbid50PctDecrCltrSrvc/get50PctDecrCltr", "순위물건목록 저감률순위")})
+SIDO_FULL = ["서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시", "세종특별자치시", "경기도", "강원특별자치도",
+             "충청북도", "충청남도", "전북특별자치도", "전라남도", "경상북도", "경상남도", "제주특별자치도", "전남광주통합특별시"]
+
+
+def probe3():
+    """정부재산·순위 서비스의 필수 조건 찾기와 건수(시도마다 1줄씩 불러 전체 건수만)."""
+    out = {"run": NOW.isoformat(), "svc": {}}
+
+    def rec(k, params, rows=5):
+        r = {"params": params, "rows": rows}
+        try:
+            it, tot, j = api(k, params, rows=rows)
+            r.update(ok=True, total=tot, n=len(it), fields=fields(it), sample=it[:2], header=find(j, "header"))
+        except Exception as e:  # noqa: BLE001
+            r.update(ok=False, error=hide(e)[:200])
+        out["svc"].setdefault(k, []).append(r)
+        print(k, json.dumps(params, ensure_ascii=False), rows, {x: r.get(x) for x in ("ok", "total", "n", "error")}, flush=True)
+        return r
+    d0 = NOW.strftime("%Y%m%d")
+    d1 = (NOW - timedelta(days=1)).strftime("%Y%m%d")
+    for k in ("rank_v", "rank_i", "rank_d"):
+        for params in ({"cltrDivNm": "부동산"}, {"cltrDivNm": "부동산", "totDt": d1}, {"totDt": d1}, {"cltrDivNm": "부동산", "totDt": d0},
+                       {"cltrDivCd": "0001"}, {"prptDivCd": "0007", "cltrDivNm": "부동산"}):
+            r = rec(k, params, rows=50)
+            if r.get("ok") and r.get("n"):
+                rec(k, params, rows=1000)
+                break
+    for params in ({"sdnm": "경기도"}, {"sdnm": "경북"}, {"sdnm": "경상북도", "sggnm": "경산시"}, {"sdnm": "부산광역시"}, {"sdnm": "전남광주통합특별시"}, {"sdnm": "서울"}):
+        rec("gov_p", params)
+    rec("gov_k", {"sdnm": "경상북도", "mngStatCd": "0003"})
+    rec("gov_k", {"sdnm": "경상북도"}, rows=1000)
+    for sd in SIDO_FULL:
+        rec("gov_k", {"sdnm": sd}, rows=1)
+        rec("gov_j", {"sdnm": sd}, rows=1)
+    out["calls"] = CALLS
+    (OUT / "onbid_probe3.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"calls": CALLS}
+
+
 def portal_search(kw):
     res = []
     for typ in ("FILE", "API"):
