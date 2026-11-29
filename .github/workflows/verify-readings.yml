@@ -45,7 +45,12 @@ jobs:
       # 본 사이트에 문제가 생겨도 예비 사이트는 마지막으로 통과한 판본을 그대로 보여 준다.
       - name: 검증 통과 판본을 예비 사이트(stable)로 넘기기
         if: success()
-        run: git push -q origin "${{ steps.v.outputs.sha }}:refs/heads/stable" || echo "stable 이 이미 더 새 판본"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # 얕은 복제라 git push 로는 앞뒤 관계를 못 따지므로, GitHub 쪽에서 '앞으로만 가는' 갱신(force=false)으로 옮긴다
+        run: |
+          gh api -X PATCH "repos/${{ github.repository }}/git/refs/heads/stable" -f sha="${{ steps.v.outputs.sha }}" -F force=false > /dev/null \
+            && echo "stable → ${{ steps.v.outputs.sha }}" || echo "stable 이 이미 더 새 판본이거나 옮기지 못함"
       - name: 검증 결과 저장
         if: always()
         run: bash scripts/push_data.sh "그래프 해설 자동 검증 $(date -u +%Y-%m-%d)" data/check
