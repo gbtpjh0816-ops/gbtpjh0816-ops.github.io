@@ -1,15 +1,29 @@
 {
  "pages": [
-  "analysis/ksic",
-  "analysis/ksic/37/6/C",
-  "analysis/ksic/37050/2/"
+  "econ",
+  "econ/region",
+  "analysis/00",
+  "analysis/37",
+  "analysis/37050",
+  "analysis/22",
+  "analysis/11",
+  "analysis/theme/jr",
+  "analysis/theme/food",
+  "analysis/theme/fchain",
+  "analysis/theme/gex",
+  "analysis/theme/jr65",
+  "analysis/theme/pcmp",
+  "analysis/5g3t",
+  "analysis/vs-sido",
+  "analysis/pop",
+  "analysis/pop/37050"
  ],
- "sentences": 39,
- "verified": 0,
- "unchecked": 39,
+ "sentences": 346,
+ "verified": 90,
+ "unchecked": 256,
  "fail": [],
  "warn": [],
  "no_reading": [],
- "checked_at": "2026-11-29 20:26",
+ "checked_at": "2026-11-29 20:20",
  "ok": true
 }
