@@ -2138,3 +2138,25 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
   .nav-row.main .nav-sub a:hover { border-color: color-mix(in srgb, var(--line) 85%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .site-head .nav-main .nav-row.main > a, .site-head .nav-main .nav-grp-btn, .nav-row.main .nav-sub a { transition: none; } }
+/* ── 특별관: 부동산 실물경제·공간데이터 분석 메뉴만 짙은 초록 단추와 같은 빛깔의 펼침판으로 구분한다 ── */
+:root { --estate: linear-gradient(180deg, #2F7A64 0%, #23624F 60%, #1C5343 100%); --estate-ink: #FFFFFF; --estate-c: #23624F; --estate-soft: #E8F3EE;
+  --estate-sh: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(35, 98, 79, 0.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --estate: linear-gradient(180deg, #8FD3B9 0%, #6FBB9F 60%, #5AA88B 100%); --estate-ink: #0E141A; --estate-c: #7CC8AC; --estate-soft: rgba(124, 200, 172, 0.12);
+  --estate-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(124, 200, 172, 0.45); } }
+:root[data-theme="dark"] { --estate: linear-gradient(180deg, #8FD3B9 0%, #6FBB9F 60%, #5AA88B 100%); --estate-ink: #0E141A; --estate-c: #7CC8AC; --estate-soft: rgba(124, 200, 172, 0.12);
+  --estate-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(124, 200, 172, 0.45); }
+.nav-sub-hd { display: none; }
+@media (min-width: 721px) {
+  .site-head .nav-main .nav-grp-btn.nav-estate { background: var(--estate); color: var(--estate-ink); border-color: transparent; box-shadow: var(--estate-sh); }
+  .site-head .nav-main .nav-grp-btn.nav-estate .nav-i { color: inherit; filter: none; opacity: 1; }
+  .site-head .nav-main .nav-grp-btn.nav-estate:hover, .site-head .nav-main .nav-grp.open .nav-grp-btn.nav-estate { background: var(--estate); color: var(--estate-ink); filter: brightness(1.07); transform: translateY(-2px); box-shadow: var(--estate-sh), 0 12px 22px -12px rgba(0, 0, 0, 0.4); }
+  .site-head .nav-main .nav-grp-btn.nav-estate[aria-current="page"] { background: var(--estate); color: var(--estate-ink); box-shadow: var(--estate-sh); outline: 2px solid color-mix(in srgb, var(--estate-c) 45%, transparent); outline-offset: 2px; }
+  #nav-sub-space { border-color: color-mix(in srgb, var(--estate-c) 40%, var(--line)); background: linear-gradient(180deg, var(--estate-soft) 0, var(--surface) 64px); }
+  #nav-sub-space::after { background: var(--estate-soft); border-color: color-mix(in srgb, var(--estate-c) 40%, var(--line)); }
+  #nav-sub-space .nav-sub-hd { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; margin: 4px 8px 2px; font-size: 0.82rem; font-weight: 700; color: var(--estate-c); }
+  #nav-sub-space .nav-sub-hd b { padding: 2px 9px; border-radius: 999px; background: var(--estate); color: var(--estate-ink); font-size: 0.74rem; letter-spacing: 0.02em; box-shadow: var(--estate-sh); }
+  #nav-sub-space .nav-col-t { color: var(--estate-c); }
+}
+.msheet .ms-sec.ms-estate { color: var(--estate-c); display: flex; align-items: center; gap: 8px; }
+.msheet .ms-tag { padding: 1px 8px; border-radius: 999px; background: var(--estate); color: var(--estate-ink); font-size: 0.72rem; font-weight: 700; }
+.msheet .ms-estate-grid { padding: 10px; border-radius: 16px; background: var(--estate-soft); border: 1px solid color-mix(in srgb, var(--estate-c) 25%, var(--line)); }
