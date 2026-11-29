@@ -167,9 +167,12 @@ def build(path, src=""):
     for c, s in sgg.items():
         if not s["name"]:
             s["name"] = sido.get(s["sido"], "")
-    # 구가 있는 시: 같은 앞 네 자리에 끝자리가 0이 아닌 코드가 있으면 시 코드(부모)
+    # 구가 있는 시: 같은 앞 네 자리에 끝자리가 0이 아니고 이름이 그 시 이름으로 시작하는 코드(포항시북구 등)가 있으면 시 코드(부모).
+    # 앞 네 자리만 같은 다른 군(영동군 43740 · 증평군 43745)은 부모·자식이 아니다.
+    nm0 = lambda x: (x or "").replace(" ", "")  # noqa: E731
     for c, s in sgg.items():
-        kids = sorted(k for k in sgg if k != c and k[:4] == c[:4] and c[4] == "0")
+        kids = sorted(k for k in sgg if k != c and k[:4] == c[:4] and c[4] == "0" and nm0(s["name"]).endswith("시")
+                      and nm0(sgg[k]["name"]).startswith(nm0(s["name"])) and nm0(sgg[k]["name"]) != nm0(s["name"]))
         s["kids"] = kids
         s["leaf"] = 0 if kids else 1
         s["dongs"] = sorted(dongs.get(c, set()))
