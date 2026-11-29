@@ -198,63 +198,173 @@
   }
 
 
-  /* ───── 기업·일자리: 국민연금 가입 사업장(가입자 10명 이상 법인) ───── */
-  var job = { sido: '37', sgg: '구미시', q: '' }, NPSIX = null, NPS = {};
+  /* ───── 기업·일자리: 국민연금 가입 사업장 — 일자리 원 지도(전국 → 시도 → 시군구), 누르면 정보, 아래에 지역 명단·회사 세부 명단 ───── */
+  var job = { sido: '', sgg: '', q: '', m: 'emp', lim: 200 }, NPSIX = null, NPS = {}, NPSS = null, jobSeq = 0;
+  var JM = { emp: ['가입자(일자리)', '명'], n: ['사업장', '곳'], corp: ['법인 사업장', '곳'], new: ['이달 신규 가입', '명'] };
   function npsIx() { return NPSIX ? Promise.resolve(NPSIX) : fetch('../data/nps/companies-index.json').then(function (r) { return r.json(); }).then(function (d) { NPSIX = d; return d; }); }
+  function npsSum() {
+    return NPSS ? Promise.resolve(NPSS) : fetch('../data/nps/summary.json').then(function (r) { return r.json(); }).then(function (d) {
+      NPSS = d; var ym = (d.meta || {}).ym || ''; if (ym) NPSYM = ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월'; return d;
+    });
+  }
+  function npsList(full, sgg) { // 시군구 하나의 법인 목록(가입자 10명 이상)
+    var k = full + '|' + sgg;
+    if (NPS[k]) return Promise.resolve(NPS[k]);
+    return npsIx().then(function (ix) { if (!ix[k]) return []; return fetch('../data/nps/companies/' + ix[k]).then(function (r) { return r.json(); }).then(function (d) { NPS[k] = d; return d; }); });
+  }
+  function sggLL(full, name) { // 시군구청 소재지 근처(카카오 주소 검색, 저장하지 않음)
+    var k = full + '|' + name;
+    return new Promise(function (res) {
+      if (sgPos[k] !== undefined) return res(sgPos[k]);
+      gc.addressSearch(full + ' ' + name, function (docs, st) { sgPos[k] = st === kakao.maps.services.Status.OK && docs[0] ? new kakao.maps.LatLng(+docs[0].y, +docs[0].x) : null; res(sgPos[k]); });
+    });
+  }
+  function csvDl(name, head, rows) {
+    var esc = function (c) { c = c == null ? '' : String(c); return /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+    var url = URL.createObjectURL(new Blob(['﻿' + [head].concat(rows).map(function (r) { return r.map(esc).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    var a = el('a'); a.href = url; a.download = name.replace(/[\\/:*?"<>|\s]+/g, '_') + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+  function csvBtn(box, label, name, head, rowsFn) { var b = el('button', 'btn csv', label); b.type = 'button'; b.addEventListener('click', function () { csvDl(name, head, rowsFn()); }); box.appendChild(b); return b; }
+  function pctTxt(a, b) { return b ? fmt(a / b * 100, 1) + '%' : '–'; }
   function drawJob() {
-    wipe(); $('#pv-h1').textContent = '기업·일자리 찾기';
-    $('#pv-lead').textContent = '시도와 시군구를 고르면 국민연금 가입자 수가 많은 법인 사업장 순으로 보입니다. 회사를 누르면 주소와 지도·위성·로드뷰, 주변 생활·교통 시설이 나옵니다.';
-    var ctl = $('#pv-ctl'); clear(ctl);
-    if (cur && cur !== job.sido) { job.sido = cur; job.sgg = ''; }
-    var l0 = el('label', null, '시도'), s0 = el('select'); Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === job.sido) o.selected = true; s0.appendChild(o); }); l0.appendChild(s0); ctl.appendChild(l0);
-    var l1 = el('label', null, '시군구'), s1 = el('select'); l1.appendChild(s1); ctl.appendChild(l1);
-    var q = el('input'); q.type = 'search'; q.placeholder = '회사 이름이나 업종으로 찾기'; q.value = job.q; ctl.appendChild(q);
-    map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP); setLegend([{ label: '파란 표지 = 고른 회사', color: css('--accent') }]);
-    var full = function () { return FULL[SID[job.sido]]; };
-    var list = function () {
-      var all = NPS[job.sido + job.sgg] || [], s = $('#side'); clear(s);
-      var f = job.q ? all.filter(function (x) { return (x[0] + ' ' + x[1]).indexOf(job.q) >= 0; }) : all;
-      s.appendChild(el('h2', null, full() + ' ' + job.sgg + ' 사업장'));
-      s.appendChild(el('p', 'sub', '국민연금 가입자 10명 이상 법인 ' + fmt(all.length) + '곳' + (job.q ? ' 가운데 ‘' + job.q + '’ ' + fmt(f.length) + '곳' : '') + ' · 가입자 많은 순'));
-      var ul = el('ul', 'co');
-      f.slice(0, 80).forEach(function (x) {
-        var li = el('li'); li.appendChild(el('em', null, fmt(x[2]) + '명')); li.appendChild(el('b', null, x[0]));
-        li.appendChild(el('span', null, x[1] + (x[5] ? ' · ' + x[5] + '년 설립' : '') + ' · 이번 달 입사 ' + fmt(x[3]) + '·퇴사 ' + fmt(x[4])));
-        li.addEventListener('click', function () { pickCo(x); }); ul.appendChild(li);
+    var my = ++jobSeq;
+    wipe(); var ctl = $('#pv-ctl'); clear(ctl); var below = $('#below'); clear(below); below.hidden = false;
+    if (cur && cur !== job.sido && SID[cur]) { job.sido = cur; job.sgg = ''; }
+    var full = job.sido ? FULL[SID[job.sido]] : '';
+    $('#pv-h1').textContent = job.sgg ? full + ' ' + job.sgg + ' 기업·일자리' : job.sido ? full + ' 시군구별 기업·일자리' : '전국 시도별 기업·일자리';
+    $('#pv-lead').textContent = '국민연금 가입 사업장의 가입자 수를 일자리로 보고 지역마다 원의 크기로 보여 줍니다. 원을 누르면 그 지역 정보가 나오고, 지도 아래에 지역 명단과 회사 세부 명단이 이어집니다.';
+    var l0 = el('label', null, '지역'), s0 = el('select'), o0 = el('option', null, '전국'); o0.value = ''; s0.appendChild(o0);
+    Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === job.sido) o.selected = true; s0.appendChild(o); });
+    l0.appendChild(s0); ctl.appendChild(l0);
+    s0.addEventListener('change', function () { job.sido = s0.value; cur = s0.value; job.sgg = ''; job.q = ''; job.lim = 200; drawJob(); });
+    Object.keys(JM).forEach(function (m) { var b = el('button', 'chip', JM[m][0]); b.type = 'button'; b.setAttribute('aria-pressed', job.m === m ? 'true' : 'false'); b.addEventListener('click', function () { job.m = m; drawJob(); }); ctl.appendChild(b); });
+    if (job.sgg) { var up = el('button', 'chip', '↑ ' + full + ' 전체'); up.type = 'button'; up.addEventListener('click', function () { job.sgg = ''; job.q = ''; job.lim = 200; drawJob(); }); ctl.appendChild(up); }
+    map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP);
+    setLegend([{ label: '원 크기 = ' + JM[job.m][0] + ' 수', color: css('--accent') }]);
+    loading('일자리 자료를 불러오는 중입니다');
+    npsSum().then(function (S) {
+      if (my !== jobSeq) return;
+      var R = S.regions, M = job.m, rows;
+      if (!job.sido) {
+        rows = Object.keys(SID).filter(function (k) { return R[FULL[SID[k]]]; }).map(function (k) { return { id: k, name: FULL[SID[k]], short: SID[k], r: R[FULL[SID[k]]] }; });
+      } else {
+        rows = Object.keys(R).filter(function (k) { return k.indexOf(full + '|') === 0; }).map(function (k) { var n = k.split('|')[1]; return { id: n, name: n, short: n, r: R[k] }; });
+      }
+      rows.sort(function (a, b) { return b.r[M] - a.r[M]; });
+      var mx = Math.max.apply(null, rows.map(function (x) { return x.r[M]; }).concat([1]));
+      var scope = job.sido ? R[full] : R['전국'], scopeName = job.sido ? full : '전국';
+      // 지도: 원
+      var pick = function (x) { if (!job.sido) { job.sido = x.id; cur = x.id; job.sgg = ''; } else job.sgg = x.id; job.q = ''; job.lim = 200; drawJob(); };
+      if (!job.sido) {
+        map.setLevel(13); map.setCenter(new kakao.maps.LatLng(36.2, 127.8));
+        rows.forEach(function (x) { bubble(sidoLL(x.id), x.short, x.r[M], fmt(x.r[M]), function () { pick(x); }, mx); });
+        loading('');
+      } else {
+        if (!job.sgg) { map.setLevel(['11', '21', '22', '23', '24', '25', '26', '29'].indexOf(job.sido) >= 0 ? 9 : 11); map.setCenter(sidoLL(job.sido)); }
+        var q = rows.slice(), run = function () {
+          var x = q.shift(); if (!x || my !== jobSeq) return Promise.resolve();
+          return sggLL(full, x.name).then(function (pos) {
+            if (my !== jobSeq || !pos) return run();
+            var b = bubble(pos, x.short.length > 5 ? x.short.slice(0, 5) : x.short, x.r[M], fmt(x.r[M]), function () { pick(x); }, mx);
+            if (job.sgg === x.id) { b.classList.add('on'); map.setLevel(8); map.panTo(pos); }
+            return run();
+          });
+        };
+        Promise.all([run(), run(), run(), run(), run(), run()]).then(function () { if (my === jobSeq) loading(''); });
+        setTimeout(function () { if (my === jobSeq) loading(''); }, 15000);
+      }
+      // 옆: 고른 지역 요약 + 아래 단계 순위
+      var cr = job.sgg ? R[full + '|' + job.sgg] : scope, crName = job.sgg ? full + ' ' + job.sgg : scopeName;
+      var s = $('#side'); clear(s);
+      s.appendChild(el('h2', null, crName));
+      s.appendChild(el('p', 'sub', '국민연금 가입 사업장 · ' + NPSYM + ' 자료'));
+      if (cr) {
+        var kp = el('div', 'kpis');
+        var add = function (label, val, small) { var b = el('div', 'kpi'); b.appendChild(el('span', null, label)); b.appendChild(el('b', null, val)); if (small) b.appendChild(el('small', null, small)); kp.appendChild(b); };
+        add('가입자(일자리)', fmt(cr.emp) + '명', job.sido ? (job.sgg ? scopeName + '의 ' + pctTxt(cr.emp, scope.emp) : '전국의 ' + pctTxt(cr.emp, R['전국'].emp)) : '');
+        add('사업장', fmt(cr.n) + '곳', '법인 ' + fmt(cr.corp) + '곳');
+        add('이달 신규 가입', fmt(cr.new) + '명', NPSYM);
+        add('이달 자격 상실', fmt(cr.lost) + '명', '순증 ' + (cr.new - cr.lost >= 0 ? '+' : '−') + fmt(Math.abs(cr.new - cr.lost)) + '명');
+        s.appendChild(kp);
+        var ind = (cr.ind || []).filter(function (x) { return x[0] !== '업종 미상'; }).slice(0, 5);
+        if (ind.length) { s.appendChild(el('p', 'sub', '가입자가 많은 업종')); var ol0 = el('ol', 'rank'), imx = ind[0][1]; ind.forEach(function (x, i) { var li = el('li'); li.appendChild(el('span', null, String(i + 1))); li.appendChild(el('span', null, x[0].replace(/\s+/g, ' '))); li.appendChild(el('em', null, fmt(x[1]) + '명')); var bar = el('div', 'bar'), ib = el('i'); ib.style.width = (x[1] / imx * 100).toFixed(1) + '%'; bar.appendChild(ib); li.appendChild(bar); li.style.cursor = 'default'; ol0.appendChild(li); }); s.appendChild(ol0); }
+      }
+      if (!job.sgg) {
+        s.appendChild(el('p', 'sub', (job.sido ? '시군구' : '시도') + '별 ' + JM[M][0] + ' 순위 (누르면 그 지역으로)'));
+        var ol = el('ol', 'rank');
+        rows.forEach(function (x, i) { var li = el('li'); li.appendChild(el('span', null, String(i + 1))); li.appendChild(el('span', null, x.name)); li.appendChild(el('em', null, fmt(x.r[M]) + JM[M][1])); var bar = el('div', 'bar'), ib = el('i'); ib.style.width = (x.r[M] / mx * 100).toFixed(1) + '%'; bar.appendChild(ib); li.appendChild(bar); li.addEventListener('click', function () { pick(x); }); ol.appendChild(li); });
+        s.appendChild(ol);
+      }
+      s.appendChild(el('p', 'note', '가입자 수는 국민연금 가입자 기준이라 실제 직원 수와 다를 수 있고, 본사 등 신고한 사업장 주소로 셉니다. 원 위치는 시도·시군구청 소재지 근처입니다.'));
+      // 아래: 지역 명단(표)
+      var sec1 = el('section', 'pv-tblsec');
+      sec1.appendChild(el('h3', null, (job.sido ? full + ' 시군구' : '전국 시도') + '별 기업·일자리 명단'));
+      var head1 = ['순위', job.sido ? '시군구' : '시도', '사업장', '법인 사업장', '가입자(일자리)', '가입자 비중', '이달 신규', '이달 상실', '가장 많은 업종'];
+      var tot = scope ? scope.emp : 0;
+      var body1 = rows.map(function (x, i) { var top = (x.r.ind || []).filter(function (y) { return y[0] !== '업종 미상'; })[0]; return [i + 1, x.name, x.r.n, x.r.corp, x.r.emp, tot ? +(x.r.emp / tot * 100).toFixed(2) : '', x.r.new, x.r.lost, top ? top[0].replace(/\s+/g, ' ') : '']; });
+      var tw = el('div', 'tblwrap'), tb = el('table', 'tbl'), th = el('thead'), tr = el('tr');
+      head1.forEach(function (h) { tr.appendChild(el('th', null, h)); }); th.appendChild(tr); tb.appendChild(th);
+      var tbd = el('tbody');
+      body1.forEach(function (r, i) { var t = el('tr'); r.forEach(function (c, k) { t.appendChild(el('td', k >= 2 && k <= 7 ? 'num' : null, k >= 2 && k <= 7 && c !== '' ? (k === 5 ? fmt(c, 1) + '%' : fmt(c)) : String(c))); }); if (job.sgg === rows[i].id) t.className = 'on'; t.addEventListener('click', function () { pick(rows[i]); }); tbd.appendChild(t); });
+      tb.appendChild(tbd); tw.appendChild(tb); sec1.appendChild(tw);
+      var f1 = el('div', 'tblfoot'); csvBtn(f1, 'CSV 내려받기', (job.sido ? full + '_시군구별' : '전국_시도별') + '_국민연금_일자리_' + NPSYM, head1, function () { return body1; }); sec1.appendChild(f1);
+      below.appendChild(sec1);
+      // 아래: 회사 세부 명단(법인, 가입자 10명 이상)
+      var sec2 = el('section', 'pv-tblsec'); below.appendChild(sec2);
+      sec2.appendChild(el('h3', null, (job.sgg ? full + ' ' + job.sgg : job.sido ? full : '전국') + ' 회사 세부 명단'));
+      if (!job.sido) { sec2.appendChild(el('p', 'note', '시도를 고르거나 지도의 원을 누르면 그 지역의 회사 명단(가입자 10명 이상 법인)이 여기에 나옵니다.')); return; }
+      var wait = el('p', 'note', '명단을 불러오는 중입니다'); sec2.appendChild(wait);
+      var sggs = job.sgg ? [job.sgg] : rows.map(function (x) { return x.name; });
+      Promise.all(sggs.map(function (g) { return npsList(full, g).then(function (l) { return l.map(function (x) { return [g].concat(x); }); }); })).then(function (parts) {
+        if (my !== jobSeq) return;
+        wait.remove();
+        var all = [].concat.apply([], parts).sort(function (a, b) { return b[3] - a[3]; });
+        var tools = el('div', 'tbltools'), qi = el('input'); qi.type = 'search'; qi.placeholder = '회사 이름이나 업종으로 찾기'; qi.value = job.q; qi.setAttribute('aria-label', '회사 이름이나 업종으로 찾기'); tools.appendChild(qi);
+        var cnt = el('span', 'note'); tools.appendChild(cnt); sec2.appendChild(tools);
+        var tw2 = el('div', 'tblwrap'), tb2 = el('table', 'tbl'), th2 = el('thead'), tr2 = el('tr');
+        var head2 = ['순위', '회사명', '시군구', '업종', '가입자', '이달 신규', '이달 상실', '가입 연도'];
+        head2.forEach(function (h) { tr2.appendChild(el('th', null, h)); }); th2.appendChild(tr2); tb2.appendChild(th2);
+        var tbd2 = el('tbody'); tb2.appendChild(tbd2); tw2.appendChild(tb2); sec2.appendChild(tw2);
+        var more = el('button', 'btn', '더 보기'); more.type = 'button';
+        var filt = function () { var f = job.q; return f ? all.filter(function (x) { return (x[1] + ' ' + x[2] + ' ' + (x[7] || '')).indexOf(f) >= 0; }) : all; };
+        var fill = function () {
+          clear(tbd2); var f = filt();
+          cnt.textContent = '가입자 10명 이상 법인 ' + fmt(all.length) + '곳' + (job.q ? ' 가운데 ‘' + job.q + '’ ' + fmt(f.length) + '곳' : '') + ' · 가입자 많은 순 · 이름을 누르면 지도에서 위치를 찾습니다';
+          f.slice(0, job.lim).forEach(function (x, i) {
+            var t = el('tr'), nm = el('td'), a = el('button', 'lnk', x[1]); a.type = 'button'; a.addEventListener('click', function () { job.sggPick = x[0]; pickCo(x.slice(1), x[0]); window.scrollTo({ top: 0, behavior: 'smooth' }); }); nm.appendChild(a);
+            t.appendChild(el('td', 'num', String(i + 1))); t.appendChild(nm); t.appendChild(el('td', null, x[0]));
+            t.appendChild(el('td', null, x[2] + (x[7] ? ' ※' : ''))); t.appendChild(el('td', 'num', fmt(x[3]))); t.appendChild(el('td', 'num', fmt(x[4]))); t.appendChild(el('td', 'num', fmt(x[5]))); t.appendChild(el('td', 'num', x[6] || ''));
+            tbd2.appendChild(t);
+          });
+          more.hidden = f.length <= job.lim; more.textContent = '더 보기(' + fmt(Math.min(200, f.length - job.lim)) + '곳 더)';
+        };
+        more.addEventListener('click', function () { job.lim += 200; fill(); });
+        qi.addEventListener('input', function () { job.q = qi.value.trim(); job.lim = 200; fill(); });
+        fill(); sec2.appendChild(more);
+        var f2 = el('div', 'tblfoot');
+        csvBtn(f2, 'CSV 내려받기', (job.sgg ? full + '_' + job.sgg : full) + '_국민연금_가입법인_' + NPSYM, ['시군구', '회사명', '업종(보정 반영)', '가입자', '이달 신규', '이달 상실', '가입 연도', '원자료 업종(보정한 경우)'], function () { return filt().map(function (x) { return [x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7] || '']; }); });
+        sec2.appendChild(f2);
+        sec2.appendChild(el('p', 'note', '※ 표시는 원자료 업종이 실제 주된 사업과 달라 보정한 사업장입니다(내려받기 파일에 원자료 업종을 함께 적음). 개인사업장은 이름을 싣지 않고 위 지역 수에만 들어갑니다.'));
       });
-      s.appendChild(ul);
-      s.appendChild(el('p', 'note', '가입자 수는 국민연금 가입자 기준이라 실제 직원 수와 다를 수 있습니다. 입사·퇴사는 ' + NPSYM + ' 한 달 동안 새로 가입하거나 자격을 잃은 사람 수입니다.'));
-    };
-    var fillSgg = function (ix) {
-      clear(s1); var pre = full() + '|', ks = Object.keys(ix).filter(function (k) { return k.indexOf(pre) === 0; }).map(function (k) { return k.slice(pre.length); }).sort();
-      if (!job.sgg || ks.indexOf(job.sgg) < 0) job.sgg = ks[0] || '';
-      ks.forEach(function (n) { var o = el('option', null, n); o.value = n; if (n === job.sgg) o.selected = true; s1.appendChild(o); });
-    };
-    var go = function () {
-      npsIx().then(function (ix) { fillSgg(ix); var k = full() + '|' + job.sgg; if (NPS[job.sido + job.sgg] || !ix[k]) return; return fetch('../data/nps/companies/' + ix[k]).then(function (r) { return r.json(); }).then(function (d) { NPS[job.sido + job.sgg] = d; }); })
-        .then(function () { list(); gc.addressSearch(full() + ' ' + job.sgg, function (docs, st) { if (st === kakao.maps.services.Status.OK && docs[0]) { map.setLevel(8); map.setCenter(new kakao.maps.LatLng(+docs[0].y, +docs[0].x)); } }); });
-    };
-    s0.addEventListener('change', function () { job.sido = s0.value; cur = s0.value; job.sgg = ''; job.q = ''; q.value = ''; go(); });
-    s1.addEventListener('change', function () { job.sgg = s1.value; job.q = ''; q.value = ''; go(); });
-    q.addEventListener('input', function () { job.q = q.value.trim(); list(); });
-    go();
-    $('#src').textContent = '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털, 가입자 10명 이상 법인) · 위치는 카카오 지도 장소 검색 · 지도 © Kakao';
+    });
+    $('#src').textContent = '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털) · 원 위치와 회사 위치는 카카오 지도 검색으로 화면을 열 때 찾고 저장하지 않음 · 지도 © Kakao';
   }
   var NPSYM = '2026년 10월';
-  function pickCo(x) {
-    var s = $('#side'); clear(s); var full = FULL[SID[job.sido]], sh = SID[job.sido];
+  function pickCo(x, sggName) {
+    var s = $('#side'); clear(s); var full = FULL[SID[job.sido]], sh = SID[job.sido], sgg = sggName || job.sgg;
     s.appendChild(el('h2', null, x[0]));
-    s.appendChild(el('p', 'sub', full + ' ' + job.sgg + ' · ' + x[1]));
+    s.appendChild(el('p', 'sub', full + ' ' + sgg + ' · ' + x[1]));
     var kp = el('div', 'kpis');
     function add(label, val, small) { var b = el('div', 'kpi'); b.appendChild(el('span', null, label)); b.appendChild(el('b', null, val)); if (small) b.appendChild(el('small', null, small)); kp.appendChild(b); }
     add('국민연금 가입자', fmt(x[2]) + '명', NPSYM);
     add('이번 달 입사·퇴사', '+' + fmt(x[3]) + ' / −' + fmt(x[4]), NPSYM);
-    if (x[5]) add('설립', x[5] + '년', '업력 ' + (2026 - +x[5]) + '년');
+    if (x[5]) add('국민연금 가입', x[5] + '년', '사업장이 처음 가입한 해');
     add('업종', x[1].length > 14 ? x[1].slice(0, 14) + '…' : x[1], x[6] ? '원자료 업종: ' + x[6] : '');
     s.appendChild(kp);
     var wait = el('p', 'note', '카카오 지도에서 위치를 찾는 중입니다'); s.appendChild(wait);
     var nm = x[0].replace(/\(주\)|주식회사|\(유\)|유한회사|\(재\)|\(사\)/g, ' ').replace(/\s+/g, ' ').trim();
-    ps.keywordSearch(nm + ' ' + job.sgg.replace(/(시|군|구)$/, ''), function (docs, st) {
+    ps.keywordSearch(nm + ' ' + sgg.replace(/(시|군|구)$/, ''), function (docs, st) {
       var d = st === kakao.maps.services.Status.OK ? docs.filter(function (d) { return d.address_name.indexOf(sh) === 0 || d.address_name.indexOf(full) === 0; })[0] : null;
       if (!d) { wait.textContent = '카카오 지도에서 이 회사 위치를 찾지 못했습니다. 회사 이름을 바꿔 검색해 보세요.'; return; }
       wait.remove();
@@ -376,6 +486,7 @@
     $('#rv').hidden = true; loading('');
     if (marker) { marker.setMap(null); marker = null; } map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP);
     if (t === 'io' && cur && SID[cur]) io.from = SID[cur];
+    var bl = $('#below'); if (bl && t !== 'job') { clear(bl); bl.hidden = true; }
     if (t === 'cx') drawCx(); else if (t === 'job') drawJob(); else if (t === 'fac') drawFac(); else drawIo();
     try { history.replaceState(null, '', '#' + t); } catch (e) { /* 무시 */ }
   }
