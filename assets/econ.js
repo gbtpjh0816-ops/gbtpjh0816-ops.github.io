@@ -1417,7 +1417,8 @@
       tchart(chartBox(hold), [{ name: S0, t: sA.t, v: sA.v, cls: 'a', td: 0 }, { name: '경북 평균', t: sG.t, v: sG.v, cls: 'b', td: 0 }], P({ unit: '원', td: 0, tdy: 0, aria: S0 + '과 경북 평균 ' + I + ' 가격 추이' }));
       tableView(hold, ['월', S0, '경북 평균'], sG.t.slice(-13).reverse().map(function (t) { var a = at(sA, t), g = at(sG, t); return [ym(t), a == null ? '–' : fmt(a, 0) + '원', g == null ? '–' : fmt(g, 0) + '원']; }));
       var unitTxt = H.items.filter(function (i) { return H.units[i]; }).map(function (i) { return H.units[i][0] + ' ' + H.units[i][1]; }).join(', ');
-      src(hold, '자료: ' + H.src + ', ' + ym(H.months[0]) + '~' + ym(H.months[H.months.length - 1]) + ' 공표분. 규격은 누리집 표 아래 안내(' + unitTxt + ')이며 파는 규격 안내가 없습니다. 0으로 적힌 칸(그달 조사 값 없음)은 빼고 그렸습니다. 누리집 표와 오픈API는 따로 공표된 자료라 한 줄로 잇지 않았습니다.');
+      var noU = H.items.filter(function (i) { return !H.units[i]; }), noUT = noU.length ? '이며 ' + noU.map(function (i) { return '‘' + i + '’'; }).join('·') + josa(noU[noU.length - 1], '은', '는').slice(-1) + ' 규격 안내가 없습니다' : '입니다';
+      src(hold, '자료: ' + H.src + ', ' + ym(H.months[0]) + '~' + ym(H.months[H.months.length - 1]) + ' 공표분. 규격은 누리집 표 아래 안내(' + unitTxt + ')' + noUT + '. 0으로 적힌 칸(그달 조사 값 없음)은 빼고 그렸습니다. 누리집 표와 오픈API는 따로 공표된 자료라 한 줄로 잇지 않았습니다.');
       var G = window.GBR;
       if (G && sG.t.length) {
         var L = TR({ name: '경북 평균 ' + I + ' 가격', t: sG.t, v: sG.v, lab: ym, unit: '원', d: 0, kind: 'price', step: '전월', yoy: 12, stepUnit: '개월', minRun: 99, win: win(sG), winLab: winLab() });
