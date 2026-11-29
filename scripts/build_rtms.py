@@ -11,7 +11,7 @@
 집계 규칙
   - 계약일(계약 연월) 기준. 해제된 거래(해제여부 O 또는 해제사유발생일 있음)와 지분 거래는 뺀다.
   - 중위값은 그 달(또는 그 기간) 거래 하나하나의 값을 모아 가운데 값을 낸다(월 중위값의 평균이 아님).
-  - ㎡당 가격 = 거래금액 ÷ 면적. 면적은 아파트·연립다세대·오피스텔·분양권은 전용면적, 단독/다가구는 연면적,
+  - ㎡당 가격 = 거래금액 ÷ 면적(만 원, 1원 단위까지 담음). 면적은 아파트·연립다세대·오피스텔·분양권은 전용면적, 단독/다가구는 연면적,
     토지는 거래면적, 상업업무용·공장창고는 건물면적.
   - '신고 기간이 끝난 달'(계약 달 마지막 날부터 30일이 지난 달)까지를 기준 달로 쓴다. 그 뒤 달은 신고가 더 들어올 수 있다.
 같은 원자료면 늘 같은 결과(정렬·반올림 고정). 원자료가 없으면 빈 집계를 만든다.
@@ -22,6 +22,7 @@ import io
 import json
 import os
 import statistics
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -57,6 +58,7 @@ SGG = [  # (코드, 이름, 시도)
 ALIAS = {"47720": "27720"}  # 군위군: 2023년 6월까지 경북 코드
 BANDS = [("~60", 0, 60), ("60~85", 60, 85), ("85~102", 85, 102), ("102~135", 102, 135), ("135~", 135, 1e9)]  # 전용면적(㎡) 초과~이하
 BAND_TYPES = ("apt", "apt_silv", "offi")
+UQ = 4  # ㎡당 중위값 소수 자리(만 원 넷째 자리 = 1원). 화면(0~1자리)이 이 값을 다시 반올림하므로, 2자리로 담으면 85.948→85.95→86.0처럼 어긋날 수 있어 넉넉히 담는다
 
 
 # ───────── 도우미 ─────────
@@ -121,6 +123,25 @@ def dump(p, obj):
 
 
 # ───────── 한 유형 읽기 ─────────
+class Rec:
+    """거래 한 건. 줄이 수백만 개라 dict 대신 칸을 정해 둔 객체로 메모리를 줄인다(x["m"] 꼴로도 읽음)."""
+    __slots__ = ("c", "m", "dong", "area", "jibun", "floor", "day", "gbn", "name", "by", "jimok", "use", "buse", "btype", "htype",
+                 "ctype", "cterm", "own", "plot", "v", "u", "dep", "rent")
+
+    def __init__(self, **kw):
+        for k, v in kw.items():
+            setattr(self, k, v)
+
+    def __getitem__(self, k):
+        return getattr(self, k)
+
+    def __setitem__(self, k, v):
+        setattr(self, k, v)
+
+    def get(self, k, d=None):
+        return getattr(self, k, d)
+
+
 def read_type(t):
     """돌려주는 것: 거래 목록(dict), 원자료 정보."""
     nm, kind, area_c, area_nm, name_c = TYPES[t]
@@ -153,12 +174,13 @@ def read_type(t):
                 if "지분" in g("share"):
                     info["share"] += 1
                     continue
-                code = ALIAS.get(row[0], row[0])
-                ym = row[1]
+                code = sys.intern(ALIAS.get(row[0], row[0]))
+                ym = sys.intern(row[1])
                 a = num(g("area"))
-                rec = {"c": code, "m": ym, "dong": g("dong"), "area": a, "jibun": g("jibun"), "floor": g("floor"), "day": g("day"),
-                       "gbn": g("gbn"), "name": g("name"), "by": g("by"), "jimok": g("jimok"), "use": g("use"), "buse": g("buse"),
-                       "btype": g("btype"), "htype": g("htype"), "ctype": g("ctype"), "cterm": g("cterm"), "own": g("own"), "plot": num(g("plot"))}
+                gi = lambda k: sys.intern(g(k))  # noqa: E731  같은 글자(동 이름·지목 등)는 한 번만 담는다
+                rec = Rec(c=code, m=ym, dong=gi("dong"), area=a, jibun=g("jibun"), floor=gi("floor"), day=gi("day"),
+                          gbn=gi("gbn"), name=gi("name"), by=gi("by"), jimok=gi("jimok"), use=gi("use"), buse=gi("buse"),
+                          btype=gi("btype"), htype=gi("htype"), ctype=gi("ctype"), cterm=gi("cterm"), own=gi("own"), plot=num(g("plot")))
                 if kind == "trade":
                     v = num(g("amt"))
                     if not v or v <= 0:
@@ -193,6 +215,31 @@ def asof_of(t):
     return date.fromisoformat(best) if best else None
 
 
+FIRST = {"apt_silv": "200706", "apt_rent": "201101", "rh_rent": "201101", "sh_rent": "201101", "offi_rent": "201101"}  # 그 밖은 200601(fetch_rtms.py 와 같음)
+
+
+def progress(t, cov):
+    """받기 진행: 받기 시작 달(API가 내주는 가장 이른 달)부터 마지막으로 받은 달까지 32개 시군구×달 가운데 마친 수."""
+    if not cov:
+        return None
+    first = FIRST.get(t, "200601")
+    try:
+        pf = (json.loads((D / "probe.json").read_text(encoding="utf-8")).get("types") or {}).get(t, {}).get("first")
+        if pf:
+            first = min(first, pf)
+    except (OSError, ValueError):
+        pass
+    last = max(v[1] for v in cov.values())
+    n_all = len(SGG) * (mi(last) - mi(first) + 1)
+    p = RAW / t / "_index.csv"
+    done = set()
+    with open(p, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if first <= r["DEAL_YMD"] <= last:
+                done.add((ALIAS.get(r["LAWD_CD"], r["LAWD_CD"]), r["DEAL_YMD"]))
+    return {"first": first, "last": last, "done": len(done), "all": n_all, "from": min(v[0] for v in cov.values())}
+
+
 def coverage(t):
     """받기를 마친 시군구×달: 시군구별 (첫 달, 마지막 달, 마친 달 수)."""
     p = RAW / t / "_index.csv"
@@ -210,13 +257,13 @@ def coverage(t):
 def stats_trade(ds):
     vs = [x["v"] for x in ds]
     us = [x["u"] for x in ds if x["u"] is not None]
-    return [len(ds), med(vs), med(us, 2)]
+    return [len(ds), med(vs), med(us, UQ)]
 
 
 def stats_rent(ds):
     j = [x for x in ds if x["rent"] == 0]
     w = [x for x in ds if x["rent"] > 0]
-    return [len(j), med([x["dep"] for x in j]), med([x["u"] for x in j if x["u"] is not None], 2),
+    return [len(j), med([x["dep"] for x in j]), med([x["u"] for x in j if x["u"] is not None], UQ),
             len(w), med([x["dep"] for x in w]), med([x["rent"] for x in w], 1)]
 
 
@@ -371,7 +418,7 @@ def main():
         cov = coverage(t)
         meta = {"name": TYPES[t][0], "kind": TYPES[t][1], "area": TYPES[t][3], "rows": info["rows"], "used": len(deals),
                 "cancel": info["cancel"], "share": info["share"], "bad": info["bad"], "fields": info["fields"],
-                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}}
+                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}, "got": progress(t, cov)}
         if agg:
             meta.update(t0=agg["t0"], t1=agg["t1"], done=agg["done"], keys=agg["keys"])
             summ["tot"][t] = agg["tot"]
