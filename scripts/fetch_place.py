@@ -22,6 +22,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_food2   국가통계포털 식품 원물 보충(식량작물·채소·특용작물·계란)과 돼지·닭·어업 통계표 찾기
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   sanhak        산학연 정보(전국): 연구소기업·벤처·이노비즈/메인비즈·창업보육 입주기업·연구개발특구·출연연 인력·대학 내 입주기업
+  uni_check     대학알리미 오픈API 점검(공시연도별 학교 수, 학교별 산학협력 응답·시간, 지역별 통계의 이전 연도)
   uni_probe     대학알리미 오픈API 5종(기본·교원연구·재정·교육여건·산학협력) 명세 찾기(목록·응답 견본만)
   uni           대학알리미 오픈API: 코드표·연도별 학교 목록·지역별 통계(교원·연구, 재정, 교육여건)·산학협력(학교별, 최근 연도부터)
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
@@ -1429,6 +1430,42 @@ def job_uni():
     lg["calls"] = UNI_CALLS[0]
 
 
+def job_uni_check():
+    """대학알리미 오픈API 점검(호출 몇십 번): 공시연도별 학교 목록 수(2005년부터), 학교별 산학협력 값이 학교 아이디·공시연도로
+    받아지는지와 응답 시간, 지역별 통계에 공시연도를 주면 이전 연도가 나오는지. 결과는 uni_check.json(화면에는 쓰지 않음)."""
+    out = {"univ": {}, "coop": {}, "regional": {}}
+    ids = {}
+    for y in range(2005, date.today().year + 1):
+        t = time.time()
+        try:
+            code, msg, tot, its = uni_call("basic", "getUniversityCode", svyYr=y, numOfRows=1000)
+            out["univ"][str(y)] = {"code": code, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2), "keys": sorted(its[0]) if its else []}
+            ids[y] = [it.get("schlId", "") for it in its if it.get("schlId")]
+        except Exception as e:  # noqa: BLE001
+            out["univ"][str(y)] = {"error": safe(e), "sec": round(time.time() - t, 2)}
+    for y in (2025, 2024, 2020, 2015, 2010):
+        for sid in (ids.get(y) or ids.get(max(ids) if ids else 0) or [])[:3]:
+            for op in UNI_COOP:
+                t = time.time()
+                try:
+                    code, msg, tot, its = uni_call("coop", op, svyYr=y, schlId=sid, numOfRows=100)
+                    out["coop"]["%s/%s/%s" % (y, sid, op)] = {"code": code, "msg": msg, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2),
+                                                             "first": {k: v for k, v in (its[0] if its else {}).items() if k != "schlKrnNm"}}
+                except Exception as e:  # noqa: BLE001
+                    out["coop"]["%s/%s/%s" % (y, sid, op)] = {"error": safe(e), "sec": round(time.time() - t, 2)}
+    for y in (2025, 2020, 2015):
+        for prm in ({"svyYr": y}, {"svyYr": y, "schlDivCd": "02"}):
+            t = time.time()
+            try:
+                code, msg, tot, its = uni_call("finance", "getRegionalTuitionCrntSt", numOfRows=100, **prm)
+                out["regional"]["%s" % sorted(prm.items())] = {"code": code, "tot": tot, "n": len(its), "sec": round(time.time() - t, 2),
+                                                               "years": sorted({it.get(k, "") for it in its for k in ("fieldType4", "fieldType5", "fieldType6", "indctFirstSvyYr", "indctSecondSvyYr", "indctThirdSvyYr")} - {""})}
+            except Exception as e:  # noqa: BLE001
+                out["regional"]["%s" % sorted(prm.items())] = {"error": safe(e)}
+    json.dump(out, open(OUT / "uni_check.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
+
+
 RUN = {
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
@@ -1437,6 +1474,7 @@ RUN = {
     "gb_table_price": job_gb_table_price,
     "uni": job_uni,
     "uni_probe": job_uni_probe,
+    "uni_check": job_uni_check,
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
