@@ -1,0 +1,61 @@
+name: 공매(온비드) 자료 갱신
+
+# 한국자산관리공사 차세대 온비드 오픈API(공공데이터포털, 인증키 DATA_GO_KR_KEY)와 온비드 통계 파일데이터를 받아
+# data/raw/place/onbid·kamco_* 에 두고 공매 화면 자료(data/rtms/auction*.json, scripts/build_auction.py)를 만든다.
+# 매일: 입찰 결과(달마다, 가장 최근 달부터 거꾸로 이어 받기)·입찰 통계·물건 상세 주소 — 서비스마다 하루 한도(개발 계정 약 1,000번) 안에서.
+# 월요일: 진행 중인 물건 목록 전체와 통계 파일데이터도 새로 받는다. main 이 아닌 가지에서 돌리면 결과는 작업 보관 파일로만 남긴다.
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "받을 것(띄어 적기): items stats rslt dtl files — 빈칸이면 요일에 따라"
+        default: ""
+  schedule:
+    - cron: "23 21 * * *"   # 매일 06:23(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onbid
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: main 의 자료 가져오기(이어 받기)
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/raw/place/onbid data/rtms 2>/dev/null || true)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 온비드 자료 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          P: ${{ inputs.parts }}
+        run: |
+          if [ -z "$P" ]; then
+            if [ "$(TZ=Asia/Seoul date +%u)" = "1" ] || [ ! -f data/raw/place/onbid/items.csv.gz ]; then P="items stats rslt dtl files"; else P="stats rslt dtl"; fi
+          fi
+          echo "받을 것: $P"
+          ONBID=run ONBID_PARTS="$P" python -u scripts/fetch_onbid.py
+      - name: 받은 자료 보관(작업 결과물)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onbid-${{ github.run_id }}
+          path: |
+            data/raw/place/onbid
+            data/raw/place/kamco_*.csv.gz
+            data/rtms/auction*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: 저장
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          python -u scripts/build_raw_manifest.py || true
+          P=""; for p in data/raw/place/onbid data/raw/place/kamco_region_m.csv.gz data/raw/place/kamco_region_y.csv.gz data/raw/place/kamco_usage_y.csv.gz data/raw/place/kamco_bidder_m.csv.gz data/raw/place/kamco_usage_code.csv.gz data/rtms/auction.json data/rtms/auction_api.json data/rtms/auction_items.json data/rtms/auction_wins.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
+          bash scripts/push_data.sh "공매(온비드) 자료 $(date -u +%Y-%m-%d)" $P
