@@ -2481,6 +2481,7 @@
       if (!b || !b.lines.length) return null;
       if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
       if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
+      if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
       if (r.level === 2) { b.h = b.h.replace(/^\S+/, BY[r.parent].name) + ' — ' + r.name + ' 소속 시도 기준'; b.lines.unshift('한국은행 지역 통계는 시도 단위로만 공표되어 ' + BY[r.parent].name + '의 값을 씀'); }
       return b;
     }).catch(function () { return null; });
