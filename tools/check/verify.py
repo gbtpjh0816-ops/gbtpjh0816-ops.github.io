@@ -341,6 +341,8 @@ def check(run):
             if y_ < q['Y0'] or y_ > q['Y1']:
                 flag('F04 분석 기간 밖 연도 사용', run, '%s (기간 %d~%d)' % (s_['h'], q['Y0'], q['Y1']))
     for g_ in texts(run, 'dist') + texts(run, 'trade'):
+        if g_.startswith('- 참고(분석 기간 뒤 최신 자료): '):  # 기간 밖임을 밝힌 참고 줄
+            continue
         for y_ in [int(x) for x in re.findall(r'(20\d{2})(?:년|~)', g_)]:
             if y_ < q['Y0'] or y_ > q['Y1']:
                 flag('F04 분석 기간 밖 연도 사용', run, '%s (기간 %d~%d)' % (g_[:60], q['Y0'], q['Y1']))
