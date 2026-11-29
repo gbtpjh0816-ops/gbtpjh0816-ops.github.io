@@ -23,6 +23,11 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   sanhak        산학연 정보(전국): 연구소기업·벤처·이노비즈/메인비즈·창업보육 입주기업·연구개발특구·출연연 인력·대학 내 입주기업
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
+  kosis_cpi_probe  국가통계포털 소비자물가조사 시도별 통계표 찾기(목록과 표 구성만)
+  kosis_cpi        국가통계포털 시도별 소비자물가지수(총지수·품목성질별·생활물가·신선식품)와 시도/시 등락률, 월별 공표 첫 달부터
+  kosis_cpi_items  국가통계포털 시도별 지출목적별 소비자물가지수(품목 포함 581개 분류), 월별 공표 첫 달부터
+  gb_table_price_hist  경상북도 물가정보 누리집 밥상물가 월별 표(2009년 12월~2025년 1월, 누리집 공표분 전부)
+  gb_table_price   경상북도_밥상물가 정보조회(오픈API) — 22개 시군·도 평균 품목 가격, 받은 달로 달마다 쌓음
 """
 import csv
 import gzip
@@ -36,7 +41,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -826,7 +831,332 @@ def job_sanhak():
     LOG["jobs"]["sanhak"].update(info=info)
 
 
+# ── 지역 물가: 국가통계포털 소비자물가조사 시도별 표 찾기(목록과 표 구성만 저장) ──
+CPI_PROBE = ["시도별 소비자물가지수", "지역별 소비자물가지수", "소비자물가지수 시도별 품목", "시도별 지출목적별 소비자물가지수",
+             "시도별 품목성질별 소비자물가지수", "소비자물가지수 외식", "도시별 소비자물가지수", "생활물가지수 시도", "소비자물가조사 시도"]
+CPI_IDS = ["DT_1J22001", "DT_1J22003", "DT_1J22004", "DT_1J22005", "DT_1J22006", "DT_1J22007", "DT_1J22008", "DT_1J22009", "DT_1J22042", "DT_1J22112", "DT_1J22113"]
+
+
+def kosis_meta(org, tbl, typ):
+    u = "https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=%s&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (typ, urllib.parse.quote(KOSIS, safe=""), org, tbl)
+    d = json.loads(http(u, tries=2, timeout=120))
+    if isinstance(d, dict) and d.get("err"):
+        raise RuntimeError("KOSIS err %s %s" % (d.get("err"), d.get("errMsg")))
+    return d
+
+
+def job_kosis_cpi_probe():
+    out = {"search": {}, "tables": {}}
+    cand = {}
+    for q in CPI_PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=60" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            rows = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE", "MT_ATITLE") if k in r} for r in d] if isinstance(d, list) else d
+            out["search"][q] = rows
+            for r in rows if isinstance(rows, list) else []:
+                if "물가" in (r.get("TBL_NM") or "") and r.get("ORG_ID") == "101":
+                    cand.setdefault(r["TBL_ID"], r.get("TBL_NM"))
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.6)
+    for t in CPI_IDS:
+        cand.setdefault(t, None)
+    for tbl in list(cand)[:40]:
+        rec = {"name": cand[tbl]}
+        try:
+            mt = kosis_meta("101", tbl, "ITM")
+            objs = {}
+            for x in mt if isinstance(mt, list) else []:
+                o = objs.setdefault(x.get("OBJ_ID"), {"OBJ_NM": x.get("OBJ_NM"), "items": []})
+                o["items"].append([x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")])
+            rec["objs"] = {k: {"OBJ_NM": v["OBJ_NM"], "n": len(v["items"]), "items": v["items"][:700]} for k, v in objs.items()}
+        except Exception as e:  # noqa: BLE001
+            rec["itm_error"] = safe(e)
+        for typ in ("TBL", "PRD"):
+            try:
+                rec[typ] = kosis_meta("101", tbl, typ)
+            except Exception as e:  # noqa: BLE001
+                rec[typ + "_error"] = safe(e)
+        out["tables"][tbl] = rec
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "kosis_cpi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["kosis_cpi_probe"]["found"] = {k: (len(v) if isinstance(v, list) else v) for k, v in out["search"].items()}
+    LOG["jobs"]["kosis_cpi_probe"]["tables"] = {k: {"name": v.get("name"), "objs": {o: (x["OBJ_NM"], x["n"]) for o, x in (v.get("objs") or {}).items()}, "err": v.get("itm_error")} for k, v in out["tables"].items()}
+
+
+# ── 지역 물가: 국가통계포털 소비자물가조사 시도별 통계표(월별, 공표 첫 달부터 전부) ──
+# (표, 받을 분류 코드(None이면 전부), 설명). 생활물가·신선식품 표는 묶음 지수만 받는다(품목 지수는 지출목적별 표의 같은 품목과 같은 값).
+CPI_TABLES = [
+    ("DT_1J22003", None, "소비자물가지수(2020=100), 시도별 총지수"),
+    ("DT_1J22002", None, "품목성질별 소비자물가지수(2020=100), 시도별"),
+    ("DT_1J22005", ["110", "111", "112", "120", "200", "999"], "생활물가지수(2020=100), 시도별 묶음 지수"),
+    ("DT_1J22004", ["10", "11", "12", "13", "20"], "신선식품지수(2020=100), 시도별 묶음 지수"),
+    ("DT_1YL20581", None, "소비자물가 등락률(시도/시), e-지방지표"),
+]
+CPI_BIG = ("DT_1J22001", "지출목적별 소비자물가지수(품목포함, 2020=100), 시도별")
+
+
+def kosis_range(org, tbl, prd, a, b, order, itm="ALL"):
+    """시점 범위(a~b)로 받기. 칸 수 한도(40,000)를 넘으면 OverflowError."""
+    p = {"method": "getList", "apiKey": KOSIS, "format": "json", "jsonVD": "Y", "prdSe": prd, "startPrdDe": a, "endPrdDe": b, "orgId": org, "tblId": tbl, "itmId": itm}
+    for i in range(1, 9):
+        p["objL%d" % i] = order[i - 1] if i <= len(order) else ""
+    q = "&".join("%s=%s" % (k, urllib.parse.quote(str(v), safe="+")) for k, v in p.items())
+    d = json.loads(http("https://kosis.kr/openapi/Param/statisticsParameterData.do?" + q, timeout=300))
+    time.sleep(0.8)
+    if isinstance(d, dict) and d.get("err"):
+        if str(d["err"]) == "30":
+            return []
+        if str(d["err"]) == "31":
+            raise OverflowError("cell")
+        raise RuntimeError("KOSIS err %s %s" % (d.get("err"), d.get("errMsg")))
+    return d
+
+
+def kosis_range_split(org, tbl, prd, a, b, order, codes):
+    """칸 수 한도를 넘으면 시점 범위를 반으로 나누어 다시 받는다(월별 YYYYMM)."""
+    try:
+        return kosis_range(org, tbl, prd, a, b, order)
+    except OverflowError:
+        ma, mb = int(a[:4]) * 12 + int(a[4:]) - 1, int(b[:4]) * 12 + int(b[4:]) - 1
+        if mb <= ma:
+            raise
+        h = (ma + mb) // 2
+        f = lambda m: "%d%02d" % (m // 12, m % 12 + 1)
+        return kosis_range_split(org, tbl, prd, a, f(h), order, codes) + kosis_range_split(org, tbl, prd, f(h + 1), b, order, codes)
+
+
+CPI_COLS = ["PRD_DE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT", "C1", "C1_NM", "C2", "C2_NM"]
+
+
+def cpi_meta(tbl):
+    mt = kosis_meta("101", tbl, "ITM")
+    objs = []
+    for x in mt:
+        if x.get("OBJ_ID") != "ITEM" and x.get("OBJ_ID") not in objs:
+            objs.append(x["OBJ_ID"])
+    codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
+    prd = kosis_meta("101", tbl, "PRD")
+    m = [x for x in prd if x.get("PRD_SE") == "월"]
+    a, b = (m[0]["STRT_PRD_DE"].replace(".", ""), m[0]["END_PRD_DE"].replace(".", "")) if m else ("196501", datetime.now(timezone.utc).strftime("%Y%m"))
+    items = [[x.get("OBJ_ID"), x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")] for x in mt]
+    return objs, codes, a, b, items
+
+
+def cpi_slim(rows):  # 필요한 열만, 되풀이되는 글자는 한 벌만 두어 메모리를 아낀다
+    return [[sys.intern(str(r.get(c, "") or "")) if c != "DT" else str(r.get(c, "") or "") for c in CPI_COLS] for r in rows]
+
+
+def cpi_write(tbl, rows, items):
+    rows.sort(key=lambda r: (r[5], r[7], r[1], r[0]))
+    p = OUT / ("kosis_cpi_%s.csv.gz" % tbl)
+    with gz_wt(p) as f:
+        w = csv.writer(f)
+        w.writerow(CPI_COLS)
+        w.writerows(rows)
+    json.dump({"tbl": tbl, "items": items}, open(OUT / ("kosis_cpi_%s_meta.json" % tbl), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    return len(rows), sorted({r[0] for r in rows})
+
+
+def job_kosis_cpi():
+    done = {}
+    for tbl, only, desc in CPI_TABLES:
+        try:
+            objs, codes, a, b, items = cpi_meta(tbl)
+            order = ["ALL"] * len(objs)
+            if only:
+                k = max(range(len(objs)), key=lambda i: len(codes[i]))
+                order[k] = "+".join(only)
+            # 10년씩 받고, 칸이 넘치면 기간을 반으로
+            rows, y = [], int(a[:4])
+            while y <= int(b[:4]):
+                rows += cpi_slim(kosis_range_split("101", tbl, "M", max(a, "%d01" % y), min(b, "%d12" % (y + 9)), order, codes))
+                y += 10
+            n, prds = cpi_write(tbl, rows, items)
+            done[tbl] = {"desc": desc, "rows": n, "first": prds[0] if prds else None, "last": prds[-1] if prds else None, "objs": [(o, len(c)) for o, c in zip(objs, codes)], "range": [a, b]}
+        except Exception as e:  # noqa: BLE001
+            done[tbl] = {"desc": desc, "error": safe(e)}
+        print(" ", tbl, json.dumps(done[tbl], ensure_ascii=False)[:300], flush=True)
+    LOG["jobs"]["kosis_cpi"]["tables"] = done
+
+
+def cpi_items_recent(tbl, objs, codes, a, b, ci):
+    """이미 받은 파일이 있으면 최근 3년만 다시 받아 그 기간을 덮는다(월간 갱신이 한 시간 넘게 걸리지 않게).
+    다시 받은 앞 1년 값이 받아 둔 값과 2% 넘게 다르면(기준연도 개편 등) None → 처음부터 다시 받는다."""
+    p = OUT / ("kosis_cpi_%s.csv.gz" % tbl)
+    if not p.exists() or os.environ.get("CPI_FULL"):
+        return None
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        r = csv.reader(f)
+        if next(r, None) != CPI_COLS:
+            return None
+        old = [[sys.intern(x) if i != 4 else x for i, x in enumerate(row)] for row in r]
+    if not old:
+        return None
+    a2 = "%d01" % (int(max(row[0] for row in old)[:4]) - 2)
+    new, info = [], {}
+    for rc in codes[ci]:
+        order = ["ALL"] * len(objs)
+        order[ci] = rc
+        part = cpi_slim(kosis_range_split("101", tbl, "M", max(a, a2), b, order, codes))
+        new += part
+        info[rc] = len(part)
+    y1 = "%d12" % (int(a2[:4]))
+    was = {(row[0], row[5], row[7]): row[4] for row in old if a2 <= row[0] <= y1}
+    comp = [(r[0], r[5], r[7]) for r in new if (r[0], r[5], r[7]) in was]
+    same = sum(1 for r in new if was.get((r[0], r[5], r[7])) == r[4])
+    if not comp or same < len(comp) * 0.98:
+        LOG["jobs"]["kosis_cpi_items"]["recent_check"] = "앞 1년 값 %d개 가운데 같은 값 %d개 → 처음부터 다시 받음" % (len(comp), same)
+        return None
+    LOG["jobs"]["kosis_cpi_items"]["mode"] = "%s 이후만 다시 받아 덮음(겹친 앞 1년 값 %d개 모두 같음)" % (a2, len(comp)) if same == len(comp) else "%s 이후만 다시 받아 덮음" % a2
+    return [row for row in old if row[0] < a2] + new, info
+
+
+def job_kosis_cpi_items():
+    """지출목적별 품목 지수: 시도 하나씩, 5년씩(581개 분류 × 60개월 = 34,860칸 < 40,000칸).
+    받아 둔 파일이 있으면 최근 3년만 다시 받는다(환경 변수 CPI_FULL=1 이면 늘 처음부터)."""
+    tbl, desc = CPI_BIG
+    objs, codes, a, b, items = cpi_meta(tbl)
+    ci = objs.index("C")
+    got = cpi_items_recent(tbl, objs, codes, a, b, ci)
+    if got:
+        n, prds = cpi_write(tbl, got[0], items)
+        LOG["jobs"]["kosis_cpi_items"].update(desc=desc, rows=n, first=prds[0] if prds else None, last=prds[-1] if prds else None, by_region=got[1], objs=[(o, len(c)) for o, c in zip(objs, codes)])
+        return
+    rows, info = [], {}
+    for rc in codes[ci]:
+        got, y = 0, int(a[:4])
+        while y <= int(b[:4]):
+            order = ["ALL"] * len(objs)
+            order[ci] = rc
+            part = cpi_slim(kosis_range_split("101", tbl, "M", max(a, "%d01" % y), min(b, "%d12" % (y + 4)), order, codes))
+            rows += part
+            got += len(part)
+            y += 5
+        info[rc] = got
+        print("  ", tbl, rc, got, flush=True)
+    n, prds = cpi_write(tbl, rows, items)
+    LOG["jobs"]["kosis_cpi_items"].update(desc=desc, rows=n, first=prds[0] if prds else None, last=prds[-1] if prds else None, by_region=info, objs=[(o, len(c)) for o, c in zip(objs, codes)])
+
+
+# ── 경상북도_밥상물가 정보조회(공공데이터포털 15143783): 22개 시군·도 평균 품목 가격. 공표 값에 날짜가 없어 받은 달로 적고 달마다 쌓는다 ──
+GB_PRICE_SGG = [("Gb", "경상북도"), ("Ph", "포항시"), ("Gj", "경주시"), ("Kc", "김천시"), ("Ad", "안동시"), ("Gm", "구미시"), ("Yj", "영주시"),
+                ("Yc", "영천시"), ("Sj", "상주시"), ("Mk", "문경시"), ("Gs", "경산시"), ("Us", "의성군"), ("Cs", "청송군"), ("Yy", "영양군"),
+                ("Yd", "영덕군"), ("Cd", "청도군"), ("Gy", "고령군"), ("Su", "성주군"), ("Cg", "칠곡군"), ("Ye", "예천군"), ("Bh", "봉화군"),
+                ("Uj", "울진군"), ("Ul", "울릉군")]
+
+
+def gb_price_page(page, fmt_key):
+    q = {"serviceKey": KEY, "pageNo": page, "numOfRows": 100}
+    if fmt_key:
+        q[fmt_key] = "json"
+    t = http("https://apis.data.go.kr/6470000/PriceInfoTable/price?" + urllib.parse.urlencode(q), tries=3, timeout=90)
+    if "SERVICE_KEY" in t or "SERVICE ERROR" in t.upper() and "<" in t[:5]:
+        raise RuntimeError("인증 오류(활용신청 승인 반영 전일 수 있음): " + safe(re.sub(r"\s+", " ", t)[:200]))
+    try:
+        j = json.loads(t)
+        resp = j.get("response", j)
+        head, body = resp.get("header") or {}, resp.get("body") or {}
+        code = str(head.get("resultCode", "00"))
+        if code not in ("00", "0", "000"):
+            raise RuntimeError("결과코드 %s %s" % (code, head.get("resultMsg")))
+        items = body.get("items") or []
+        if isinstance(items, dict):
+            items = items.get("item") or []
+        if isinstance(items, dict):
+            items = [items]
+        return items, int(body.get("totalCount") or len(items))
+    except ValueError:  # XML로 올 때
+        root = ET.fromstring(t.encode("utf-8"))
+        code = (root.findtext(".//resultCode") or "00").strip()
+        if code not in ("00", "0", "000"):
+            raise RuntimeError("결과코드 %s %s" % (code, root.findtext(".//resultMsg")))
+        items = [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
+        return items, int(root.findtext(".//totalCount") or len(items))
+
+
+def job_gb_table_price():
+    KST = timezone(timedelta(hours=9))
+    now = datetime.now(KST)
+    ym, day = now.strftime("%Y%m"), now.strftime("%Y-%m-%d")
+    items, last_err = None, None
+    for fk in ("type", "_type", None):
+        try:
+            got, page, total = [], 1, None
+            while True:
+                it, tot = gb_price_page(page, fk)
+                got += it
+                total = tot if total is None else total
+                if not it or len(got) >= total:
+                    break
+                page += 1
+            items = got
+            LOG["jobs"]["gb_table_price"]["format_param"] = fk
+            break
+        except Exception as e:  # noqa: BLE001
+            last_err = safe(e)
+            if "인증 오류" in last_err:
+                break
+    if items is None:
+        raise RuntimeError(last_err or "응답 없음")
+    LOG["jobs"]["gb_table_price"]["sample"] = items[:3]
+    known = {"average" + k for k, _ in GB_PRICE_SGG}
+    LOG["jobs"]["gb_table_price"]["other_keys"] = sorted({k for it in items for k in it if k not in known})
+    head = ["받은달", "받은날", "no", "품목", "지역코드", "지역", "값"]
+    new = []
+    for it in items:
+        for k, nm in GB_PRICE_SGG:
+            v = it.get("average" + k)
+            new.append([ym, day, str(it.get("no", "")), str(it.get("itemName", "")).strip(), k, nm, "" if v is None else str(v).strip()])
+    p = OUT / "gb_table_price.csv.gz"
+    old = list(csv.reader(gzip.open(p, "rt", encoding="utf-8"))) if p.exists() else []
+    keep = [r for r in old[1:] if r and r[0] != ym]  # 같은 달에 다시 받으면 그달 값만 새것으로
+    rows = sorted(keep + new, key=lambda r: (r[0], int(r[2]) if r[2].isdigit() else 0, r[3], [k for k, _ in GB_PRICE_SGG].index(r[4]) if r[4] in dict(GB_PRICE_SGG) else 99))
+    save_csv("gb_table_price", head, rows)
+    LOG["jobs"]["gb_table_price"].update(month=ym, items=len(items), rows=len(rows), months=sorted({r[0] for r in rows}))
+
+
+def job_gb_table_price_hist():
+    """경상북도 물가정보 누리집 '밥상물가' 월별 표(2009년 12월~, 누리집이 공표한 달 전부): 22개 시군·도 평균, 품목 14개 안팎.
+    값은 누리집 표 그대로(0은 그달 조사 값이 없는 칸). 규격은 표 아래 안내 문구를 따로 적는다."""
+    base = "https://www.gb.go.kr/open_content/mulga/mulga_gb/pages/table_price/table_price.jsp"
+    dec = lambda b: b.decode("cp949", "replace")
+    t0 = dec(http(base, raw=True, timeout=90))
+    opts = sorted(set(re.findall(r'<option value="(\d{4}-\d{2}-\d{2})"', t0)))
+    body = re.sub(r"<!--.*?-->", "", t0, flags=re.S)
+    units = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r'<p class="ex">(.*?)</p>', body, flags=re.S)]
+    rows, by = [], {}
+    for d in opts:
+        try:
+            t = dec(http(base, data=urllib.parse.urlencode({"symode": "1", "cpage": "1", "inquiry_date_string": d}).encode(), raw=True, timeout=90))
+        except Exception as e:  # noqa: BLE001
+            by[d] = "error " + safe(e)
+            continue
+        i = t.find('id="printArea"')
+        seg = t[i:t.find("</table>", i)] if i >= 0 else ""
+        head = [re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", h)) for h in re.findall(r"<th[^>]*>(.*?)</th>", seg, flags=re.S)]
+        n = 0
+        for tr in re.findall(r"<tr>(.*?)</tr>", seg.split("<tbody>", 1)[-1], flags=re.S):
+            cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S)]
+            if len(cells) < 2 or len(cells) != len(head):
+                continue
+            for h, v in zip(head[1:], cells[1:]):
+                rows.append([d[:4] + d[5:7], d, h, cells[0], v.replace(",", "")])
+                n += 1
+        by[d] = n
+        time.sleep(0.4)
+    save_csv("gb_table_price_hist", ["조사월", "조사일", "품목", "지역", "값"], rows)
+    LOG["jobs"]["gb_table_price_hist"].update(months=len(opts), first=opts[0] if opts else None, last=opts[-1] if opts else None, rows=len(rows),
+                                            units=units, items=sorted({r[2] for r in rows}), regions=sorted({r[3] for r in rows}), by_month=by)
+
+
 RUN = {
+    "kosis_cpi_probe": job_kosis_cpi_probe,
+    "gb_table_price_hist": job_gb_table_price_hist,
+    "kosis_cpi": job_kosis_cpi,
+    "kosis_cpi_items": job_kosis_cpi_items,
+    "gb_table_price": job_gb_table_price,
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
     "school": lambda: std_api("tn_pubr_public_elesch_mskul_lc_api", "school"),
