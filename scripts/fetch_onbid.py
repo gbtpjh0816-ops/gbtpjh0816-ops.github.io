@@ -623,16 +623,22 @@ def run_results(log):
             for x in it:
                 sd, sg = addr_sido_sgg(x.get("onbidCltrNm"))
                 k = (sd, sg, cell(x.get("cltrUsgMclsCtgrNm")), cell(x.get("cltrUsgSclsCtgrNm")), cell(x.get("prptDivCd")), cell(x.get("dspsMthodCd")), cell(x.get("pbctStatCd")))
-                g = groups.setdefault(k, [0, 0.0, 0.0, 0.0, 0])
+                g = groups.setdefault(k, [0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0])
                 g[0] += 1
                 g[1] += num(x.get("apslEvlAmt"))
                 g[2] += num(x.get("lowstBidPrcIndctCont"))
                 g[3] += num(x.get("scfbAmt"))
                 g[4] += int(num(x.get("vldBddrNope")))
+                ra, rl = num(x.get("apslPrcCtrsScfbPrcRto")), num(x.get("lowstBidCtrsScfbPrcRto"))
+                if ra > 0:  # 낙찰가율(물건마다): 평균을 내려고 합과 개수
+                    g[5] += ra
+                    g[6] += rl
+                    g[7] += 1
                 if cell(x.get("pbctStatCd")) == "0010":
                     win.append(x)
             agg[ym] = [{"ym": ym, "sido": k[0], "sgg": k[1], "usg_m": k[2], "usg_s": k[3], "prpt": k[4], "dsps": k[5], "stat": k[6], "n": v[0],
-                        "apsl": "%d" % v[1], "lowst": "%d" % v[2], "scfb": "%d" % v[3], "bidders": v[4]} for k, v in sorted(groups.items())]
+                        "apsl": "%d" % v[1], "lowst": "%d" % v[2], "scfb": "%d" % v[3], "bidders": v[4],
+                        "ra_sum": "%.2f" % v[5], "rl_sum": "%.2f" % v[6], "ra_n": v[7]} for k, v in sorted(groups.items())]
             wins.setdefault(ym[:4], {})[ym] = win
             idx[ym] = {"ym": ym, "total": tot or 0, "rows": len(it), "wins": len(win), "fetched": NOW.strftime("%Y-%m-%d")}
             st["months"].append([ym, len(it), len(win)])
@@ -646,7 +652,7 @@ def run_results(log):
     # 저장: 묶음 집계(전체 한 파일), 낙찰 줄(해마다 한 파일), 받은 달 목록
     allg = [r for ym in sorted(agg) for r in agg[ym]]
     if allg:
-        write_rows(agg_p, allg, cols=["ym", "sido", "sgg", "usg_m", "usg_s", "prpt", "dsps", "stat", "n", "apsl", "lowst", "scfb", "bidders"])
+        write_rows(agg_p, allg, cols=["ym", "sido", "sgg", "usg_m", "usg_s", "prpt", "dsps", "stat", "n", "apsl", "lowst", "scfb", "bidders", "ra_sum", "rl_sum", "ra_n"])
     for y, bym in wins.items():
         p = DIR / ("win_%s.csv.gz" % y)
         old = [r for r in read_rows(p) if r.get("cltrOpbdDt", "")[:6] not in bym]

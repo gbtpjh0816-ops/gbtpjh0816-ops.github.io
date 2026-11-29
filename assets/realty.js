@@ -782,7 +782,7 @@
     if (param === 'auction') { // 공매(온비드): assets/auction.js
       root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
       root.textContent = ''; root.appendChild(tabsNav(param)); var ab = el('div', 'ec-body'); root.appendChild(ab);
-      if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 화면을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'));
+      if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 자료를 불러오는 중입니다.')); // auction.js 가 늦게 읽히면 그쪽에서 다시 그림
       return;
     }
     if (!SUM) {

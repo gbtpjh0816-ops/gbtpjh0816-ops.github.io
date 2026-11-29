@@ -370,4 +370,7 @@
     load().then(function () { body.textContent = ''; draw(body); }, function () { body.textContent = ''; pendingBox(body); });
   }
   window.GBA = { show: show };
+  // realty.js 가 먼저 공매 탭을 열었으면 다시 그린다
+  var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
+  if (h.indexOf('realty/auction') === 0 && window.GBT) window.GBT.show('auction');
 })();
