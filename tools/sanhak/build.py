@@ -368,14 +368,9 @@ def build_alimi():
         sk[(y, x['schlId'])] = k
         kd = x.get('schlDivNm') or '기타'
         nb.setdefault(y, {}).setdefault(k, Counter())[kd] += 1
-    kinds = Counter()
-    for y, v in nb.items():
-        for c in v.values():
-            kinds.update(c)
-    A['years'] = yrs
+    # 「대학 코드조회」 목록은 그해 공시한 학교만이 아니다(폐교·통합된 학교도 남아 있음). 화면의 학교 수는 산학협력 공시 값이 있는 학교로 센다(아래)
     A['keys'] = KU
-    A['kinds'] = [k for k, _ in sorted(kinds.items(), key=lambda x: (-x[1], x[0]))]
-    A['n'] = {y: {k: dict(sorted(c.items())) for k, c in sorted(v.items())} for y, v in sorted(nb.items())}
+    A['codelist_n'] = {y: sum(sum(c.values()) for c in v.values()) for y, v in sorted(nb.items())}
     assert not bad, ('학교 목록 지역 이름', dict(bad))
     # 산학협력: 학교별 값을 연도·시도로 더한다
     cache = {op: (urows('coop_' + op) if (UD / ('coop_' + op + '.csv.gz')).exists() else []) for op in COOP_OP}
@@ -388,6 +383,7 @@ def build_alimi():
             bc.setdefault(x['요청 공시연도'], Counter())[x.get('indctVal1', '')] += 1
         A['coop']['base'][op] = {y: [[b, n] for b, n in sorted(c.items(), key=lambda z: (-z[1], z[0]))] for y, c in sorted(bc.items())}
         A['coop']['rows'][op] = {y: sum(c.values()) for y, c in sorted(bc.items())}
+    nomatch = Counter()  # 그 공시연도 학교 목록에 없는 학교 아이디의 줄(집계에서 빠짐)
     for mi, (key, nm, u, op, cols, raw) in enumerate(COOP_M):
         by, nat = {}, {}
         for x in cache[op]:
@@ -397,6 +393,7 @@ def build_alimi():
             if key.endswith('_sales'):
                 v = v / 1e6
             if not k:
+                nomatch[op] += 1
                 continue
             by.setdefault(y, Counter())[k] += v
             nat[y] = nat.get(y, 0) + v
@@ -408,10 +405,17 @@ def build_alimi():
     A['coop']['sch'] = {y: sorted([[sid] + names.get((y, sid), ['', '', '', '']) + [sk.get((y, sid), '')] + [r2(v) for v in vals] for sid, vals in d.items()],
                                   key=lambda r: (KU.index(r[5]) if r[5] in KU else 99, r[1], r[2])) for y, d in sorted(sch.items())}
     A['coop']['have'] = lgj.get('coop_years', {})
-    # 최근 연도 학교 목록(본교·분교 포함)
-    ly = yrs[-1] if yrs else ''
-    A['list'] = sorted([[x['schlId'], x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), ZN.get(x.get('znNm', ''), ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')]
-                        for x in S if x['요청 공시연도'] == ly and ZN.get(x.get('znNm', ''))], key=lambda r: (KU.index(r[3]), r[1], r[2]))
+    A['coop']['nomatch'] = dict(sorted(nomatch.items()))
+    # 산학협력 공시 학교 수: 공시연도마다 7개 기능 가운데 하나라도 값(줄)이 있는 학교(본교·분교 따로), 지역·학교 종류는 학교 목록에서
+    nb2, kinds = {}, Counter()
+    for y, d in sch.items():
+        for sid in d:
+            kd = names[(y, sid)][2] or '기타'
+            nb2.setdefault(y, {}).setdefault(sk[(y, sid)], Counter())[kd] += 1
+            kinds[kd] += 1
+    A['years'] = sorted(nb2)
+    A['kinds'] = [k for k, _ in sorted(kinds.items(), key=lambda x: (-x[1], x[0]))]
+    A['n'] = {y: {k: dict(sorted(c.items())) for k, c in sorted(v.items())} for y, v in sorted(nb2.items())}
     A['reg'] = build_regional()
     return A
 
