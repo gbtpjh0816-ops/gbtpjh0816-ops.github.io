@@ -16,3 +16,7 @@ tools/check/sim_out/*
 .env
 .env.*
 keys/
+
+# 작업용(올리지 않음)
+.claude/
+__pycache__/
