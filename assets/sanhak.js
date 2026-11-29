@@ -1086,9 +1086,9 @@
       [mFD, mCP, mCT].filter(function (mm) { return av(mm, ly); }).map(function (mm) { return mm.nm + ' ' + mtxt(mm, ly, kU, true); }).join(', ')
     ].filter(function (x) { return x; });
     if (kU === JG) lines.push(jgNote);
-    var grid = hero(body, '대학·산학협력 · ' + USR0().replace(/\(공공데이터포털.*$/, '') + ' ' + (CY.length > 1 ? CY[0] + '~' + ly : ly) + '년 공시', '대학의 창업·현장실습·계약학과 실적을 지역별로', lines);
+    var grid = hero(body, '대학·산학협력 · ' + USR0().replace(/\(공공데이터포털.*$/, '') + ' ' + (CY.length > 1 ? CY[0] + '~' + ly : ly) + '년 공시', '대학 창업·산학협력 교육 실적을 지역별로', lines);
     kpi(grid, { label: '산학협력 공시 학교', when: sy + '년 공시', value: fmt(natSch(sy)), unit: '곳', d: nmL + ' ' + fmt(nSch(kU, sy)) + '곳 · ' + fmt(pc(nSch(kU, sy), natSch(sy)), 1) + '%', s: '7개 항목 중 하나라도 값이 있는 학교' });
-    [mSF, mTF, mED, mFD, mCT].filter(function (mm) { return av(mm, ly); }).forEach(function (mm) { var v = mv(mm, ly, kU); kpi(grid, { label: mm.nm, when: ly + '년 공시', value: fmt(mv(mm, ly)), unit: mm.u, d: nmL + ' ' + fmt(v) + mm.u + ' · ' + fmt(pc(v, mv(mm, ly)), 1) + '%', s: NK + ' 중 ' + mrank(mm, ly, kU) + '위' }); });
+    [mSF, mTF, mED, mFD, mCT, mCP].filter(function (mm) { return av(mm, ly); }).slice(0, 5).forEach(function (mm) { var v = mv(mm, ly, kU); kpi(grid, { label: mm.nm, when: ly + '년 공시', value: fmt(mv(mm, ly)), unit: mm.u, d: nmL + ' ' + fmt(v) + mm.u + ' · ' + fmt(pc(v, mv(mm, ly)), 1) + '%', s: NK + ' 중 ' + mrank(mm, ly, kU) + '위' }); });
     regBar(body, '학교 수·산학협력 실적은 학교 소재지 기준 ' + NK + '(광주·전남은 대학알리미 표기대로 전남광주 하나), 교육·연구 여건은 17개 시도입니다.');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
