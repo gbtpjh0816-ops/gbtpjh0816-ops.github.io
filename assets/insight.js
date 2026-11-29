@@ -109,7 +109,7 @@
     var lt = o.a.t[la - 1], va = o.a.v[la - 1], vb = mb[lt];
     if (vb != null) {
       var g = gp(va, vb, d);
-      out.push(lab(lt) + ' ' + jo(o.a.name, '은', '는') + ' ' + ro(fmt(va, d) + u) + ' ' + o.b.name + '(' + fmt(vb, d) + u + ')' + (g === 0 ? '와 같음' : '보다 **' + fmt(Math.abs(g), d) + pp + ' ' + (g > 0 ? '높음' : '낮음') + '**'));
+      out.push(lab(lt) + ' ' + jo(o.a.name, '은', '는') + ' ' + ro(fmt(va, d) + u) + ' ' + o.b.name + '(' + fmt(vb, d) + u + ')' + (g === 0 ? (bat(o.b.name) ? '과' : '와') + ' 같음' :'보다 **' + fmt(Math.abs(g), d) + pp + ' ' + (g > 0 ? '높음' : '낮음') + '**'));
     }
     var W = o.win || { a: o.a, b: o.b }, hi = 0, tot = 0;
     var wb = {}; W.b.t.forEach(function (x, i) { wb[x] = W.b.v[i]; });
@@ -120,14 +120,14 @@
       else if (hi === 0) out.push(wl + tot + (o.stepUnit || '개 시점') + ' 내내 ' + o.b.name + '보다 낮았음');
       else out.push(wl + tot + (o.stepUnit || '개 시점') + ' 가운데 ' + jo(hi + (o.stepUnit || '개'), '은', '는') + ' ' + o.b.name + '보다 높았고 ' + jo((tot - hi) + (o.stepUnit || '개'), '은', '는') + ' 같거나 낮았음');
       // 격차가 벌어졌는지 좁혀졌는지(고른 기간 처음과 끝)
-      var fa = null, fb = null, ea = null, eb = null;
+      var fa = null, fb = null, ea = null, eb = null, et = null;
       for (var i = 0; i < W.a.t.length; i++) if (wb[W.a.t[i]] != null) { fa = W.a.v[i]; fb = wb[W.a.t[i]]; break; }
-      for (var j = W.a.t.length - 1; j >= 0; j--) if (wb[W.a.t[j]] != null) { ea = W.a.v[j]; eb = wb[W.a.t[j]]; break; }
+      for (var j = W.a.t.length - 1; j >= 0; j--) if (wb[W.a.t[j]] != null) { ea = W.a.v[j]; eb = wb[W.a.t[j]]; et = W.a.t[j]; break; }
       if (fa != null && ea != null) {
         var g0 = gp(fa, fb, d), g1 = gp(ea, eb, d);
         if (Math.abs(g1) > Math.abs(g0) && g0 * g1 >= 0 && g1 !== 0) out.push(jo(o.b.name, '과', '와') + '의 차이가 ' + fmt(Math.abs(g0), d) + pp + '에서 ' + ro(fmt(Math.abs(g1), d) + pp) + ' 벌어짐');
         else if (Math.abs(g1) < Math.abs(g0) && g0 * g1 >= 0) out.push(jo(o.b.name, '과', '와') + '의 차이가 ' + fmt(Math.abs(g0), d) + pp + '에서 ' + ro(fmt(Math.abs(g1), d) + pp) + ' 좁혀짐');
-        else if (g0 * g1 < 0) out.push('기간 처음에는 ' + o.b.name + '보다 ' + (g0 > 0 ? '높았으나' : '낮았으나') + ' 지금은 ' + (g1 > 0 ? '높음' : '낮음'));
+        else if (g0 * g1 < 0) out.push('기간 처음에는 ' + o.b.name + '보다 ' + (g0 > 0 ? '높았으나' : '낮았으나') + ' ' + lab(et) + '에는 ' + (g1 > 0 ? '높음' : '낮음'));
       }
     }
     return out;

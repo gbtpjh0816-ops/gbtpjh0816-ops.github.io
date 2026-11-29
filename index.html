@@ -89,9 +89,10 @@
           <button type="button" class="nav-grp-btn" data-views="indicators econ" aria-expanded="false" aria-controls="nav-sub-econ"><svg class="nav-i" aria-hidden="true"><use href="#i-formula"/></svg>경제지표·동향<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="nav-sub two" id="nav-sub-econ">
             <div class="nav-col">
-              <p class="nav-col-t">경제 동향 · 한국은행</p>
+              <p class="nav-col-t">경제 동향</p>
               <a href="#econ"><b>경제 동향 한눈에</b><span>물가·금리·환율·수출·경기심리</span></a>
               <a href="#econ/region"><b>지역 경기·금융</b><span>경기 날씨 지도, 대출·연체율, 땅값, 미분양</span></a>
+              <a href="#econ/prices"><b>지역 물가</b><span>17개 시도 물가 지도, 품목별 비교, 경북 시군 밥상물가</span></a>
               <a href="#econ/calc"><b>물가 계산기</b><span>그때 그 돈은 지금 얼마일까</span></a>
             </div>
             <div class="nav-col">
@@ -338,7 +339,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>주요 경제지표 동향<small id="econ-title">경제 동향 한눈에</small></h2>
-        <p>한국은행 경제통계시스템의 물가·금리·환율·수출·경기심리와 지역 경기·금융 자료를 매달 자동으로 받아 그래프로 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
+        <p>한국은행 경제통계시스템의 물가·금리·환율·수출·국제 원자재 가격·경기심리와 지역 경기·금융, 국가통계포털의 시도별 소비자물가와 경상북도 밥상물가 자료를 자동으로 받아 그래프로 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
       </div>
       <div id="econ-root" class="econ" aria-live="polite"><p class="note">한국은행 자료를 불러오는 중입니다.</p></div>
     </div>
@@ -1170,6 +1171,7 @@
       <div class="ms-grid">
         <a href="#econ"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>경제 동향 한눈에</b><span>물가·금리·환율·수출</span></a>
         <a href="#econ/region"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 경기·금융</b><span>경기 날씨 지도·연체율</span></a>
+        <a href="#econ/prices"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 물가</b><span>시도 물가·밥상물가</span></a>
         <a href="#econ/calc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>물가 계산기</b><span>그때 그 돈은 지금</span></a>
         <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>주요 경제지표</b><span>뜻과 계산법</span></a>
       </div>

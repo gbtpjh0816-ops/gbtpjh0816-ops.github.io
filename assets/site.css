@@ -617,6 +617,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { font-family: var(--f-body); font-size: 12px; fill: var(--muted); }
 .chart text.ink { fill: var(--ink); }
+.chart text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart .grid { stroke: var(--viz-grid); stroke-width: 1; }
 .chart .axis { stroke: var(--viz-axis); stroke-width: 1; }
@@ -1733,6 +1734,7 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .ec-tab { flex: 1 0 auto; text-align: center; padding: 10px 16px; border-radius: 10px; color: var(--ink); font-weight: 600; font-size: 0.92rem; text-decoration: none; white-space: nowrap; }
 .ec-tab:hover { background: var(--accent-soft); }
 .ec-tab[aria-current="page"] { background: var(--nav-act); color: var(--nav-act-ink); box-shadow: var(--nav-act-sh); }
+@media (max-width: 560px) { .ec-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .ec-tab { padding: 9px 6px; } } /* 화면 네 개가 휴대전화에서도 다 보이게 두 줄로 */
 .ec-body { display: grid; gap: 18px; min-width: 0; }
 .ec-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr); gap: 22px; padding: 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); background:
   radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
@@ -1759,6 +1761,8 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .ec-spark { display: block; width: 100%; height: 34px; overflow: visible; }
 .ec-sp-a { stroke: none; }
 .ec-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ec-yr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ec-yr-l { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-left: 4px; }
 .ec-bar-l { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-right: 2px; }
 .ec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ec-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
@@ -1867,6 +1871,45 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
   .ec-tile { min-height: 72px; }
   .ec-tile .ec-wx-ic { width: 32px; height: 26px; }
 }
+/* 지역 물가: 시도 타일 지도(전국 상승률과의 차이를 지도 색 단계로), 품목 찾기 */
+.ec-hero-wx > .gi-read, .ec-hero-pr > .src { grid-column: 1 / -1; }
+.ec-tile.pr-0 { background: var(--surface); }
+.ec-tile.pr-a1, .ec-pr-lg .pr-a1 { background: color-mix(in srgb, var(--ch-p1) 45%, var(--surface)); }
+.ec-tile.pr-a2, .ec-pr-lg .pr-a2 { background: var(--ch-p1); }
+.ec-tile.pr-a3, .ec-pr-lg .pr-a3 { background: color-mix(in srgb, var(--ch-p2) 45%, var(--ch-p1)); }
+.ec-tile.pr-b1, .ec-pr-lg .pr-b1 { background: color-mix(in srgb, var(--ch-n1) 45%, var(--surface)); }
+.ec-tile.pr-b2, .ec-pr-lg .pr-b2 { background: var(--ch-n1); }
+.ec-tile.pr-b3, .ec-pr-lg .pr-b3 { background: color-mix(in srgb, var(--ch-n2) 45%, var(--ch-n1)); }
+.ec-pr-lg .pr-0 { background: var(--surface); }
+.ec-tile[class*="pr-"] .ec-tile-d { color: var(--ink); opacity: 0.78; }
+.ec-pr-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
+.ec-pr-lg i { display: inline-block; width: 20px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
+.ec-pr-lg span:first-child { margin-right: 4px; } .ec-pr-lg i + span { margin-left: 4px; }
+.ec-pr-lg .ec-pr-lg-n { flex-basis: 100%; margin: 2px 0 0; }
+.ec-item-ctl { display: grid; gap: 10px; margin: 2px 0 14px; }
+.ec-item-find { position: relative; max-width: 440px; }
+.ec-item-find input { width: 100%; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.ec-item-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ec-item-res { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); max-height: 330px; overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lift); }
+.ec-item-hit { display: grid; gap: 1px; width: 100%; text-align: left; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.ec-item-hit:hover, .ec-item-hit:focus-visible { background: var(--accent-soft); outline: none; }
+.ec-item-hit b { font-size: 0.9rem; } .ec-item-hit span { font-size: 0.75rem; color: var(--muted); }
+.ec-item-none { margin: 6px 10px; font-size: 0.84rem; color: var(--muted); }
+.ec-item-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 18px; margin: 0 0 10px; }
+.ec-item-nm { display: grid; gap: 2px; min-width: 0; }
+.ec-item-path { font-size: 0.76rem; color: var(--muted); }
+.ec-item-nm b { font-family: var(--f-display); font-size: 1.2rem; line-height: 1.3; }
+.ec-item-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ec-item-facts span { display: grid; gap: 1px; min-width: 0; padding: 6px 11px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
+.ec-item-facts small { font-size: 0.72rem; color: var(--muted); }
+.ec-item-facts b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.ec-item-rank { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; margin-top: 12px; }
+.ec-item-rk { min-width: 0; }
+/* 히어로·지역 고르기 줄의 자료 내려받기(CSV) */
+.ec-hero-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 14px; font-size: 0.78rem; color: var(--muted); }
+.ec-reg { flex-wrap: wrap; }
+.ec-dls { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.ec-reg .ec-reg-dl { margin: 0 0 0 auto; }
 .ec-cmpbars { display: grid; gap: 10px; margin: 6px 0 4px; }
 .ec-cb { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .ec-cb-l { display: grid; line-height: 1.25; } .ec-cb-l b { font-size: 0.88rem; } .ec-cb-l small { font-size: 0.72rem; color: var(--muted); }
