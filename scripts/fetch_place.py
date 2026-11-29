@@ -799,7 +799,7 @@ def job_sanhak():
         head = [h.strip().replace("\ufeff", "") for h in rows[0]]
         body = [r + [""] * (len(head) - len(r)) for r in rows[1:] if any(x.strip() for x in r)]
         # 개인정보: 대표자·성명·전화 등은 열째로 지운다
-        drop = [i for i, h in enumerate(head) if re.search(r"대표|성명|전화|연락처|휴대|이메일|e-?mail", h, re.I)]
+        drop = [i for i, h in enumerate(head) if re.search(r"대표|성명|전화|연락처|휴대|이메일|e-?mail|사업자.?번호|사업자등록|법인등록", h, re.I)]
         name_i = next((i for i, h in enumerate(head) if re.search(r"업체명|기업명|회사명|상호|사업장명", h)), None)
         form_i = next((i for i, h in enumerate(head) if re.search(r"기업형태|법인구분|사업자구분|기업구분", h)), None)
         addr_i = [i for i, h in enumerate(head) if re.search(r"주소|소재지\s*상세|도로명|지번", h) and not re.search(r"시도|시군구|지역", h)]
