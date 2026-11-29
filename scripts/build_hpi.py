@@ -105,19 +105,29 @@ def main():
             else:
                 vals.append(None)
         first = next((months[i] for i, y in enumerate(vals) if y is not None), None)
-        out.append({"code": c, "name": nm[c], "path": path, "level": len(ch) - 1, "leaf": 0 if kids.get(c) else 1, "sido": sd, "sgg5": sgg5,
-                    "first": first, "link": link, "values": vals})
+        # 지도가 찾는 코드: 시군구는 법정동 시군구 코드(구가 있는 시는 시 코드), 시도는 두 자리, 전국은 00, 권역 묶음은 국가통계포털 코드
+        is_sido = len(ch) == 1 and nm[c] in SIDO
+        lv = 0 if nm[c] == "전국" else 1 if is_sido else (3 if sgg5 and sgg5 in codes["sgg"] and codes["sgg"][sgg5].get("leaf") else 2) if sgg5 else -1
+        code = "00" if nm[c] == "전국" else SIDO[nm[c]] if is_sido else sgg5 if sgg5 else c
+        out.append({"code": code, "kosis": c, "name": nm[c], "sggName": (codes["sgg"][sgg5]["name"] if sgg5 else None), "path": path, "level": lv,
+                    "leaf": 0 if kids.get(c) else 1, "sido": sd, "sgg5": sgg5, "first": first, "link": link, "values": vals})
     # 앞뒤로 모든 지역이 빈 달은 잘라낸다
     a = min(i for i in range(len(months)) if any(r["values"][i] is not None for r in out))
     b = max(i for i in range(len(months)) if any(r["values"][i] is not None for r in out))
-    for r in out:
-        r["values"] = r["values"][a:b + 1]
+    for r in out:  # 지역마다 값이 있는 달만(지도 화면이 지역마다 months·values 를 읽음)
+        vv = r["values"][a:b + 1]
+        ms = months[a:b + 1]
+        i0 = next((i for i, y in enumerate(vv) if y is not None), len(vv))
+        i1 = max((i for i, y in enumerate(vv) if y is not None), default=-1)
+        r["months"], r["values"] = ms[i0:i1 + 1], vv[i0:i1 + 1]
     res = {"built": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="seconds"), "type": "아파트", "base": unit.replace("＝", "=").replace(" ", ""),
            "months": months[a:b + 1], "regions": out,
            "source": "한국부동산원 「전국주택가격동향조사」 유형별 매매가격지수(아파트, 월간) — 국가통계포털 %s(2021년 6월~), 그 앞은 %s(2003년 11월~2025년 3월)를 겹치는 달의 비율로 같은 기준에 맞춰 이음" % (NEW, OLD),
-           "fields": {"code": "국가통계포털 지역 코드", "name": "지역 이름(공표 그대로)", "path": "상위 지역 > … > 지역", "level": "깊이(0 전국·권역 묶음, 1 시도 …)",
-                      "leaf": "더 나뉘지 않는 지역(1)", "sido": "법정동 시도 코드", "sgg5": "법정동 시군구 코드(이름이 맞는 곳만)", "first": "값이 있는 첫 달",
-                      "link": "예전 계열을 이은 비율(겹치는 기간·달 수), 잇지 않았으면 null", "values": "months 와 같은 순서의 지수(기준 시점 = 100)"}}
+           "fields": {"code": "지역 코드: 전국 00, 시도 법정동 두 자리, 시군구 법정동 다섯 자리(구가 있는 시는 시 코드), 권역 묶음은 국가통계포털 코드",
+                      "kosis": "국가통계포털 지역 코드", "name": "지역 이름(공표 그대로)", "sggName": "법정동 시군구 이름(맞는 곳만)", "path": "상위 지역 > … > 지역",
+                      "level": "0 전국, 1 시도, 2 시(구가 있는 시), 3 시군구, -1 권역 묶음", "leaf": "더 나뉘지 않는 지역(1)", "sido": "법정동 시도 코드",
+                      "sgg5": "법정동 시군구 코드(이름이 맞는 곳만)", "first": "값이 있는 첫 달", "link": "예전 계열을 이은 비율(겹치는 기간·달 수), 잇지 않았으면 null",
+                      "months": "이 지역 값이 있는 달(yyyymm)", "values": "months 와 같은 순서의 지수(기준 시점 = 100)"}}
     s = json.dumps(res, ensure_ascii=False, separators=(",", ":"))
     try:
         prev = json.loads(OUT.read_text(encoding="utf-8"))

@@ -271,7 +271,9 @@
       K1.csvBtn(dl, '전국 물건 CSV', '전국_온비드_공매_진행물건_' + IT.asof, names, function () { return IT.rows.map(function (x) { return x.map(function (v) { return v == null ? '' : v; }); }); });
       src(body, SRC_IT + '·「부동산 물건상세 조회서비스」(15157247, 주소). 물건명·주소는 공고 그대로이며 소유자 등 개인 정보는 없습니다');
     };
-    if (IT) go(); else get('data/rtms/auction_items.json').then(function (d) { IT = d; go(); }, function () { body.textContent = ''; body.appendChild(el('p', 'note ec-none', '진행 중인 물건 목록은 한국자산관리공사 오픈API로 받아 매주 새로 정리합니다. 첫 자료가 들어오면 이 자리에 시군구별 물건 수와 목록이 나타납니다.')); src(body, SRC_IT); });
+    if (IT) go(); else get('data/rtms/auction_items.json').then(function (d) { // {items:[{항목:값}], fields:{항목:설명}} → 표로 쓰기 좋게 줄 배열로
+      if (d.items && !d.rows) { d.cols = Object.keys(d.fields || {}); d.rows = d.items.map(function (o) { return d.cols.map(function (k) { return o[k] == null ? null : o[k]; }); }); }
+      IT = d; go(); }, function () { body.textContent = ''; body.appendChild(el('p', 'note ec-none', '진행 중인 물건 목록은 한국자산관리공사 오픈API로 받아 매주 새로 정리합니다. 첫 자료가 들어오면 이 자리에 시군구별 물건 수와 목록이 나타납니다.')); src(body, SRC_IT); });
   }
 
   /* 최근 12개월 낙찰 */

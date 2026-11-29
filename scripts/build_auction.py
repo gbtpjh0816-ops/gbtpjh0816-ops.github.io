@@ -297,7 +297,9 @@ def items_build(asof):
             med.setdefault(x[9], []).append(x[21])
     summ["lrate_med"] = {k: round(statistics.median(v), 2) for k, v in med.items() if len(v) >= 1}
     summ["lrate_n"] = {k: len(v) for k, v in med.items()}
-    return {"built": "", "asof": asof, "cols": cols, "fields": fields, "rows": out,
+    # 지도 화면(land/)과 맞춘 꼴: {items: [물건마다 {항목: 값}], fields: {항목: 설명}, src} — 빈 값은 싣지 않는다
+    items = [{k: v for k, v in zip(cols, x) if v is not None and v != ""} for x in out]
+    return {"built": "", "asof": asof, "fields": {k: fields[k] for k in cols}, "items": items,
             "src": "한국자산관리공사 「차세대 온비드 부동산 물건목록 조회서비스」(공공데이터포털 15157207)·「부동산 물건상세 조회서비스」(15157247, 주소만)·「물건 입찰결과목록 조회서비스」(15157252)"}, summ
 
 
@@ -452,7 +454,7 @@ def main():
     if items:
         items["built"] = built
         out["auction_items"] = dump(OUT / "auction_items.json", items)
-        out["items"] = len(items["rows"])
+        out["items"] = len(items["items"])
     if wins:
         wins["built"] = built
         out["auction_wins"] = dump(OUT / "auction_wins.json", wins)
