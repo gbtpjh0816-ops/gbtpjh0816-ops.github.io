@@ -97,6 +97,33 @@
       box.querySelector('[data-v="today"]').textContent = v[0]; box.querySelector('[data-v="total"]').textContent = v[1]; box.hidden = false;
     }).catch(function () { /* 숫자를 못 받으면 칸을 숨긴 채로 둔다 */ });
   })();
+  /* 내려받기 횟수: 어떤 자료를 몇 번 받았는지만 센다(누가 받았는지는 남기지 않음, GoatCounter 이벤트) */
+  (function () {
+    var SEL = 'button.csv, .png-btn, .raw-dl, #raw-all, .rx-rep, .ip-bar .btn, a[download]';
+    function kind(b) {
+      if (b.id === 'raw-all') return '원자료 전체(ZIP)';
+      if (b.classList.contains('raw-dl')) return '원자료(CSV)';
+      if (b.classList.contains('csv')) return '표(CSV)';
+      if (b.classList.contains('png-btn')) return '그림(PNG)';
+      if (b.classList.contains('rx-rep')) return '화면 보고서(한글)';
+      if (b.closest('.ip-bar')) { var t = b.textContent; return /hwpx|한글/.test(t) ? '스마트 분석 보고서(한글)' : /xlsx|엑셀/.test(t) ? '스마트 분석 보고서(엑셀)' : null; }
+      if (b.tagName === 'A') { var u = b.getAttribute('href') || ''; if (/^(blob|data):/.test(u)) return null; return /\.pdf$/i.test(u) ? '사용 매뉴얼(PDF)' : '파일'; } // 저장용으로 잠깐 만든 링크는 이미 센 것
+      return null;
+    }
+    function what(b) {
+      if (b.classList.contains('raw-dl')) return (b.getAttribute('aria-label') || '').replace(/\s*원자료 CSV 내려받기$/, '');
+      var c = b.closest('.chart-card, .card, section'), h = c && c.querySelector('h4, h3, h2');
+      var t = (h ? h.textContent : '') || document.title;
+      return t.replace(/\s+/g, ' ').trim().slice(0, 80);
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(SEL) : null; if (!b || b.disabled) return;
+      var k = kind(b); if (!k) return;
+      var gc = window.goatcounter; if (!gc || !gc.count) return;
+      var w = what(b), page = (location.hash || '#home').slice(1).split('/')[0] || 'home';
+      try { gc.count({ path: '내려받기/' + k + '/' + page + '/' + w, title: '내려받기 · ' + k + ' · ' + w, event: true }); } catch (err) { /* 집계만 안 될 뿐 */ }
+    }, true);
+  })();
   /* 펼침 메뉴·휴대폰 바로 가기의 하위 화면(예: 산업테마 › 성장엔진)도 지금 화면이면 표시 */
   function markSub() {
     var h = location.hash || '';
