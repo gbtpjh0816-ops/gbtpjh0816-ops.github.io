@@ -3696,6 +3696,7 @@
   }
   function renderTheme(parts) {
     if (parts[0] === 'fchain') { renderFoodChain(parts.slice(1)); return; }
+    if (parts[0] === 'jr65') { renderJr65(parts.slice(1)); return; }
     st.page = 'theme';
     if (ro) ro.disconnect();
     var body = $('#rx-body'); body.textContent = '';
@@ -3720,7 +3721,7 @@
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다. 시도 값은 국가데이터처 전국사업체조사, 시군구 값은 국민연금 가입 법인 기준입니다.'));
       body.appendChild(head);
       var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, F.map(function (x) { return [x.id, x.tab]; }).concat([['fchain', '식품 원물→수출']]), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      seg(bar, [['jr65', '지역주력산업 65']].concat(F.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
       var lead = el('p', 'tm-lead', f.lead); body.appendChild(lead);
       // 테마 고르기
       var pickBox = el('section', 'tm-pick'); body.appendChild(pickBox);
@@ -3765,7 +3766,7 @@
     // 개요
     var ov = el('section', 'tm-over'); body.appendChild(ov);
     var oh = el('div', 'tm-over-h'); ov.appendChild(oh);
-    oh.appendChild(el('p', 'tm-kicker', f.id === 'ge' ? g.region + ' 성장엔진' : f.name));
+    oh.appendChild(el('p', 'tm-kicker', (f.id === 'ge' ? g.region + ' 성장엔진' : f.name) + (g.kind ? ' · ' + g.kind + (g.kind === '지역자율' ? ' ●' : ' ▲') : '')));
     oh.appendChild(el('h4', null, g.name));
     if (g.def) oh.appendChild(el('p', 'tm-def', g.def));
     if (g.items && g.items.length) {
@@ -3945,6 +3946,145 @@
     })();
   }
 
+  /* ───── 비수도권 지역주력산업 65개(2026년 하반기 개편): ▲ 성장엔진 연계 49 · ● 지역자율 16 ───── */
+  var J65 = null, j65 = { sid: '37' };
+  function j65Load() { return J65 ? Promise.resolve(J65) : get('../theme/jr65.json').then(function (d) { J65 = d; return d; }); }
+  function j65Mk(k) { var i = el('i', 'j65-mk ' + k); i.setAttribute('aria-hidden', 'true'); return i; }
+  function j65Kind(k) { return k === 'ge' ? '성장엔진 연계' : '지역자율'; }
+  function j65Go(id) { j65.sid = id; j65Re('j65-map'); }
+  function renderJr65(parts) {
+    st.page = 'theme';
+    if (ro) ro.disconnect();
+    var body = $('#rx-body'); body.textContent = '';
+    markTabs({ id: 'theme', level: -1 });
+    body.appendChild(el('p', 'note', '불러오는 중…'));
+    Promise.all([thLoad(), j65Load()]).then(function () {
+      var M = J65.meta, al = M.alias || {};
+      var p0 = al[parts[0]] || parts[0];
+      if (p0 && J65.items.some(function (x) { return x.s === p0; })) j65.sid = p0;
+      tm.f = 'jr65';
+      try { history.replaceState(null, '', '#analysis/theme/jr65/' + j65.sid); } catch (e) { /* 무시 */ }
+      body.textContent = '';
+      var head = el('div', 'rx-title');
+      head.appendChild(el('p', 'crumb', '지역산업 분석 › 산업테마 분석'));
+      head.appendChild(el('h3', null, '산업테마 분석'));
+      head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
+      body.appendChild(head);
+      var bar = el('div', 'tm-frames'); body.appendChild(bar);
+      seg(bar, [['jr65', '지역주력산업 65']].concat(TH.frames.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), 'jr65', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      body.appendChild(el('p', 'tm-lead', '2026년 하반기에 개편된 비수도권 13개 시도의 지역주력산업 65개를 권역별로 봅니다. ▲는 권역 성장엔진과 이어진 산업(49개), ●는 시도가 스스로 고른 지역자율 산업(16개)입니다. 수도권(서울·인천·경기)은 대상이 아닙니다.'));
+      var It = J65.items, ge = It.filter(function (x) { return x.k === 'ge'; }).length, au = It.length - ge;
+      var fc = {}; It.forEach(function (x) { (fc[x.f] = fc[x.f] || { n: 0, s: {} }).n++; fc[x.f].s[x.s] = 1; });
+      var top = J65.fields.map(function (f) { return [f[1], fc[f[0]] ? fc[f[0]].n : 0, fc[f[0]] ? Object.keys(fc[f[0]].s).length : 0]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+      var stats = el('div', 'stats rx-stats tm-stats'); body.appendChild(stats);
+      [['지역주력산업', String(It.length), '개', '비수도권 13개 시도 · 시도당 3~7개'], ['성장엔진 연계 ▲', String(ge), '개', '지역혁신선도기업육성(R&D) 지원 대상'], ['지역자율 ●', String(au), '개', '지역 자율형 권역단위 핵심기업 육성(R&D) 대상'], ['가장 많은 분야', top[0], '', top[1] + '개 산업 · ' + top[2] + '개 시도(관리자 분류)']].forEach(function (t) {
+        var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
+      });
+      var grid = el('div', 'charts'); body.appendChild(grid);
+      j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid);
+      document.title = '지역주력산업 65 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+    }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '지역주력산업 자료를 불러오지 못했습니다. (' + e.message + ')')); });
+  }
+  function j65Region(rid) { return J65.regions.filter(function (r) { return r.id === rid; })[0]; }
+  function j65Map(grid) {
+    var M = J65.meta, s = j65.sid, mine = J65.items.filter(function (x) { return x.s === s; }), reg = j65Region(mine[0].r);
+    var sn = mine[0].sn === '전남·광주' ? '전남광주통합특별시' : BY[s].name;
+    var c = card(grid, 'j65-map', '권역·시도별 지역주력산업', '지도는 권역별 색 · 시도를 누르면 그 시도의 주력산업 목록이 나옵니다', true);
+    var two = el('div', 'tm-two'); c.appendChild(two);
+    var mb = el('div', 'map-box tm-map'); two.appendChild(mb);
+    var pn = el('div', 'j65-panel'); two.appendChild(pn);
+    var cnt = {}; J65.items.forEach(function (x) { cnt[x.s] = cnt[x.s] || [0, 0]; cnt[x.s][x.k === 'ge' ? 0 : 1]++; });
+    var al = M.alias || {};
+    var rOf = {}; J65.items.forEach(function (x) { rOf[x.s] = x.r; }); Object.keys(al).forEach(function (k) { rOf[k] = rOf[al[k]]; cnt[k] = cnt[al[k]]; });
+    get('map/kr.json').then(function (geo) {
+      drawMap(mb, { w: geo.w, h: geo.h, items: geo.sido.map(function (s2) {
+        var id = s2.id, t = cnt[id], cur = (al[id] || id) === s;
+        return { id: id, d: s2.d, x: s2.x, y: s2.y, label: BY[id].short + (t ? ' ' + (t[0] + t[1]) : ''), cls: t ? 'j65-' + rOf[id] : 'ch-na', current: cur, aria: BY[id].name + (t ? ' 주력산업 ' + (t[0] + t[1]) + '개 보기' : ' (대상 아님)'),
+          tip: function () { return { title: BY[id].name, rows: t ? [['권역', j65Region(rOf[id]).name], ['성장엔진 연계 ▲', t[0] + '개'], ['지역자율 ●', t[1] + '개']] : [['지역주력산업', '수도권은 대상 아님']] }; },
+          onClick: t && !cur ? function () { j65Go(al[id] || id); } : null };
+      }) });
+    }).catch(function () { mb.textContent = '지도를 불러오지 못했습니다.'; });
+    var leg = el('div', 'legend map-legend'); c.appendChild(leg);
+    J65.regions.forEach(function (r) { var s2 = el('span'); s2.appendChild(el('i', 'j65-sw j65-' + r.id)); s2.appendChild(document.createTextNode(r.name)); leg.appendChild(s2); });
+    var na = el('span'); na.appendChild(el('i', 'ch-na')); na.appendChild(document.createTextNode('수도권(대상 아님)')); leg.appendChild(na);
+    pn.appendChild(el('p', 'j65-kick', reg.name));
+    pn.appendChild(el('h5', 'j65-h', sn + ' 지역주력산업 ' + mine.length + '개'));
+    var ul = el('ul', 'j65-list'); pn.appendChild(ul);
+    mine.slice().sort(function (a, b) { return (a.k === 'ge' ? 0 : 1) - (b.k === 'ge' ? 0 : 1) || a.o - b.o; }).forEach(function (x) {
+      var li = el('li'); li.appendChild(j65Mk(x.k));
+      var tx = el('div', 'j65-tx'); tx.appendChild(el('b', null, x.n));
+      var meta = el('span', 'j65-meta', j65Kind(x.k) + ' · ' + J65.fields.filter(function (f) { return f[0] === x.f; })[0][1]); tx.appendChild(meta);
+      li.appendChild(tx);
+      if (x.jr) { var a = el('a', 'j65-go', '업종 통계'); a.href = '#analysis/theme/jr/' + x.jr + '/37'; li.appendChild(a); }
+      ul.appendChild(li);
+    });
+    var g0 = TH.frames.filter(function (f) { return f.id === 'ge'; })[0].groups.filter(function (g) { return g.region === reg.ge; })[0];
+    var acts = el('div', 'j65-acts'); pn.appendChild(acts);
+    if (g0) { var a2 = el('a', 'btn ghost', reg.name + ' 성장엔진 업종 통계'); a2.href = '#analysis/theme/ge/' + g0.id + '/' + (s === '36' ? '36' : s); acts.appendChild(a2); }
+    var a3 = el('a', 'btn ghost', BY[s].short + ' 지역통계 분석'); a3.href = '#analysis/' + s; acts.appendChild(a3);
+    if (s !== '37') pn.appendChild(el('p', 'note j65-note', '업종코드(한국표준산업분류) 범위를 확보한 경상북도 산업만 ‘업종 통계’로 이어집니다. 다른 시도 산업은 그 권역 성장엔진 업종 통계로 함께 볼 수 있습니다.'));
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '자료: ' + M.src + '. ' + M.use + ' 전남·광주는 2026년 7월 출범한 전남광주통합특별시 한 지역으로 묶여 있어 지도에서 두 곳을 같은 색으로 칠했습니다.');
+  }
+  function j65Board(grid) {
+    var c = card(grid, 'j65-board', '전체 목록: 4극 3특 13개 시도 65개', '권역 → 시도 → 산업 · ▲ 성장엔진 연계, ● 지역자율 · 시도 이름을 누르면 위 지도와 목록이 그 시도로 바뀝니다', true);
+    var bd = el('div', 'j65-bd'); c.appendChild(bd);
+    J65.regions.forEach(function (r) {
+      var box = el('section', 'j65-rg j65-b-' + r.id); bd.appendChild(box);
+      box.appendChild(el('h5', 'j65-rt', r.name));
+      r.sido.forEach(function (sid) {
+        var its = J65.items.filter(function (x) { return x.s === sid; });
+        var sb = el('div', 'j65-sd' + (sid === j65.sid ? ' on' : '')); box.appendChild(sb);
+        var b = el('button', 'j65-sn', its[0].sn); b.type = 'button'; b.setAttribute('aria-pressed', sid === j65.sid ? 'true' : 'false');
+        b.addEventListener('click', function () { j65Go(sid); }); sb.appendChild(b);
+        var ul = el('ul'); its.forEach(function (x) { var li = el('li'); li.appendChild(j65Mk(x.k)); li.appendChild(document.createTextNode(x.n)); ul.appendChild(li); }); sb.appendChild(ul);
+      });
+    });
+    legend(c, [['j65-mk ge', '성장엔진 연계 산업 49개'], ['j65-mk auto', '지역자율 산업 16개']]);
+  }
+  function j65Field(grid) {
+    var c = card(grid, 'j65-field', '분야별로 본 시도 분포', '같은 분야를 고른 시도를 한 줄에 모아 겹침과 협력 상대를 봅니다 · 분야는 관리자 분류', true);
+    var cols = []; J65.regions.forEach(function (r) { r.sido.forEach(function (s) { cols.push([s, J65.items.filter(function (x) { return x.s === s; })[0].sn, r.id]); }); });
+    var wrap = el('div', 'rx-tbl j65-mxw'); c.appendChild(wrap);
+    var tb = el('table', 'mini j65-mx'), th = el('thead'), tr = el('tr');
+    tr.appendChild(el('th', null, '분야')); cols.forEach(function (cc) { var h = el('th', 'j65-c j65-h-' + cc[2], cc[1]); if (cc[0] === j65.sid) h.classList.add('on'); tr.appendChild(h); });
+    tr.appendChild(el('th', 'num', '산업 수')); th.appendChild(tr); tb.appendChild(th);
+    var bdy = el('tbody');
+    J65.fields.forEach(function (f) {
+      var its = J65.items.filter(function (x) { return x.f === f[0]; }); if (!its.length) return;
+      var r = el('tr'); r.appendChild(el('th', 'j65-fn', f[1]));
+      cols.forEach(function (cc) {
+        var td = el('td', 'j65-c' + (cc[0] === j65.sid ? ' on' : ''));
+        its.filter(function (x) { return x.s === cc[0]; }).forEach(function (x) { var d = el('div', 'j65-ci'); d.appendChild(j65Mk(x.k)); d.appendChild(el('span', null, x.n)); td.appendChild(d); });
+        r.appendChild(td);
+      });
+      var n = el('td', 'num', its.length + '개 · ' + Object.keys(its.reduce(function (o, x) { o[x.s] = 1; return o; }, {})).length + '곳'); r.appendChild(n);
+      bdy.appendChild(r);
+    });
+    tb.appendChild(bdy); wrap.appendChild(tb);
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, J65.meta.field_note + ' 표가 넓으면 옆으로 밀어 봅니다.');
+  }
+  function j65Table(grid) {
+    var c = card(grid, 'j65-table', '지역주력산업 목록(65개)', '정렬·찾기·CSV 내려받기', true);
+    var fn = {}; J65.fields.forEach(function (f) { fn[f[0]] = f[1]; });
+    var rows = J65.items.map(function (x) { return [j65Region(x.r).name, x.sn, x.n, j65Kind(x.k), fn[x.f], x.jr ? '경북 주력산업 업종 통계' : '–', x]; });
+    var head = ['권역', '시도', '지역주력산업', '구분', '분야(관리자 분류)', '업종 통계'];
+    table(c, head, rows.map(function (r) { return { cells: r.slice(0, 6), on: r[6].s === j65.sid, go: function () { j65Go(r[6].s); } }; }), { text: 6, page: 20 });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '비수도권_지역주력산업_65', head, function () { return rows.map(function (r) { return r.slice(0, 6); }); });
+    src(foot, '자료: ' + J65.meta.src + '. 산업 이름은 개편 결과에 적힌 그대로입니다.');
+  }
+  function j65Re(keepId) {
+    var y = window.scrollY, k0 = keepId && document.getElementById(keepId), top0 = k0 ? k0.getBoundingClientRect().top : null;
+    renderJr65([j65.sid]);
+    var tries = 0; (function hold() {
+      var k1 = keepId && document.getElementById(keepId);
+      if (k1 && top0 != null) window.scrollTo(0, window.scrollY + k1.getBoundingClientRect().top - top0); else window.scrollTo(0, y);
+      if (++tries < 6) requestAnimationFrame(hold);
+    })();
+  }
+
   /* ───── 식품 가치사슬: 원물(농축수산물) → 가공(식료품·음료 제조업) → 수출 ───── */
   var FC = null, fc = { sid: '37', ch: 'meat', ey: 'all', hs: 4, sm: 'cattle' };
   function fcLoad() { return FC ? Promise.resolve(FC) : get('../theme/foodchain.json').then(function (d) { FC = d; return d; }); }
@@ -3972,7 +4112,7 @@
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
       body.appendChild(head);
       var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, TH.frames.map(function (x) { return [x.id, x.tab]; }).concat([['fchain', '식품 원물→수출']]), 'fchain', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      seg(bar, [['jr65', '지역주력산업 65']].concat(TH.frames.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), 'fchain', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
       body.appendChild(el('p', 'tm-lead', '농축수산물(원물)이 식료품·음료 제조(가공)를 거쳐 수출로 이어지는 흐름을 10개 품목 사슬로 묶어, 시도마다 어느 단계가 강하고 어디서 끊기는지 봅니다.'));
       var pk = el('div', 'rx-mapctl fc-pick'); body.appendChild(pk);
       var ss = el('select'); ss.setAttribute('aria-label', '시도 고르기');

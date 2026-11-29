@@ -132,6 +132,7 @@ def jr_frame():
     """경상북도 5대 주력산업(지역별 주력(육성)산업 업종 조사 경북 작성본) — 산업별 세세분류, 앵커(★), AI·소프트웨어 공통코드"""
     J = json.load(open(Path(__file__).resolve().parent / 'jr_codes.json', encoding='utf-8'))
     order = list(dict.fromkeys(r['ind'] for r in J['rows']))
+    kind = {'미래차첨단소재부품': '성장엔진 연계', '이차전지모듈시스템': '성장엔진 연계', '첨단로봇시스템': '성장엔진 연계', '지능형디지털부품': '지역자율', '차세대융합바이오산업': '지역자율'}  # 2026년 하반기 지역주력산업 개편
     ids = {'미래차첨단소재부품': 'mobility', '이차전지모듈시스템': 'battery', '지능형디지털부품': 'digital', '차세대융합바이오산업': 'bio', '첨단로봇시스템': 'robot'}
     groups, allm, alla = [], [], []
     for ind in order:
@@ -148,7 +149,7 @@ def jr_frame():
         if ai:
             subs.append({'name': 'AI·소프트웨어 공통', 'codes': ai})
         allm += mfg; alla += ai
-        groups.append({'id': 'jr-' + ids.get(ind, str(len(groups))), 'name': ind, 'home': ['37'], 'anchor': anchor, 'ai': ai,
+        groups.append({'id': 'jr-' + ids.get(ind, str(len(groups))), 'name': ind, 'home': ['37'], 'anchor': anchor, 'ai': ai, 'kind': kind.get(ind),
                        'def': '경상북도 주력산업 업종 %d개(제조업 %d개, AI·소프트웨어 공통 %d개). 앵커 업종 %d개는 산업을 이끄는 핵심 업종입니다.' % (len(codes), len(mfg), len(ai), len(anchor)),
                        'items': [['앵커 업종', ', '.join(NAME(c).replace(' 제조업', '') for c in anchor)]], 'codes': codes, 'subs': subs})
     allm = list(dict.fromkeys(allm)); alla = list(dict.fromkeys(alla))
@@ -157,7 +158,7 @@ def jr_frame():
                       'def': '5대 주력산업 업종을 한 번씩만 센 합계(제조업 %d개, AI·소프트웨어 공통 %d개). 여러 산업에 함께 든 업종은 한 번만 더했습니다.' % (len(allm), len(alla)),
                       'codes': allm + alla, 'subs': [{'name': '앵커 업종', 'codes': anc}, {'name': '제조업 업종', 'codes': allm}, {'name': 'AI·소프트웨어 공통', 'codes': alla}]})
     return {'id': 'jr', 'name': '경북 5대 주력산업', 'tab': '경북 주력산업',
-            'lead': '경상북도 5대 주력산업(미래차첨단소재부품·이차전지모듈시스템·지능형디지털부품·차세대융합바이오산업·첨단로봇시스템)을 세세분류 업종까지 나눠 봅니다.',
+            'lead': '경상북도 지역주력산업 5개(2026년 하반기 개편: 성장엔진 연계 미래차첨단소재부품·이차전지모듈시스템·첨단로봇시스템, 지역자율 지능형디지털부품·차세대융합바이오)를 세세분류 업종까지 나눠 봅니다.',
             'src': J['source'] + ', 한국표준산업분류 제11차 세세분류',
             'note': '산업별 값은 그 산업에 속한 업종을 한 번씩 더했고, 전체 합계는 여러 산업에 함께 든 업종(26294 전자 감지장치 등)을 한 번만 셌습니다. AI·소프트웨어 공통 업종(시스템·응용 소프트웨어, 데이터베이스)은 제조업이 아니므로 제조업 업종만 따로 볼 수 있게 나눴습니다.',
             'groups': groups}
