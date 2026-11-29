@@ -616,7 +616,7 @@
     // 같은 지역으로 이어지는 화면: 세세분류 표, 보고서
     var lk = el('div', 'chips rx-links'); lk.appendChild(el('span', 'chips-l', '이 지역으로'));
     var la = el('a', null, '산업분류별 표(대·중·세세분류)'); la.href = '#analysis/ksic/' + r.id + '/' + (r.level === 2 ? 3 : 6) + '/' + (st.node && st.node !== '0' ? st.node.charAt(0) : (r.level === 2 ? '' : 'C')); lk.appendChild(la);
-    var lb = el('a', 'rx-smart'), lbi = S('svg', { 'aria-hidden': 'true' }, lb); S('use', { href: '#i-spark' }, lbi); lb.appendChild(document.createTextNode('스마트 분석으로 보고서 만들기')); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade'); lk.appendChild(lb);
+    var lb = el('a', 'rx-smart'), lbi = S('svg', { 'aria-hidden': 'true' }, lb); S('use', { href: '#i-spark' }, lbi); lb.appendChild(document.createTextNode('스마트 분석으로 보고서 만들기')); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade,econ,pop'); lk.appendChild(lb);
     var lr = el('button', 'btn primary rx-rep', '이 화면 전체를 보고서로 저장(한글, 그래프 포함)'); lr.type = 'button'; lk.appendChild(lr);
     lr.addEventListener('click', function () { busy(lr, regionReport(r)); });
     body.appendChild(lk);
@@ -2424,7 +2424,7 @@
   }
 
   /* ───── 스마트 분석: 지역 → 업종 → 기간 → 경제지표 → 보고서. 글로 적어도 되고 눌러서 골라도 된다 ───── */
-  var IP_PARTS = [['size', '규모·비중·순위'], ['trend', '증감·연평균 증가율'], ['lq', '입지계수·업종 유형'], ['ss', '변이할당(증감 요인)'], ['prod', '출하액·부가가치·생산성'], ['kids', '세부 업종 구성'], ['dist', '지역 안 분포'], ['trade', '수출']];
+  var IP_PARTS = [['size', '규모·비중·순위'], ['trend', '증감·연평균 증가율'], ['lq', '입지계수·업종 유형'], ['ss', '변이할당(증감 요인)'], ['prod', '출하액·부가가치·생산성'], ['kids', '세부 업종 구성'], ['dist', '지역 안 분포'], ['trade', '수출'], ['econ', '지역 경기·금융(한국은행)'], ['pop', '인구·지역소멸']];
   var QUICK_IND = [['0', '전체 산업'], ['C', '제조업'], ['C303', '자동차부품'], ['C261', '반도체'], ['C282', '이차전지'], ['C2621', '디스플레이'], ['C24', '1차 금속'], ['C271', '의료기기'], ['C29', '기계·장비'], ['C20', '화학'], ['C10', '식료품'], ['J', '정보통신'], ['Q', '보건·복지']];
   var SM = { regs: [], code: null, gcodes: [], gname: '', gest: true, y0: null, y1: null, parts: null, style: null, act: null };
   // 업종 고르기: 한 개면 그 업종, 코드표에서 두 개 이상 고르면 합산한 묶음 업종('@')
@@ -2459,6 +2459,37 @@
     item('입지계수 해설', '뜻·계산식·17개 시도 그림', function () { location.hash = 'indicators/lq'; });
     item('변이할당분석 해설', '국가성장·산업구조·지역할당효과의 뜻과 계산식', function () { location.hash = 'indicators/shift'; });
   }
+  // 스마트 분석 보고서에 덧붙이는 장: 지역 경기·금융(한국은행), 인구·지역소멸 — 화면의 '그래프 읽기'와 같은 계산
+  function popBrief(r) {
+    return pLoad().then(function () {
+      var o = PP.r[r.id], N = PP.r['00']; if (!o) return null;
+      var L = [], Y = PP.meta.years || [], last = o.pop[o.pop.length - 1], nm = r.level === 0 ? '전국' : fullName(r);
+      L.push(Y[Y.length - 1] + '년 말 주민등록인구 ' + pv(last, 0, '명') + ', 5년 ' + psg(o.g5) + '%·10년 ' + psg(o.g10) + '%');
+      if (o.idx != null) L.push('지방소멸위험지수 ' + fmt(o.idx, 2) + '(' + pGrade(o) + '), 20~39세 여성 ' + pv(o.f2039, 0, '명') + ' ÷ 65세 이상 ' + pv(o.p65, 0, '명'));
+      if (o.old != null && r.id !== '00') { var go = Math.round((o.old - N.old) * 10) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '(전국 ' + pv(N.old, 1, '%') + '보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음')) + ')'); }
+      var t2 = []; if (o.tfr != null) t2.push('합계출산율 ' + pv(o.tfr, 3, '명')); if (o.youth != null && r.id !== '00') t2.push('청년 순이동률 ' + psg(o.youth) + '%'); if (o.mfgG != null) t2.push('제조업 종사자 2020→2024년 ' + psg(o.mfgG) + '%');
+      if (t2.length) L.push(t2.join(', '));
+      if (o.des || o.crisis) L.push('정부 지정: ' + [o.des ? pDes(o) : null].concat((o.crisis || []).map(function (x) { return x[1]; })).filter(Boolean).join(', '));
+      return { h: nm + ' 인구·지역소멸', lines: L, src: [PP.meta.src.pop, PP.meta.src.birth, PP.meta.src.kosis_idx].filter(Boolean).join(', ') + ' · 지방소멸위험지수 = 20~39세 여성 인구 ÷ 65세 이상 인구' };
+    }).catch(function () { return null; });
+  }
+  function econBrief(r) {
+    if (!window.GBE || !GBE.brief || isGroup(r)) return Promise.resolve(null);
+    var reg = r.level === 0 ? '전국' : r.level === 1 ? r.short : BY[r.parent] && BY[r.parent].short;
+    if (!reg) return Promise.resolve(null);
+    return GBE.brief(reg).then(function (b) {
+      if (!b || !b.lines.length) return null;
+      if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
+      if (r.level === 2) { b.h = b.h.replace(/^\S+/, BY[r.parent].name) + ' — ' + r.name + ' 소속 시도 기준'; b.lines.unshift('한국은행 지역 통계는 시도 단위로만 공표되어 ' + BY[r.parent].name + '의 값을 씀'); }
+      return b;
+    }).catch(function () { return null; });
+  }
+  function smExtras(reps, parts) {
+    return Promise.all(reps.map(function (rp) {
+      var r = rp.o.r;
+      return Promise.all([parts.econ ? econBrief(r) : null, parts.pop ? popBrief(r) : null]).then(function (a) { rp.extra = a.filter(Boolean); });
+    }));
+  }
   function smBlocks(reps, style) {
     var o0 = reps[0].o, names = reps.map(function (rp) { return ipName(rp.o.r); }), I = o0.node === '0' ? '전체 산업' : o0.name;
     var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
@@ -2481,6 +2512,11 @@
         else B.push({ t: 'p', text: s.list.map(function (it) { return [it.p].concat(it.sub.map(function (x) { return x[1]; })).join(' '); }).join(' ') });
         var fg = rp.figs && rp.figs[s.key];
         if (fg) B.push({ t: 'fig', card: fg.card, title: fg.title, src: fg.src, note: fg.note });
+      });
+      (rp.extra || []).forEach(function (x, k) {
+        B.push({ t: 'h', text: style === 'g' ? '□ ' + x.h : (rp.secs.length + k + 1) + '. ' + x.h });
+        x.lines.forEach(function (t) { B.push({ t: 'b', text: '○ ' + t }); });
+        B.push({ t: 'r', text: '자료: ' + x.src });
       });
       if (rp.ev.length) { B.push({ t: 'table', caption: '〈표〉 ' + ipName(rp.o.r) + ' — 문장에 쓴 수치와 계산식', head: ['항목', '값', '계산식·자료'], widths: [3, 2.2, 5], rows: rp.ev }); }
       B.push({ t: 'r', text: '자료: ' + rp.src.join('; ') });
@@ -2729,9 +2765,11 @@
         else if (miss.length) notes.push(miss.join(', ') + '에서는 ' + jo(IN, '과', '와') + ' 그 상위 업종 통계가 공표되지 않아 ' + (reps.length ? '보고서에서 뺐습니다.' : '보고서를 만들 수 없습니다. 시도 단위로 바꾸거나 위 단계 업종을 고르세요.'));
         notes = notes.concat(fails);
         if (!reps.length) { out.textContent = ''; notes.forEach(function (t) { out.appendChild(el('p', 'note warn', t)); }); return; }
-        drawOut();
-        notes.slice().reverse().forEach(function (t) { out.insertBefore(el('p', 'note warn', t), out.firstChild); });
-        if (scroll && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return smExtras(reps, SM.parts).then(function () {
+          drawOut();
+          notes.slice().reverse().forEach(function (t) { out.insertBefore(el('p', 'note warn', t), out.firstChild); });
+          if (scroll && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       }).catch(function (e) { out.textContent = '보고서를 만들지 못했습니다. (' + e.message + ')'; });
     }
     function drawOut() {
@@ -2783,7 +2821,15 @@
         src(c, '자료: ' + reps[0].src.join('; '));
         pngButton(c);
       }
-      reps.forEach(function (rp) { var b = el('div'); out.appendChild(b); ipRender(b, rp, SM.style); });
+      reps.forEach(function (rp) {
+        var b = el('div'); out.appendChild(b); ipRender(b, rp, SM.style);
+        (rp.extra || []).forEach(function (x) {
+          var c2 = el('section', 'chart-card wide ip-extra'); out.appendChild(c2);
+          var t2 = el('div', 'card-top'); t2.appendChild(el('h4', null, x.h)); c2.appendChild(t2);
+          src(c2, '자료: ' + x.src);
+          readBox(c2, x.lines, { title: '분석 해설' });
+        });
+      });
       var lk = el('section', 'chart-card wide'); out.appendChild(lk);
       var lt = el('div', 'card-top'); lt.appendChild(el('h4', null, '더 자세히 보기')); lk.appendChild(lt);
       lk.appendChild(el('p', 'sub', '같은 조건으로 그래프·지도·세세분류 표·비교 화면을 엽니다.'));
@@ -3491,6 +3537,7 @@
       else L.push(s.list.map(function (it) { return [it.p].concat(it.sub.map(function (x) { return x[1]; })).join(' '); }).join(' '));
       L.push('');
     });
+    (rep.extra || []).forEach(function (x, k) { L.push(style === 'g' ? '□ ' + x.h : (rep.secs.length + k + 1) + '. ' + x.h); x.lines.forEach(function (t) { L.push('○ ' + t); }); L.push('자료: ' + x.src, ''); });
     L.push('자료: ' + rep.src.join('; '));
     L.push(rep.basis);
     return L.join('\n');

@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129e7';
+  var VER = '20261129e8';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -938,7 +938,39 @@
     var w = root.clientWidth; if (Math.abs(w - lastW) < 40) return; lastW = w;
     clearTimeout(rt); rt = setTimeout(function () { var y = window.scrollY; show(cur); window.scrollTo(0, y); }, 200);
   });
-  window.GBE = { show: show };
+  /* 스마트 분석 보고서용: 한 시도의 경기·금융 요약 문장(지역 경기·금융 화면과 같은 계산) */
+  function brief(reg) {
+    return load().then(function () {
+      var nm = FULL[reg] || reg, L = [], G = window.GBR, J2 = function (w, a, b) { return G ? G.jo(w, a, b) : w + a; };
+      // 1. 업황 BSI(제조업): 평소(2015년~ 평균)와 비교
+      var bs = D.reg.bsi_m && D.reg.bsi_m.regions[reg];
+      if (bs && bs.t.length) {
+        var l = last(bs), base = mean(bs.v.filter(function (x, i) { return bs.t[i] >= '201501' && bs.t[i] < l.t; })), d = l.v - base, w = wxOf(d), p12 = at(bs, tOf(mi(l.t) - 12));
+        L.push(ym(l.t) + ' 제조업 업황 BSI는 ' + fmt(l.v, 0) + '(2015년 이후 평균 ' + fmt(base, 1) + '보다 ' + fmt(Math.abs(d), 1) + ' ' + (d >= 0 ? '높음' : '낮음') + ', 경기 날씨 ' + w.t + ')' + (p12 != null ? ', 1년 전 ' + fmt(p12, 0) : ''));
+      }
+      // 2. 가계대출 증가율과 연체율(전국과 비교)
+      var hy = yoy(R('hh_loan', reg)), hn = yoy(R('hh_loan', '전국')), lh = last(hy);
+      if (lh) { var nv = at(hn, lh.t); L.push(ym(lh.t) + ' 예금은행 가계대출 잔액은 1년 전보다 ' + sg(lh.v, 1) + '%' + (nv != null ? '(전국 ' + sg(nv, 1) + '%)' : '')); }
+      [['dq_hh', '가계대출'], ['dq_sme', '중소기업대출']].forEach(function (k) {
+        var a = R(k[0], reg), n = R(k[0], '전국'), la = last(a); if (!la) return; var nv2 = at(n, la.t);
+        L.push(ym(la.t) + ' ' + k[1] + ' 연체율 ' + fmt(la.v, 2) + '%' + (nv2 != null ? ', 전국(' + fmt(nv2, 2) + '%)보다 ' + (Math.round((la.v - nv2) * 100) === 0 ? '같음' : fmt(Math.abs(la.v - nv2), 2) + '%p ' + (la.v > nv2 ? '높음' : '낮음')) : ''));
+      });
+      // 3. 땅값·미분양
+      var ld = R('land', reg), l12 = sum12(ld), un = R('unsold', reg), lu = last(un);
+      if (l12 != null) L.push(ym(last(ld).t) + '까지 12개월 땅값 변동률 ' + sg(l12, 2) + '%' + (sum12(R('land', '전국')) != null ? '(전국 ' + sg(sum12(R('land', '전국')), 2) + '%)' : ''));
+      if (lu) { var u12 = at(un, tOf(mi(lu.t) - 12)); L.push(ym(lu.t) + ' 미분양 주택 ' + fmt(lu.v, 0) + '호' + (u12 != null ? ', 1년 전보다 ' + sg(lu.v - u12, 0) + '호' : '')); }
+      // 4. 가구 자산·부채·소득(가계금융복지조사)
+      var A = D.ann, keys = Object.keys(A), pk = function (re) { return keys.filter(function (k) { return re.test(A[k].name); })[0]; };
+      var kA = pk(/가구당 자산/), kD = pk(/가구당 부채/), kI = pk(/경상소득/);
+      if (kA && A[kA].regions[reg]) {
+        var ry = A[kA].regions[reg], yr = ry.t[ry.t.length - 1], q = function (k) { var a = k && A[k].regions[reg], n = k && A[k].regions['전국']; var va = a ? at(a, yr) : null, vn = n ? at(n, yr) : null; return va != null && vn ? fmt(va / vn * 100, 0) + '%' : null; };
+        var parts = [['자산', q(kA)], ['부채', q(kD)], ['경상소득', q(kI)]].filter(function (x) { return x[1]; });
+        if (parts.length) L.push(yr + '년 가구당 평균 ' + parts.map(function (x) { return x[0] + '은 전국의 ' + x[1]; }).join(', ').replace('자산은', '자산은').replace(/부채은/, '부채는'));
+      }
+      return { h: nm + ' 지역 경기·금융(한국은행 경제통계)', lines: L, src: '한국은행 경제통계시스템(ECOS) 「지역 기업경기실사지수」(512Y019), 「예금은행 지역별 가계대출」(151Y003), 「예금은행 지역별 연체율」(141Y005), 「지가변동률」, 「미분양주택현황」, 「가계금융복지조사」(903Y201)' };
+    });
+  }
+  window.GBE = { show: show, brief: brief };
   // site.js가 먼저 화면을 띄운 경우
   var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
   if (h === 'econ' || h.indexOf('econ/') === 0) show(h.split('/')[1] || '');
