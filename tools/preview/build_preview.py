@@ -1,4 +1,4 @@
-"""카카오 지도 시안(preview/)이 읽는 자료 만들기 → preview/data.json
+"""입지·산업단지 정보(place/, 카카오 지도)가 읽는 자료 만들기 → place/data.json
 
 - 산업단지: data/region/cx/index.json(등록공장 기준 단지별 공장 수·주요 생산품) + 산업단지공단 분기 통계(data/raw/kicox_complex.csv.gz) 최근 분기
 - 공장 분포: data/factory/factories.csv.gz 를 시군별로 센 값(회사명은 쓰지 않음)
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 IO = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-OUT = ROOT / "preview" / "data.json"
+OUT = ROOT / "place" / "data.json"
 
 SGG = {r["id"]: r for r in json.load(open(ROOT / "data/region/index.json", encoding="utf-8"))["regions"]}
 SIDO_ID = {r["id"]: r["name"] for r in SGG.values() if r["level"] == 1 and r["id"].isdigit()}

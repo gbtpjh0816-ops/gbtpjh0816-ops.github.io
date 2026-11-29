@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const G = encodeURIComponent('r:37,37050;k:@;g:C30310,C30320,C30332,C28202,C26121;gn:첨단모빌리티;p:size,trend,lq,ss,prod,kids,dist,trade');
 const ROUTES = ['home', 'greeting', 'about', 'books', 'guide', 'sources', 'manual', 'app', 'privacy', 'indicators', 'indicators/lq', 'indicators/diff',
-  'analysis/00', 'analysis/37', 'analysis/37050', 'analysis/5g3t', 'analysis/daegyeong', 'analysis/vs-sido', 'analysis/ksic/37', 'analysis/cx/0',
+  'analysis/00', 'analysis/37', 'analysis/37050', 'analysis/5g3t', 'analysis/daegyeong', 'analysis/vs-sido', 'analysis/ksic/37', 'analysis/cx/0', 'analysis/theme',
   'analysis/smart', 'analysis/smart/' + G];
 
 (async () => {

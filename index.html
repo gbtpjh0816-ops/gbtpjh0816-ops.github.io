@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129b2">
+<link rel="stylesheet" href="assets/site.css?v=20261129b3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -69,17 +69,26 @@
         <a href="#indicators">주요 경제지표 소개</a>
         <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
         <div class="nav-grp">
-          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t" aria-expanded="false" aria-controls="nav-sub-region">지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="nav-sub" id="nav-sub-region">
-            <a href="#analysis/00" data-fam="00"><b>지역통계 분석</b><span>전국·시도·시군구</span></a>
-            <a href="#analysis/37" data-fam="37"><b>경상북도 분석</b><span>도 전체와 22개 시군</span></a>
-            <a href="#analysis/22" data-fam="22"><b>대구광역시 분석</b><span>시 전체와 9개 구·군</span></a>
-            <a href="#analysis/daegyeong" data-fam="daegyeong"><b>대경권 분석</b><span>대구와 경북을 합친 권역</span></a>
-            <a href="#analysis/5g3t" data-fam="5g3t"><b>5극3특 분석</b><span>5대 초광역권과 3대 특별자치도</span></a>
+          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" aria-expanded="false" aria-controls="nav-sub-region">지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub two" id="nav-sub-region">
+            <div class="nav-col">
+              <p class="nav-col-t">지역별 분석</p>
+              <a href="#analysis/00" data-fam="00"><b>지역통계 분석</b><span>전국·시도·시군구</span></a>
+              <a href="#analysis/37" data-fam="37"><b>경상북도 분석</b><span>도 전체와 22개 시군</span></a>
+              <a href="#analysis/22" data-fam="22"><b>대구광역시 분석</b><span>시 전체와 9개 구·군</span></a>
+              <a href="#analysis/daegyeong" data-fam="daegyeong"><b>대경권 분석</b><span>대구와 경북을 합친 권역</span></a>
+              <a href="#analysis/5g3t" data-fam="5g3t"><b>5극3특 분석</b><span>5대 초광역권과 3대 특별자치도</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">업종·지역 비교</p>
+              <a href="#analysis/ksic" data-fam="ksic"><b>산업분류별 분석</b><span>대분류부터 세세분류까지 지역 순위</span></a>
+              <a href="#analysis/vs-sido" data-fam="vs-sido"><b>광역 비교분석</b><span>시도와 권역을 골라 나란히 비교</span></a>
+              <a href="#analysis/vs-sgg" data-fam="vs-sgg"><b>시군 비교분석</b><span>전국 시군구를 골라 나란히 비교</span></a>
+            </div>
           </div>
         </div>
-        <a href="#analysis/ksic" data-fam="ksic">산업분류별 분석</a>
-        <a href="#analysis/vs-sido" data-fam="vs-sido vs-sgg">광역·시군 비교분석</a>
+        <a href="#analysis/theme" data-fam="theme">산업테마 분석</a>
+        <a href="place/" class="nav-place">입지·산업단지</a>
         <span class="nav-pair"><a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a><a href="#manual" class="nav-man" title="사용 매뉴얼 내려받기(PDF)"><svg aria-hidden="true"><use href="#i-doc"/></svg>매뉴얼</a></span>
       </div>
     </nav>
@@ -655,7 +664,7 @@
         <div><b>3</b><span><em>업종 · 기간</em>을 바꿔<br>지표와 그래프를 봅니다</span></div>
       </div>
       <div class="g-wrap">
-        <nav class="g-toc" aria-label="사용 안내 목차"><p>목차</p><ol><li><a href="#g-menu">메뉴 구성</a></li><li><a href="#g-region">지역 고르기</a></li><li><a href="#g-span">분석 기간 정하기</a></li><li><a href="#g-ind">업종 고르기</a></li><li><a href="#g-kpi">지표 보기</a></li><li><a href="#g-cmp">경쟁 지역과 비교하기</a></li><li><a href="#g-smart">스마트 분석으로 보고서 만들기</a></li><li><a href="#g-ksic">산업분류별 분석</a></li><li><a href="#g-5g">5극3특·대경권</a></li><li><a href="#g-dong">읍면동 지도와 산업단지</a></li><li><a href="#g-src">그림·보고서·자료 내려받기</a></li><li><a href="#g-app">앱 설치와 매뉴얼</a></li><li><a href="#g-faq">자주 묻는 질문</a></li></ol></nav>
+        <nav class="g-toc" aria-label="사용 안내 목차"><p>목차</p><ol><li><a href="#g-menu">메뉴 구성</a></li><li><a href="#g-region">지역 고르기</a></li><li><a href="#g-span">분석 기간 정하기</a></li><li><a href="#g-ind">업종 고르기</a></li><li><a href="#g-kpi">지표 보기</a></li><li><a href="#g-cmp">경쟁 지역과 비교하기</a></li><li><a href="#g-smart">스마트 분석으로 보고서 만들기</a></li><li><a href="#g-ksic">산업분류별 분석</a></li><li><a href="#g-5g">5극3특·대경권</a></li><li><a href="#g-theme">산업테마 분석</a></li><li><a href="#g-dong">읍면동 지도와 산업단지·입지</a></li><li><a href="#g-src">그림·보고서·자료 내려받기</a></li><li><a href="#g-app">앱 설치와 매뉴얼</a></li><li><a href="#g-faq">자주 묻는 질문</a></li></ol></nav>
         <div class="g-main">
         <section class="g-step" id="g-menu">
           <div class="g-num">01</div>
@@ -663,11 +672,11 @@
             <h3>메뉴 구성<small>어디에 무엇이 있는가</small></h3>
             <div class="g-text"><p>위쪽 메뉴는 두 줄입니다.</p>
 <ul><li><b>윗줄</b> — 홈, 인사말, 개발자 및 관리자 소개, 연구보고서·저서, 사용 안내, 자료 출처</li>
-<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 스마트 분석, 지역통계 분석, 산업분류별 분석, 광역·시군 비교분석, 앱 설치, 매뉴얼</li></ul>
-<p><b>지역통계 분석</b>을 누르거나 마우스를 올리면 아래로 지역통계 분석(전국·시도·시군구), 경상북도 분석, 대구광역시 분석, 대경권 분석, 5극3특 분석이 펼쳐집니다.</p>
-<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치 · 매뉴얼)을 누릅니다. 휴대폰의 분석 화면 위쪽에는 같은 분석 메뉴가 한 줄로 나오며, 지역통계 분석의 다섯 메뉴도 펼치지 않고 바로 보입니다.</p>
+<li><b>아랫줄(분석 메뉴)</b> — 주요 경제지표 소개, 스마트 분석, 지역통계 분석, 산업테마 분석, 입지·산업단지, 앱 설치, 매뉴얼</li></ul>
+<p><b>지역통계 분석</b>을 누르거나 마우스를 올리면 두 칸 메뉴가 펼쳐집니다. 왼쪽 ‘지역별 분석’에는 지역통계 분석(전국·시도·시군구), 경상북도 분석, 대구광역시 분석, 대경권 분석, 5극3특 분석이, 오른쪽 ‘업종·지역 비교’에는 산업분류별 분석, 광역 비교분석, 시군 비교분석이 있습니다.</p>
+<p>휴대폰에서는 위쪽 메뉴 대신 <b>화면 아래 탭</b>(홈 · 분석 · 지표 · 보고서·저서 · 소개 · 앱 설치 · 매뉴얼)을 누릅니다. 휴대폰의 분석 화면 위쪽에는 같은 분석 메뉴가 한 줄로 나오며, 지역통계 분석의 여덟 메뉴도 펼치지 않고 바로 보입니다.</p>
 <p>‘스마트 분석’은 이 사이트의 대표 기능이라 메뉴와 첫 화면 단추가 금색입니다. 지역 분석 화면 위쪽의 ‘스마트 분석으로 보고서 만들기’를 눌러도 그 지역·업종·기간으로 바로 열립니다.</p></div>
-            <figure class="g-fig"><img src="guide/menu.webp?v=5" width="1200" height="109" alt="두 줄로 된 위쪽 메뉴. 아랫줄에 지역통계 분석 펼침 메뉴가 있다" loading="lazy"><figcaption>PC 화면 위쪽 메뉴. 아랫줄이 분석 메뉴입니다.</figcaption></figure>
+            <figure class="g-fig"><img src="guide/menu.webp?v=6" width="1200" height="104" alt="두 줄로 된 위쪽 메뉴. 아랫줄에 지역통계 분석 펼침 메뉴가 있다" loading="lazy"><figcaption>PC 화면 위쪽 메뉴. 아랫줄이 분석 메뉴입니다.</figcaption></figure>
           </div>
         </section>
         <section class="g-step" id="g-region">
@@ -719,7 +728,7 @@
             <div class="g-text"><ol><li>시도·시군구 화면 아래 <b>‘경쟁 지역 비교’</b>에 산업 구성이 가장 닮은 곳 3곳이 처음부터 들어 있습니다.</li>
 <li>‘+ 지역 더하기’에 이름을 적어 2~6곳까지 넣고, × 를 눌러 뺍니다. ‘비슷한 지역 다시 추천’을 누르면 처음 추천으로 돌아갑니다.</li>
 <li>핵심지표 막대, 업종별 입지계수 표(색이 진할수록 특화), 연도별 추이를 나란히 봅니다.</li></ol>
-<p>여러 시도나 시군을 처음부터 골라 비교하려면 위 메뉴의 <a href="#analysis/vs-sido">광역·시군 비교분석</a>을 씁니다. 화면 위 단추로 광역 비교분석과 시군 비교분석을 오갑니다.</p></div>
+<p>여러 시도나 시군을 처음부터 골라 비교하려면 지역통계 분석 메뉴의 <a href="#analysis/vs-sido">광역 비교분석</a>이나 <a href="#analysis/vs-sgg">시군 비교분석</a>을 씁니다. 화면 위 단추로 둘을 오갈 수 있습니다.</p></div>
             <figure class="g-fig"><img src="guide/compare.webp?v=4" width="1048" height="1000" alt="경쟁 지역 비교 카드" loading="lazy"><figcaption>시군구 화면의 경쟁 지역 비교</figcaption></figure>
           </div>
         </section>
@@ -759,18 +768,33 @@
             <figure class="g-fig"><img src="guide/5g3t.webp?v=4" width="1048" height="1035" alt="5극3특 분석 화면" loading="lazy"><figcaption>5극3특 분석</figcaption></figure>
           </div>
         </section>
-        <section class="g-step" id="g-dong">
+        <section class="g-step" id="g-theme">
           <div class="g-num">10</div>
           <div class="g-body">
-            <h3>읍면동 지도와 산업단지<small>더 좁은 곳까지</small></h3>
+            <h3>산업테마 분석<small>성장엔진·식품산업을 세세분류 묶음으로</small></h3>
+            <div class="g-text"><p><a href="#analysis/theme">산업테마 분석</a>은 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고 17개 시도와 전국 시군구를 견줍니다.</p>
+<ul><li><b>5극3특 성장엔진</b> — 산업통상부 공고(제2026-690호)의 7개 권역 성장엔진 25개를 공고에 적힌 업종코드로 묶었습니다. 권역을 고르면 그 권역의 성장엔진이 나오고, 공고의 산업 정의와 핵심 품목을 함께 보여 줍니다.</li>
+<li><b>식품산업</b> — 식료품·음료 제조업 전체와 소분류 10개, 경북 특화 식품(21개 업종), 대경권 식품(43개 업종), 사료로 묶었습니다. 특화 식품과 대경권 식품은 세부 분야(축산물 가공, 전통주 등)를 골라 좁혀 볼 수 있습니다.</li>
+<li><b>광역 비교</b> — 3D 시도 지도와 막대로 종사자 수 · 입지계수 · 1년 증감률을 봅니다. 시도를 누르면 아래 세세분류 표와 시군구 지도가 그 시도로 바뀝니다.</li>
+<li><b>세세분류 업종 구성</b> — 묶음을 이루는 업종마다 사업체·종사자·전국 대비 비중·입지계수·시도 순위를 봅니다.</li>
+<li><b>시군 비교</b> — 국민연금 가입 법인(가입자 10명 이상)의 시군구별 가입자 지도와 주요 법인 목록입니다. 시군구를 누르면 그곳 법인만 보입니다.</li></ul>
+<p class="g-tip">시도 값은 전국사업체조사(2024년), 시군구 값은 국민연금 가입 사업장(2026년 10월)입니다. 시군구·세세분류 단위의 공식 산업통계가 공표되지 않아 시군구는 국민연금 자료를 씁니다. 아래 ‘보고서 만들기’를 누르면 그 시도와 묶음으로 스마트 분석 보고서가 열립니다.</p></div>
+            <figure class="g-fig"><img src="guide/theme.webp?v=1" width="1048" height="1000" alt="산업테마 분석 화면" loading="lazy"><figcaption>산업테마 분석</figcaption></figure>
+          </div>
+        </section>
+        <section class="g-step" id="g-dong">
+          <div class="g-num">11</div>
+          <div class="g-body">
+            <h3>읍면동 지도와 산업단지·입지<small>더 좁은 곳까지</small></h3>
             <div class="g-text"><ul><li><b>읍면동 지도</b> — 시군구 화면에 국민연금 가입 사업장 기준(2026년 10월) 행정동별 사업장·가입자 지도가 나옵니다. ‘가입자 수 · 사업장 수 · 이달 순증’을 바꿔 보고, 읍면동을 누르면 가입자가 많은 업종과 큰 법인이 나옵니다.</li>
-<li><b>산업단지</b> — 한국산업단지공단 등록공장의 단지명으로 묶은 산업단지 목록입니다. 단지를 누르면 단지별 화면(공장 수, 많이 만드는 생산품, 법인 공장 목록)으로 넘어갑니다.</li></ul>
+<li><b>산업단지</b> — 한국산업단지공단 등록공장의 단지명으로 묶은 산업단지 목록입니다. 단지를 누르면 단지별 화면(공장 수, 많이 만드는 생산품, 법인 공장 목록)으로 넘어갑니다.</li>
+<li><b>입지·산업단지</b> — 위쪽 메뉴의 <a href="place/">입지·산업단지</a>는 카카오 지도 위에 전국 산업단지(분양·입주·가동), 기업·일자리, 공장 분포, 산업연관 흐름을 겹쳐 보는 별도 화면입니다. 단지를 누르면 로드뷰와 위성지도로 현장을 볼 수 있습니다.</li></ul>
 <p class="g-tip">개인사업자 공장과 사업장은 수만 세고 이름은 싣지 않습니다.</p></div>
             <figure class="g-fig"><img src="guide/dong.webp?v=4" width="1048" height="1000" alt="구미시 읍면동 지도" loading="lazy"><figcaption>시군구 화면의 읍면동 지도</figcaption></figure><figure class="g-fig"><img src="guide/cx.webp?v=4" width="1048" height="675" alt="산업단지 카드" loading="lazy"><figcaption>산업단지 카드</figcaption></figure>
           </div>
         </section>
         <section class="g-step" id="g-src">
-          <div class="g-num">11</div>
+          <div class="g-num">12</div>
           <div class="g-body">
             <h3>그림·보고서·자료 내려받기<small>실무 자료로 바로 쓰려면</small></h3>
             <div class="g-text"><ul><li><b>그림 저장</b> — 그래프 카드 오른쪽 위 ‘그림 저장’을 누르면 제목·범례·출처가 들어간 그림(PNG)으로 저장됩니다.</li>
@@ -785,7 +809,7 @@
           </div>
         </section>
         <section class="g-step" id="g-app">
-          <div class="g-num">12</div>
+          <div class="g-num">13</div>
           <div class="g-body">
             <h3>앱 설치와 매뉴얼<small>홈 화면 아이콘으로 바로, 설명서는 PDF로</small></h3>
             <div class="g-text"><p><a href="#app">앱 설치</a>를 열면 지금 쓰는 기기(아이폰, 안드로이드, PC)에 맞는 설치 방법이 맨 위에 나옵니다. PC 화면의 QR 코드를 휴대폰 카메라로 비추면 휴대폰에서 바로 열립니다. 설치한 앱도 새 통계가 올라오면 저절로 반영됩니다.</p>
@@ -911,8 +935,8 @@
   <a href="#manual" class="tab-man"><svg><use href="#i-doc"/></svg>매뉴얼</a>
 </nav>
 
-<script src="assets/site.js?v=20261129b2" defer></script>
-<script src="assets/explore.js?v=20261129b2" defer></script>
-<script src="assets/indicators.js?v=20261129b2" defer></script>
+<script src="assets/site.js?v=20261129b3" defer></script>
+<script src="assets/explore.js?v=20261129b3" defer></script>
+<script src="assets/indicators.js?v=20261129b3" defer></script>
 </body>
 </html>
