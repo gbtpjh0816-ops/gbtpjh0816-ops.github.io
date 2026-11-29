@@ -1,7 +1,7 @@
 """관세청 「시도별 품목별 수출입실적」(공공데이터포털 오픈API) 내려받기.
 
 GitHub Actions에서 실행하며, 인증키는 저장소 비밀값 DATA_GO_KR_KEY에서 읽는다.
-17개 시도 × HS 2단위 품목 × 연도(2020년~지난해) 수출·수입 금액(천 달러)과 건수를
+17개 시도 × HS 2단위 품목 × 연도(오픈API가 주는 가장 이른 해~지난해) 수출·수입 금액(천 달러)과 건수를
 data/raw/customs_sido_hs2.csv.gz 로 저장한다.
 """
 import csv
@@ -73,9 +73,20 @@ def main():
         print("customs: skipped")
         return
     last_year = datetime.now(timezone.utc).year - 1
+    # 가장 이른 해 찾기: 서울로 한 해씩 거슬러 올라가 자료가 없거나 오류가 나는 해 바로 다음 해부터 받는다(최장 기간 원칙)
+    first = 2020
+    for y in range(2019, 1994, -1):
+        try:
+            got = call({"strtYymm": f"{y}01", "endYymm": f"{y}12", "sidoCd": SIDO[0][2][0]}, tries=2)
+        except RuntimeError:
+            got = []
+        if not any(i.get("hsSgn") for i in got):
+            break
+        first = y
+    print(f"customs: {first}~{last_year}")
     recs, errors, used = [], [], {}
     for code, name, cands in SIDO:
-        for year in range(2020, last_year + 1):
+        for year in range(first, last_year + 1):
             items = []
             for c in ([used[code]] if code in used else cands):
                 try:
@@ -98,7 +109,7 @@ def main():
         w = csv.writer(f)
         w.writerow(["연도", "시도코드", "시도", "HS2", "품목", "수출(천달러)", "수입(천달러)", "수출건수", "수입건수"])
         w.writerows(recs)
-    log = {"finished": datetime.now(timezone.utc).isoformat(), "rows": len(recs), "years": [2020, last_year],
+    log = {"finished": datetime.now(timezone.utc).isoformat(), "rows": len(recs), "years": [first, last_year],
            "sido_codes": used, "errors": errors}
     (OUT / "customs_log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"wrote customs_sido_hs2.csv.gz: {len(recs)} rows; errors {len(errors)}")
