@@ -1405,6 +1405,15 @@ def job_uni():
         redo = {y for y, n in json.load(open(OUT / "log_uni.json", encoding="utf-8")).get("coop_fail", {}).items() if n}
     except Exception:  # noqa: BLE001
         redo = set()
+    # 예전 받기(한 쪽 1,000줄만)로 잘린 연도: 어느 기능이든 한 학교 줄 수가 꼭 1,000이면 그 연도를 다시 받는다
+    import gzip as _g
+    for op in per:
+        p = OUT / "uni" / ("coop_" + op + ".csv.gz")
+        if p.exists():
+            with _g.open(p, "rt", encoding="utf-8") as f:
+                cc = Counter((r.get("요청 공시연도"), r.get("요청 학교아이디")) for r in csv.DictReader(f))
+            redo |= {y for (y, _), n in cc.items() if n == 1000}
+    lg["coop_redo"] = sorted(redo)
     order = [y for y in latest if y not in have or y in redo] + ([latest[0]] if latest and latest[0] in have and latest[0] not in redo else [])
     lg["coop_order"] = order
     fails = {}
@@ -1421,9 +1430,10 @@ def job_uni():
                 break
             for op in per:
                 try:
-                    code, msg, tot, its = uni_call("coop", op, svyYr=y, schlId=sid)
-                    if code not in ("00", "0", "INFO-000", ""):
-                        raise RuntimeError("coop %s %s %s: %s %s" % (op, y, sid, code, msg))
+                    # 학교 하나에 1,000줄이 넘는 기능이 있다(현장실습: 학과·학기·유형별 줄). 한 쪽만 받으면 잘리므로 모든 쪽을 받는다(결과코드도 uni_all이 확인)
+                    its, tot = uni_all("coop", op, svyYr=y, schlId=sid)
+                    if len(its) < tot:
+                        raise RuntimeError("coop %s %s %s: %d/%d줄만 받음" % (op, y, sid, len(its), tot))
                     rows[op] += [([y, sid], it) for it in its]
                     run = 0
                 except Exception as e:  # noqa: BLE001
