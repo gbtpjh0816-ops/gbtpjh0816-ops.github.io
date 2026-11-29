@@ -354,7 +354,8 @@
   function topList(items, tot, u, k) { return items.slice(0, k || 3).map(function (x) { return x.name + '(' + fmt(x.v) + u + ', ' + fmt(pc(x.v, tot), 1) + '%)'; }).join(', '); }
   function sidoCountLines(items, tot, what, u, focus) {
     var it = items.slice().sort(function (a, b) { return b.v - a.v || (a.name < b.name ? -1 : 1); }), L = [];
-    L.push(what + ' 상위는 ' + topList(it, tot, u) + ', 가장 적은 곳은 ' + it[it.length - 1].name + '(' + fmt(it[it.length - 1].v) + u + ', ' + fmt(pc(it[it.length - 1].v, tot), 1) + '%)');
+    var mn = it[it.length - 1].v, lows = it.filter(function (x) { return x.v === mn; }); // 가장 적은 값이 여럿이면 모두 적는다
+    L.push(what + ' 상위는 ' + topList(it.filter(function (x) { return x.v > 0; }), tot, u) + ', 가장 적은 곳은 ' + (lows.length > 1 ? lows.map(function (x) { return x.name; }).join('·') + '(각 ' + fmt(mn) + u + (mn ? ', 각 ' + fmt(pc(mn, tot), 1) + '%' : '') + ')' : it[it.length - 1].name + '(' + fmt(mn) + u + ', ' + fmt(pc(mn, tot), 1) + '%)'));
     var pos = -1; it.forEach(function (x, i) { if (x.name === focus) pos = i; });
     if (pos >= 0) L.push(jo(it[pos].name, '은', '는') + ' ' + (it.length === 17 ? '17개 시도' : it.length + '개 지역') + ' 가운데 **' + (pos + 1) + '위**(' + fmt(it[pos].v) + u + ', 전국의 ' + fmt(pc(it[pos].v, tot), 1) + '%)');
     var cap = it.filter(function (x) { return x.name === '서울' || x.name === '인천' || x.name === '경기'; });
