@@ -1241,6 +1241,10 @@
           if (unk) hold.appendChild(el('p', 'note warn', '업종 미상 ' + fmt(unk[1]) + '명(가입자의 ' + fmt(unk[1] / p.emp * 100, 1) + '%)은 그래프에서 제외했습니다. 업종코드가 신고되지 않은 사업장입니다.'));
           fixNote(hold, p.fix, ind.map(function (x) { return x[0]; }));
           hold.appendChild(el('p', 'note', npsCodeNote(ind.map(function (x) { return x[0]; }))));
+          var fi = el('div', 'rx-foot'); hold.appendChild(fi);
+          csvButton(fi, fullName(r) + (p.label ? '_' + p.label : '') + '_국민연금_업종별_' + (IDX.nps.ym || ''), ['업종', '가입자(명)', '사업장(곳)', '가입자 비중(%)'], function () {
+            return (p.ind || []).map(function (x) { return [x[0].replace(/\s+/g, ' '), x[1], x[2], p.emp ? +(x[1] / p.emp * 100).toFixed(2) : '']; });
+          }).textContent = '업종별 가입자 CSV(' + (p.ind || []).length + '개 업종)';
         }
         if (p.file) {
           hold.appendChild(el('h5', null, '가입자 10명 이상 법인'));
@@ -1296,6 +1300,8 @@
         V.barChart(box, arr.map(function (x) { return { label: BY[x[0]].name, value: x[1], cls: 'm-b', aria: BY[x[0]].name + ' ' + x[1] + '곳', tip: { title: BY[x[0]].name, rows: [['상장기업', fmt(x[1]) + '곳']] }, onClick: function () { go(x[0]); } }; }),
           { max: ax3.max, ticks: ax3.ticks, tickFmt: fmt, valFmt: fmt, aria: '시도별 상장기업 수' });
       });
+      var f3 = el('div', 'rx-foot'); c3.appendChild(f3);
+      csvButton(f3, '시도별_상장기업수', ['시도코드', '시도', '상장기업(곳)'], function () { return arr.map(function (x) { return [x[0], BY[x[0]].name, x[1]]; }); });
       (function () {
         var tot = arr.reduce(function (t, x) { return t + x[1]; }, 0), t3 = arr.slice(0, 3);
         readBox(c3, ['상장기업 ' + fmt(tot) + '곳 가운데 본사가 많은 시도는 ' + t3.map(function (x) { return BY[x[0]].short + '(' + fmt(x[1]) + '곳, ' + fmt(x[1] / tot * 100, 1) + '%)'; }).join(', '),
@@ -1319,6 +1325,8 @@
           V.barChart(box, sl.map(function (x) { return { label: BY[x[0]].name, value: x[1], cls: 'm-b', aria: BY[x[0]].name + ' ' + x[1] + '곳', tip: { title: BY[x[0]].name, rows: [['등록공장', fmt(x[1]) + '곳'], ['비중', fmt(x[1] / F.n * 100, 1) + '%']] }, onClick: function () { go(x[0]); } }; }),
             { max: ax4.max, ticks: ax4.ticks, tickFmt: compact, valFmt: fmt, aria: '하위 지역별 등록공장 수' });
         });
+        var fs4 = el('div', 'rx-foot'); c4.appendChild(fs4);
+        csvButton(fs4, fullName(r) + '_' + (r.level === 0 ? '시도별' : '시군구별') + '_등록공장', ['지역코드', '지역', '등록공장(곳)', '비중(%)'], function () { return subs.map(function (x) { return [x[0], BY[x[0]].name, x[1], +(x[1] / F.n * 100).toFixed(2)]; }); });
       }
       (function () {
         var L = ['2024년 말 ' + fullName(r) + ' 등록공장 **' + fmt(F.n) + '곳** 가운데 법인 공장 ' + fmt(F.corp) + '곳(' + fmt(F.corp / F.n * 100, 1) + '%), 산업단지 안 공장 ' + fmt(F.in_complex / F.n * 100, 1) + '%'];
@@ -1662,6 +1670,26 @@
             tip: function () { return { title: fullName(BY[it.id]), rows: tipRows(o) }; }, onClick: mine ? null : function () { go(it.id); } };
         }) });
       }
+      (function () { // 지도에 칠한 업종의 지역별 값 내려받기(모든 항목, 종사자는 연도별)
+        var ids = Object.keys(cmp).filter(function (id) { return BY[id] && id !== '00' && cmp[id] && cmp[id][m.node]; }).sort();
+        if (!ids.length) return;
+        var emp = function (row) { var e = row[row.length - 1]; return Array.isArray(e) && e.length === yrsDs.length ? e : null; };
+        var e0 = emp(cmp[ids[0]][m.node]), hd = ['지역코드', '지역', '업종코드', '업종'];
+        var yN = yrsDs.length - 1;
+        D.series.forEach(function (sn, j) { hd.push(sn + '(' + D.unit[j] + ') ' + yrsDs[yN]); });
+        if (e0) yrsDs.forEach(function (y) { hd.push(D.series[1] + '(' + D.unit[1] + ') ' + y); });
+        hd.push('입지계수 ' + yrsDs[last], '종사자 연평균 증가율(%) ' + yrsDs[w0(yrsDs)] + '~' + yrsDs[endIdx(yrsDs)]);
+        var f = el('div', 'rx-foot'); wrap.appendChild(f);
+        csvButton(f, (lvl0 ? '전국' : grp ? r.name : BY[key].name) + '_지도_' + kname(m.node, m.ds) + '_' + yrsDs[yN], hd, function () {
+          return ids.map(function (id) {
+            var row = cmp[id][m.node], o = vals[id] || {}, out = [id, BY[id].name, m.node === '0' ? '' : kcode(m.node), kname(m.node, m.ds)];
+            D.series.forEach(function (sn, j) { var x = row[j]; if (Array.isArray(x)) x = x.length === yrsDs.length ? x[yN] : null; out.push(x == null ? '' : x); });
+            if (e0) { var e = emp(row) || []; yrsDs.forEach(function (y, i) { out.push(e[i] == null ? '' : e[i]); }); }
+            out.push(o.lq == null ? '' : +o.lq.toFixed(3), o.g == null ? '' : +o.g.toFixed(2));
+            return out;
+          });
+        }).textContent = '지도 자료 CSV(' + ids.length + '곳)';
+      })();
       src(wrap, '지도: 국가데이터처 통계지리정보서비스(SGIS) 행정동 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 자료(CC BY 4.0, 2025년 12월 기준)로 시군구·시도를 묶어 그렸습니다. ' + (lvl0 ? '왼쪽 권역 색은 구분용이며 값은 지역에 올리면 나옵니다.' : '울릉군·옹진군은 위치를 옮겨 점선 상자에 넣었습니다.'));
       rmeta(wrap, '색은 ' + (mm === 'lq' ? '입지계수(' + refName(m.ds) + ' = 1.0)' : mm === 'size' ? D.series[m.si] + '(' + D.unit[m.si] + ')' : '종사자 연평균 증가율(' + yrsDs[w0(yrsDs)] + '~' + yrsDs[last] + '년)') + ' 구간, 업종은 ' + kname(m.node, m.ds) + (lvl0 ? ', 왼쪽 권역 지도의 색은 권역 구분용' : ', 울릉군·옹진군은 위치를 옮겨 점선 상자에 표시') + '. 경계는 국가데이터처 통계지리정보서비스(SGIS) 행정동 경계(vuski/admdongkor 가공, CC BY 4.0, 2025년 12월 기준)를 묶은 것임',
         srcOf(m.ds, mm === 'growth' ? yrsDs[w0(yrsDs)] + '~' + yrsDs[last] : yrsDs[last]), yrsDs[last]);
@@ -3903,6 +3931,18 @@
       csvButton(foot, Rn.replace(/\s+/g, '') + '_' + LVn + '_' + K.Y0 + '_' + K.Y1, ['코드', '산업명', '대분류', '사업체(개)', '종사자(명)', '지역 안 비중(%)', K.refName + ' 대비(%)', '입지계수', '연평균 증가율(%)', K.refName + ' 연평균(%)', '지역할당효과(명)'], function () {
         return sorted().map(function (o) { return [kcode(o.c), o.name, o.c.charAt(0), o.n1 == null ? '비공개' : o.n1, o.e1 == null ? '비공개' : o.e1, o.sh == null ? null : +o.sh.toFixed(3), o.nsh == null ? null : +o.nsh.toFixed(3), o.lq == null ? null : +o.lq.toFixed(3), o.cg == null ? null : +o.cg.toFixed(3), o.ncg == null ? null : +o.ncg.toFixed(3), o.rs == null ? null : Math.round(o.rs)]; });
       });
+      // 원자료처럼: 이 단계·범위의 모든 업종을 공표된 모든 연도·모든 항목(사업체·종사자 등)으로
+      (function () {
+        var Dk = DS[K.ds], hd = ['코드', '산업명', '대분류'];
+        Dk.series.forEach(function (sn, j) { K.ys.forEach(function (y) { hd.push(sn + '(' + Dk.unit[j] + ') ' + y); }); });
+        csvButton(foot, Rn.replace(/\s+/g, '') + '_' + LVn + '_' + Dk.name + '_' + K.ys[0] + '-' + K.ys[K.ys.length - 1] + '_전체연도', hd, function () {
+          return rows.slice().sort(function (a, c) { return a.c < c.c ? -1 : 1; }).map(function (o) {
+            var out = [kcode(o.c), o.name, o.c.charAt(0)];
+            Dk.series.forEach(function (sn, j) { K.ys.forEach(function (y, i) { var x = v(K.b, o.c, j, i); out.push(x == null ? '' : x); }); });
+            return out;
+          });
+        }).textContent = '연도별 전체 CSV(' + K.ys[0] + '~' + K.ys[K.ys.length - 1] + '년)';
+      })();
       if (K.late) tc.insertBefore(el('p', 'note warn', '이 단계의 ' + fmt(K.late) + '개 업종은 국가통계포털에 ' + K.lateY + '년부터 공표되어, 연평균 증가율·지역할당효과를 ' + K.lateY + '→' + K.Y1 + '년으로 계산했습니다(대분류·중분류는 ' + K.Y0 + '년부터).'), tools);
       src(foot, '자료: ' + DS[K.ds].org + ' 「' + DS[K.ds].name + '」 ' + K.Y0 + '~' + K.Y1 + '년' + (K.ds === 'est' && K.Y1 === 2024 ? '(2024년 확정치)' : '') + '. 비공개(X)는 0으로 바꾸지 않았습니다. 지역할당효과는 업종 하나를 한 단위로 본 변이할당분석 값입니다(종사자 × (지역 증가율 − ' + K.refName + ' 같은 업종 증가율)).');
 
