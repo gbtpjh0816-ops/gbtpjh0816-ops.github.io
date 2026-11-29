@@ -450,6 +450,54 @@ def read_rows(p):
         return list(csv.DictReader(f))
 
 
+# 개인 이름이 섞일 수 있는 칸: 공고·의뢰 기관은 기관으로 보이는 이름만 두고, 물건명에 소유자 등 사람을 가리키는 말이 있으면 비운다(받은 원자료에도 남기지 않음)
+ORG_WORD = re.compile(r"(공사|공단|은행|금고|신탁|주식회사|\(주\)|㈜|조합|재단|법인|대학교|학교|센터|사무소|본부|지사|공제|보험|캐피탈|저축|증권|자산|개발|산업|기업|그룹|코리아|한국|대한민국|국가|정부|지방|특별|광역|교육|법원|세무서|경찰|시청|군청|구청|도청|위원회|협회|공무원)")
+ORG_END = re.compile(r"(청|처|부|원|시|군|구|도|회|국|소|서)$")
+PERSON_HINT = re.compile(r"(파산관재인|관재인|소유자|채무자|명의|대표자|변호사)")
+
+
+AGENCY3 = {"국세청", "관세청", "조달청", "산림청", "경찰청", "병무청", "특허청", "기상청", "통계청", "검찰청", "법무부", "국방부", "외교부", "교육부", "환경부",
+           "통일부", "법제처", "보훈부", "인사처"}
+_SGG_NAMES = []
+
+
+def _sgg_names():
+    """법정동 시군구 이름(성남시·중구 등): 세 글자 기관 이름이 시군구인지 볼 때만 쓴다."""
+    if not _SGG_NAMES:
+        try:
+            d = json.loads((ROOT / "data" / "rtms" / "sgg_codes.json").read_text(encoding="utf-8"))
+            for x in d["sgg"].values():
+                nm = x["name"]
+                m = re.match(r"^(.+?시)(.+구)$", nm)
+                _SGG_NAMES.extend([nm] + ([m.group(1), m.group(2)] if m else []))
+            _SGG_NAMES.extend(d["sido"].values())
+        except (OSError, ValueError, KeyError):
+            _SGG_NAMES.append("")
+    return _SGG_NAMES
+
+
+def org_ok(v):
+    """기관으로 보이는 이름만(사람 이름일 수 있는 짧은 이름은 버림)."""
+    v = (v or "").strip()
+    if not v or PERSON_HINT.search(v):
+        return ""
+    w = v.replace(" ", "")
+    if ORG_WORD.search(v) or (len(w) >= 4 and ORG_END.search(v)) or w in AGENCY3:
+        return v
+    if len(w) == 3 and w[-1] in "시군" and w in _sgg_names():  # 성남시·의성군(이름이 '구'로 끝나는 세 글자는 사람 이름과 헷갈려 쓰지 않음)
+        return v
+    return ""
+
+
+def scrub(x):
+    for k in ("orgNm", "rqstOrgNm"):
+        if cell(x.get(k)):
+            x[k] = org_ok(cell(x.get(k)))
+    if PERSON_HINT.search(cell(x.get("onbidCltrNm"))):
+        x["onbidCltrNm"] = ""
+    return x
+
+
 def run_items(log):
     """부동산 물건목록: 재산유형 전부 × 수의계약 가능(Y)·불가(N). 한 줄 = 물건 × 공매조건(회차)."""
     rows, info = [], {}
@@ -457,6 +505,7 @@ def run_items(log):
         it, tot, full = all_pages("list", {"prptDivCd": PRPT_ALL, "pvctTrgtYn": pv})
         for x in it:
             x["_pvct"] = pv
+            scrub(x)
         rows.extend(it)
         info[pv] = {"total": tot, "got": len(it), "full": full}
     seen, uniq = set(), []
@@ -621,6 +670,7 @@ def run_results(log):
             groups = {}
             win = []
             for x in it:
+                scrub(x)
                 sd, sg = addr_sido_sgg(x.get("onbidCltrNm"))
                 k = (sd, sg, cell(x.get("cltrUsgMclsCtgrNm")), cell(x.get("cltrUsgSclsCtgrNm")), cell(x.get("prptDivCd")), cell(x.get("dspsMthodCd")), cell(x.get("pbctStatCd")))
                 g = groups.setdefault(k, [0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0])

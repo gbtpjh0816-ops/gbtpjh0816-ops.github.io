@@ -86,10 +86,13 @@ def sgg_disp(nm):
 
 
 def org_ok(s):
-    s = (s or "").strip()
-    if not s or PERSON_HINT.search(s):
-        return ""
-    return s if ORG_OK.search(s) else ""
+    """기관으로 보이는 이름만(scripts/fetch_onbid.py 와 같은 규칙)."""
+    import sys
+    sp = str(Path(__file__).resolve().parent)
+    if sp not in sys.path:
+        sys.path.insert(0, sp)
+    from fetch_onbid import org_ok as f  # noqa: E402
+    return f(s)
 
 
 # ───────── 파일데이터 ─────────
