@@ -21,6 +21,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_food3   국가통계포털 돼지·닭 사육 마릿수(시도)와 어업생산동향(시도)
   kosis_food2   국가통계포털 식품 원물 보충(식량작물·채소·특용작물·계란)과 돼지·닭·어업 통계표 찾기
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
+  sanhak        산학연 정보(전국): 연구소기업·벤처·이노비즈/메인비즈·창업보육 입주기업·연구개발특구·출연연 인력·대학 내 입주기업
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
 import csv
@@ -748,6 +749,77 @@ def job_kosis_food2():
     json.dump(out, open(OUT / "food_probe3.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
+# ── 산학연 정보(전국): 공공데이터포털 파일데이터. 대표자 이름은 지우고, 기업 이름·주소는 법인만 남긴다 ──
+SANHAK = [  # (저장 이름, 자료 번호, 파일 상세 번호 후보들)
+    ("labco", "15089826", ["uddi:71900fbe-c4f7-4f91-a3a5-c52a530ad7b2", "uddi:ec034377-6eb7-436a-9e2c-f8f398f92c16", "uddi:cf32343a-96af-4423-8bfa-bc159a3d2f91"]),
+    ("venture", "15084581", ["uddi:47b202c9-f0bb-43b4-949c-ebe9ef56ef02", "uddi:92093868-76a1-47c6-8cc9-9d86bc1a70f9", "uddi:7534ede5-d89a-4849-8896-bf50d483b859"]),
+    ("innobiz", "3033893", ["uddi:ef0be50f-61d1-4883-a617-a889f4592d94", "uddi:2f194c17-8a9b-414f-8340-977e087b9691", "uddi:19014ef4-ef96-487d-b3cd-d2a0ca6c8cf2"]),
+    ("bi_tenant", "15122804", ["uddi:b600784f-b42e-45bc-bb10-e0b5054b1b44", "uddi:84e63d5f-e7c7-43eb-b1d0-9498b5730d91"]),
+    ("innopolis", "15120924", ["uddi:549871b8-93fb-4f48-a4a6-a45b5fe5ce96", "uddi:9645b8b4-6ca0-4ff4-a10a-9458802181d7"]),
+    ("nst_staff", "15045195", ["uddi:06c9d9b8-3e95-402c-99e3-f9eb766960e1", "uddi:136a5351-c38f-4702-9e51-92a7a990c6a8_202004061447"]),
+    ("uni_tenant", "15153409", ["uddi:aba8c60b-24e1-4ebf-8ca5-857abc93c41e"]),
+]
+CORP = re.compile(r"주식회사|\(주\)|㈜|\(유\)|유한회사|유한책임회사|합자회사|합명회사|사단법인|재단법인|\(사\)|\(재\)|협동조합|농업회사법인|영농조합법인|어업회사법인|\(학\)|학교법인|\(의\)|의료법인|Co\.|Corp|Inc\.|Ltd", re.I)
+
+
+def _rows_of(nm, b):
+    if b[:2] == b"PK" and not nm.lower().endswith(".xlsx"):
+        z = zipfile.ZipFile(io.BytesIO(b)); inner = [n for n in z.namelist() if not n.endswith("/")][0]
+        nm, b = inner, z.read(inner)
+    if b[:2] == b"PK":  # 엑셀
+        import openpyxl  # noqa: PLC0415
+        wb = openpyxl.load_workbook(io.BytesIO(b), read_only=True, data_only=True)
+        ws = wb[wb.sheetnames[0]]
+        return [["" if c is None else str(c).strip() for c in r] for r in ws.iter_rows(values_only=True)]
+    return list(csv.reader(io.StringIO(text_of(b))))
+
+
+def job_sanhak():
+    out = OUT / "sanhak"; out.mkdir(parents=True, exist_ok=True)
+    info = {}
+    for name, pk, dets in SANHAK:
+        rows, nm, err = None, None, None
+        for d in dets:
+            try:
+                nm, b = portal_file(pk, d)
+                rows = _rows_of(nm, b)
+                if rows and len(rows) > 1:
+                    break
+            except Exception as e:  # noqa: BLE001
+                err = safe(e)
+        if not rows:
+            info[name] = {"error": err}
+            continue
+        head = [h.strip().replace("\ufeff", "") for h in rows[0]]
+        body = [r + [""] * (len(head) - len(r)) for r in rows[1:] if any(x.strip() for x in r)]
+        # 개인정보: 대표자·성명·전화 등은 열째로 지운다
+        drop = [i for i, h in enumerate(head) if re.search(r"대표|성명|전화|연락처|휴대|이메일|e-?mail", h, re.I)]
+        name_i = next((i for i, h in enumerate(head) if re.search(r"업체명|기업명|회사명|상호|사업장명", h)), None)
+        form_i = next((i for i, h in enumerate(head) if re.search(r"기업형태|법인구분|사업자구분|기업구분", h)), None)
+        addr_i = [i for i, h in enumerate(head) if re.search(r"주소|소재지\s*상세|도로명|지번", h) and not re.search(r"시도|시군구|지역", h)]
+        personal = 0
+        for r in body:
+            if name_i is None:
+                continue
+            nmv = r[name_i]
+            is_corp = bool(CORP.search(nmv)) or (form_i is not None and "법인" in r[form_i] and "개인" not in r[form_i])
+            if form_i is not None and "개인" in r[form_i]:
+                is_corp = False
+            if not is_corp:
+                personal += 1
+                r[name_i] = ""  # 개인사업자 이름은 남기지 않는다(숫자로만 센다)
+                for i in addr_i:
+                    r[i] = ""
+        keep = [i for i in range(len(head)) if i not in drop]
+        head2 = [head[i] for i in keep] + (["법인여부"] if name_i is not None else [])
+        body2 = [[r[i] for i in keep] + ([("Y" if r[name_i] else "N")] if name_i is not None else []) for r in body]
+        buf = io.StringIO(); w = csv.writer(buf); w.writerow(head2); w.writerows(body2)
+        with gzip.open(out / (name + ".csv.gz"), "wt", encoding="utf-8", compresslevel=9) as f:
+            f.write(buf.getvalue())
+        info[name] = {"file": nm, "rows": len(body2), "head": head2, "dropped": [head[i] for i in drop], "personal_blanked": personal, "sample": body2[:3]}
+    LOG["jobs"]["sanhak"].update(info=info)
+
+
 RUN = {
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
@@ -769,6 +841,7 @@ RUN = {
     "customs_food": job_customs_food,
     "kosis_food": job_kosis_food,
     "kosis_food2": job_kosis_food2,
+    "sanhak": job_sanhak,
     "kosis_food3": lambda: job_kosis_pop([("101", "DT_1EO311", "Q", 1, "돼지 시도/사육규모별 농장수 및 마릿수"), ("101", "DT_1EO071", "Q", 1, "닭 시도 용도별(산란계·육용계) 마릿수"),
                                           ("101", "DT_1EW0001", "Y", 2, "어업생산동향 총괄표"), ("101", "DT_1EW0002", "Y", 2, "어업생산동향 부류별 총괄표")], "kosis_food3"),
 }
