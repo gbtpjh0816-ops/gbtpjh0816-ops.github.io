@@ -2023,9 +2023,12 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .rt-pend-i span { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
 .rt-pend-i b { font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
 @media (max-width: 960px) { .rt-pend { grid-template-columns: minmax(0, 1fr); } }
+.realty .gi-read li, .realty .ec-sum li, .realty .chart-card .sub, .realty .rt-cov, .realty .ec-kpi-d, .realty .src { text-wrap: pretty; } /* 마지막 줄에 한두 글자만 남지 않게 */
 .realty .ec-yr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .realty .ec-yr-l { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
 @media (max-width: 560px) {
+  .realty .ec-tabs { flex-wrap: wrap; overflow: visible; } /* 탭 다섯 개를 옆으로 밀지 않고 두 줄로 */
+  .realty .ec-tab { flex: 1 1 auto; padding: 9px 12px; font-size: 0.88rem; }
   .rt-pick { width: 100%; }
   .rt-pick .ec-sel { flex: 1; }
   .rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

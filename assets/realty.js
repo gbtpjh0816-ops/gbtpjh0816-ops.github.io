@@ -384,7 +384,7 @@
       kpi({ label: '월 거래', when: ym(F.done), value: fmt(F.n[i]), unit: '건', dir: py == null ? 0 : F.n[i] - py, delta: py == null ? '1년 전 자료 없음' : '1년 전 ' + fmt(py) + '건 · ' + sgp(pct(F.n[i], py), 1) + '%', s: F.n.slice(k0, i + 1) });
       kpi({ label: '㎡당 중위 가격', when: ym(F.done), value: fmt(F.u[i], ud), unit: '만 원', dir: uy == null || F.u[i] == null ? 0 : F.u[i] - uy, delta: uy == null || F.u[i] == null ? '1년 전 자료 없음' : '1년 전 ' + fmt(uy, ud) + '만 원 · ' + sgp(pct(F.u[i], uy), 1) + '%', s: F.u.slice(k0, i + 1) });
       var pv = F.p[i] == null ? null : man(F.p[i]).replace(/ 원$/, ''), pu = pv && /만$/.test(pv) ? '만 원' : '원'; // '3억 5,919' + '만 원'(좁은 화면에서도 한 줄)
-      kpi({ label: '중위 거래금액', when: ym(F.done), value: pv == null ? '–' : pv.replace(/만$/, ''), unit: pv == null ? '' : pu, dir: pp == null || F.p[i] == null ? 0 : F.p[i] - pp, delta: pp == null || F.p[i] == null ? '1년 전 자료 없음' : '1년 전 ' + man(pp), s: F.p.slice(k0, i + 1) });
+      kpi({ label: '중위 거래금액', when: ym(F.done), value: pv == null ? '–' : pv.replace(/만$/, ''), unit: pv == null ? '' : pu, dir: pp == null || F.p[i] == null ? 0 : F.p[i] - pp, delta: pp == null || F.p[i] == null ? '1년 전 자료 없음' : '1년 전 ' + man(pp).replace(/ /g, '\u00a0'), s: F.p.slice(k0, i + 1) }); // 금액은 한 줄로
       if (row) kpi({ label: '최근 12개월 거래', when: ym(c.win[0]).slice(2) + '~' + ym(c.win[1]).slice(2), value: fmt(row.l[0]), unit: '건', dir: row.q[0] ? row.l[0] - row.q[0] : 0, delta: row.q[0] ? '앞 12개월 ' + fmt(row.q[0]) + '건 · ' + sgp(pct(row.l[0], row.q[0]), 1) + '%' : '앞 12개월 자료 없음' });
     }
     hero.appendChild(grid);
@@ -580,8 +580,8 @@
       var dg = c.ref && c.ref['대구'] ? m[2](c.ref['대구']) : null, gb = c.ref && c.ref['경북'] ? m[2](c.ref['경북']) : null;
       if (dg != null && gb != null && isFinite(dg) && isFinite(gb)) L.push('시도 전체로는 대구 ' + m[3](dg) + ', 경북 ' + m[3](gb));
       if (!L.length && rows.length) L.push('최근 12개월 ' + m[1] + ': ' + rows.map(function (x) { return x.name + '(' + m[3](x.v) + ')'; }).join(', '));
-      var sm = rows.filter(function (x) { return x.k != null && x.k < 10; });
-      if (sm.length) L.push('최근 12개월 ' + (rent ? (few === 3 ? '월세' : '전세') + ' 거래' : '거래') + '가 10건 미만인 곳은 ' + (sm.length > 6 ? sm.length + '곳(' + sm.slice(0, 6).map(function (x) { return x.name + '(' + fmt(x.k) + '건)'; }).join(', ') + ' 등)' : sm.map(function (x) { return x.name + '(' + fmt(x.k) + '건)'; }).join(', ')));
+      var sm = rows.filter(function (x) { return x.k != null && x.k < 10; }).sort(function (a, b) { return a.k - b.k || (a.code < b.code ? -1 : 1); }), smL = function (x) { return x.name + '(' + fmt(x.k) + '건)'; };
+      if (sm.length) L.push('최근 12개월 ' + (rent ? (few === 3 ? '월세' : '전세') + ' 거래' : '거래') + '가 10건 미만인 곳은 ' + (sm.length > 6 ? sm.length + '곳으로, 적은 순으로 ' + sm.slice(0, 6).map(smL).join(', ') + ' 등' : sm.map(smL).join(', ')));
       read(cc, L);
     }
     var head = rent ? ['시군구', '전세(건)', '전세 ㎡당(만 원)', '앞 12개월 전세 ㎡당', '변화(%)', '월세(건)', '월세 중위(만 원)', '월세 비중(%)'] : ['시군구', '거래(건)', '앞 12개월 거래', '중위 거래금액', '㎡당 중위(만 원)', '앞 12개월 ㎡당', '변화(%)'];
@@ -704,7 +704,7 @@
   }
   function rentPriceCard(cards, F, t, nm) {
     var ts = months(F), w = winIdx(ts), di = ts.indexOf(F.done), a = Math.max(0, w[0]), b = w[1], ud = TY[t].ud;
-    var c = card(cards, '전세 보증금과 월세', '왼쪽은 전세 계약의 ㎡당 보증금(보증금 ÷ ' + AREA[t] + '), 오른쪽은 월세 계약의 월세를 늘어놓은 가운데 값입니다(만 원).', true);
+    var c = card(cards, '전세 보증금과 월세', '전세 ㎡당 중위 보증금은 전세 계약의 보증금 ÷ ' + AREA[t] + ', 월세 중위 월세는 월세 계약의 월세를 늘어놓은 가운데 값입니다(만 원). 신고 기간이 끝나지 않은 달은 점선으로 그렸습니다.', true);
     var g = el('div', 'ec-fx'); c.appendChild(g);
     function mini(title, v, d, cls) {
       var bx = el('div', 'ec-fx-i'), hd = el('div', 'ec-fx-h'); hd.appendChild(el('b', null, title));
