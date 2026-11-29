@@ -1,12 +1,14 @@
 name: 부동산 실거래가 갱신
 
-# 국토교통부 부동산 실거래가(공공데이터포털)를 경북·대구 시군구별로 받아 data/rtms 에 저장하고 화면용 집계를 만든다.
-# 인증키는 저장소 비밀값 DATA_GO_KR_KEY 에서 읽는다. 매주 월요일, 또는 직접 실행(probe·full·update).
+# 국토교통부 부동산 실거래가(공공데이터포털)를 대구·경북 32개 시군구별로 받아 data/rtms 에 저장하고 화면용 집계를 만든다.
+# 인증키는 저장소 비밀값 DATA_GO_KR_KEY 에서 읽는다. 매주 월요일(최근 4개월 다시 받기 + 빠진 예전 달 채우기), 또는 직접 실행.
+# 유형마다 따로 작업을 돌려(한 번에 넷씩) 유형별 하루 호출 한도(개발 계정 10,000번) 안에서 받는다. 한도·시간에 걸려 멈춘 유형은
+# 받은 데까지 저장하고, 다시 full 로 돌리면 이어 받는다. 어느 가지(branch)에서 돌려도 자료는 main 의 자료에 이어 받아 main 에 올린다.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe(항목 확인) / full(2024년 1월부터) / update(최근 4개월)"
+        description: "probe(항목·첫 달 확인) / full(가장 이른 달부터, 이어 받기) / update(최근 4개월 + 빠진 달 일부)"
         default: update
       types:
         description: "받을 유형(빈칸이면 전부): apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
@@ -22,22 +24,90 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    outputs:
+      types: ${{ steps.p.outputs.types }}
+      mode: ${{ steps.p.outputs.mode }}
+    steps:
+      - id: p
+        env:
+          T: ${{ inputs.types }}
+          M: ${{ inputs.mode || 'update' }}
+        run: |
+          [ -z "$T" ] && T="apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
+          echo "types=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].replace(",", " ").split()))' "$T")" >> "$GITHUB_OUTPUT"
+          echo "mode=$M" >> "$GITHUB_OUTPUT"
+
+  probe:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'probe' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: main 의 자료 가져오기
+        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms 2>/dev/null || true)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 항목·첫 달 확인
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          MODE: probe
+          TYPES: ${{ inputs.types }}
+        run: python -u scripts/fetch_rtms.py
+      - name: 확인 결과 저장
+        run: bash scripts/push_data.sh "부동산 실거래가 항목 확인 $(date -u +%Y-%m-%d)" data/rtms/probe.json
+
+  fetch:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode != 'probe' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        type: ${{ fromJSON(needs.plan.outputs.types) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: main 의 자료 가져오기(이어 받기)
+        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms 2>/dev/null || true)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: 실거래가 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          MODE: ${{ inputs.mode || 'update' }}
-          TYPES: ${{ inputs.types }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          TYPES: ${{ matrix.type }}
+          BUDGET_MIN: "330"
         run: python -u scripts/fetch_rtms.py
-      - name: 화면용 집계
-        if: ${{ (inputs.mode || 'update') != 'probe' }}
-        run: python -u scripts/build_rtms.py
       - name: 받은 자료 저장
-        run: bash scripts/push_data.sh "부동산 실거래가 갱신 $(date -u +%Y-%m-%d) (${{ inputs.mode || 'update' }})" data/rtms
+        if: ${{ always() }}
+        env:
+          T: ${{ matrix.type }}
+          M: ${{ needs.plan.outputs.mode }}
+        run: |
+          P=""; for p in "data/rtms/raw/$T" "data/rtms/log/$T.json"; do [ -e "$p" ] && P="$P $p"; done
+          if [ -n "$P" ]; then bash scripts/push_data.sh "부동산 실거래가 $T $(date -u +%Y-%m-%d) ($M)" $P; else echo "저장할 자료 없음"; fi
+
+  build:
+    needs: [plan, fetch]
+    if: ${{ always() && needs.plan.outputs.mode != 'probe' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: main 의 자료 가져오기
+        run: git fetch -q --depth=1 origin main && git checkout origin/main -- data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 화면용 집계
+        run: python -u scripts/build_rtms.py
+      - name: 원자료 내려받기 목록
+        run: python -u scripts/build_raw_manifest.py
+      - name: 집계 저장
+        run: bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" data/rtms/summary.json data/rtms/sgg data/rtms/fetch_log.json data/rtms/manifest.json data/region/raw-files.json
