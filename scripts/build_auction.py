@@ -254,7 +254,58 @@ def code_map():
             seen += 1
         a, b = name(s)
         return s, a, b
+
+    # 이름 → 코드(지번 고유번호가 없는 물건): '시도 전체 이름 + 시군구 이름'(띄어쓰기 없이), 예전 이름(광주광역시 북구 등)도
+    full = {}
+    for k, x in sg.items():
+        if x.get("leaf"):
+            sd = sido.get(x.get("sido"), "")
+            full[(sd + ("세종특별자치시" if k == "36110" else x.get("name", ""))).replace(" ", "")] = k
+            full.setdefault((sd + x.get("name", "")).replace(" ", ""), k)
+    for k, o in old.items():
+        nm = re.sub(r"\(.*?\)", "", o.get("name") or "").replace(" ", "")
+        full.setdefault(nm, k)
+    alias = {"강원도": "강원특별자치도", "전라북도": "전북특별자치도", "제주도": "제주특별자치도"}
+
+    def by_name(sd_full, sgg_name, dong):
+        sd_full = (sd_full or "").strip()
+        k = full.get((sd_full + (sgg_name or "")).replace(" ", "")) or full.get((alias.get(sd_full, sd_full) + (sgg_name or "")).replace(" ", ""))
+        if not k and sd_full == "세종특별자치시":
+            k = "36110"
+        return f(k, dong) if k else ("", "", "")
+
+    def bjd_of(code, dong):
+        b = ((sg.get(code) or {}).get("bjd") or {})
+        x = b.get(dong) or b.get((dong or "").split(" ")[0]) if dong else None
+        return code + x if x else ""
+    f.by_name, f.bjd = by_name, bjd_of
     return f
+
+
+JB = re.compile(r"^(\d+)(?:-(\d+))?(?:번지)?(?:외.*)?$")
+
+
+def parse_name(name, emd):
+    """물건명(공고 그대로) '경상북도 경주시 감포읍 감포리 86외 1필지 …' → (리 이름, 지번). 읍면동 바로 뒤(리가 있으면 그 뒤) 낱말이
+    지번 꼴(산 1-2, 787-7번지, 86외)일 때만 읽는다(층·호 같은 다른 숫자는 읽지 않음)."""
+    toks = (name or "").replace(",", " ").split()
+    if not emd or emd not in toks:
+        return "", ""
+    j = toks.index(emd) + 1
+    ri = ""
+    if j < len(toks) and re.match(r"^[가-힣0-9]+리$", toks[j]):
+        ri, j = toks[j], j + 1
+    if j >= len(toks):
+        return ri, ""
+    t, san = toks[j], ""
+    if t == "산" and j + 1 < len(toks):
+        san, t = "산 ", toks[j + 1]
+    elif re.match(r"^산\d", t):
+        san, t = "산 ", t[1:]
+    m = JB.match(t)
+    if not m:
+        return ri, ""
+    return ri, san + str(int(m.group(1))) + ("-" + str(int(m.group(2))) if m.group(2) and int(m.group(2)) else "")
 
 
 def items_build(asof):
@@ -296,12 +347,23 @@ def items_build(asof):
         rs.sort(key=score)
         r = rs[0]
         sgg5, bjd, jb = pnu_parts(r.get("ltnoPnu"))
-        sdn, sgn = short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm"))
+        sdn, sgn, emd = short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm")), (r.get("lctnEmdNm") or "").strip()
+        ri, jb2 = parse_name(r.get("onbidCltrNm"), emd)
+        dong = (emd + " " + ri) if ri else emd
         if sgg5:
-            s2, a2, b2 = cmap(sgg5, r.get("lctnEmdNm", ""))
+            s2, a2, b2 = cmap(sgg5, emd)
             if a2 and b2:
                 bjd = s2 + bjd[5:] if bjd else bjd
                 sgg5, sdn, sgn = s2, a2, b2
+        else:  # 지번 고유번호가 없는 물건(신탁 등): 소재지 이름으로 코드, 물건명에서 지번(지번 꼴일 때만)
+            sdf, sgf = (r.get("lctnSdnm") or "").strip(), (r.get("lctnSggnm") or "").strip()
+            if not sdf:
+                sdf, sgf = addr_full(r.get("onbidCltrNm"))
+            s2, a2, b2 = cmap.by_name(sdf, sgf, emd)
+            if a2 and b2:
+                sgg5, sdn, sgn = s2, a2, b2
+                bjd = cmap.bjd(s2, dong) if emd else ""
+                jb = jb2
         d = dtl.get(no, {})
         w = wins.get(no)
         lowst = num(r.get("lowstBidPrcIndctCont"))
@@ -317,7 +379,7 @@ def items_build(asof):
         nsq = (r.get("pbctNsq") or "").strip()
         out.append([no, num(r.get("onbidCltrno")), num(r.get("onbidPbancNo")), PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")), r.get("dspsMthodNm", ""),
                     r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm") or r.get("cltrUsgMclsCtgrNm", ""), name,
-                    sdn, sgn, sgg5, r.get("lctnEmdNm", ""), bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
+                    sdn, sgn, sgg5, dong, bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
                     la, ba, ba or la, apsl, lowst if isinstance(lowst, (int, float)) and lowst > 0 else None,
                     round(lowst / apsl * 100, 2) if isinstance(lowst, (int, float)) and lowst > 0 and apsl else None,
                     dt_txt(r.get("cltrBidBgngDt")), dt_txt(r.get("cltrBidEndDt")), ("%d회차" % int(nsq)) if nsq.isdigit() else nsq, num(r.get("usbdNft")),
@@ -335,8 +397,9 @@ def items_build(asof):
               "start": "입찰 시작", "end": "입찰 마감", "rnd": "공매 회차", "fails": "유찰 횟수", "status": "진행 상태", "bidm": "입찰 방식", "evc": "명도 책임",
               "flags": "특이 사항", "org": "공고 기관", "rqst": "의뢰 기관",
               "win": "낙찰가(원)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일", "wbid": "유효 입찰자 수(명)"}
-    notes = {"name": "공고 그대로(소유자 등 개인을 가리키는 말이 있으면 비움)", "sido": "짧은 이름(경북 등)", "sgg5": "지번 고유번호(PNU) 앞 5자리",
-             "bjd": "지번 고유번호(PNU) 앞 10자리", "jibun": "지번 고유번호(PNU)에서 읽음, 산은 '산 '", "addr": "물건상세 조회서비스, 받은 물건만",
+    notes = {"name": "공고 그대로(소유자 등 개인을 가리키는 말이 있으면 비움)", "sido": "짧은 이름(경북 등)", "sgg5": "지번 고유번호(PNU) 앞 5자리(없으면 소재지 이름으로 찾음), 지금 시군구 코드로 맞춤",
+             "bjd": "지번 고유번호(PNU) 앞 10자리(없으면 읍면동 이름으로 찾음)", "jibun": "지번 고유번호(PNU)에서 읽음(없으면 물건명에서 지번 꼴일 때만), 산은 '산 '", "dong": "읍면동(리가 있으면 '읍면 리')",
+             "bjd_src": "", "addr": "물건상세 조회서비스, 받은 물건만",
              "road": "물건상세 조회서비스, 받은 물건만", "area": "건물 면적, 없으면 토지 면적", "minbid": "비공개면 없음", "start": "yyyy-mm-dd hh:mm",
              "end": "yyyy-mm-dd hh:mm", "flags": "지분 물건·일괄 입찰·수의계약 가능 가운데 해당하는 것", "org": "기관으로 보이는 이름만",
              "rqst": "압류재산의 의뢰 기관, 기관으로 보이는 이름만", "win": "받은 입찰 결과에 이 물건의 낙찰이 있을 때(가장 최근 회차)", "wdt": "yyyy-mm-dd"}
@@ -444,6 +507,16 @@ def results_build():
                    "감정가 대비 낙찰가율(%)", "최저입찰가 대비 낙찰가율(%)", "유효 입찰자 수", "회차", "물건관리번호"], "rows": wins,
           "src": "한국자산관리공사 「차세대 온비드 물건 입찰결과목록 조회서비스」(공공데이터포털 15157252), 매각 물건의 낙찰 회차"}
     return res, wj
+
+
+def addr_full(name):
+    """물건명 앞머리 → (시도 전체 이름, 시군구 이름)(소재지 칸이 빈 물건)."""
+    import sys
+    sp = str(Path(__file__).resolve().parent)
+    if sp not in sys.path:
+        sys.path.insert(0, sp)
+    from fetch_onbid import addr_sido_sgg  # noqa: E402
+    return addr_sido_sgg(name)
 
 
 def addr2(name):
