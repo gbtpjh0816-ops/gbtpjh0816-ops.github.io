@@ -1,0 +1,62 @@
+{
+ "start": "2026-11-29T02:23:09.877611+00:00",
+ "found": {
+  "kosis": {
+   "농작물생산조사 시도별 생산량": 1,
+   "과실 생산량 시도": 60,
+   "채소 생산량 시도별": 60,
+   "식량작물 생산량 시군": 8,
+   "미곡 생산량 시군구": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "논벼 생산량 시군": 6,
+   "가축동향 시도별 사육가구 마릿수": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "가축동향 시군구": 5,
+   "한육우 사육 마릿수 시군구": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "어업생산동향 시도별 어업별 품종별": 2,
+   "어업생산 시군구": 60,
+   "농림어업총조사 시군구 농가": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "경지면적 시군구": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "농가인구 시군구": 6,
+   "어가인구 시군구": {
+    "err": "30",
+    "errMsg": "데이터가 존재하지 않습니다."
+   },
+   "농업총생산액": 60,
+   "농축산물 생산액 시도": 60,
+   "지역내총생산 경제활동별 시도": 23,
+   "농림어업 총부가가치 시도": 16,
+   "식품산업 원료 사용": 60,
+   "식품 생산실적": 60,
+   "농식품 수출": 17,
+   "수산물 가공": 60,
+   "인삼 생산": 60
+  },
+  "customs": {
+   "sidoitemtrade/getSidoitemtradeList?strtYymm=202501&endYymm=202512&sidoCd=47&hsSgn=20": 10,
+   "sidoitemtrade/getSidoitemtradeList?strtYymm=202501&endYymm=202512&sidoCd=47&hsSgn=2008": 13,
+   "sidoitemtrade/getSidoitemtradeList?strtYymm=202501&endYymm=202512&sidoCd=47&hsSgn=1902300000": 0,
+   "sigunguperprlstperacrs/getSigunguperprlstperacrsList?strtYymm=202501&endYymm=202512": "HTTP Error 400: Bad Request",
+   "sigunguperprlstperacrs/getSigunguperprlstperacrsList?strtYymm=202501&endYymm=202512&sggCd=47190": "HTTP Error 400: Bad Request",
+   "sigunguperprlstperacrs/getSigunguperprlstperacrsList?strtYymm=202501&endYymm=202512&sigunguCd=47190": "HTTP Error 400: Bad Request",
+   "sigunguperprlstperacrs/getSigunguperprlstperacrsList?strtYymm=202501&endYymm=202512&sidoCd=47&sigunguCd=190": "HTTP Error 400: Bad Request",
+   "sigunguperprlstperacrs/getSigunguperprlstperacrs?strtYymm=202501&endYymm=202512": "HTTP Error 400: Bad Request",
+   "sigunguperprlstperacrs/getSigunguPerPrlstPerAcrsList?strtYymm=202501&endYymm=202512": "HTTP Error 400: Bad Request"
+  }
+ },
+ "ok": true,
+ "finished": "2026-11-29T02:28:36.234809+00:00"
+}
