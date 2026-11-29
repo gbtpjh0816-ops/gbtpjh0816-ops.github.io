@@ -224,7 +224,7 @@ class Grid:
     def add(self, lat, lng, c):
         self.cell[self.key(lat, lng)][c] += 1
 
-    def find(self, lat, lng, only=None, reach=15):
+    def find(self, lat, lng, only=None, reach=40):
         y, x = self.key(lat, lng)
         for rr in range(reach + 1):
             best = Counter()
@@ -588,7 +588,7 @@ def main(check=False):
         if p.how.startswith("city:"):
             nm = p.how[5:]
             only = city.get(nm) or city.get(nm.replace("특별시", "").replace("광역시", "")) or None
-            p.sgg = grid.find(p.lat, p.lng, only) or grid.find(p.lat, p.lng)
+            p.sgg = grid.find(p.lat, p.lng) or (grid.find(p.lat, p.lng, only, reach=60) if only else None)   # 도시명(자료 제공 도시)은 시 밖 정류장도 있어 멀 때만
             how["격자(도시명)"] += 1 if p.sgg else 0
         else:
             p.sgg = LAWD.addr(p.addr) or (LAWD.addr(p.how) if p.how else None)
