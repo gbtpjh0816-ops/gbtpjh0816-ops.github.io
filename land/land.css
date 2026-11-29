@@ -178,7 +178,7 @@ svg { flex: none; }
 .ld-rvbox { width: 100%; height: 300px; }
 
 /* 재기 도구 띠 */
-.ld-tool { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 140px); padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lift); font-size: 0.86rem; }
+.ld-tool { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 28px; z-index: 15; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 140px); padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lift); font-size: 0.86rem; }
 .ld-tool b { font-weight: 700; }
 .ld-tool .v { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
 .ld-tool .btn { padding: 4px 10px; }

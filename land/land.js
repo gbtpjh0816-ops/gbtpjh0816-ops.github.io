@@ -1648,7 +1648,7 @@
     if (k === 'radius') {
       tb.appendChild(el('b', null, '반경'));
       var seg = el('div', 'seg');
-      [[300, '300m'], [500, '500m'], [1000, '1km'], [2000, '2km'], [0, '끌어서']].forEach(function (o) { var b = btn('', o[1]); b.setAttribute('aria-pressed', (o[0] ? TOOL.r === o[0] && !TOOL.drag : TOOL.drag) ? 'true' : 'false'); b.addEventListener('click', function () { if (o[0]) { TOOL.r = o[0]; TOOL.drag = false; } else TOOL.drag = true; if (TOOL.c) radiusDraw(); toolBar(); }); seg.appendChild(b); });
+      [[300, '300m'], [500, '500m'], [1000, '1km'], [2000, '2km'], [0, '끌어서']].forEach(function (o) { var b = btn('', o[1]); b.setAttribute('aria-pressed', (o[0] ? TOOL.r === o[0] && !TOOL.drag : TOOL.drag) ? 'true' : 'false'); b.addEventListener('click', function () { if (o[0]) { TOOL.r = o[0]; TOOL.drag = false; } else TOOL.drag = true; if (TOOL.c) { radiusDraw(); if (o[0]) radiusFit(); } toolBar(); }); seg.appendChild(b); });
       tb.appendChild(seg);
       if (!TOOL.c) tb.appendChild(el('span', null, '지도에서 가운데를 누르세요'));
       else { var sm = radiusSum(); tb.appendChild(el('span', 'v', sm.txt)); tb.appendChild(csvBtn('CSV', function () { return '반경' + distTxt(TOOL.r) + '_거래'; }, function () { return ['단지·필지', '유형', '주소', '계약일', '면적(㎡)', '층', '가격(만 원)', '월세(만 원)', '해제사유 발생일', '가운데에서 직선거리(m)']; }, function () { return sm.rows; })); }
@@ -1684,6 +1684,7 @@
     var ci = new kakao.maps.Circle({ center: LL(TOOL.c), radius: TOOL.r, strokeWeight: 2, strokeColor: '#1D5674', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#1D5674', fillOpacity: 0.07, zIndex: 40 }); ci.setMap(map); TOOL.objs.push(ci);
     var d = el('div', 'mlab', '반경 ' + distTxt(TOOL.r)), o = new kakao.maps.CustomOverlay({ position: LL(TOOL.c), content: d, yAnchor: 1.6, zIndex: 60 }); o.setMap(map); TOOL.lab.push(o);
   }
+  function radiusFit() { var c = TOOL.objs[0]; if (c && c.getBounds) try { map.setBounds(c.getBounds(), 60, 90, 110, 60); } catch (e) { /* 옛 SDK */ } }
   function radiusSum() {
     var c = TOOL.c, R = TOOL.r, sites = 0, deals = 0, rows = [];
     loadedSites(nearSgg(4)).forEach(function (s) {
@@ -1698,7 +1699,7 @@
   }
   function toolClick(ll) {
     var p = { lat: ll.getLat(), lng: ll.getLng() };
-    if (TOOL.k === 'radius') { if (TOOL.drag && TOOL.c && !TOOL.fixed) { TOOL.fixed = true; toolBar(); return; } TOOL.c = p; TOOL.fixed = !TOOL.drag; radiusDraw(); toolBar(); return; }
+    if (TOOL.k === 'radius') { if (TOOL.drag && TOOL.c && !TOOL.fixed) { TOOL.fixed = true; toolBar(); return; } TOOL.c = p; TOOL.fixed = !TOOL.drag; radiusDraw(); if (!TOOL.drag) radiusFit(); toolBar(); return; }
     TOOL.pts.push(p); toolRedraw(); toolBar();
   }
   function toolMove(ll) { if (TOOL.k === 'radius' && TOOL.drag && TOOL.c && !TOOL.fixed) { TOOL.r = Math.max(50, Math.round(haversine(TOOL.c.lat, TOOL.c.lng, ll.getLat(), ll.getLng()) / 10) * 10); radiusDraw(); } }
@@ -1973,10 +1974,15 @@
       gc.coord2RegionCode(lng, lat, function (r2, s2) {
         var a = s1 === OK && r && r[0] ? r[0] : null, b = (s2 === OK && r2 ? r2 : []).filter(function (x) { return x.region_type === 'B'; })[0];
         if (!a || !a.address) { status('이곳은 지번 주소가 없습니다(바다·하천 등)'); setTimeout(function () { status(); }, 2200); return; }
-        var ad = a.address, j = { san: ad.mountain_yn === 'Y', bon: +ad.main_address_no || 0, bu: +(ad.sub_address_no || 0) }, bjd = b ? b.code : '';
-        openParcel({ kind: 'parcel', pos: { lat: lat, lng: lng }, bjd: bjd, sgg: bjd.slice(0, 5), jb: j.bon ? j : null, pnu: j.bon ? pnuOf(bjd, j) : null, addr: ad.address_name,
-          road: a.road_address ? a.road_address.address_name : '', name: a.road_address && a.road_address.building_name ? a.road_address.building_name : '',
-          dongNm: b ? b.region_3depth_name + (b.region_4depth_name ? ' ' + b.region_4depth_name : '') : '' });
+        var ad = a.address, j = { san: ad.mountain_yn === 'Y', bon: +ad.main_address_no || 0, bu: +(ad.sub_address_no || 0) };
+        // 법정동 코드는 지번 주소를 다시 찾아 그 주소의 코드로(좌표의 행정구역 경계와 지번의 법정동이 다를 수 있음)
+        gc.addressSearch(ad.address_name, function (r3, s3) {
+          var hit = s3 === OK && r3 ? r3.filter(function (x) { return x.address && x.address.b_code; })[0] : null;
+          var bjd = hit ? hit.address.b_code : b ? b.code : '';
+          openParcel({ kind: 'parcel', pos: { lat: lat, lng: lng }, bjd: bjd, sgg: bjd.slice(0, 5), jb: j.bon ? j : null, pnu: j.bon ? pnuOf(bjd, j) : null, addr: ad.address_name,
+            road: a.road_address ? a.road_address.address_name : '', name: a.road_address && a.road_address.building_name ? a.road_address.building_name : '',
+            dongNm: hit ? [hit.address.region_3depth_name, hit.address.region_4depth_name].filter(Boolean).join(' ') : ad.region_3depth_name || (b ? b.region_3depth_name : '') });
+        });
       });
     });
   }
