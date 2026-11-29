@@ -384,6 +384,13 @@ def build_alimi():
         A['coop']['base'][op] = {y: [[b, n] for b, n in sorted(c.items(), key=lambda z: (-z[1], z[0]))] for y, c in sorted(bc.items())}
         A['coop']['rows'][op] = {y: sum(c.values()) for y, c in sorted(bc.items())}
     nomatch = Counter()  # 그 공시연도 학교 목록에 없는 학교 아이디의 줄(집계에서 빠짐)
+    # 예전 받기는 학교마다 한 쪽(1,000줄)만 받았다: 한 학교 줄 수가 꼭 1,000이면 잘린 것으로 보고 그 기능·연도 값은 싣지 않는다(다시 받으면 실림)
+    trunc = {}
+    for op, xs in cache.items():
+        for (y, sid), n in Counter((x['요청 공시연도'], x['요청 학교아이디']) for x in xs).items():
+            if n == 1000:
+                trunc.setdefault(op, Counter())[y] += 1
+    A['coop']['incomplete'] = {op: dict(sorted(c.items())) for op, c in sorted(trunc.items())}
     for mi, (key, nm, u, op, cols, raw) in enumerate(COOP_M):
         by, nat = {}, {}
         for x in cache[op]:
@@ -395,14 +402,23 @@ def build_alimi():
             if not k:
                 nomatch[op] += 1
                 continue
+            row = sch.setdefault(y, {}).setdefault(sid, [0] * len(COOP_M))
+            if trunc.get(op, {}).get(y):
+                row[mi] = None
+                continue
             by.setdefault(y, Counter())[k] += v
             nat[y] = nat.get(y, 0) + v
-            sch.setdefault(y, {}).setdefault(sid, [0] * len(COOP_M))[mi] += v
+            row[mi] += v
         A['coop']['m'].append({'k': key, 'nm': nm, 'u': u, 'op': op, 'raw': raw,
                                'by': {y: {k: r2(v) for k, v in sorted(c.items())} for y, c in sorted(by.items())},
                                'nat': {y: r2(v) for y, v in sorted(nat.items())}})
+    for mi, (key, nm, u, op, cols, raw) in enumerate(COOP_M):  # 잘린 기능·연도는 학교 표에서도 모든 학교를 빈 값으로
+        for y, d in sch.items():
+            if trunc.get(op, {}).get(y):
+                for vals in d.values():
+                    vals[mi] = None
     names = {(x['요청 공시연도'], x['schlId']): [x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')] for x in S}
-    A['coop']['sch'] = {y: sorted([[sid] + names.get((y, sid), ['', '', '', '']) + [sk.get((y, sid), '')] + [r2(v) for v in vals] for sid, vals in d.items()],
+    A['coop']['sch'] = {y: sorted([[sid] + names.get((y, sid), ['', '', '', '']) + [sk.get((y, sid), '')] + [None if v is None else r2(v) for v in vals] for sid, vals in d.items()],
                                   key=lambda r: (KU.index(r[5]) if r[5] in KU else 99, r[1], r[2])) for y, d in sorted(sch.items())}
     A['coop']['have'] = lgj.get('coop_years', {})
     A['coop']['nomatch'] = dict(sorted(nomatch.items()))
