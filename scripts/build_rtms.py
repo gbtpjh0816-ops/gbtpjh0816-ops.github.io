@@ -39,6 +39,8 @@ GEO = D / "geo"
 KST = timezone(timedelta(hours=9))
 BUDGET = int(float(os.environ.get("RTMS_BUDGET_MB", "450")) * 1024 * 1024)  # data/rtms 전체(원자료·기록 제외) 크기 한도
 FILE_MAX = 18 * 1024 * 1024
+RECENT_SPLIT = int(float(os.environ.get("RTMS_SPLIT_MB", "4")) * 1024 * 1024)  # 이보다 큰 지도 파일은 최근 2년과 그 앞 기간으로 나눈다(write_geo)
+RECENT_FROM = int(os.environ.get("RTMS_RECENT_FROM") or datetime.now(timezone(timedelta(hours=9))).year - 1)
 ONLY = [x for x in os.environ.get("TYPES", "").replace(",", " ").split() if x]
 
 TYPES = {  # 코드: (이름, 종류, 면적 항목 후보, 면적 이름, 이름 항목 후보, 지도 묶음, 공공데이터포털 자료 이름, 번호)
@@ -686,20 +688,24 @@ def write_geo(t, code, sites, cols, cut=None):
             yb[r[0] // 10000] += len(json.dumps(r, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 1
     obj = {"t": t, "sgg": code, "cols": cols, "sites": sites}
     s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
-    if len(s.encode("utf-8")) <= FILE_MAX:
+    years = sorted(yb, reverse=True)
+    recent = [y for y in years if y >= RECENT_FROM]
+    if len(s.encode("utf-8")) <= FILE_MAX and (len(s.encode("utf-8")) <= RECENT_SPLIT or len(recent) in (0, len(years))):
         (d / (code + ".json")).write_text(s, encoding="utf-8")
         return [code + ".json"], len(s.encode("utf-8")), dict(yb)
-    # 나누기: 새 연도부터 쌓아 18MB 안에서 끊는다
-    years = sorted(yb, reverse=True)
-    parts, curp, size = [], [], 0
-    for y in years:
-        if curp and size + yb[y] > FILE_MAX * 0.9:
+    # 나누기: 큰 파일은 최근 2년(RECENT_FROM~)과 그 앞을 따로 두어 주간 갱신 때 앞 기간 파일이 바뀌지 않게 하고(저장소 이력 크기),
+    # 그 안에서도 새 연도부터 쌓아 18MB 안에서 끊는다
+    parts = []
+    for grp in (recent, [y for y in years if y < RECENT_FROM]):
+        curp, size = [], 0
+        for y in grp:
+            if curp and size + yb[y] > FILE_MAX * 0.9:
+                parts.append(curp)
+                curp, size = [], 0
+            curp.append(y)
+            size += yb[y]
+        if curp:
             parts.append(curp)
-            curp, size = [], 0
-        curp.append(y)
-        size += yb[y]
-    if curp:
-        parts.append(curp)
     names, tot = [], 0
     for ys in parts:
         lo, hi = min(ys), max(ys)
