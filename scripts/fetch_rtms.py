@@ -101,11 +101,14 @@ def key_forms():
 KEYQ = None
 
 
-def http(url, tries=4, timeout=60):
+LAST_BODY = [b""]
+
+
+def http(url, tries=4, timeout=60, headers=None):
     last = None
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA if headers is None else headers), timeout=timeout) as r:
                 return r.status, r.read()
         except urllib.error.HTTPError as e:
             body = b""
@@ -122,10 +125,11 @@ def http(url, tries=4, timeout=60):
     raise ApiError("HTTP", hide(last))
 
 
-def call(path, lawd, ym, page=1, rows=ROWS, keyq=None):
+def call(path, lawd, ym, page=1, rows=ROWS, keyq=None, base=None, headers=None, tries=4):
     q = "serviceKey=%s&LAWD_CD=%s&DEAL_YMD=%s&pageNo=%d&numOfRows=%d" % (keyq or KEYQ, lawd, ym, page, rows)
-    for attempt in range(4):
-        status, x = http(BASE + path + "?" + q)
+    for attempt in range(tries):
+        status, x = http((base or BASE) + path + "?" + q, headers=headers)
+        LAST_BODY[0] = x
         try:
             root = ET.fromstring(x)
         except ET.ParseError:
@@ -136,7 +140,7 @@ def call(path, lawd, ym, page=1, rows=ROWS, keyq=None):
             items = [{ch.tag: (ch.text or "").strip() for ch in it} for it in root.iter("item")]
             total = int((root.findtext(".//totalCount") or "0").strip() or 0) if code != "03" else 0
             return items, max(total, len(items) if page == 1 else 0)
-        if code in ("23", "05", "01", "04") and attempt < 3:  # 초당 한도·시간 초과·일시 오류는 쉬었다 다시
+        if code in ("23", "05", "01", "04") and attempt < tries - 1:  # 초당 한도·시간 초과·일시 오류는 쉬었다 다시
             time.sleep(3 + 4 * attempt)
             continue
         raise ApiError(code, hide(msg))
@@ -323,6 +327,19 @@ def probe():
                 tries.append("형식%d: %s" % (i + 1, e))
         if not rec["ok"]:
             rec["error"] = " / ".join(tries)[:400]
+            rec["body"] = hide(LAST_BODY[0][:300].decode("utf-8", "replace"))
+            if not out.get("diag"):  # 처음 실패한 유형에서 원인을 좁히는 시험 몇 가지(각 한 번)
+                dg = {}
+                for lab, kw in (("http 주소", {"base": BASE.replace("https://", "http://")}), ("기본 머리글", {"headers": {}}),
+                                ("안내서 예시(11110·201512)", {"lawd": "11110", "ym": "201512"}), ("10줄", {"rows": 10})):
+                    try:
+                        it, tot = call(path, kw.get("lawd", "47290"), kw.get("ym", "202410"), rows=kw.get("rows", 5), keyq=forms[0],
+                                       base=kw.get("base"), headers=kw.get("headers"), tries=1)
+                        dg[lab] = "정상 %d건" % tot
+                    except ApiError as e:
+                        dg[lab] = str(e)[:160]
+                out["diag"] = dg
+                print("진단", dg)
             out["types"][t] = rec
             print(t, "실패", rec["error"])
             continue
