@@ -733,10 +733,16 @@ def main():
     summ = {"built": built, "types": {}, "sgg": [{"code": c, "name": n, "sido": s, "sd": sd2} for c, n, s, sd2, _ in SGG], "sido": sido_list, "cmp": {}}
     man = {"built": built, "types": {}}
     gidx = {"built": datetime.now(KST).isoformat(timespec="seconds"), "types": {}, "sgg": {}, "sido": {}, "note": ""}
+    try:  # 중심 좌표: scripts/rtms_centroids.py(SGIS 행정동 대표점 평균, 카카오 좌표 아님)
+        cen = json.loads((D / "sgg_centroids.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cen = {}
     for r in sido_list:
-        gidx["sido"][r["code"]] = {"name": r["full"] or r["name"], "lat": None, "lng": None}
+        ll = (cen.get("sido") or {}).get(r["code"]) or [None, None]
+        gidx["sido"][r["code"]] = {"name": r["full"] or r["name"], "lat": ll[0], "lng": ll[1]}
     for code, nm2, sido, sd2, sdf in SGG:
-        gidx["sgg"][code] = {"sido": sdf, "name": nm2, "lat": None, "lng": None, "n": {}, "files": {}}
+        ll = (cen.get("sgg") or {}).get(code) or [None, None]
+        gidx["sgg"][code] = {"sido": sdf, "name": nm2, "lat": ll[0], "lng": ll[1], "n": {}, "files": {}}
     comps = components()
     geo_cache = {}  # (t, code) → (sites, cols) 은 메모리를 아끼려고 두지 않고, 크기 정리 때 파일을 다시 읽는다
     year_bytes = {}
