@@ -8,7 +8,7 @@
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
   var VER = '20261129d7';
   var D = null, loading = null, root = null, cur = null;
-  var st = { range: 60, cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
+  var st = { range: 60, y0: null, y1: null, item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
 
   /* ── 숫자 ─────────────────────────────── */
@@ -66,7 +66,10 @@
     list = list.filter(function (s) { return s && s.t && s.t.length; });
     if (!list.length) { box.appendChild(el('p', 'note', '자료가 없습니다.')); return; }
     var mEnd = Math.max.apply(null, list.map(function (s) { return mi(s.t[s.t.length - 1]); }));
-    var mStart = o.range ? mEnd - o.range + 1 : Math.min.apply(null, list.map(function (s) { return mi(s.t[0]); }));
+    var mFirst = Math.min.apply(null, list.map(function (s) { return mi(s.t[0]); }));
+    var mStart = o.range > 0 ? mEnd - o.range + 1 : mFirst;
+    if (o.y0 != null) { mStart = Math.max(mFirst, o.y0 * 12); mEnd = Math.min(mEnd, o.y1 * 12 + 11); }
+    if (mEnd <= mStart) { box.appendChild(el('p', 'note', '고른 기간에는 이 자료가 없습니다.')); return; }
     var cut = list.map(function (s) {
       var t = [], v = [];
       s.t.forEach(function (x, i) { var m = mi(x); if (m >= mStart && m <= mEnd && s.v[i] != null && isFinite(s.v[i])) { t.push(m); v.push(s.v[i]); } });
@@ -88,7 +91,7 @@
     function Y(v) { return top + (hi - v) / (hi - lo) * (h - top - bot); }
     tks.forEach(function (t) { var y = Y(t); S('line', { x1: x0, x2: x1, y1: y, y2: y, 'class': 'grid' }, svg); T(svg, x0 - 6, y + 4, fmt(t, o.tdy == null ? (Math.abs(hi - lo) < 10 ? 1 : 0) : o.tdy), '', 'end'); });
     // 가로 눈금: 기간이 길면 해마다, 짧으면 반년마다
-    var stepM = span > 84 ? 24 : span > 36 ? 12 : 6, lastX = -1e9;
+    var stepM = span > 480 ? 120 : span > 240 ? 60 : span > 120 ? 24 : span > 36 ? 12 : 6, lastX = -1e9;
     for (var m = mStart; m <= mEnd; m++) {
       if (m % stepM !== 0) continue;
       var x = X(m), lab = stepM >= 12 ? String(Math.floor(m / 12)) : ymS(tOf(m)), lwd = tw(lab, 12);
@@ -129,25 +132,38 @@
     // 마우스·손가락을 따라가는 세로선과 값 상자
     var hair = S('line', { x1: 0, x2: 0, y1: top, y2: h - bot, 'class': 'hair' }, svg); hair.style.display = 'none';
     var dots = cut.map(function (c) { var dd = S('circle', { r: 4.5, 'class': 'ec-dot ec-d-' + c.s.cls }, svg); dd.style.display = 'none'; return dd; });
-    var colW = (x1 - x0) / span;
-    for (var mm = mStart; mm <= mEnd; mm++) {
-      (function (m) {
-        var g = S('g', {}, svg);
-        S('rect', { x: X(m) - colW / 2, y: top, width: Math.max(colW, 1), height: h - top - bot, 'class': 'hit' }, g);
-        bindTip(box, g, function () {
-          return { title: ym(tOf(m)), rows: cut.map(function (c) { var i = c.m.indexOf(m); return [c.s.name, i < 0 ? '–' : fmt(c.v[i], tdOf(c)) + u]; }) };
-        }, function () {
-          hair.style.display = ''; hair.setAttribute('x1', X(m)); hair.setAttribute('x2', X(m));
-          cut.forEach(function (c, k) { var i = c.m.indexOf(m); if (i < 0) { dots[k].style.display = 'none'; return; } dots[k].style.display = ''; dots[k].setAttribute('cx', X(m)); dots[k].setAttribute('cy', Y(c.v[i])); });
-        }, function () { hair.style.display = 'none'; dots.forEach(function (dd) { dd.style.display = 'none'; }); });
-      })(mm);
+    var hit = S('rect', { x: x0, y: top, width: x1 - x0, height: h - top - bot, 'class': 'hit', tabindex: 0 }, svg), curM = null;
+    function at2(m) {
+      hair.style.display = ''; hair.setAttribute('x1', X(m)); hair.setAttribute('x2', X(m));
+      cut.forEach(function (c, k) { var i = c.m.indexOf(m); if (i < 0) { dots[k].style.display = 'none'; return; } dots[k].style.display = ''; dots[k].setAttribute('cx', X(m)); dots[k].setAttribute('cy', Y(c.v[i])); });
+      var info = { title: ym(tOf(m)), rows: cut.map(function (c) { var i = c.m.indexOf(m); return [c.s.name, i < 0 ? '–' : fmt(c.v[i], tdOf(c)) + u]; }) };
+      var bx = box.getBoundingClientRect(), sv = svg.getBoundingClientRect(), k2 = sv.width / w;
+      V.showTip(box, info, (X(m) * k2) + (sv.left - bx.left), (top + 4) * k2 + (sv.top - bx.top));
     }
+    function off() { curM = null; hair.style.display = 'none'; dots.forEach(function (dd) { dd.style.display = 'none'; }); V.hideTip(box); }
+    function move(e) {
+      var sv = svg.getBoundingClientRect(), x = (e.clientX - sv.left) * (w / sv.width);
+      var m = Math.max(mStart, Math.min(mEnd, Math.round(mStart + (x - x0) / (x1 - x0) * span)));
+      if (m !== curM) { curM = m; at2(m); }
+    }
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', off);
+    hit.addEventListener('focus', function () { curM = mEnd; at2(mEnd); }); hit.addEventListener('blur', off);
+    hit.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      e.preventDefault(); curM = Math.max(mStart, Math.min(mEnd, (curM == null ? mEnd : curM) + d)); at2(curM);
+    });
   }
 
   /* 월별 막대(흑자·적자처럼 부호가 있는 값): s {t, v}, o {range, td, unit, aria, name} */
   function mbars(box, s, o) {
     o = o || {};
     var n = s.t.length, k0 = Math.max(0, n - (o.range || 24)), t = s.t.slice(k0), v = s.v.slice(k0);
+    if (o.y0 != null) { t = []; v = []; s.t.forEach(function (x, i) { var y = +x.slice(0, 4); if (y >= o.y0 && y <= o.y1) { t.push(x); v.push(s.v[i]); } }); }
+    if (t.length > 120) { // 막대가 너무 많으면 해마다 합쳐서 보여 준다
+      var yt = [], yv = [], cur = null;
+      t.forEach(function (x, i) { var y = x.slice(0, 4); if (y !== cur) { cur = y; yt.push(y + '01'); yv.push(0); } yv[yv.length - 1] += v[i]; });
+      t = yt; v = yv; o.yearly = true;
+    }
     var w = wOf(box), narrow = w < 520, h = o.h || 200, top = 12, bot = 26;
     var lo = Math.min(0, Math.min.apply(null, v)), hi = Math.max(0, Math.max.apply(null, v)), pad = (hi - lo) * 0.08 || 1; hi += pad; if (lo < 0) lo -= pad;
     var tks = ticks(lo, hi, 4), lw = Math.max.apply(null, tks.map(function (x) { return tw(fmt(x, 0), 12); })) + 12;
@@ -164,7 +180,7 @@
       if (hh < r * 2) d = 'M' + x + ',' + Math.min(y0, y1) + 'h' + bw + 'v' + Math.max(1, hh) + 'h' + (-bw) + 'Z';
       S('path', { d: d, 'class': 'ec-bar ' + (up ? 'ec-up' : 'ec-dn') }, g);
       S('rect', { x: x0 + i * cw, y: top, width: cw, height: h - top - bot, 'class': 'hit' }, g);
-      bindTip(box, g, { title: ym(tt), rows: [[o.name || '값', sg(v[i], o.td || 0) + (o.unit || '')]] });
+      bindTip(box, g, { title: o.yearly ? tt.slice(0, 4) + '년 합계' : ym(tt), rows: [[o.name || '값', sg(v[i], o.td || 0) + (o.unit || '')]] });
       if (+tt.slice(4) === 1 || i === 0) {
         var lab = narrow ? tt.slice(2, 4) + '년' : tt.slice(0, 4) + '년', lx = x + bw / 2, lwd = tw(lab, 12);
         if (lx - lwd / 2 > lastX + 8) { T(svg, lx, h - 8, lab, '', 'middle'); lastX = lx + lwd / 2; }
@@ -196,6 +212,7 @@
       S('path', { d: d, 'class': 'ec-bar ' + (r.hi ? 'ec-hi' : 'ec-mu') }, g);
       T(g, pos ? xz + 6 : xb + 6, y + bh / 2 + 4, o.fmt(r.v), r.hi ? 'strong' : 'ink', 'start');
       bindTip(box, g, { title: r.label, rows: [[o.name || '값', o.fmt(r.v)]] });
+      if (r.on) { g.style.cursor = 'pointer'; g.addEventListener('click', r.on); g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.on(); } }); }
     });
     S('line', { x1: xb, x2: xb, y1: top - 2, y2: top + rows.length * rh, 'class': 'axis' }, svg);
     if (o.ref) {
@@ -256,8 +273,101 @@
     var all = Object.keys(ts).sort().slice(-n).reverse();
     return all.map(function (t) { return [ym(t)].concat(list.map(function (s) { var v = at(s, t); return v == null ? '–' : fmt(v, td) + (u || ''); })); });
   }
+  function P(o) { o.range = st.range; o.y0 = st.y0; o.y1 = st.y1; return o; }
+  function spanYears() { // 받은 자료 가운데 가장 이른 해와 마지막 해
+    var a = 9999, b = 0;
+    Object.keys(D.nat).forEach(function (k) { var s = D.nat[k]; if (s.t.length) { a = Math.min(a, +s.t[0].slice(0, 4)); b = Math.max(b, +s.t[s.t.length - 1].slice(0, 4)); } });
+    return [a, b];
+  }
   function rangeBar(parent, redraw) {
-    return chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [0, '전체']], st.range, function (v) { st.range = v; redraw(); }, '기간');
+    var g = chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '가장 긴 기간']], st.y0 == null ? st.range : -1, function (v) { st.range = v; st.y0 = st.y1 = null; redraw(); }, '기간');
+    var yy = spanYears(), w = el('span', 'ec-yr'), s0 = el('select', 'ec-sel'), s1 = el('select', 'ec-sel');
+    s0.setAttribute('aria-label', '시작 연도'); s1.setAttribute('aria-label', '끝 연도');
+    for (var y = yy[0]; y <= yy[1]; y++) { var o0 = el('option', null, y + '년'); o0.value = y; s0.appendChild(o0); var o1 = el('option', null, y + '년'); o1.value = y; s1.appendChild(o1); }
+    s0.value = st.y0 != null ? st.y0 : Math.max(yy[0], yy[1] - Math.round((st.range || (yy[1] - yy[0] + 1) * 12) / 12) + 1); s1.value = st.y1 != null ? st.y1 : yy[1];
+    function on() { var a = +s0.value, b = +s1.value; if (a > b) { var t = a; a = b; b = t; } st.y0 = a; st.y1 = b; redraw(); }
+    s0.addEventListener('change', on); s1.addEventListener('change', on);
+    w.appendChild(el('span', 'ec-yr-l', '직접 고르기')); w.appendChild(s0); w.appendChild(el('span', 'ec-yr-t', '~')); w.appendChild(s1);
+    parent.appendChild(w);
+    return g;
+  }
+
+  /* ── 소비자물가 품목(따로 불러옴) ───────── */
+  var CI = null, ciLoading = null;
+  function loadItems() {
+    if (CI) return Promise.resolve(CI);
+    if (!ciLoading) ciLoading = fetch('data/ecos/cpi_items.json?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      var by = {}, kids = {};
+      d.items.forEach(function (r) {
+        by[r.c] = r; (kids[r.p] = kids[r.p] || []).push(r.c);
+        if (!r.t) { var t = [], m = mi(r.s); for (var i = 0; i < r.v.length; i++) t.push(tOf(m + i)); r.t = t; }
+      });
+      CI = { meta: d.meta, by: by, kids: kids, items: d.items };
+      return CI;
+    }, function (e) { ciLoading = null; throw e; });
+    return ciLoading;
+  }
+  function pathOf(c) { var out = [], r = CI.by[c], g = 0; while (r && r.p && r.p !== '0' && CI.by[r.p] && g++ < 8) { r = CI.by[r.p]; out.unshift(r.n); } return out; }
+  function short(n) { return n.replace(/ 및 /g, '·').replace(/\s+/g, ' '); }
+  function itemView(box, cy, redraw) {
+    box.textContent = '';
+    var tot = CI.by['0'], lastT = tot ? tot.t[tot.t.length - 1] : cy.t[cy.t.length - 1];
+    if (!CI.by[st.item]) st.item = 'A';
+    var cur = CI.by[st.item];
+    // 찾기
+    var ctl = el('div', 'ec-item-ctl');
+    var sw = el('div', 'ec-item-find'), inp = el('input'); inp.type = 'search'; inp.placeholder = '품목 찾기 · 예: 쌀, 라면, 휘발유, 전기료'; inp.setAttribute('aria-label', '품목 이름으로 찾기'); inp.autocomplete = 'off';
+    var res = el('div', 'ec-item-res'); res.hidden = true;
+    sw.appendChild(inp); sw.appendChild(res); ctl.appendChild(sw);
+    inp.addEventListener('input', function () {
+      var q = inp.value.replace(/\s+/g, ''); res.textContent = '';
+      if (!q) { res.hidden = true; return; }
+      var hits = CI.items.filter(function (r) { return r.c !== '0' && r.n.replace(/\s+/g, '').indexOf(q) >= 0; })
+        .sort(function (a, b) { return (a.e === lastT ? 0 : 1) - (b.e === lastT ? 0 : 1) || a.n.length - b.n.length; }).slice(0, 14);
+      if (!hits.length) res.appendChild(el('p', 'ec-item-none', '"' + inp.value + '" 품목이 없습니다.'));
+      hits.forEach(function (r) {
+        var bt = el('button', 'ec-item-hit'); bt.type = 'button';
+        bt.appendChild(el('b', null, r.n)); bt.appendChild(el('span', null, pathOf(r.c).map(short).join(' › ') + (r.e !== lastT ? ' · ' + r.e.slice(0, 4) + '년 공표 종료' : '')));
+        bt.addEventListener('click', function () { st.item = r.c; redraw(); });
+        res.appendChild(bt);
+      });
+      res.hidden = false;
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { inp.value = ''; res.hidden = true; } if (e.key === 'Enter') { var f = res.querySelector('.ec-item-hit'); if (f) f.click(); } });
+    // 대분류 단추
+    var tops = (CI.kids['0'] || []).map(function (c) { return [c, short(CI.by[c].n)]; });
+    var topOf = st.item; while (CI.by[topOf] && CI.by[topOf].p && CI.by[topOf].p !== '0') topOf = CI.by[topOf].p;
+    chips(ctl, tops, topOf, function (c) { st.item = c; redraw(); }, '대분류');
+    box.appendChild(ctl);
+    // 고른 품목 설명
+    var iy = yoy(cur), li = last(iy), w0 = cur.w ? +cur.w : null;
+    var hd = el('div', 'ec-item-hd');
+    var nm = el('div', 'ec-item-nm'); nm.appendChild(el('span', 'ec-item-path', pathOf(cur.c).map(short).join(' › ') || '소비자물가'));
+    nm.appendChild(el('b', null, cur.n)); hd.appendChild(nm);
+    var facts = el('div', 'ec-item-facts');
+    function fact(k, v) { var f = el('span'); f.appendChild(el('small', null, k)); f.appendChild(el('b', null, v)); facts.appendChild(f); }
+    fact('최근 상승률(' + (li ? ym(li.t) : '–') + ')', li ? sg(li.v, 1) + '%' : '–');
+    var t5 = tOf(mi(cur.t[cur.t.length - 1]) - 60), p5 = at(cur, t5);
+    fact('5년 전보다', p5 ? sg((cur.v[cur.v.length - 1] / p5 - 1) * 100, 1) + '%' : '–');
+    fact('가중치', w0 != null && isFinite(w0) ? fmt(w0, w0 < 1 ? 1 : 0) + ' / 1,000' : '–');
+    fact('공표 기간', ym(cur.t[0]).replace(' ', ' ') + ' ~ ' + (cur.e === lastT ? '현재' : ym(cur.e)));
+    hd.appendChild(facts); box.appendChild(hd);
+    legend(box, [['전체(총지수)', 'b'], [cur.n, 'a']]);
+    tchart(chartBox(box), [{ name: '전체', t: cy.t, v: cy.v, cls: 'b' }, { name: cur.n, t: iy.t, v: iy.v, cls: 'a' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: cur.n + '과 전체 소비자물가 상승률' }));
+    // 최근 1년 많이 오른·내린 품목(가장 아래 단계 품목만)
+    var leaves = CI.items.filter(function (r) { return r.c !== '0' && !CI.kids[r.c] && r.e === lastT; });
+    var rows = [];
+    leaves.forEach(function (r) { var n = r.v.length, p = at(r, tOf(mi(lastT) - 12)); if (p) rows.push({ c: r.c, label: r.n, v: (r.v[n - 1] / p - 1) * 100 }); });
+    if (rows.length > 10) {
+      var g2 = el('div', 'ec-item-rank');
+      [['많이 오른 품목', rows.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 10)], ['많이 내린 품목', rows.slice().sort(function (a, b) { return a.v - b.v; }).slice(0, 10)]].forEach(function (x) {
+        var col = el('div', 'ec-item-rk'); col.appendChild(el('p', 'ec-sub-t', x[0] + ' 10 · ' + ym(lastT) + ', 1년 전 대비'));
+        var cb = el('div', 'chart'); col.appendChild(cb); g2.appendChild(col);
+        hbars(cb, x[1].map(function (r) { return { label: r.label, v: r.v, hi: r.c === st.item, on: function () { st.item = r.c; redraw(); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', aria: x[0] });
+      });
+      box.appendChild(g2);
+      box.appendChild(el('p', 'note', '막대를 누르면 그 품목으로 바뀝니다. 가장 아래 단계 품목 ' + fmt(rows.length) + '개 가운데 고른 것입니다.'));
+    }
   }
 
   /* ── 1. 경제 동향 한눈에 ─────────────── */
@@ -306,34 +416,39 @@
       // 물가와 금리
       var c1 = card(cards, '물가와 기준금리', '소비자물가 상승률(1년 전 같은 달 대비)과 한국은행 기준금리. 점선은 물가안정목표 2%입니다.', true);
       legend(c1, [['소비자물가 상승률', 'a'], ['기준금리', 'b']]);
-      tchart(chartBox(c1), [{ name: '물가 상승률', t: cy.t, v: cy.v, cls: 'a', td: 1 }, { name: '기준금리', t: rate.t, v: rate.v, cls: 'b', step: true, td: 2 }], { range: st.range, unit: '%', td: 2, ref: [{ v: 2, label: '물가안정목표 2%' }], aria: '소비자물가 상승률과 기준금리 추이' });
+      tchart(chartBox(c1), [{ name: '물가 상승률', t: cy.t, v: cy.v, cls: 'a', td: 1 }, { name: '기준금리', t: rate.t, v: rate.v, cls: 'b', step: true, td: 2 }], P({ unit: '%', td: 2, ref: [{ v: 2, label: '물가안정목표 2%' }], aria: '소비자물가 상승률과 기준금리 추이' }));
       tableView(c1, ['월', '물가 상승률', '기준금리'], recentRows([cy, rate], 13, 2, '%'));
       src(c1, SRC + ' 「소비자물가지수」(901Y009), 「한국은행 기준금리」(722Y001). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산.');
 
-      // 품목별 물가
-      var c2 = card(cards, '품목별 물가 상승률', '전체 물가와 고른 품목의 1년 전 대비 상승률입니다.');
-      var CPIS = [['cpi_A', '식료품·비주류음료'], ['cpi_D', '주거·수도·전기·연료'], ['cpi_G', '교통'], ['cpi_K', '음식·숙박']].filter(function (x) { return N(x[0]); });
-      chips(c2, CPIS, st.cpi, function (v) { st.cpi = v; draw(); }, '품목');
-      var pick = CPIS.filter(function (x) { return x[0] === st.cpi; })[0] || CPIS[0], py = yoy(N(pick[0]));
-      legend(c2, [['전체(총지수)', 'b'], [pick[1], 'a']]);
-      tchart(chartBox(c2), [{ name: '전체', t: cy.t, v: cy.v, cls: 'b' }, { name: pick[1], t: py.t, v: py.v, cls: 'a' }], { range: st.range, unit: '%', td: 1, ref: [{ v: 0 }], aria: '품목별 소비자물가 상승률' });
-      src(c2, SRC + ' 「소비자물가지수」(901Y009, 2020=100)');
+      // 품목별 물가: 품목 전체(소비자물가 품목 자료)를 찾거나 분류로 골라 전체 물가와 비교
+      var c2 = card(cards, '품목별 물가', '소비자물가를 이루는 품목을 이름으로 찾거나 분류를 눌러 고르면, 전체 물가와 1년 전 대비 상승률을 나란히 봅니다.', true);
+      var itemBox = el('div', 'ec-item'); c2.appendChild(itemBox);
+      itemBox.appendChild(el('p', 'note', '품목 자료를 불러오는 중입니다.'));
+      src(c2, SRC + ' 「소비자물가지수」(901Y009, 품목별, 2020=100). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산. 가중치는 소비자 지출에서 그 품목이 차지하는 몫(1,000분비)입니다.');
+      loadItems().then(function () { itemView(itemBox, cy, draw); }, function () {
+        itemBox.textContent = '';
+        var CPIS = [['cpi_A', '식료품·비주류음료'], ['cpi_D', '주거·수도·전기·연료'], ['cpi_G', '교통'], ['cpi_K', '음식·숙박']].filter(function (x) { return N(x[0]); });
+        chips(itemBox, CPIS, st.cpi, function (v) { st.cpi = v; draw(); }, '품목');
+        var pick = CPIS.filter(function (x) { return x[0] === st.cpi; })[0] || CPIS[0], py = yoy(N(pick[0]));
+        legend(itemBox, [['전체(총지수)', 'b'], [pick[1], 'a']]);
+        tchart(chartBox(itemBox), [{ name: '전체', t: cy.t, v: cy.v, cls: 'b' }, { name: pick[1], t: py.t, v: py.v, cls: 'a' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: '품목별 소비자물가 상승률' }));
+      });
 
       // 물가 단계
       var ppy = yoy(N('ppi')), mpy = yoy(N('mpi'));
       var c3 = card(cards, '물가가 전해지는 길', '수입물가(원화 기준) → 생산자물가 → 소비자물가 순으로 1년 전 대비 상승률을 겹쳐 봅니다.');
       legend(c3, [['수입물가', 'k', 1], ['생산자물가', 'b'], ['소비자물가', 'a']]);
-      tchart(chartBox(c3), [{ name: '수입', t: mpy.t, v: mpy.v, cls: 'k', dash: true }, { name: '생산자', t: ppy.t, v: ppy.v, cls: 'b' }, { name: '소비자', t: cy.t, v: cy.v, cls: 'a' }], { range: st.range, unit: '%', td: 1, ref: [{ v: 0 }], aria: '수입·생산자·소비자 물가 상승률' });
+      tchart(chartBox(c3), [{ name: '수입', t: mpy.t, v: mpy.v, cls: 'k', dash: true }, { name: '생산자', t: ppy.t, v: ppy.v, cls: 'b' }, { name: '소비자', t: cy.t, v: cy.v, cls: 'a' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: '수입·생산자·소비자 물가 상승률' }));
       src(c3, SRC + ' 「수입물가지수」(401Y015, 원화기준), 「생산자물가지수」(404Y014), 「소비자물가지수」(901Y009)');
 
       // 수출입
       var c4 = card(cards, '수출과 수입', '통관 기준 월별 금액(억 달러)입니다.', true);
       legend(c4, [['수출', 'a'], ['수입', 'b']]);
       var exE = { t: ex.t, v: ex.v.map(function (x) { return x / 100000; }) }, imE = { t: im.t, v: im.v.map(function (x) { return x / 100000; }) };
-      tchart(chartBox(c4), [{ name: '수출', t: exE.t, v: exE.v, cls: 'a', }, { name: '수입', t: imE.t, v: imE.v, cls: 'b' }], { range: st.range, unit: '억 달러', td: 0, tdy: 0, aria: '수출과 수입 금액' });
+      tchart(chartBox(c4), [{ name: '수출', t: exE.t, v: exE.v, cls: 'a', }, { name: '수입', t: imE.t, v: imE.v, cls: 'b' }], P({ unit: '억 달러', td: 0, tdy: 0, aria: '수출과 수입 금액' }));
       var bal = { t: [], v: [] }; ex.t.forEach(function (t, i) { var m = at(im, t); if (m != null) { bal.t.push(t); bal.v.push((ex.v[i] - m) / 100000); } });
       var c4b = el('div', 'ec-sub'); c4b.appendChild(el('p', 'ec-sub-t', '무역수지(수출 − 수입, 억 달러) · 파란 막대 흑자, 주황 막대 적자')); c4.appendChild(c4b);
-      mbars(chartBox(c4), bal, { range: Math.min(st.range || 120, 60), name: '무역수지', unit: '억 달러', aria: '월별 무역수지' });
+      mbars(chartBox(c4), bal, { range: st.y0 != null ? 0 : Math.min(st.range || 120, 60), y0: st.y0, y1: st.y1, name: '무역수지', unit: '억 달러', aria: '월별 무역수지' });
       tableView(c4, ['월', '수출', '수입', '무역수지'], recentRows([exE, imE, bal], 13, 0, '억 달러'));
       src(c4, SRC + ' 「수출입 총괄」(901Y118, 관세청 통관 기준, 천 달러 → 억 달러로 환산)');
 
@@ -347,7 +462,7 @@
         box.appendChild(hd);
         box.appendChild(el('p', 'ec-fx-d', ym(l.t) + ' · 1년 전보다 ' + (p12 ? sg((l.v / p12 - 1) * 100, 1) + '%' : '–')));
         var cb = el('div', 'chart'); box.appendChild(cb); fxg.appendChild(box);
-        tchart(cb, [{ name: f[1].replace('원/', ''), t: s.t, v: s.v, cls: 'b' }], { range: st.range, unit: '원', td: f[2], h: 150, aria: f[1] + ' 환율' });
+        tchart(cb, [{ name: f[1].replace('원/', ''), t: s.t, v: s.v, cls: 'b' }], P({ unit: '원', td: f[2], h: 150, aria: f[1] + ' 환율' }));
       });
       src(c5, SRC + ' 「주요국 통화의 대원화환율」(731Y004, 매매기준율 월평균). 값이 오르면 원화 가치가 내려간 것입니다.');
 
@@ -362,7 +477,7 @@
           box.appendChild(hd);
           box.appendChild(el('p', 'ec-fx-d', ym(l.t) + ' 말 · 전월보다 ' + sg((l.v / pm - 1) * 100, 1) + '% · 1년 전보다 ' + (p12 ? sg((l.v / p12 - 1) * 100, 1) + '%' : '–') + ' · 기준 ' + f[2]));
           var cb = el('div', 'chart'); box.appendChild(cb); sx.appendChild(box);
-          tchart(cb, [{ name: f[1], t: s.t, v: s.v, cls: f[0] === 'kospi' ? 'b' : 'a' }], { range: st.range, td: 2, tdy: 0, h: 170, aria: f[1] + ' 지수 추이' });
+          tchart(cb, [{ name: f[1], t: s.t, v: s.v, cls: f[0] === 'kospi' ? 'b' : 'a' }], P({ td: 2, tdy: 0, h: 170, aria: f[1] + ' 지수 추이' }));
         });
         src(c8, SRC + ' 「주식시장(월,년)」(901Y014, 한국거래소 자료). 종목별 시세는 한국거래소 누리집에서 볼 수 있습니다.');
       }
@@ -370,13 +485,13 @@
       // 심리
       var c6 = card(cards, '경제 심리', '100보다 크면 경기를 좋게 보는 응답이 장기 평균보다 많다는 뜻입니다.');
       legend(c6, [['경제심리지수', 'b'], ['소비자심리지수', 'a']]);
-      tchart(chartBox(c6), [{ name: '경제심리', t: esi.t, v: esi.v, cls: 'b' }, { name: '소비자심리', t: cc.t, v: cc.v, cls: 'a' }], { range: st.range, td: 1, ref: [{ v: 100, label: '기준 100' }], aria: '경제심리지수와 소비자심리지수' });
+      tchart(chartBox(c6), [{ name: '경제심리', t: esi.t, v: esi.v, cls: 'b' }, { name: '소비자심리', t: cc.t, v: cc.v, cls: 'a' }], P({ td: 1, ref: [{ v: 100, label: '기준 100' }], aria: '경제심리지수와 소비자심리지수' }));
       src(c6, SRC + ' 「경제심리지수」(513Y001, 순환변동치), 「소비자심리지수」(511Y002)');
 
       var c7 = card(cards, '기업이 본 경기(BSI)', '업황 실적 기업경기실사지수. 100보다 낮으면 "나쁘다"는 기업이 "좋다"는 기업보다 많습니다.');
       legend(c7, [['제조업', 'a'], ['비제조업', 'b']]);
       var bm = N('bsi_C0000'), bs = N('bsi_Y9900');
-      tchart(chartBox(c7), [{ name: '제조업', t: bm.t, v: bm.v, cls: 'a' }, { name: '비제조업', t: bs.t, v: bs.v, cls: 'b' }], { range: st.range, td: 0, tdy: 0, ref: [{ v: 100, label: '기준 100' }], aria: '제조업과 비제조업 업황 BSI' });
+      tchart(chartBox(c7), [{ name: '제조업', t: bm.t, v: bm.v, cls: 'a' }, { name: '비제조업', t: bs.t, v: bs.v, cls: 'b' }], P({ td: 0, tdy: 0, ref: [{ v: 100, label: '기준 100' }], aria: '제조업과 비제조업 업황 BSI' }));
       src(c7, SRC + ' 「기업경기실사지수(전국)」(512Y013, 업황 실적)');
     }
     draw();
@@ -411,7 +526,7 @@
     function wxRow(r) {
       var s = bsi.regions[r]; if (!s) return null;
       var l = last(s); if (!l || mi(l.t) < mi(latest) - 3) return null; // 지역본부마다 공표 달이 달라 석 달 안의 최신 값을 쓴다
-      var base = mean(s.v.filter(function (x, i) { return s.t[i] < l.t; })), d = l.v - base, p12 = at(s, tOf(mi(l.t) - 12));
+      var base = mean(s.v.filter(function (x, i) { return s.t[i] >= '201501' && s.t[i] < l.t; })), d = l.v - base, p12 = at(s, tOf(mi(l.t) - 12));
       return { r: r, v: l.v, t: l.t, lag: l.t !== latest, base: base, d: d, p12: p12, wx: wxOf(d) };
     }
     // 경기 날씨 지도
@@ -475,6 +590,7 @@
     if (un) { var u = last(un), u12 = at(un, tOf(mi(u.t) - 12)); kpi(grid, { label: '미분양 주택', when: ym(u.t), value: fmt(u.v, 0), unit: '호', dir: u12 == null ? 0 : u.v - u12, delta: u12 == null ? '–' : '1년 전보다 ' + sg(u.v - u12, 0) + '호', s: un, cls: 'a', src: '국토교통부 집계' }); }
     body.appendChild(grid);
 
+    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }); body.appendChild(pb);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
     var nm = FULL[R0] || R0;
     // 연체율 추이(지역 vs 전국)
@@ -482,14 +598,14 @@
     chips(c1, [['dq_hh', '가계'], ['dq_sme', '중소기업'], ['dq_all', '전체']], st.dq, function (v) { st.dq = v; show('region'); }, '대출 종류');
     legend(c1, [[nm, 'a'], ['전국', 'b']]);
     var s1 = R(st.dq, R0), s0 = R(st.dq, '전국');
-    tchart(chartBox(c1), [{ name: nm, t: s1 ? s1.t : [], v: s1 ? s1.v : [], cls: 'a' }, { name: '전국', t: s0.t, v: s0.v, cls: 'b' }], { range: 120, unit: '%', td: 2, aria: nm + ' 연체율 추이' });
+    tchart(chartBox(c1), [{ name: nm, t: s1 ? s1.t : [], v: s1 ? s1.v : [], cls: 'a' }, { name: '전국', t: s0.t, v: s0.v, cls: 'b' }], P({ unit: '%', td: 2, aria: nm + ' 연체율 추이' }));
     src(c1, SRC + ' 「예금은행 지역별 연체율」(141Y005)');
 
     // 가계대출 증가율 추이
     var c2 = card(cards, nm + ' 가계대출 증가율', '예금은행 가계대출 잔액의 1년 전 대비 증가율입니다.');
     legend(c2, [[nm, 'a'], ['전국', 'b']]);
     var g0 = yoy(R('hh_loan', '전국'));
-    tchart(chartBox(c2), [{ name: nm, t: hy ? hy.t : [], v: hy ? hy.v : [], cls: 'a' }, { name: '전국', t: g0.t, v: g0.v, cls: 'b' }], { range: 120, unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + ' 가계대출 증가율' });
+    tchart(chartBox(c2), [{ name: nm, t: hy ? hy.t : [], v: hy ? hy.v : [], cls: 'a' }, { name: '전국', t: g0.t, v: g0.v, cls: 'b' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + ' 가계대출 증가율' }));
     src(c2, SRC + ' 「예금은행 지역별 가계대출」(151Y003). 증가율은 화면이 계산.');
 
     // 시도 순위
