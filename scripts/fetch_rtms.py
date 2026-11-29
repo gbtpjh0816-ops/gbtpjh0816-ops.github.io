@@ -83,7 +83,8 @@ def load_codes():
 SGG, OLD = load_codes()
 # 예전 코드 묶음(시험은 묶음마다 한 곳씩): 이름, 예전 코드에 들어 있는 앞자리
 OLD_GROUPS = [("강원", "42"), ("전북", "45"), ("군위", "47720"), ("세종", "44730"), ("미추홀", "28170"), ("광주", "29"), ("전남", "46"),
-              ("인천 중구·동구", "2811"), ("인천 동구", "28140"), ("인천 서구", "28260")]
+              ("인천 중구·동구", "2811"), ("인천 동구", "28140"), ("인천 서구", "28260"), ("부천", "4119"), ("화성", "41590"), ("창원", "48120"),
+              ("마산", "48160"), ("진해", "48190"), ("여주", "41730"), ("당진", "44830"), ("청원", "43710"), ("제주", "507")]
 
 
 def old_group(oc):
@@ -107,15 +108,15 @@ POL = {}
 
 
 def calls_for(ym):
-    """그 달에 부를 조회 코드(중복 없이, 정렬)."""
+    """그 달에 부를 조회 코드(중복 없이, 정렬). 바뀐 달(until)은 예전·새 코드를 둘 다 부른다(겹친 거래는 집계 때 하나만 씀)."""
     out = set()
     for c in SGG:
-        olds = [oc for oc, o in OLD.items() if c in o.get("to", []) and ym < o.get("until", "")]
+        olds = [oc for oc, o in OLD.items() if c in o.get("to", []) and ym <= o.get("until", "")]
         if not olds:
             out.add(c)
             continue
         for oc in olds:
-            p = POL.get(old_group(oc), "both")
+            p = "both" if ym == OLD[oc].get("until") else POL.get(old_group(oc), "both")
             if p in ("old", "both"):
                 out.add(oc)
             if p in ("new", "both"):
