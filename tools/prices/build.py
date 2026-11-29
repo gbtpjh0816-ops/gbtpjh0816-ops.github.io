@@ -50,6 +50,14 @@ def rows(name):
         return list(csv.DictReader(f))
 
 
+def stream(name):
+    """큰 원자료(지출목적별 품목 지수는 450만 줄 남짓)는 한 줄씩 읽는다(한꺼번에 올리면 메모리가 모자람)."""
+    p = RAW / (name + ".csv.gz")
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            yield r
+
+
 def meta(tbl):
     p = RAW / ("kosis_cpi_%s_meta.json" % tbl)
     return json.loads(p.read_text(encoding="utf-8"))["items"] if p.exists() else []
@@ -102,8 +110,7 @@ def main():
     check = {}
     have = {}
     for k, tbl, cname, root in TABLES:
-        rs = rows("kosis_cpi_" + tbl)
-        if rs is None:
+        if not (RAW / ("kosis_cpi_%s.csv.gz" % tbl)).exists():
             have[k] = False
             continue
         have[k] = True
@@ -120,8 +127,9 @@ def main():
             if p:
                 it["p"] = k + ":" + p
             items.append(it)
-        diff = 0
-        for r in rs:
+        diff = n = 0
+        for r in stream("kosis_cpi_" + tbl):
+            n += 1
             v = num(r["DT"])
             if v is None:
                 continue
@@ -135,7 +143,7 @@ def main():
                     diff += 1
                 continue
             ser.setdefault(r["C1"], {}).setdefault(k + ":" + c, {})[r["PRD_DE"]] = v
-        check[tbl] = {"rows": len(rs), "총지수_다름": diff}
+        check[tbl] = {"rows": n, "총지수_다름": diff}
     # 화면 계산(1년 전 대비)과 공표 등락률 맞춰 보기
     rate = rows("kosis_cpi_DT_1YL20581") or []
     nm2c = {v: k for k, v in regs.items()}
