@@ -17,6 +17,8 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_pop2    국가통계포털 고용률·제조업 종사자·재정자립도 등 지역 지표 받기(KOSIS_TABLES2 목록)
   nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
   food_probe    식품 원물(농축수산물 생산)·수출(관세청 시군구·품목) 통계표와 오픈API 찾기(목록·응답 견본만)
+  customs_food  관세청 시도별 농림축수산·식품(HS 01~24장) 4단위 수출입(2020년~), 경북·대구 6단위, 경북 시군구(가능하면)
+  kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
 import csv
@@ -597,6 +599,127 @@ def job_food_probe():
     LOG["jobs"]["food_probe"]["found"] = {"kosis": {k: (len(v) if isinstance(v, list) else v) for k, v in out["kosis"].items()}, "customs": {k: v.get("items", v.get("error")) for k, v in out["customs"].items()}}
 
 
+CUS_SIDO = [("11", "서울특별시", ["11"]), ("21", "부산광역시", ["26"]), ("22", "대구광역시", ["27"]), ("23", "인천광역시", ["28"]), ("24", "광주광역시", ["29"]),
+            ("25", "대전광역시", ["30"]), ("26", "울산광역시", ["31"]), ("29", "세종특별자치시", ["36"]), ("31", "경기도", ["41"]), ("32", "강원특별자치도", ["51", "42"]),
+            ("33", "충청북도", ["43"]), ("34", "충청남도", ["44"]), ("35", "전북특별자치도", ["52", "45"]), ("36", "전라남도", ["46"]), ("37", "경상북도", ["47"]),
+            ("38", "경상남도", ["48"]), ("39", "제주특별자치도", ["50"])]
+
+
+def cus_num(x):
+    x = (x or "").replace(",", "").strip()
+    try:
+        return int(float(x))
+    except ValueError:
+        return None
+
+
+def cus_call(path, prm):
+    q = urllib.parse.urlencode({"serviceKey": KEY, **prm})
+    t = http("https://apis.data.go.kr/1220000/" + path + "?" + q, tries=4, timeout=120)
+    root = ET.fromstring(t.encode("utf-8"))
+    code = root.findtext(".//resultCode")
+    if code not in ("00", None):
+        raise RuntimeError("resultCode %s %s" % (code, root.findtext(".//resultMsg")))
+    time.sleep(0.5)
+    return [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
+
+
+def job_customs_food():
+    y1 = datetime.now(timezone.utc).year - 1
+    years = list(range(2020, y1 + 1))
+    rows4, errs, used = [], [], {}
+    for sc, sn, cands in CUS_SIDO:
+        for y in years:
+            for ch in range(1, 25):
+                hs = "%02d" % ch
+                got = None
+                for c in ([used[sc]] if sc in used else cands):
+                    try:
+                        it = cus_call("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "%d01" % y, "endYymm": "%d12" % y, "sidoCd": c, "hsSgn": hs})
+                    except Exception as e:  # noqa: BLE001
+                        errs.append("%s %d %s: %s" % (sn, y, hs, safe(e)))
+                        continue
+                    if it:
+                        used[sc] = c
+                        got = it
+                        break
+                for i in got or []:
+                    h = i.get("hsSgn", "")
+                    if len(h) == 4:
+                        rows4.append([y, sc, sn, h, i.get("korePrlstNm", ""), cus_num(i.get("expUsdAmt")), cus_num(i.get("impUsdAmt")), cus_num(i.get("expLnCnt"))])
+        print("  hs4", sn, len(rows4), flush=True)
+    save_csv("customs_food_hs4", ["연도", "시도코드", "시도", "HS4", "품목", "수출(천달러)", "수입(천달러)", "수출건수"], rows4)
+    # 경북·대구 6단위(첫해·최근 2년)
+    rows6 = []
+    for sc, sn, c in [("37", "경상북도", "47"), ("22", "대구광역시", "27")]:
+        for y in sorted({years[0], years[-2], years[-1]}):
+            h4s = sorted({r[3] for r in rows4 if r[1] == sc and r[0] == y and ((r[5] or 0) > 0 or (r[6] or 0) > 0)})
+            for h4 in h4s:
+                try:
+                    it = cus_call("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "%d01" % y, "endYymm": "%d12" % y, "sidoCd": c, "hsSgn": h4})
+                except Exception as e:  # noqa: BLE001
+                    errs.append("%s %d %s: %s" % (sn, y, h4, safe(e)))
+                    continue
+                for i in it:
+                    h = i.get("hsSgn", "")
+                    if len(h) == 6:
+                        rows6.append([y, sc, sn, h, i.get("korePrlstNm", ""), cus_num(i.get("expUsdAmt")), cus_num(i.get("impUsdAmt")), cus_num(i.get("expLnCnt"))])
+            print("  hs6", sn, y, len(rows6), flush=True)
+    save_csv("customs_food_hs6", ["연도", "시도코드", "시도", "HS6", "품목", "수출(천달러)", "수입(천달러)", "수출건수"], rows6)
+    # 경북 시군구(관세청_시군구별 품목별 수출입실적, 활용신청이 되어 있어야 함)
+    rowsg, sg_err = [], None
+    for y in sorted({years[0], years[-1]}):
+        top = sorted([r for r in rows6 if r[1] == "37" and r[0] == years[-1] and (r[5] or 0) > 0], key=lambda r: -(r[5] or 0))[:80]
+        for r in top:
+            try:
+                it = cus_call("sigunguperprlstperacrs/getSigunguPerPrlstPerAcrs", {"strtYymm": "%d01" % y, "endYymm": "%d12" % y, "HsSgn": r[3], "sidoCd": "47"})
+            except Exception as e:  # noqa: BLE001
+                sg_err = safe(e)
+                break
+            for i in it:
+                rowsg.append([y, r[3], json.dumps(i, ensure_ascii=False)])
+        if sg_err:
+            break
+    save_csv("customs_food_sgg", ["연도", "HS6", "item"], rowsg)
+    LOG["jobs"]["customs_food"].update({"hs4": len(rows4), "hs6": len(rows6), "sgg": len(rowsg), "sgg_error": sg_err, "used": used, "errors": errs[:40], "n_err": len(errs)})
+
+
+KOSIS_FOOD = [  # (기관, 표, 주기 후보, 최근 몇 시점, 설명)
+    ("101", "DT_1ET0292", "Y", 6, "과실생산량(성과수+미과수), 시도"),
+    ("101", "DT_1ET0291", "Y", 6, "채소생산량(조미채소), 시도"),
+    ("101", "DT_1ET0034", "Y", 6, "시군별 논벼 생산량(정곡)"),
+    ("101", "DT_1EO251", "Q", 1, "축종별 시군구별 농장수 및 마릿수(최근 분기)"),
+    ("101", "DT_1EO251", "Y", 1, "축종별 시군구별 농장수 및 마릿수(연)"),
+    ("101", "DT_1EA1011", "Y", 5, "행정구역(시군구)별 농가, 농가인구"),
+    ("101", "DT_1AG25413", "Y", 1, "시군구 작물의 재배면적 규모별 농가 및 면적(2025 농림어업총조사)"),
+    ("101", "DT_1FS1104", "Y", 5, "시도/산업분류별 출하액·생산액·부가가치(광업제조업조사, 10명 이상)"),
+    ("101", "DT_1FS1101", "Y", 2, "시도(시군구)/산업분류별 주요지표(광업제조업조사, 10명 이상)"),
+    ("146", "DT_MLTM_5002733", "Y", 3, "수산가공품 제품별 시도(시군구)별 생산량·생산액"),
+    ("145", "TX_14503_A017", "Y", 3, "식품 및 식품첨가물 생산실적(신고기관별)"),
+    ("101", "DT_1C91", "Y", 5, "시도별 경제활동별 지역내총생산"),
+]
+FOOD_PROBE2 = ["어업생산동향조사 시도별", "시도별 어업별 생산량", "해면어업 시도별 생산량", "양식어업 시도 생산량", "채소생산량 엽채류", "채소생산량 과채류",
+               "채소생산량 근채류", "식량작물 생산량 시도별", "맥류 생산량 시도", "두류 생산량 시도", "서류 생산량 시도", "특용작물 생산량 시도", "인삼 재배면적 시도",
+               "버섯 생산량", "가축동향 시도별 축종별", "계란 생산", "우유 생산량 시도", "농림어업 지역내총부가가치", "식료품 제조업 생산액 시군구"]
+
+
+def job_kosis_food():
+    tabs = []
+    for org, tbl, prd, recent, desc in KOSIS_FOOD:
+        tabs.append((org, tbl, prd, recent, desc))
+    job_kosis_pop(tabs, "kosis_food")
+    out = {}
+    for q in FOOD_PROBE2:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=40" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            out[q] = [{k: r.get(k) for k in ("ORG_ID", "TBL_ID", "TBL_NM", "STRT_PRD_DE", "END_PRD_DE") if k in r} for r in d] if isinstance(d, list) else d
+        except Exception as e:  # noqa: BLE001
+            out[q] = {"error": safe(e)}
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "food_probe2.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
 RUN = {
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
@@ -615,6 +738,8 @@ RUN = {
     "kosis_pop3": lambda: job_kosis_pop([("101", "DT_1B04006", "M", "202512", "행정구역(시군구)별·1세별 주민등록인구(2025년 12월, 옛 행정구역 기준 지도와 맞춤)")], "kosis_pop3"),
     "nps_closed": job_nps_closed,
     "food_probe": job_food_probe,
+    "customs_food": job_customs_food,
+    "kosis_food": job_kosis_food,
 }
 
 
