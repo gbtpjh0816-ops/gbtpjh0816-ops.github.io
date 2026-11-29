@@ -945,8 +945,12 @@ def main():
                     try:
                         pg.goto("about:blank")  # 화면 상태(고른 유형·지역)를 비우고 새로 연다
                         visit(rh)
-                        if sgg:
-                            pg.select_option(".rt-pick select.ec-sel", sgg)
+                        if sgg:  # 시도를 먼저 고르고(시군구 목록이 바뀜) 시군구를 고른다
+                            sd = next((x["sido"] for x in RTS["sgg"] if x["code"] == sgg), None)
+                            if sd:
+                                pg.select_option("select[aria-label='시도 고르기']", sd)
+                                pg.wait_for_timeout(1500)
+                            pg.select_option("select[aria-label='시군구 고르기']", sgg)
                             pg.wait_for_timeout(1500)
                         if chip:
                             pg.click(".rt-bar-top .ec-chip:has-text('%s')" % chip)
