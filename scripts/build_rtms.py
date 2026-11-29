@@ -850,36 +850,44 @@ def main():
                                 "ds": "국토교통부 「%s」" % TYPES[t][6], "portal": "https://www.data.go.kr/data/%s/openapi.do" % TYPES[t][7], "cols": cols}
         print(t, nm, "원자료", info_all["rows"], "집계", used, "해제", info_all["cancel"], "지분", info_all["share"], "겹침", info_all["dup"], "지역 모름", info_all["lost"],
               "기간", meta.get("t0"), "~", meta.get("t1"), "기준 달", meta.get("done"), flush=True)
-    # 크기 한도: 넘으면 지도 파일의 오래된 해를 전월세부터 덜어 낸다(분석 화면·내려받기 원자료는 그대로)
+    # 크기 한도: 넘으면 지도 파일의 오래된 해를 덜어 낸다(분석 화면·내려받기 원자료는 그대로).
+    # 순서: 전월세(최근 3년은 남김) → 매매(최근 3년) → 전월세(최근 1년) → 매매(최근 1년). 한 묶음 안에서는 가장 오래된 해부터
+    # 모든 유형을 함께 덜어 낸다(같은 묶음의 지도 시작 해가 같게 — 한 유형만 짧아지지 않게).
     total, nfiles = dir_bytes(D)
     cut = {}
     if total > BUDGET and year_bytes:
         over = total - BUDGET
-        order = [t for t in TYPES if TYPES[t][1] == "rent"] + [t for t in TYPES if TYPES[t][1] == "trade"]
-        for t in order:
-            ys = sorted(y for (tt, y) in year_bytes if tt == t)
-            keep_min = 3  # 적어도 최근 3년은 둔다
-            for y in ys[:-keep_min] if len(ys) > keep_min else []:
-                if over <= 0:
+        rent_t = [t for t in TYPES if TYPES[t][1] == "rent"]
+        sale_t = [t for t in TYPES if TYPES[t][1] == "trade"]
+        last_y = max(y for (_, y) in year_bytes)
+        for grp, keep in ((rent_t, 3), (sale_t, 3), (rent_t, 1), (sale_t, 1)):
+            for y in sorted({y for (tt, y) in year_bytes if tt in grp}):
+                if over <= 0 or y > last_y - keep:
                     break
-                over -= year_bytes[(t, y)]
-                cut[t] = y + 1
+                for t in grp:
+                    if (t, y) in year_bytes and cut.get(t, 0) <= y:
+                        over -= year_bytes[(t, y)]
+                        cut[t] = y + 1
             if over <= 0:
                 break
         for t, y in cut.items():
             for code, g in gidx["sgg"].items():
                 if t not in g["files"]:
                     continue
-                sites, cols0 = [], None
+                sites, cols0, at = [], None, {}
                 for nmf in g["files"][t]:
                     o = json.loads((GEO / t / nmf).read_text(encoding="utf-8"))
                     cols0 = o["cols"]
                     for s in o["sites"]:
-                        hit = next((x for x in sites if x["id"] == s["id"]), None)
+                        hit = at.get(s["id"])
                         if hit:
                             hit["d"].extend(s["d"])
                         else:
+                            at[s["id"]] = s
                             sites.append(s)
+                sites.sort(key=lambda s: s["id"])
+                for s in sites:
+                    s["d"].sort(key=lambda r: [x if x is not None else -1 for x in r[:1]] + [json.dumps(r[1:], ensure_ascii=False)], reverse=True)
                 names, size, yb = write_geo(t, code, sites, cols0, cut=y)
                 if names:
                     g["files"][t] = names
@@ -889,9 +897,19 @@ def main():
                     g["n"].pop(t, None)
             gidx["types"][t]["geo_from"] = "%d01" % y
         total, nfiles = dir_bytes(D)
-    gidx["note"] = ("계약일 기준. 지도에는 해제된 거래도 들어 있다(cancel 이 0이 아니면 해제, 해제사유발생일 또는 1). 지분 거래는 share=1. "
-                    "가격·보증금·월세는 만 원, 면적은 ㎡. 시군구는 지금 법정동 코드로 맞췄다(바뀌기 전 코드로 받은 거래도 지금 코드로)."
-                    + (" 저장 용량 한도(%d MB) 때문에 지도 파일은 %s부터 담았다(분석 화면과 내려받기 원자료는 전체 기간)." % (BUDGET // 1048576, ", ".join("%s %d년" % (GEO_NAME[t], y) for t, y in sorted(cut.items()))) if cut else ""))
+    # 지도 화면 출처 줄에 그대로 나오는 문구(사람이 읽는 말로). 항목 설명(cancel·share 등)은 작업 약속 문서에 있다.
+    cut_txt = []
+    for kind, label in (("rent", "전월세"), ("trade", "매매")):
+        ts = [t for t in TYPES if TYPES[t][1] == kind]
+        ys = sorted({cut[t] for t in ts if t in cut})
+        if not ys:
+            continue
+        if len(ys) == 1 and all(t in cut for t in ts if t in gidx["types"]):
+            cut_txt.append("%s %d년" % (label, ys[0]))
+        else:
+            cut_txt += ["%s %d년" % (GEO_NAME[t], cut[t]) for t in ts if t in cut]
+    gidx["note"] = ("계약일 기준 · 해제된 거래도 해제로 표시 · 금액 만 원, 면적 ㎡ · 시군구는 현재 법정동 기준(바뀌기 전 코드의 거래도 현재 시군구로)"
+                    + (" · 저장 용량 한도로 지도에는 %s부터 담음(분석 화면과 원자료 내려받기는 전체 기간)" % ", ".join(cut_txt) if cut_txt else ""))
     gidx["size"] = {"bytes": total, "files": nfiles}
     for code in list(gidx["sgg"]):
         if not gidx["sgg"][code]["files"]:
