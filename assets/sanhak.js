@@ -377,6 +377,11 @@
     return L;
   }
   function corpNote(c, o) { return '이름에 법인 표기가 있는 ' + fmt(c) + '곳입니다.' + (o ? ' 법인 표기가 없는 ' + fmt(o) + '곳(개인사업자 등)은 수에만 넣었습니다.' : ''); }
+  function topMonths(ms, vs) { // 가장 많은 달(같은 값이 여럿이면 모두): 같은 해는 '2025년 7월·12월'처럼 묶는다
+    var v = Math.max.apply(null, vs), hit = ms.filter(function (m, i) { return vs[i] === v; }), out = [], py = '';
+    hit.forEach(function (m) { var y = m.slice(0, 4); out.push(y === py ? (+m.slice(5, 7)) + '월' : ymL(m)); py = y; });
+    return { v: v, n: hit.length, label: out.join('·') };
+  }
   function monthsBetween(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)) + 1; }
 
   /* ═════════ 0. 산학연 한눈에 ═════════ */
@@ -626,8 +631,8 @@
       var who = sc6 ? nm : '전국', tot6 = sum(sN) + sum(sR), Lr = [];
       Lr.push(who + ' 유효 확인서의 시작 시점은 ' + ymL(YM[0]) + '~' + ymL(YM[YM.length - 1]) + '(' + monthsBetween(YM[0], YM[YM.length - 1]) + '개월)');
       Lr.push('시작 연도별로 ' + Object.keys(byY).sort().map(function (y) { var a = byY[y]; return y + '년 ' + fmt(a[0] + a[1]) + '곳' + (a[2].length < 12 ? '(' + a[2][0] + '~' + a[2][a[2].length - 1] + '월)' : ''); }).join(', '));
-      var tt = YM.map(function (m, i) { return { m: m, v: sN[i] + sR[i] }; }).sort(function (x, y) { return y.v - x.v; })[0];
-      Lr.push('가장 많은 달은 ' + ymL(tt.m) + '(' + fmt(tt.v) + '곳, ' + fmt(pc(tt.v, tot6), 1) + '%)');
+      var mx = topMonths(YM, YM.map(function (m, i) { return sN[i] + sR[i]; }));
+      Lr.push('가장 많은 달은 ' + mx.label + '(' + (mx.n > 1 ? '각 ' : '') + fmt(mx.v) + '곳, ' + fmt(pc(mx.v, tot6), 1) + '%)');
       Lr.push('신규 ' + fmt(sum(sN)) + '곳(' + fmt(pc(sum(sN), tot6), 1) + '%), 재확인 ' + fmt(sum(sR)) + '곳(' + fmt(pc(sum(sR), tot6), 1) + '%)');
       read(c6, Lr);
     })();
@@ -713,8 +718,8 @@
       var who = sc ? nm : '전국', t = sum(ev), Lr = [];
       Lr.push(who + ' 확인서가 끝나는 시기는 ' + ymL(YM[0]) + '~' + ymL(YM[YM.length - 1]));
       Lr.push('끝나는 해별로 ' + Object.keys(byY).sort().map(function (y) { return y + '년 ' + fmt(byY[y]) + '곳(' + fmt(pc(byY[y], t), 1) + '%)'; }).join(', '));
-      var tt = YM.map(function (m, i) { return { m: m, v: ev[i] }; }).sort(function (x, y) { return y.v - x.v; })[0];
-      Lr.push('가장 많은 달은 ' + ymL(tt.m) + '(' + fmt(tt.v) + '곳)');
+      var mx = topMonths(YM, ev);
+      Lr.push('가장 많은 달은 ' + mx.label + '(' + (mx.n > 1 ? '각 ' : '') + fmt(mx.v) + '곳, ' + fmt(pc(mx.v, t), 1) + '%)');
       read(c3, Lr);
     })();
 
@@ -822,8 +827,8 @@
     kpi(grid, { label: nm + ' 입주기업', when: '16개 지역 중 ' + rank + '위', value: fmt(b.n), unit: '곳', d: '전국의 ' + fmt(pc(b.n, B.n), 1) + '% · 센터 ' + myC.length + '곳', s: kb === JG ? '광주·전남이 한 지역으로 집계됨' : '' });
     kpi(grid, { label: '1천 개 사업체당', when: nm + ' · 전국', value: fmt(per1k(b.n, kb), 2), unit: '곳', d: '전국 ' + fmt(per1k(B.n, '전국'), 2) + '곳', s: D.meta.est.year + '년 사업체 수 기준' });
     kpi(grid, { label: '센터당 입주기업', when: nm + ' · 전국', value: fmt(b.n / Math.max(1, myC.length), 1), unit: '곳', d: '전국 ' + fmt(B.n / B.centers.length, 1) + '곳', s: nm + ' 센터 ' + myC.length + '곳' });
-    var bt1 = B.ind.map(function (x) { return [x.nm, x.r[kb] || 0]; }).sort(function (x, y) { return y[1] - x[1]; })[0];
-    kpi(grid, { label: nm + ' 업종 1위', when: '', value: bt1[0], unit: '', d: fmt(bt1[1]) + '곳 · ' + fmt(pc(bt1[1], b.n), 1) + '%', s: '전국 1위 ' + B.ind[0].nm });
+    var btv = Math.max.apply(null, B.ind.map(function (x) { return x.r[kb] || 0; })), bt1 = B.ind.filter(function (x) { return (x.r[kb] || 0) === btv; }).map(function (x) { return x.nm; });
+    kpi(grid, { label: nm + ' 업종 1위', when: bt1.length > 1 ? bt1.length + '개 업종 같음' : '', value: bt1.join('·'), unit: '', d: (bt1.length > 1 ? '각 ' : '') + fmt(btv) + '곳 · ' + fmt(pc(btv, b.n), 1) + '%', s: '전국 1위 ' + B.ind[0].nm });
     kpi(grid, { label: nm + ' 법인기업', when: '기업형태', value: fmt(b.form['법인기업'] || 0), unit: '곳', d: nm + ' 입주기업의 ' + fmt(pc(b.form['법인기업'] || 0, b.n), 1) + '%', s: '전국 ' + fmt(pc((B.forms.filter(function (x) { return x[0] === '법인기업'; })[0] || [0, 0])[1], B.n), 1) + '%' });
     regBar(body, kb === JG ? '창업보육 자료는 광주·전남이 전남광주통합특별시 한 지역입니다.' : '');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
@@ -1027,7 +1032,8 @@
       var ugN = st.ug === '전체' ? '대학·전문대학' : st.ug;
       Lr.push(z[0] + '년 ' + ugN + ' 안 입주기업 총계는 ' + RO(fmt(z[6]) + '곳') + ' ' + a[0] + '년(' + fmt(a[6]) + '곳)보다 ' + fmt(Math.abs(z[6] - a[6])) + '곳 ' + (z[6] >= a[6] ? '많음' : '적음'));
       Lr.push(z[0] + '년 구성은 창업보육센터 입주 ' + fmt(z[3]) + '곳(' + fmt(pc(z[3], z[6]), 1) + '%), 그 밖의 입주 ' + fmt(z[4]) + '곳(' + fmt(pc(z[4], z[6]), 1) + '%), 기업부설연구소 ' + fmt(z[2]) + '곳(' + fmt(pc(z[2], z[6]), 1) + '%)');
-      var mx = UR.reduce(function (m, r) { return r[6] > m[6] ? r : m; }, UR[0]); Lr.push('총계가 가장 많았던 해는 ' + mx[0] + '년(' + fmt(mx[6]) + '곳)');
+      var mv = Math.max.apply(null, UR.map(function (r) { return r[6]; })), my = UR.filter(function (r) { return r[6] === mv; }).map(function (r) { return r[0] + '년'; });
+      Lr.push('총계가 가장 많았던 해는 ' + my.join('·') + '(' + (my.length > 1 ? '각 ' : '') + fmt(mv) + '곳)');
       read(c5, Lr);
     })();
 
