@@ -3798,17 +3798,82 @@
       src(tm, '자료: ' + DS[K.ds].org + ' 「' + DS[K.ds].name + '」 ' + K.Y1 + '년' + (K.ds === 'est' && K.Y1 === 2024 ? '(2024년 확정치)' : '') + '. 입지계수 기준: ' + K.refName + ' 같은 업종 비중.');
 
       // 상위 업종 막대 두 개
-      function topBars(id, title, sub, all, val, f, cls) {
+      // 그래프 읽기(나무지도): 쏠림 정도, 큰 묶음, 특화 또는 증감
+      var IT = ok.filter(function (o) { return o.e1 > 0; }).sort(function (a, c) { return c.e1 - a.e1; });
+      function kpc(x) { return fmt(x / sum * 100, 1) + '%'; }
+      function kSum(l) { return l.reduce(function (s, o) { return s + o.e1; }, 0); }
+      // 증가율 비교: 시작 연도가 같은 업종끼리만(소분류 이하는 2023년부터 공표된 경우가 많음), 시작값 100명 미만은 빼서 작은 업종의 튀는 값 제외
+      function kGr(l) {
+        var c = {}; l = l.filter(function (o) { return o.cg != null && o.e0 >= 100; });
+        l.forEach(function (o) { c[o.y0] = (c[o.y0] || 0) + 1; });
+        var y0 = +Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a - b; })[0], n = K.Y1 - y0;
+        return { rows: l.filter(function (o) { return o.y0 === y0; }).sort(function (a, b) { return b.cg - a.cg; }), per: y0 + '→' + K.Y1 + '년', ann: n > 1 ? '연평균 ' : '' };
+      }
+      // 증가율이 크게 튀면(±50% 이상) 시작·끝 종사자 수를 함께 적는다
+      function kG(o, ann) { return (ann || '') + signed(o.cg, 1) + '%' + (Math.abs(o.cg) >= 50 ? ', ' + fmt(o.e0) + '→' + fmt(o.e1) + '명' : ''); }
+      if (IT.length && sum) (function () {
+        var L = [], N = IT.length;
+        L.push(K.Y1 + '년 ' + Rn + ' ' + scope + ' 종사자 ' + fmt(sum) + '명' + (hid ? '(공표된 업종 합)' : '') + ' 가운데 가장 큰 ' + LVn + ' 업종은 **' + IT[0].name + '**(' + fmt(IT[0].e1) + '명, ' + kpc(IT[0].e1) + ')');
+        if (N >= 10) L.push('상위 5개 업종이 종사자의 ' + kpc(kSum(IT.slice(0, 5))) + ', 상위 10개 업종이 ' + kpc(kSum(IT.slice(0, 10))) + '를 차지함(' + LVn + ' ' + fmt(N) + '개 업종 가운데)');
+        if (groupLen) {
+          var gm = {}; IT.forEach(function (o) { var g = kAnc(o.c, groupLen); gm[g] = (gm[g] || 0) + o.e1; });
+          var gs = Object.keys(gm).sort(function (a, c) { return gm[c] - gm[a]; });
+          if (gs.length >= 2) L.push(kLvName(groupLen) + ' 묶음으로 보면 ' + gs.slice(0, 3).map(function (g) { return kname(g, K.ds) + '(' + kpc(gm[g]) + ')'; }).join(', ') + ' 순으로 큼');
+        }
+        if (!K.isRef) {
+          var sp = spec.slice().sort(function (a, c) { return c.e1 - a.e1; }), hi = IT.filter(function (o) { return o.lq != null && o.lq >= 1; });
+          L.push(sp.length ? '특화 업종(입지계수 1.25 이상·지역 비중 0.1% 이상)은 ' + sp.length + '개, 종사자 ' + fmt(kSum(sp)) + '명으로 ' + kpc(kSum(sp)) + ' — 그 가운데 가장 큰 업종은 ' + sp[0].name + '(입지계수 ' + fmt(sp[0].lq, 2) + ')'
+            : '특화 업종(입지계수 1.25 이상·지역 비중 0.1% 이상)은 없음');
+          if (hi.length) L.push('종사자의 ' + kpc(kSum(hi)) + '가 ' + K.refName + '보다 비중이 높은 업종(입지계수 1 이상)에서 일함');
+        }
+        var GR = kGr(IT.filter(function (o) { return o.e1 / sum >= 0.005; })), gr = GR.rows;
+        if (gr.length >= 3) {
+          var up = gr.filter(function (o) { return o.cg > 0; }).length, z = gr[gr.length - 1];
+          L.push('종사자 비중 0.5% 이상인 ' + gr.length + '개 업종 가운데 ' + GR.per + ' 종사자가 늘어난 업종 ' + up + '개, 줄어든 업종 ' + gr.filter(function (o) { return o.cg < 0; }).length + '개 — 가장 빠르게 늘어난 업종은 ' + gr[0].name + '(' + kG(gr[0], GR.ann) + '), ' + (z.cg < 0 ? '가장 많이 줄어든 업종은 ' : '가장 더디게 늘어난 업종은 ') + z.name + '(' + kG(z, GR.ann) + ')');
+          if (!K.isRef) {
+            var gn = gr.filter(function (o) { return o.ncg != null; }), fast = gn.filter(function (o) { return o.cg > o.ncg; }).length;
+            if (gn.length >= 3) L.push('이 ' + gn.length + '개 가운데 같은 업종의 ' + K.refName + ' 증가율보다 빨리 늘어난 업종은 ' + fast + '개');
+          }
+        }
+        readBox(tm, L);
+      })();
+      function topBars(id, title, sub, all, val, f, cls, rd) {
         if (!all.length) return;
         var c = card(grid, id, title, sub, false), mx = Math.max.apply(null, all.map(val)), ax = axis(mx, 4);
+        if (id === 'ks-tope' && !K.isRef) legend(c, [['a', '입지계수 1.25 이상(특화)'], ['b', '그 밖의 업종']]);
         chartMore(c, all, 20, function (box, list) {
           V.barChart(box, list.map(function (o) { return { label: (o.name.length > 20 ? o.name.slice(0, 19) + '…' : o.name), value: val(o), cls: cls(o), aria: o.name + ' ' + f(val(o)), tip: { title: o.name + ' (' + kcode(o.c) + ')', rows: [['종사자', fmt(o.e1) + '명'], ['입지계수', o.lq == null ? '–' : fmt(o.lq, 2)], ['연평균 증가율', o.cg == null ? '–' : signed(o.cg, 1) + '%']] }, onClick: function () { kst.sel = o.c; showDetail(o); } }; }),
             { max: ax.max, ticks: ax.ticks, tickFmt: f === fmt ? compact : function (x) { return fmt(x, 1); }, valFmt: f, aria: title });
         });
+        if (rd) { var L = rd(all.slice(0, 20)); if (L && L.length) readBox(c, L); }
       }
       var minE = Math.max(30, Math.round((K.t1 || 0) * 0.0005));
-      topBars('ks-tope', '종사자가 많은 ' + LVn + ' 20개', K.Y1 + '년 · ' + scope, ok.slice().sort(function (a, c) { return c.e1 - a.e1; }), function (o) { return o.e1; }, fmt, function (o) { return 'm-' + (o.lq != null && o.lq >= 1.25 ? 'a' : 'b'); });
-      if (!K.isRef) topBars('ks-topl', '입지계수가 높은 ' + LVn + ' 20개', '종사자 ' + fmt(minE) + '명 이상인 업종만(작은 업종의 튀는 값 제외)', ok.filter(function (o) { return o.lq != null && o.e1 >= minE; }).sort(function (a, c) { return c.lq - a.lq; }), function (o) { return o.lq; }, function (x) { return fmt(x, 2); }, function () { return 'm-a'; });
+      topBars('ks-tope', '종사자가 많은 ' + LVn + ' 20개', K.Y1 + '년 · ' + scope, ok.slice().sort(function (a, c) { return c.e1 - a.e1; }), function (o) { return o.e1; }, fmt, function (o) { return 'm-' + (o.lq != null && o.lq >= 1.25 ? 'a' : 'b'); }, function (l) {
+        var L = [], n = l.length, ls = kSum(l);
+        L.push(K.Y1 + '년 종사자가 가장 많은 ' + LVn + ' 업종은 ' + l.slice(0, 3).map(function (o) { return o.name + '(' + fmt(o.e1) + '명)'; }).join(', ') + ' 순');
+        var whole = n >= ok.length;
+        if (n >= 5 && sum && !whole) L.push('상위 ' + n + '개 업종 종사자 합은 ' + fmt(ls) + '명으로 ' + scope + ' 종사자의 ' + kpc(ls));
+        if (!K.isRef) {
+          var hi = l.filter(function (o) { return o.lq != null && o.lq >= 1.25; });
+          L.push((whole ? '' : n + '개 가운데 ') + '입지계수 1.25 이상(주황 막대)인 업종은 ' + hi.length + '개' + (hi.length ? ' — ' + hi.slice(0, 3).map(function (o) { return o.name; }).join(', ') : '') + (hi.length > 3 ? ' 등' : ''));
+        }
+        var G2 = kGr(l), g = G2.rows;
+        if (g.length >= 3) L.push(G2.per + ' ' + G2.ann + '증가율은 ' + J(g[0].name + '(' + kG(g[0]) + ')', '이', '가') + ' 가장 높고 ' + J(g[g.length - 1].name + '(' + kG(g[g.length - 1]) + ')', '이', '가') + ' 가장 낮음' + (g.length < n ? '(시작 해 종사자 100명 이상인 ' + g.length + '개 업종 기준)' : ''));
+        return L;
+      });
+      if (!K.isRef) topBars('ks-topl', '입지계수가 높은 ' + LVn + ' 20개', '종사자 ' + fmt(minE) + '명 이상인 업종만(작은 업종의 튀는 값 제외)', ok.filter(function (o) { return o.lq != null && o.e1 >= minE; }).sort(function (a, c) { return c.lq - a.lq; }), function (o) { return o.lq; }, function (x) { return fmt(x, 2); }, function () { return 'm-a'; }, function (l) {
+        var L = [], n = l.length;
+        L.push(K.Y1 + '년 입지계수가 가장 높은 ' + LVn + ' 업종은 ' + l.slice(0, 3).map(function (o) { return o.name + '(' + fmt(o.lq, 2) + ')'; }).join(', ') + ' 순 — 1위 업종의 지역 안 비중은 ' + K.refName + ' 같은 업종 비중의 ' + fmt(l[0].lq, 2) + '배');
+        var x2 = l.filter(function (o) { return o.lq >= 2; }).length, x1 = l.filter(function (o) { return o.lq >= 1; }).length, whole = n >= ok.filter(function (o) { return o.lq != null && o.e1 >= minE; }).length;
+        L.push(whole ? '입지계수 1 이상 업종 ' + x1 + '개, 2 이상 업종 ' + x2 + '개' : '상위 ' + n + '개 가운데 입지계수 2 이상인 업종 ' + x2 + '개, ' + n + '번째 업종의 입지계수는 ' + fmt(l[n - 1].lq, 2));
+        if (sum && !whole) L.push('이 ' + n + '개 업종 종사자 합은 ' + fmt(kSum(l)) + '명으로 ' + scope + ' 종사자의 ' + kpc(kSum(l)) + (l[0].nsh != null ? ' — 1위 업종은 ' + K.refName + ' 같은 업종 종사자의 ' + fmt(l[0].nsh, 1) + '%가 이 지역에 있음' : ''));
+        if (!kst.dae && kst.lv > 1) {
+          var cnt = {}; l.forEach(function (o) { var d = o.c.charAt(0); cnt[d] = (cnt[d] || 0) + 1; });
+          var top = Object.keys(cnt).sort(function (a, c) { return cnt[c] - cnt[a]; })[0];
+          if (top && cnt[top] >= 2 && cnt[top] < n) L.push(n + '개 가운데 ' + kname(top, K.ds) + '(대분류 ' + top + ') 업종이 ' + cnt[top] + '개로 가장 많음');
+        }
+        return L;
+      });
 
       // 전체 표
       var tc = card(grid, 'ks-table', Rn + ' ' + LVn + ' 전체 ' + fmt(rows.length) + '개 업종', K.Y0 + '→' + K.Y1 + '년 · ' + DS[K.ds].name + ' · 머리글 아래 단추로 정렬, 줄을 누르면 상세가 나옵니다', true);

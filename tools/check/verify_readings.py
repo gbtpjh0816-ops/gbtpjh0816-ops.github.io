@@ -24,6 +24,9 @@ OUT = ROOT / "data" / "check" / "readings.json"
 PAGES = ["econ", "econ/region", "analysis/00", "analysis/37", "analysis/37050", "analysis/22", "analysis/11",
          "analysis/theme/jr", "analysis/theme/food", "analysis/theme/fchain", "analysis/theme/gex", "analysis/theme/jr65", "analysis/theme/pcmp",
          "analysis/5g3t", "analysis/vs-sido", "analysis/pop", "analysis/pop/37050"]
+PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
+if os.environ.get("PAGES"):
+    PAGES = os.environ["PAGES"].split()
 ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융 화면에서 기본(경북) 말고 더 볼 지역
 
 COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filter(c => c.offsetParent).map(c => {

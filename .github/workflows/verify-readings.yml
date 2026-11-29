@@ -37,9 +37,15 @@ jobs:
       - name: 사이트 띄우고 해설 검증
         id: v
         run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           python -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 2
           python -u tools/check/verify_readings.py
+      # 예비 사이트(Cloudflare Pages)는 stable 가지를 보여 준다: 검증을 통과한 판본만 stable 로 넘긴다.
+      # 본 사이트에 문제가 생겨도 예비 사이트는 마지막으로 통과한 판본을 그대로 보여 준다.
+      - name: 검증 통과 판본을 예비 사이트(stable)로 넘기기
+        if: success()
+        run: git push -q origin "${{ steps.v.outputs.sha }}:refs/heads/stable" || echo "stable 이 이미 더 새 판본"
       - name: 검증 결과 저장
         if: always()
         run: bash scripts/push_data.sh "그래프 해설 자동 검증 $(date -u +%Y-%m-%d)" data/check
