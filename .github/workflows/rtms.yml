@@ -15,6 +15,9 @@ on:
         default: ""
   schedule:
     - cron: "37 20 * * 0"   # 매주 월요일 05:37(한국 시각)
+    # 매시 47분: 인증키가 국토교통부 실거래가 서버에 반영됐는지 한 번만 물어보고, 되면 그때 가장 이른 달부터 전체 받기를 시작한다.
+    # 이미 받은 자료가 있으면 아무것도 하지 않는다(수십 초 만에 끝남).
+    - cron: "47 * * * *"
 
 permissions:
   contents: write
@@ -30,12 +33,39 @@ jobs:
       types: ${{ steps.p.outputs.types }}
       mode: ${{ steps.p.outputs.mode }}
     steps:
+      - uses: actions/checkout@v4
+        if: ${{ github.event.schedule == '47 * * * *' }}
+        with:
+          ref: main
       - id: p
         env:
           T: ${{ inputs.types }}
           M: ${{ inputs.mode || 'update' }}
+          EV: ${{ github.event.schedule }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
           [ -z "$T" ] && T="apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
+          if [ "$EV" = "47 * * * *" ]; then
+            M=$(python3 - <<'PY'
+          import json, urllib.parse, urllib.request, xml.etree.ElementTree as ET, os
+          try:
+              m = json.load(open("data/rtms/manifest.json", encoding="utf-8"))
+              if any((v or {}).get("rows") for v in (m.get("types") or {}).values()):
+                  print("skip"); raise SystemExit
+          except (OSError, ValueError):
+              pass
+          k = os.environ["DATA_GO_KR_KEY"]; k = k if "%" in k else urllib.parse.quote(k, safe="")
+          u = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=%s&LAWD_CD=47290&DEAL_YMD=202410&pageNo=1&numOfRows=1" % k
+          try:
+              x = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()
+              c = (ET.fromstring(x).findtext(".//resultCode") or "").strip()
+              print("full" if c in ("00", "000") else "skip")
+          except Exception:
+              print("skip")
+          PY
+            )
+            echo "매시 확인 결과: $M"
+          fi
           echo "types=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].replace(",", " ").split()))' "$T")" >> "$GITHUB_OUTPUT"
           echo "mode=$M" >> "$GITHUB_OUTPUT"
 
@@ -62,7 +92,7 @@ jobs:
 
   fetch:
     needs: plan
-    if: ${{ needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'build' }}
+    if: ${{ needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'build' && needs.plan.outputs.mode != 'skip' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -95,7 +125,7 @@ jobs:
 
   build:
     needs: [plan, fetch]
-    if: ${{ always() && needs.plan.outputs.mode != 'probe' }}
+    if: ${{ always() && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'skip' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
