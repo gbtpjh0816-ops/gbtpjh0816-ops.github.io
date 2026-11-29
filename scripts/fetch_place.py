@@ -506,11 +506,17 @@ def job_nps_closed():
     today = date.today()
     lim = "%d%02d" % (today.year - 2, today.month)
     keep_c, keep_d, n = [], [], 0
+    # 가입 중인 사업장 전체(법인·개인)를 scripts/build_nps.py 입력 형식으로 따로 모은다(환경변수 NPS_ACTIVE 가 있을 때만, 저장소에는 올리지 않음).
+    act_out = os.environ.get("NPS_ACTIVE", "").strip()
+    act, yms = [], Counter()
     for row in r:
         n += 1
+        st = g(row, "사업장가입상태코드 1 등록 2 탈퇴", "사업장가입상태코드")
+        if act_out and st == "1":
+            act.append(nps_active_rec(row, g))
+            yms[g(row, "자료생성년월")] += 1
         if g(row, "사업장형태구분코드 1 법인 2 개인", "사업장형태구분코드") not in ("1",):
             continue
-        st = g(row, "사업장가입상태코드 1 등록 2 탈퇴", "사업장가입상태코드")
         rec = [g(row, "사업장명"), g(row, "사업장업종코드명"), g(row, "사업장지번상세주소"), g(row, "사업장도로명상세주소"),
                g(row, "법정동주소광역시도코드"), g(row, "법정동주소광역시시군구코드"), g(row, "적용일자"), g(row, "탈퇴일자"),
                g(row, "가입자수"), g(row, "신규취득자수"), g(row, "상실가입자수"), g(row, "자료생성년월")]
@@ -528,6 +534,30 @@ def job_nps_closed():
     save_csv("nps_closed", head, keep_c)
     save_csv("nps_decline", head, keep_d)
     LOG["jobs"]["nps_closed"].update(file=nm, head=h[:30], rows=n, closed=len(keep_c), decline=len(keep_d))
+    if act_out:
+        ym = yms.most_common(1)[0][0] if yms else ""
+        m = re.search(r"(20\d{2})(\d{2})(\d{2})\D*$", nm or "")
+        meta = {"ym": "%s-%s" % (ym[:4], ym[4:6]) if len(ym) >= 6 else "", "released": "-".join(m.groups()) if m else "", "file": nm, "active": len(act)}
+        json.dump({"meta": meta, "recs": act}, open(act_out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        LOG["jobs"]["nps_closed"].update(active=len(act), active_meta=meta)
+
+
+def nps_active_rec(row, g):
+    """build_nps.py 입력 한 줄: [시도, 시군구, 사업장명, 형태(1 법인·2 개인), 업종코드, 업종명, 가입자, 신규, 상실, 적용일자, 시도코드, 시군구코드].
+    시도·시군구 이름은 사업장 지번 주소(없으면 도로명 주소)의 앞 두 낱말. 세종은 시군구가 따로 없어 '세종특별자치시'로 둔다."""
+    addr = (g(row, "사업장지번상세주소") or g(row, "사업장도로명상세주소")).split()
+    sido = addr[0] if addr else ""
+    sgg = addr[1] if len(addr) > 1 else ""
+    if sido.startswith("세종"):
+        sgg = sido
+    def num(k):
+        try:
+            return int(float(g(row, k) or 0))
+        except ValueError:
+            return 0
+    return [sido, sgg, g(row, "사업장명"), g(row, "사업장형태구분코드 1 법인 2 개인", "사업장형태구분코드"), g(row, "사업장업종코드"),
+            g(row, "사업장업종코드명"), num("가입자수"), num("신규취득자수"), num("상실가입자수"), g(row, "적용일자"),
+            g(row, "법정동주소광역시도코드"), g(row, "법정동주소광역시시군구코드")]
 
 
 GE_PAGE = "https://www.motir.go.kr/kor/article/ATCLc01b2801b/71410/view"

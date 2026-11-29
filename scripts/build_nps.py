@@ -1,6 +1,7 @@
 """국민연금 가입 사업장 내역(자료생성 2026-10) → 지역·업종별 요약과 법인 사업장 목록(가입자 10명 이상).
 
 입력: 공공데이터포털 CSV를 줄여 만든 nps_active.json(가입 중인 사업장만). 실행: python scripts/build_nps.py nps_active.json data/nps
+매달 자동 갱신: .github/workflows/nps.yml 이 파일을 받아(scripts/fetch_place.py nps_closed, NPS_ACTIVE) 이 스크립트를 돌린다.
 업종 보정: scripts/nps_fix.csv(가입자 1,000명 이상 사업장 확인 결과)의 사업장만 보정 업종으로 집계하고, 원자료 업종은 'fix'와
 목록의 마지막 칸에 그대로 남긴다(scripts/nps_fix.py 설명 참고).
 """
@@ -12,6 +13,10 @@ import nps_fix
 FIX = nps_fix.load()
 src = Path(sys.argv[1]); out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 recs = json.load(open(src, encoding='utf-8'))
+# 자동 갱신(scripts/fetch_place.py nps_closed, NPS_ACTIVE)이 만든 입력은 {'meta': {ym, released, file}, 'recs': [...]} 형식
+IN_META = {}
+if isinstance(recs, dict):
+    IN_META, recs = recs.get('meta') or {}, recs['recs']
 GJ = {'동구', '서구', '남구', '북구', '광산구'}
 def region(sido, sgg):
     if sido == '전남광주통합특별시':
@@ -41,7 +46,7 @@ for (sido, sgg), a in agg.items():
     shown = {t[0] for t in top}
     fx = sorted([f for f in a['fix'] if f[0] in shown], key=lambda f: -f[3])
     if fx: summary[k]['fix'] = fx
-meta = {'source': '국민연금공단, 「국민연금 가입 사업장 내역」(공공데이터포털)', 'ym': '2026-10', 'released': '2026-11-23',
+meta = {'source': '국민연금공단, 「국민연금 가입 사업장 내역」(공공데이터포털)', 'ym': IN_META.get('ym') or '2026-10', 'released': IN_META.get('released') or '2026-11-23',
         'scope': '가입자 3명 이상 법인사업장, 10명 이상 개인사업장. 목록은 가입자 10명 이상 법인만 표시',
         'note': '2026년 7월 출범한 전남광주통합특별시는 통계와 맞추기 위해 옛 광주광역시(5개 구)와 전라남도로 나누었습니다.',
         'fix_rule': '가입자 1,000명 이상 사업장을 모두 확인해 원자료 업종이 실제 주된 사업과 한국표준산업분류 소분류 이상 다른 곳만 보정(근거: 상장사는 전자공시 업종, 그 밖은 기관 설립 목적·회사 주된 사업)',
