@@ -31,6 +31,8 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_cpi_items  국가통계포털 시도별 지출목적별 소비자물가지수(품목 포함 581개 분류), 월별 공표 첫 달부터
   gb_table_price_hist  경상북도 물가정보 누리집 밥상물가 월별 표(2009년 12월~2025년 1월, 누리집 공표분 전부)
   gb_table_price   경상북도_밥상물가 정보조회(오픈API) — 22개 시군·도 평균 품목 가격, 받은 달로 달마다 쌓음
+  devbiz           국토교통부 부동산개발업 등록현황·사업실적·년도별 사업실적·행정처분·전년대비 사업실적(파일 5종)과
+                   공공데이터포털에서 찾은 다른 부동산개발업 파일(개인 이름·대표자·사업자번호·연락처는 지움)
 """
 import csv
 import gzip
@@ -1508,7 +1510,139 @@ def job_uni_check():
     LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
 
 
+# ── 부동산개발업: 국토교통부 파일데이터 5종(전국 시도별 통계)과 포털에서 찾은 다른 부동산개발업 파일 ──
+DEVBIZ = [  # (저장 이름, 자료 번호)
+    ("devbiz_reg", "15063590"),         # 등록현황 정보(년도·월·시도: 신규등록·이전등록·폐업·등록취소·타시도 이전)
+    ("devbiz_perf", "15063511"),        # 사업실적 현황 정보(시도·법인구분)
+    ("devbiz_perf_year", "15063515"),   # 년도별 사업실적 현황 정보
+    ("devbiz_sanction", "15063556"),    # 년도별 행정처분 현황 정보
+    ("devbiz_perf_yoy", "15063620"),    # 전년대비 사업실적 현황 정보
+]
+DEVBIZ_PERSONAL = re.compile(r"대표|성명|전화|연락처|휴대|팩스|FAX|이메일|e-?mail|사업자.?번호|사업자등록|법인.?번호|주민", re.I)
+DEVBIZ_NAME = re.compile(r"업체명|상호|회사명|법인명|사업자명|사업장명|등록업체|처분대상|개발업자")
+DEVBIZ_ADDR = re.compile(r"주소|소재지|도로명|지번|위치")
+
+
+def portal_page(pk):
+    """파일데이터 소개 화면(fileData.do)에서 파일 상세 번호(uddi)와 수정일·차기 등록 예정일 등 안내 문구를 읽는다."""
+    h = http("https://www.data.go.kr/data/%s/fileData.do" % pk, tries=3, timeout=60)
+    ids = list(dict.fromkeys(re.findall(r"uddi:[0-9A-Za-z\-]{36}(?:_\d{6,14})?", h)))
+    txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", h)))
+    meta = {"uddi": ids[:10]}
+    m = re.search(r"<title>(.*?)</title>", h, re.S)
+    meta["title"] = re.sub(r"\s+", " ", m.group(1)).strip()[:200] if m else ""
+    for k, pat in (("modified", r"수정일\s*(\d{4}-\d{2}-\d{2})"), ("registered", r"등록일\s*(\d{4}-\d{2}-\d{2})"),
+                   ("next", r"차기\s*등록\s*예정일\s*(\d{4}-\d{2}-\d{2})"), ("cycle", r"업데이트\s*주기\s*(\S+)"),
+                   ("rows", r"전체\s*행\s*([\d,]+)"), ("span", r"시간\s*범위\s*([^\s].{0,30}?년)\s"), ("org", r"제공기관\s*(\S+)"),
+                   ("dept", r"관리부서명\s*(\S+)")):
+        mm = re.search(pat, txt)
+        if mm:
+            meta[k] = mm.group(1)
+    i = txt.find("파일데이터 정보")
+    meta["text"] = txt[i: i + 3500] if i >= 0 else txt[:3500]
+    return meta
+
+
+def _devbiz_scrub(head, body):
+    """개인 정보 지우기: 대표자·연락처·사업자번호 열은 통째로 빼고, 법인이 아닌 업체(개인)의 이름·주소·비고는 비운다."""
+    drop = [i for i, x in enumerate(head) if DEVBIZ_PERSONAL.search(x)]
+    name_i = [i for i, x in enumerate(head) if DEVBIZ_NAME.search(x)]
+    form_i = next((i for i, x in enumerate(head) if re.search(r"법인구분|사업자구분|기업형태|개인.?법인|출력구분", x)), None)
+    addr_i = [i for i, x in enumerate(head) if DEVBIZ_ADDR.search(x) and not re.search(r"시도|시군구", x)]
+    note_i = [i for i, x in enumerate(head) if re.search(r"비고|내용|사유", x)]
+    blanked = 0
+    cat = re.compile(r"(법인|개인|일반|특수|기타|합계|총계|계|소계|전체|등록사업자|미등록|일반법인|특수법인|개인사업자)")
+    for r in body:
+        personal_row = form_i is not None and "개인" in r[form_i]
+        for i in name_i:
+            v = r[i].strip()
+            if not v or re.fullmatch(r"[\d,.\-]+", v):
+                continue
+            if cat.fullmatch(v):  # 구분 값(법인·개인 등)은 그대로 둔다
+                personal_row = personal_row or "개인" in v
+                continue
+            if personal_row or not CORP.search(v):
+                blanked += 1
+                r[i] = ""
+                personal_row = True
+        if personal_row:
+            for j in addr_i + note_i:
+                r[j] = ""
+    keep = [i for i in range(len(head)) if i not in drop]
+    return [head[i] for i in keep], [[r[i] for i in keep] for r in body], [head[i] for i in drop], blanked
+
+
+def _devbiz_save(name, pk, meta, err_box):
+    rows, nm = None, None
+    for d in meta.get("uddi") or []:
+        try:
+            nm, b = portal_file(pk, d)
+            rows = _rows_of(nm, b)
+            if rows and len(rows) > 1:
+                break
+        except Exception as e:  # noqa: BLE001
+            err_box.append(safe(e))
+    if not rows:
+        return {"error": err_box[-1] if err_box else "파일 상세 번호를 찾지 못함", **{k: v for k, v in meta.items() if k != "text"}}
+    head = [h.strip().replace("﻿", "") for h in rows[0]]
+    body = [[(c or "").strip() for c in r] + [""] * (len(head) - len(r)) for r in rows[1:] if any((c or "").strip() for c in r)]
+    body = [r[:len(head)] for r in body]
+    head, body, dropped, blanked = _devbiz_scrub(head, body)
+    with gz_wt(OUT / (name + ".csv.gz")) as f:
+        w = csv.writer(f); w.writerow(head); w.writerows(body)
+    distinct = {}
+    for i, x in enumerate(head):  # 구분 값처럼 가짓수가 적은 열만 값 목록을 남긴다
+        vs = sorted({r[i] for r in body})
+        distinct[x] = vs if len(vs) <= 25 else len(vs)
+    return {"pk": pk, "file": nm, "rows": len(body), "head": head, "dropped": dropped, "personal_blanked": blanked,
+            "distinct": distinct, "sample": body[:3], **meta}
+
+
+def job_devbiz():
+    info, found = {}, {}
+    # 1) 포털 검색: 제목에 '부동산개발업'이 들어간 파일데이터 모두(국토교통부·시도)
+    for page in range(1, 6):
+        try:
+            h = http("https://www.data.go.kr/tcs/dss/selectDataSetList.do?dType=FILE&keyword=%s&perPage=40&currentPage=%d&sort=updtDt"
+                     % (urllib.parse.quote("부동산개발업"), page), tries=2, timeout=60)
+        except Exception as e:  # noqa: BLE001
+            found["_error_%d" % page] = safe(e); break
+        hits = re.findall(r'href="/data/(\d+)/fileData\.do[^"]*"[^>]*>(.*?)</a>', h, re.S)
+        new = 0
+        for pk, t in hits:
+            t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip()
+            if pk not in found and t:
+                found[pk] = t; new += 1
+        if not new:
+            break
+        time.sleep(1)
+    national = {pk for _, pk in DEVBIZ}
+    # 2) 국토교통부 통계 5종: 원자료 그대로(시도·연도별 집계라 개인 정보 없음 — 그래도 같은 거르기를 거친다)
+    for name, pk in DEVBIZ:
+        err = []
+        try:
+            meta = portal_page(pk)
+        except Exception as e:  # noqa: BLE001
+            info[name] = {"pk": pk, "error": "소개 화면: " + safe(e)}; continue
+        info[name] = _devbiz_save(name, pk, meta, err)
+        time.sleep(1)
+    # 3) 그 밖의 부동산개발업 파일(시도 등): 안내와 머리줄을 남기고, 원자료도 개인 정보를 지운 채로 둔다
+    other = {}
+    for pk, t in found.items():
+        if pk.startswith("_") or pk in national or "개발업" not in t:
+            continue
+        err = []
+        try:
+            meta = portal_page(pk)
+        except Exception as e:  # noqa: BLE001
+            other[pk] = {"title": t, "error": "소개 화면: " + safe(e)}; continue
+        other[pk] = {"title_list": t, **_devbiz_save("devbiz_x_" + pk, pk, meta, err)}
+        time.sleep(1)
+    LOG["jobs"]["devbiz"].update(search=found, info=info, other=other)
+
+
 RUN = {
+    "devbiz": job_devbiz,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
