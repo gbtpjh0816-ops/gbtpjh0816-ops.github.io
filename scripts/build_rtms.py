@@ -22,6 +22,7 @@ import io
 import json
 import os
 import statistics
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -121,6 +122,25 @@ def dump(p, obj):
 
 
 # ───────── 한 유형 읽기 ─────────
+class Rec:
+    """거래 한 건. 줄이 수백만 개라 dict 대신 칸을 정해 둔 객체로 메모리를 줄인다(x["m"] 꼴로도 읽음)."""
+    __slots__ = ("c", "m", "dong", "area", "jibun", "floor", "day", "gbn", "name", "by", "jimok", "use", "buse", "btype", "htype",
+                 "ctype", "cterm", "own", "plot", "v", "u", "dep", "rent")
+
+    def __init__(self, **kw):
+        for k, v in kw.items():
+            setattr(self, k, v)
+
+    def __getitem__(self, k):
+        return getattr(self, k)
+
+    def __setitem__(self, k, v):
+        setattr(self, k, v)
+
+    def get(self, k, d=None):
+        return getattr(self, k, d)
+
+
 def read_type(t):
     """돌려주는 것: 거래 목록(dict), 원자료 정보."""
     nm, kind, area_c, area_nm, name_c = TYPES[t]
@@ -153,12 +173,13 @@ def read_type(t):
                 if "지분" in g("share"):
                     info["share"] += 1
                     continue
-                code = ALIAS.get(row[0], row[0])
-                ym = row[1]
+                code = sys.intern(ALIAS.get(row[0], row[0]))
+                ym = sys.intern(row[1])
                 a = num(g("area"))
-                rec = {"c": code, "m": ym, "dong": g("dong"), "area": a, "jibun": g("jibun"), "floor": g("floor"), "day": g("day"),
-                       "gbn": g("gbn"), "name": g("name"), "by": g("by"), "jimok": g("jimok"), "use": g("use"), "buse": g("buse"),
-                       "btype": g("btype"), "htype": g("htype"), "ctype": g("ctype"), "cterm": g("cterm"), "own": g("own"), "plot": num(g("plot"))}
+                gi = lambda k: sys.intern(g(k))  # noqa: E731  같은 글자(동 이름·지목 등)는 한 번만 담는다
+                rec = Rec(c=code, m=ym, dong=gi("dong"), area=a, jibun=g("jibun"), floor=gi("floor"), day=gi("day"),
+                          gbn=gi("gbn"), name=gi("name"), by=gi("by"), jimok=gi("jimok"), use=gi("use"), buse=gi("buse"),
+                          btype=gi("btype"), htype=gi("htype"), ctype=gi("ctype"), cterm=gi("cterm"), own=gi("own"), plot=num(g("plot")))
                 if kind == "trade":
                     v = num(g("amt"))
                     if not v or v <= 0:

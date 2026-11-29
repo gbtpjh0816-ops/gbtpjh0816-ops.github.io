@@ -567,17 +567,21 @@
     var mk = st.cmp[t] || M[0][0], m = M.filter(function (x) { return x[0] === mk; })[0] || M[0];
     var cc = card(cards, '32개 시군구 비교', '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 모아 낸 값입니다. 변화는 그 앞 12개월(' + ym(c.prev[0]) + '~' + ym(c.prev[1]) + ')과 비교했습니다. 고른 시군구는 진하게, 점선은 대구·경북 전체입니다. 막대를 누르면 그 시군구로 바뀝니다.', true);
     chips(cc, M.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.cmp[t] = v; var y = window.scrollY; show(cur); window.scrollTo(0, y); }, '비교 지표');
-    var rows = SUM.sgg.map(function (s) { var x = c.rows[s.code]; var v = x ? m[2](x) : null; return { code: s.code, label: full(s.code), v: v, hi: s.code === code, x: x }; })
+    // 가운데 값·변화율을 낸 거래 수(전세 값은 전세, 월세 값은 월세). 10건이 안 되면 막대 이름 옆에 건수를 적는다
+    var few = { u: 0, p: 0, uc: 0, uj: 0, rw: 3 }[m[0]], cntOf = function (x) { return few == null || !x ? null : x.l[few] || 0; };
+    var rows = SUM.sgg.map(function (s) { var x = c.rows[s.code], v = x ? m[2](x) : null, k = cntOf(x); return { code: s.code, name: full(s.code), label: full(s.code) + (k != null && k < 10 ? ' (' + fmt(k) + '건)' : ''), k: k, v: v, hi: s.code === code, x: x, tip: k != null ? [[rent ? (few === 3 ? '월세' : '전세') : '거래', fmt(k) + '건']] : null }; })
       .filter(function (x) { return x.v != null && isFinite(x.v) && (m[4] !== 'price' || x.v > 0); }).sort(function (a, b) { return b.v - a.v || (a.code < b.code ? -1 : 1); });
     rows.forEach(function (x) { x.on = function () { st.sgg = x.code; show(cur); var tp = $('.rt-bar-top'); if (tp) tp.scrollIntoView({ block: 'start' }); }; });
     var ref = c.ref && c.ref['전체'] ? m[2](c.ref['전체']) : null;
     hbars(chartBox(cc), rows, { fmt: m[3], name: m[1], ref: ref != null && isFinite(ref) ? { v: ref, label: '대구·경북 전체' } : null, aria: '32개 시군구 ' + m[1] });
     if (window.GBR) {
-      var its = rows.map(function (x) { return { name: x.label, v: m[5] != null ? r(x.v, m[5]) : x.v, f: x.code === code }; }).sort(function (a, b) { return (b.f ? 1 : 0) - (a.f ? 1 : 0); }); // 같은 값이면 고른 곳이 앞(공동 순위의 맨 앞 순위)
+      var its = rows.map(function (x) { return { name: x.name, v: m[5] != null ? r(x.v, m[5]) : x.v, f: x.code === code }; }).sort(function (a, b) { return (b.f ? 1 : 0) - (a.f ? 1 : 0); }); // 같은 값이면 고른 곳이 앞(공동 순위의 맨 앞 순위)
       var L = GBR.rank({ items: its, focus: full(code), unit: m[6], d: m[5], kind: m[4] === 'rate' ? 'rate' : 'amount', what: '최근 12개월 ' + m[1], ref: ref != null && isFinite(ref) ? { name: '대구·경북 전체', v: r(ref, m[5]) } : null, n: 3 });
       var dg = c.ref && c.ref['대구'] ? m[2](c.ref['대구']) : null, gb = c.ref && c.ref['경북'] ? m[2](c.ref['경북']) : null;
       if (dg != null && gb != null && isFinite(dg) && isFinite(gb)) L.push('시도 전체로는 대구 ' + m[3](dg) + ', 경북 ' + m[3](gb));
-      if (!L.length && rows.length) L.push('최근 12개월 ' + m[1] + ': ' + rows.map(function (x) { return x.label + '(' + m[3](x.v) + ')'; }).join(', '));
+      if (!L.length && rows.length) L.push('최근 12개월 ' + m[1] + ': ' + rows.map(function (x) { return x.name + '(' + m[3](x.v) + ')'; }).join(', '));
+      var sm = rows.filter(function (x) { return x.k != null && x.k < 10; });
+      if (sm.length) L.push('최근 12개월 ' + (rent ? (few === 3 ? '월세' : '전세') + ' 거래' : '거래') + '가 10건 미만인 곳은 ' + (sm.length > 6 ? sm.length + '곳(' + sm.slice(0, 6).map(function (x) { return x.name + '(' + fmt(x.k) + '건)'; }).join(', ') + ' 등)' : sm.map(function (x) { return x.name + '(' + fmt(x.k) + '건)'; }).join(', ')));
       read(cc, L);
     }
     var head = rent ? ['시군구', '전세(건)', '전세 ㎡당(만 원)', '앞 12개월 전세 ㎡당', '변화(%)', '월세(건)', '월세 중위(만 원)', '월세 비중(%)'] : ['시군구', '거래(건)', '앞 12개월 거래', '중위 거래금액', '㎡당 중위(만 원)', '앞 12개월 ㎡당', '변화(%)'];
@@ -609,7 +613,7 @@
     var numC = R.cols.map(function (h) { return /\((㎡|만 원)\)$|^층$|건축년도/.test(h); });
     R.cols.forEach(function (h, i) { var e = el('th', numC[i] ? 'num' : null, h); e.scope = 'col'; tr.appendChild(e); }); th.appendChild(tr); tb.appendChild(th);
     var bd = el('tbody'); tb.appendChild(bd); wrap.appendChild(tb); cc.appendChild(wrap);
-    var more = el('button', 'csv rt-more', '더 보기'); more.type = 'button'; cc.appendChild(more);
+    var more = el('button', 'rt-more', '더 보기'); more.type = 'button'; cc.appendChild(more);
     var shown = st.more;
     function rows() { var q = st.q.replace(/\s+/g, ''); return !q ? R.rows : R.rows.filter(function (x) { return x.join(' ').replace(/\s+/g, '').indexOf(q) >= 0; }); }
     function fill() {

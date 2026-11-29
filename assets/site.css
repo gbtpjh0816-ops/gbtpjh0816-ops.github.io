@@ -2014,7 +2014,9 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .rt-tbl table.mini { min-width: 100%; }
 .rt-tbl table.mini td, .rt-tbl table.mini th { white-space: nowrap; }
 .rt-tbl table.mini thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
-.rt-more { align-self: flex-start; }
+.rt-more { align-self: flex-start; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; white-space: nowrap; } /* '더 보기'는 내려받기 횟수에 넣지 않으려고 .csv 를 쓰지 않음 */
+.rt-more:hover { border-color: var(--accent); }
+.rt-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rt-pend { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .rt-pend-s { display: grid; gap: 8px; align-content: start; }
 .rt-pend-i { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, var(--surface)); }
