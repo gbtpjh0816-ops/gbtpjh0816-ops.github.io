@@ -1892,3 +1892,52 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .rep-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 22px 0 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .rep-bar p { margin: 0; flex: 1 1 260px; min-width: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
 .rep-bar .btn { flex: none; }
+
+/* 자료 출처 스마트 검색 */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sfind { margin: 4px 0 28px; padding: 22px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 70%, var(--surface)), var(--surface) 160px); }
+.sfind-top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.sfind-q { flex: 1 1 340px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.sfind-q:focus-within { border-color: var(--accent); }
+.sfind-q svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.sfind-q input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 1.02rem; }
+.sfind-all { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sfind-all .src-note { margin: 0; }
+.sfind-all .btn svg { width: 18px; height: 18px; flex: none; }
+.sfind-sub { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+.sfind-f { min-width: 0; }
+.sfind-f .sfind-l { flex-basis: auto; }
+.sfind-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.sfind-f2 { gap: 10px 22px; margin-top: 10px; }
+.sfind-f2 > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sfind-l { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.sf-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.sf-chip small { color: var(--muted); font-size: 0.74rem; }
+.sf-chip i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.sf-chip:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.sf-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.sf-chip[aria-pressed="true"] small { color: inherit; opacity: 0.8; }
+.sfind-f2 .sf-chip { height: 30px; font-size: 0.8rem; padding: 0 11px; }
+.sfind-n { margin: 16px 0 10px; font-size: 0.86rem; color: var(--muted); }
+.sfind-n b { color: var(--ink); }
+.sfind-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.sf-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.sf-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: var(--shadow); }
+.sf-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.sf-tag i { width: 8px; height: 8px; border-radius: 50%; }
+.sf-card h4 { margin: 0; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.sf-org { margin: 0; font-size: 0.82rem; color: var(--accent); font-weight: 600; }
+.sf-meta { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.sf-meta b { color: var(--ink); font-weight: 600; }
+.sf-lic { margin: 0; font-size: 0.74rem; color: var(--muted); }
+.sf-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.sf-act .btn, .sf-act a { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 9px; font-size: 0.8rem; text-decoration: none; }
+.sf-act svg { width: 15px; height: 15px; }
+.sf-act a { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+.sf-act a:hover { border-color: var(--accent); color: var(--accent); }
+.sf-empty { grid-column: 1 / -1; padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+@media (max-width: 560px) {
+  .sfind { padding: 16px; }
+  .sfind-list { grid-template-columns: minmax(0, 1fr); }
+}

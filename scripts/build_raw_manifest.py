@@ -61,6 +61,125 @@ KOSIS_GROUP = [("인구", "인구·지역"), ("이동", "인구·지역"), ("출
                ("수산", "농림수산·식품"), ("식품", "농림수산·식품"), ("벼", "농림수산·식품"), ("과실", "농림수산·식품"), ("채소", "농림수산·식품")]
 
 
+# ── 원 사이트 연결과 이 사이트에서 쓰인 화면 ──
+from urllib.parse import quote
+
+
+def _kosis_orgs():
+    """scripts/fetch_place.py 의 (기관, 통계표) 짝에서 국가통계포털 기관 번호를 찾는다."""
+    import re
+    try:
+        t = (ROOT / "scripts" / "fetch_place.py").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    return {tb: org for org, tb in re.findall(r'\(\s*"(\d{3})",\s*"((?:DT|TX)_[A-Za-z0-9_]+)"', t)}
+
+
+KORG = _kosis_orgs()
+
+
+def kosis_url(tbl, org=None):
+    return "https://kosis.kr/statHtml/statHtml.do?orgId=%s&tblId=%s" % (org or KORG.get(tbl, "101"), tbl)
+
+
+def kosis_search(q):
+    return "https://kosis.kr/search/search.do?query=" + quote(q)
+
+
+def portal(pid, kind="fileData"):
+    return "https://www.data.go.kr/data/%s/%s.do" % (pid, kind)
+
+
+URLS = {
+    "data/raw/establishments_sido_2020_2024.csv.gz": kosis_url("DT_1K52F01", "101"),
+    "data/raw/est_hist_2006_2020.csv.gz": kosis_search("전국사업체조사 시도 산업 사업체구분별 사업체수 종사자수"),
+    "data/raw/est_hist_fill_2006_2020.csv.gz": kosis_search("전국사업체조사 시도 산업 사업체구분별 사업체수 종사자수"),
+    "data/raw/mmc_sigungu_2020_2024.csv.gz": kosis_url("DT_1FS1101", "101"),
+    "data/raw/mmc_hist_2007_2020.csv.gz": kosis_url("DT_1FS1001", "101"),
+    "data/raw/moel_sigungu_2017_2024.csv.gz": kosis_url("DT_118N_SAUPN78", "118"),
+    "data/raw/moel_hist_2004_2016.csv.gz": kosis_search("사업체노동실태현황 시군구 산업별"),
+    "data/raw/gyeongbuk_sigun_sobunryu.csv.gz": kosis_search("경상북도 사업체조사 산업소분류별 시군별"),
+    "data/raw/customs_sido_hs2.csv.gz": portal("15101641", "openapi"),
+    "data/raw/ksic11_names.csv.gz": kosis_search("한국표준산업분류 제11차"),
+    "data/factory/factories.csv.gz": portal("15105482"),
+    "data/dart/listed.csv": "https://opendart.fss.or.kr/",
+    "data/raw/kicox_complex.csv.gz": portal("15085874"),
+    "data/ecos/econ_long.csv.gz": "https://ecos.bok.or.kr/",
+    "data/raw/place/nps_closed.csv.gz": portal("15083277"),
+    "data/raw/place/nps_decline.csv.gz": portal("15083277"),
+}
+PAGE = {"산업·사업체": "#analysis/00", "고용": "#analysis/pop", "인구·지역": "#analysis/pop", "입지·산업단지": "place/",
+        "무역": "#analysis/00", "물가·금융·경기": "#econ", "농림수산·식품": "#analysis/theme/fchain", "산학연": "#sanhak"}
+PAGE_NAME = {"#analysis/00": "지역통계 분석", "#analysis/pop": "인구·지역소멸", "place/": "입지·산업단지", "#econ": "경제지표·동향",
+             "#analysis/theme/fchain": "식품 가치사슬", "#sanhak": "산학연 정보"}
+
+
+SUB_RULES = [  # (큰 분류, 세부 분류, 이름·범위에 들어 있는 말) — 위에서부터 먼저 맞는 것
+    ("산업·사업체", "지역 경제", ["지역내총생산"]),
+    ("고용", "고용·실업", ["경제활동인구", "고용률", "실업률"]),
+    ("농림수산·식품", "농가", ["농가"]),
+    ("산업·사업체", "사업체·종사자", ["전국사업체조사", "경상북도 사업체조사", "사업체노동실태"]),
+    ("산업·사업체", "제조업 생산", ["광업·제조업", "광업제조업", "출하액"]),
+    ("산업·사업체", "산업분류", ["산업분류", "업종 이름"]),
+    ("산업·사업체", "기업", ["상장", "DART"]),
+    ("산업·사업체", "지역 경제", ["지역내총생산"]),
+    ("산업·사업체", "종사자(등록기반)", ["종사자수(등록기반)", "제조업 종사자수"]),
+    ("인구·지역", "주민등록인구", ["주민등록인구"]),
+    ("인구·지역", "추계·구조", ["추계인구", "주요 인구지표", "청년인구비율"]),
+    ("인구·지역", "출생·고령", ["출생", "출산", "고령", "독거노인"]),
+    ("인구·지역", "인구 이동", ["이동자", "순이동", "생활인구"]),
+    ("인구·지역", "주택", ["빈집", "미거주", "노후주택"]),
+    ("인구·지역", "지역 여건", ["재정자립도", "의사수"]),
+    ("고용", "고용·실업", ["경제활동인구", "고용률", "실업률"]),
+    ("농림수산·식품", "농작물", ["과실", "채소", "논벼", "식량작물", "특용작물", "재배면적", "뽕밭"]),
+    ("농림수산·식품", "축산", ["축종", "돼지", "닭", "한육우", "젖소", "마릿수"]),
+    ("농림수산·식품", "수산", ["어업", "수산"]),
+    ("농림수산·식품", "농가", ["농가"]),
+    ("농림수산·식품", "식품 제조", ["식품", "식료품"]),
+    ("입지·산업단지", "산업단지", ["산업단지"]),
+    ("입지·산업단지", "등록공장", ["등록공장", "공장"]),
+    ("무역", "수출입", ["수출입"]),
+    ("물가·금융·경기", "경제통계", ["경제통계", "물가", "금리"]),
+    ("산학연", "연구소기업", ["연구소기업"]),
+    ("산학연", "벤처기업", ["벤처"]),
+    ("산학연", "이노비즈", ["혁신형", "이노비즈"]),
+    ("산학연", "창업보육", ["창업보육"]),
+    ("산학연", "연구개발특구", ["연구개발특구"]),
+    ("산학연", "출연연·대학", ["출연", "대학", "국가과학기술연구회"]),
+]
+
+
+def sub_of(grp, stat, scope):
+    t = stat + " " + scope
+    for g, sb, words in SUB_RULES:
+        if g == grp and any(w in t for w in words):
+            return sb
+    return "기타"
+
+
+def url_of(rel):
+    if rel in URLS:
+        return URLS[rel]
+    name = Path(rel).name
+    if name.startswith("kosis_"):
+        key = name[len("kosis_"):-len(".csv.gz")]
+        parts = key.split("_")
+        # 표 이름은 주기(Y·M·Q·H)와 특정 시점 꼬리를 뗀 앞부분
+        while parts and (parts[-1] in ("Y", "M", "Q", "H") or parts[-1].isdigit()):
+            parts.pop()
+        return kosis_url("_".join(parts))
+    if "/sanhak/" in rel:
+        try:
+            import re
+            t = (ROOT / "scripts" / "fetch_place.py").read_text(encoding="utf-8")
+            m = re.search(r'\("%s",\s*"(\d+)"' % Path(rel).name.split(".")[0], t)
+            if m:
+                return portal(m.group(1))
+        except OSError:
+            pass
+    return ""
+
+
 def kosis_auto():
     desc = {}
     for lg in sorted((ROOT / "data" / "raw" / "place").glob("log_*.json")):
@@ -78,7 +197,7 @@ def kosis_auto():
             continue
         rel = str(p.relative_to(ROOT))
         tbl = key.rsplit("_", 1)[0] if key.count("_") >= 2 else key
-        grp = next((g for w, g in KOSIS_GROUP if w in d), "기타")
+        grp = next((g for g, _sb, ws in SUB_RULES if any(w in d for w in ws)), None) or next((g for w, g in KOSIS_GROUP if w in d), "기타")
         INFO[rel] = ("국가통계포털(작성기관별)", d, "통계표 " + tbl + " · 국가통계포털 원자료(한 줄에 값 하나)", "국가통계포털_" + key)
         GROUP[rel] = (grp, LIC_KOSIS)
 
@@ -166,8 +285,10 @@ def main():
         if n < 1:
             continue
         grp, lic = GROUP.get(rel, ("기타", "각 기관의 이용 조건"))
+        pg = PAGE.get(grp, "")
         files.append({"path": rel, "org": org, "stat": stat, "scope": scope, "period": per or FIXED.get(rel, ""), "rows": n,
-                      "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic})
+                      "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic,
+                      "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})
     ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "무역", "물가·금융·경기", "농림수산·식품", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}

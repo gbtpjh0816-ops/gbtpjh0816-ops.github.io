@@ -12,7 +12,11 @@
    "bytes": 331750,
    "name": "경상북도사업체조사_시군",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/search/search.do?query=%EA%B2%BD%EC%83%81%EB%B6%81%EB%8F%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%82%B0%EC%97%85%EC%86%8C%EB%B6%84%EB%A5%98%EB%B3%84%20%EC%8B%9C%EA%B5%B0%EB%B3%84",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/moel_sigungu_2017_2024.csv.gz",
@@ -25,7 +29,11 @@
    "bytes": 1042473,
    "name": "사업체노동실태현황_시군구",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=118&tblId=DT_118N_SAUPN78",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/moel_hist_2004_2016.csv.gz",
@@ -38,7 +46,11 @@
    "bytes": 1696220,
    "name": "사업체노동실태현황_시군구_2004_2016",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/search/search.do?query=%EC%82%AC%EC%97%85%EC%B2%B4%EB%85%B8%EB%8F%99%EC%8B%A4%ED%83%9C%ED%98%84%ED%99%A9%20%EC%8B%9C%EA%B5%B0%EA%B5%AC%20%EC%82%B0%EC%97%85%EB%B3%84",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/mmc_sigungu_2020_2024.csv.gz",
@@ -51,7 +63,11 @@
    "bytes": 1263943,
    "name": "광업제조업조사_시군구",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1101",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "제조업 생산"
   },
   {
    "path": "data/raw/mmc_hist_2007_2020.csv.gz",
@@ -64,7 +80,11 @@
    "bytes": 4343732,
    "name": "광업제조업조사_시군구_2007_2020",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1001",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "제조업 생산"
   },
   {
    "path": "data/raw/establishments_sido_2020_2024.csv.gz",
@@ -77,7 +97,11 @@
    "bytes": 1757242,
    "name": "전국사업체조사_시도_등록기반",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1K52F01",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/est_hist_2006_2020.csv.gz",
@@ -90,7 +114,11 @@
    "bytes": 3114709,
    "name": "전국사업체조사_시도_조사기반",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/search/search.do?query=%EC%A0%84%EA%B5%AD%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%8B%9C%EB%8F%84%20%EC%82%B0%EC%97%85%20%EC%82%AC%EC%97%85%EC%B2%B4%EA%B5%AC%EB%B6%84%EB%B3%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%88%98%20%EC%A2%85%EC%82%AC%EC%9E%90%EC%88%98",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/est_hist_fill_2006_2020.csv.gz",
@@ -103,7 +131,11 @@
    "bytes": 985349,
    "name": "전국사업체조사_전국경기경북경남_조사기반",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/search/search.do?query=%EC%A0%84%EA%B5%AD%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%8B%9C%EB%8F%84%20%EC%82%B0%EC%97%85%20%EC%82%AC%EC%97%85%EC%B2%B4%EA%B5%AC%EB%B6%84%EB%B3%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%88%98%20%EC%A2%85%EC%82%AC%EC%9E%90%EC%88%98",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "사업체·종사자"
   },
   {
    "path": "data/raw/ksic11_names.csv.gz",
@@ -116,7 +148,11 @@
    "bytes": 25096,
    "name": "한국표준산업분류_11차_코드",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/search/search.do?query=%ED%95%9C%EA%B5%AD%ED%91%9C%EC%A4%80%EC%82%B0%EC%97%85%EB%B6%84%EB%A5%98%20%EC%A0%9C11%EC%B0%A8",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "산업분류"
   },
   {
    "path": "data/raw/place/kosis_DT_1FS1101_Y.csv.gz",
@@ -129,7 +165,11 @@
    "bytes": 678186,
    "name": "국가통계포털_DT_1FS1101_Y",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1101",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "제조업 생산"
   },
   {
    "path": "data/raw/place/kosis_DT_1FS1104_Y.csv.gz",
@@ -142,7 +182,28 @@
    "bytes": 677005,
    "name": "국가통계포털_DT_1FS1104_Y",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1104",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "제조업 생산"
+  },
+  {
+   "path": "data/raw/place/kosis_DT_1C91_Y.csv.gz",
+   "org": "국가통계포털(작성기관별)",
+   "stat": "시도별 경제활동별 지역내총생산",
+   "scope": "통계표 DT_1C91 · 국가통계포털 원자료(한 줄에 값 하나)",
+   "period": "2020~2024년",
+   "rows": 8910,
+   "cols": 9,
+   "bytes": 76210,
+   "name": "국가통계포털_DT_1C91_Y",
+   "grp": "산업·사업체",
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "지역 경제"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL5802_Y.csv.gz",
@@ -155,7 +216,11 @@
    "bytes": 9023,
    "name": "국가통계포털_DT_1YL5802_Y",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL5802",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "종사자(등록기반)"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL15014_Y.csv.gz",
@@ -168,7 +233,11 @@
    "bytes": 25189,
    "name": "국가통계포털_DT_1YL15014_Y",
    "grp": "산업·사업체",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL15014",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "종사자(등록기반)"
   },
   {
    "path": "data/dart/listed.csv",
@@ -181,20 +250,28 @@
    "bytes": 267381,
    "name": "상장기업_개황",
    "grp": "산업·사업체",
-   "lic": "출처 표시(금융감독원 전자공시시스템)"
+   "lic": "출처 표시(금융감독원 전자공시시스템)",
+   "url": "https://opendart.fss.or.kr/",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "기업"
   },
   {
-   "path": "data/raw/place/kosis_DT_1C91_Y.csv.gz",
+   "path": "data/raw/place/kosis_DT_1ES3A01S_H.csv.gz",
    "org": "국가통계포털(작성기관별)",
-   "stat": "시도별 경제활동별 지역내총생산",
-   "scope": "통계표 DT_1C91 · 국가통계포털 원자료(한 줄에 값 하나)",
-   "period": "2020~2024년",
-   "rows": 8910,
-   "cols": 9,
-   "bytes": 76210,
-   "name": "국가통계포털_DT_1C91_Y",
+   "stat": "시군구 경제활동인구 총괄(지역별고용조사, 고용률·실업률)",
+   "scope": "통계표 DT_1ES3A01S · 국가통계포털 원자료(한 줄에 값 하나)",
+   "period": "2021~2026년",
+   "rows": 22648,
+   "cols": 7,
+   "bytes": 103837,
+   "name": "국가통계포털_DT_1ES3A01S_H",
    "grp": "고용",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ES3A01S",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "고용·실업"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL20631_Y.csv.gz",
@@ -207,7 +284,11 @@
    "bytes": 54063,
    "name": "국가통계포털_DT_1YL20631_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20631",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "출생·고령"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL202004_Y.csv.gz",
@@ -220,7 +301,11 @@
    "bytes": 15299,
    "name": "국가통계포털_DT_1YL202004_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL202004",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주택"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL12701_Y.csv.gz",
@@ -233,7 +318,11 @@
    "bytes": 15345,
    "name": "국가통계포털_DT_1YL12701_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL12701",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "출생·고령"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL202005_Y.csv.gz",
@@ -246,20 +335,11 @@
    "bytes": 14879,
    "name": "국가통계포털_DT_1YL202005_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
-  },
-  {
-   "path": "data/raw/place/kosis_DT_1ES3A01S_H.csv.gz",
-   "org": "국가통계포털(작성기관별)",
-   "stat": "시군구 경제활동인구 총괄(지역별고용조사, 고용률·실업률)",
-   "scope": "통계표 DT_1ES3A01S · 국가통계포털 원자료(한 줄에 값 하나)",
-   "period": "2021~2026년",
-   "rows": 22648,
-   "cols": 7,
-   "bytes": 103837,
-   "name": "국가통계포털_DT_1ES3A01S_H",
-   "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL202005",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주택"
   },
   {
    "path": "data/raw/place/kosis_DT_1B81A23_Y.csv.gz",
@@ -272,7 +352,11 @@
    "bytes": 33344,
    "name": "국가통계포털_DT_1B81A23_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B81A23",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "출생·고령"
   },
   {
    "path": "data/raw/place/kosis_DT_1B26001_A01_Y.csv.gz",
@@ -285,7 +369,11 @@
    "bytes": 127066,
    "name": "국가통계포털_DT_1B26001_A01_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B26001_A01",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "인구 이동"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL20981_Y.csv.gz",
@@ -298,7 +386,11 @@
    "bytes": 14612,
    "name": "국가통계포털_DT_1YL20981_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20981",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "지역 여건"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL12001E_Q.csv.gz",
@@ -311,7 +403,11 @@
    "bytes": 29190,
    "name": "국가통계포털_DT_1YL12001E_Q",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL12001E",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "인구 이동"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL20643_Y.csv.gz",
@@ -324,7 +420,11 @@
    "bytes": 38373,
    "name": "국가통계포털_DT_1YL20643_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20643",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "추계·구조"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL20921_Y.csv.gz",
@@ -337,7 +437,11 @@
    "bytes": 18456,
    "name": "국가통계포털_DT_1YL20921_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20921",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "지역 여건"
   },
   {
    "path": "data/raw/place/kosis_DT_1IN2030_Y.csv.gz",
@@ -350,7 +454,11 @@
    "bytes": 99093,
    "name": "국가통계포털_DT_1IN2030_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1IN2030",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "추계·구조"
   },
   {
    "path": "data/raw/place/kosis_DT_1YL20642_Y.csv.gz",
@@ -363,7 +471,11 @@
    "bytes": 89627,
    "name": "국가통계포털_DT_1YL20642_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20642",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "인구 이동"
   },
   {
    "path": "data/raw/place/kosis_DT_1BPB002E_Y.csv.gz",
@@ -376,20 +488,11 @@
    "bytes": 1636984,
    "name": "국가통계포털_DT_1BPB002E_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
-  },
-  {
-   "path": "data/raw/place/kosis_DT_1EA1011_Y.csv.gz",
-   "org": "국가통계포털(작성기관별)",
-   "stat": "행정구역(시군구)별 농가, 농가인구",
-   "scope": "통계표 DT_1EA1011 · 국가통계포털 원자료(한 줄에 값 하나)",
-   "period": "2020~2024년",
-   "rows": 5184,
-   "cols": 7,
-   "bytes": 30086,
-   "name": "국가통계포털_DT_1EA1011_Y",
-   "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1BPB002E",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "추계·구조"
   },
   {
    "path": "data/raw/place/kosis_DT_1B04006_M_202512.csv.gz",
@@ -402,7 +505,11 @@
    "bytes": 478552,
    "name": "국가통계포털_DT_1B04006_M_202512",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B04006",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주민등록인구"
   },
   {
    "path": "data/raw/place/kosis_DT_1B04006_M.csv.gz",
@@ -415,7 +522,11 @@
    "bytes": 481940,
    "name": "국가통계포털_DT_1B04006_M",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B04006",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주민등록인구"
   },
   {
    "path": "data/raw/place/kosis_DT_1B040A3_Y.csv.gz",
@@ -428,7 +539,11 @@
    "bytes": 88680,
    "name": "국가통계포털_DT_1B040A3_Y",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B040A3",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주민등록인구"
   },
   {
    "path": "data/raw/place/kosis_DT_1B040A3_M.csv.gz",
@@ -441,7 +556,11 @@
    "bytes": 7663,
    "name": "국가통계포털_DT_1B040A3_M",
    "grp": "인구·지역",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B040A3",
+   "page": "#analysis/pop",
+   "page_name": "인구·지역소멸",
+   "sub": "주민등록인구"
   },
   {
    "path": "data/factory/factories.csv.gz",
@@ -454,7 +573,11 @@
    "bytes": 2880287,
    "name": "전국등록공장현황",
    "grp": "입지·산업단지",
-   "lic": "공공데이터포털 이용허락범위 제한 없음"
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15105482/fileData.do",
+   "page": "place/",
+   "page_name": "입지·산업단지",
+   "sub": "등록공장"
   },
   {
    "path": "data/raw/kicox_complex.csv.gz",
@@ -467,7 +590,11 @@
    "bytes": 670774,
    "name": "산업단지현황통계",
    "grp": "입지·산업단지",
-   "lic": "공공데이터포털 이용허락범위 제한 없음"
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15085874/fileData.do",
+   "page": "place/",
+   "page_name": "입지·산업단지",
+   "sub": "산업단지"
   },
   {
    "path": "data/raw/customs_sido_hs2.csv.gz",
@@ -480,7 +607,11 @@
    "bytes": 150197,
    "name": "관세청_시도별_수출입",
    "grp": "무역",
-   "lic": "공공데이터포털 이용허락범위 제한 없음"
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15101641/openapi.do",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "수출입"
   },
   {
    "path": "data/ecos/econ_long.csv.gz",
@@ -490,10 +621,14 @@
    "period": "1964~2026년",
    "rows": 45271,
    "cols": 7,
-   "bytes": 261634,
+   "bytes": 266590,
    "name": "한국은행_경제통계",
    "grp": "물가·금융·경기",
-   "lic": "출처 표시 후 자유 이용(한국은행 저작권보호방침, 가공 시 그 사실 표시)"
+   "lic": "출처 표시 후 자유 이용(한국은행 저작권보호방침, 가공 시 그 사실 표시)",
+   "url": "https://ecos.bok.or.kr/",
+   "page": "#econ",
+   "page_name": "경제지표·동향",
+   "sub": "경제통계"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0292_Y.csv.gz",
@@ -506,7 +641,11 @@
    "bytes": 28208,
    "name": "국가통계포털_DT_1ET0292_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0292",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1EO071_Q.csv.gz",
@@ -519,7 +658,11 @@
    "bytes": 2515,
    "name": "국가통계포털_DT_1EO071_Q",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EO071",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "축산"
   },
   {
    "path": "data/raw/place/kosis_DT_1EO311_Q.csv.gz",
@@ -532,7 +675,11 @@
    "bytes": 2102,
    "name": "국가통계포털_DT_1EO311_Q",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EO311",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "축산"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0016_Y.csv.gz",
@@ -545,7 +692,11 @@
    "bytes": 8458,
    "name": "국가통계포털_DT_1ET0016_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0016",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_MLTM_5002733_Y.csv.gz",
@@ -558,7 +709,11 @@
    "bytes": 491954,
    "name": "국가통계포털_DT_MLTM_5002733_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_MLTM",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "수산"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0034_Y.csv.gz",
@@ -571,7 +726,11 @@
    "bytes": 26773,
    "name": "국가통계포털_DT_1ET0034_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0034",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0021_Y.csv.gz",
@@ -584,7 +743,11 @@
    "bytes": 7484,
    "name": "국가통계포털_DT_1ET0021_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0021",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_TX_14503_A017_Y.csv.gz",
@@ -597,7 +760,11 @@
    "bytes": 921,
    "name": "국가통계포털_TX_14503_A017_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=145&tblId=TX_14503_A017",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "식품 제조"
   },
   {
    "path": "data/raw/place/kosis_DT_1EW0002_Y.csv.gz",
@@ -610,7 +777,11 @@
    "bytes": 79957,
    "name": "국가통계포털_DT_1EW0002_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EW0002",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "수산"
   },
   {
    "path": "data/raw/place/kosis_DT_1EW0001_Y.csv.gz",
@@ -623,7 +794,11 @@
    "bytes": 20143,
    "name": "국가통계포털_DT_1EW0001_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EW0001",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "수산"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0027_Y.csv.gz",
@@ -636,7 +811,11 @@
    "bytes": 33118,
    "name": "국가통계포털_DT_1ET0027_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0027",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0029_Y.csv.gz",
@@ -649,7 +828,11 @@
    "bytes": 25395,
    "name": "국가통계포털_DT_1ET0029_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0029",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0028_Y.csv.gz",
@@ -662,7 +845,11 @@
    "bytes": 31340,
    "name": "국가통계포털_DT_1ET0028_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0028",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0291_Y.csv.gz",
@@ -675,7 +862,11 @@
    "bytes": 34392,
    "name": "국가통계포털_DT_1ET0291_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0291",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
   },
   {
    "path": "data/raw/place/kosis_DT_1EO251_Y.csv.gz",
@@ -688,7 +879,11 @@
    "bytes": 8913,
    "name": "국가통계포털_DT_1EO251_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EO251",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "축산"
   },
   {
    "path": "data/raw/place/kosis_DT_1EO251_Q.csv.gz",
@@ -701,7 +896,11 @@
    "bytes": 8913,
    "name": "국가통계포털_DT_1EO251_Q",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EO251",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "축산"
   },
   {
    "path": "data/raw/place/kosis_DT_1ET0293_Y.csv.gz",
@@ -714,7 +913,28 @@
    "bytes": 7132,
    "name": "국가통계포털_DT_1ET0293_Y",
    "grp": "농림수산·식품",
-   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)"
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ET0293",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농작물"
+  },
+  {
+   "path": "data/raw/place/kosis_DT_1EA1011_Y.csv.gz",
+   "org": "국가통계포털(작성기관별)",
+   "stat": "행정구역(시군구)별 농가, 농가인구",
+   "scope": "통계표 DT_1EA1011 · 국가통계포털 원자료(한 줄에 값 하나)",
+   "period": "2020~2024년",
+   "rows": 5184,
+   "cols": 7,
+   "bytes": 30086,
+   "name": "국가통계포털_DT_1EA1011_Y",
+   "grp": "농림수산·식품",
+   "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1EA1011",
+   "page": "#analysis/theme/fchain",
+   "page_name": "식품 가치사슬",
+   "sub": "농가"
   }
  ],
  "updates": [

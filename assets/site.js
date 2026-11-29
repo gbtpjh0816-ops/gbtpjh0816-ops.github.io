@@ -569,8 +569,85 @@
     return JSZP;
   }
   var rawDone = false;
+  /* ───────── 자료 출처 스마트 검색: 주제·기관·지역 단위로 거르고 글자로 찾기 ───────── */
+  var SF_COL = { '산업·사업체': 'var(--g-1)', '고용': 'var(--g-7)', '인구·지역': 'var(--g-2)', '입지·산업단지': 'var(--g-3)', '무역': 'var(--g-4)', '물가·금융·경기': 'var(--g-8)', '농림수산·식품': 'var(--g-6)', '산학연': 'var(--g-5)', '부동산': 'var(--g-5)', '기타': 'var(--muted)' };
+  var SF_SYN = { '종사자': ['종사자', '고용', '일자리', '인력'], '일자리': ['종사자', '고용'], '인구': ['인구', '주민등록', '추계'], '출산': ['출생', '출산'], '고령': ['고령', '노인'], '수출': ['수출', '수입', '관세'], '공장': ['공장', '산업단지'], '물가': ['물가', '소비자물가', '생산자물가'], '금리': ['금리', '대출', '연체'], '대출': ['대출', '연체'], '농업': ['농가', '작물', '축', '과실', '채소', '논벼'], '수산': ['어업', '수산'], '식품': ['식품', '가공', '식료품'], '기업': ['사업체', '상장', '법인', '벤처'], '빈집': ['빈집', '미거주'] };
+  function unitOf(f) { var t = f.scope + ' ' + f.stat; return /읍면동|행정동/.test(t) ? '읍면동' : /시군구|시\/군\/구|시군|시군별|시도\(시군구\)/.test(t) ? '시군구' : /시도|17개/.test(t) ? '시도' : '전국'; }
+  function smartFind(m) {
+    var files = m.files.map(function (f) { var o = Object.assign({}, f); o.grp = f.grp || '기타'; o.unit = unitOf(f); o.hay = (f.org + ' ' + f.stat + ' ' + f.scope + ' ' + f.period + ' ' + o.grp + ' ' + (f.sub || '') + ' ' + f.name).toLowerCase(); return o; });
+    var sel = { grp: null, sub: null, org: null, unit: null, q: '' };
+    var q = $('#sf-q'), list = $('#sf-list'), n = $('#sf-n');
+    var orgName = function (o) { return o.replace(/\(.*\)$/, '').replace('국가통계포털', '국가통계포털'); };
+    function count(key, val) { return files.filter(function (f) { return match(f, key, val); }).length; }
+    function terms() { var t = sel.q.trim().toLowerCase().split(/\s+/).filter(Boolean); return t.map(function (w) { var syn = SF_SYN[w]; return syn ? syn.map(function (x) { return x.toLowerCase(); }).concat([w]) : [w]; }); }
+    function match(f, skip, val) {
+      var g = skip === 'grp' ? val : sel.grp, sb = skip === 'sub' ? val : skip === 'grp' ? null : sel.sub, o = skip === 'org' ? val : sel.org, u = skip === 'unit' ? val : sel.unit;
+      if (g && f.grp !== g) return false;
+      if (sb && f.sub !== sb) return false;
+      if (o && orgName(f.org) !== o) return false;
+      if (u && f.unit !== u) return false;
+      return terms().every(function (alts) { return alts.some(function (w) { return f.hay.indexOf(w) >= 0; }); });
+    }
+    function chips(box, key, label, vals) {
+      box.textContent = '';
+      if (label) box.appendChild(el('span', 'sfind-l', label));
+      [[null, '전체']].concat(vals.map(function (v) { return [v, v]; })).forEach(function (x) {
+        var c = x[0] == null ? files.filter(function (f) { return match(f, key, null); }).length : count(key, x[0]);
+        if (x[0] != null && !c && sel[key] !== x[0]) return;
+        var b = el('button', 'sf-chip'); b.type = 'button'; b.setAttribute('aria-pressed', sel[key] === x[0] ? 'true' : 'false');
+        if (key === 'grp' && x[0]) { var dot = el('i'); dot.style.background = SF_COL[x[0]] || 'var(--muted)'; b.appendChild(dot); }
+        b.appendChild(document.createTextNode(x[1])); b.appendChild(el('small', null, String(c)));
+        b.addEventListener('click', function () { sel[key] = sel[key] === x[0] ? null : x[0]; if (key === 'grp') sel.sub = null; draw(); });
+        box.appendChild(b);
+      });
+    }
+    function hl(parent, text) { // 찾는 말에 형광 표시
+      var ws = terms().reduce(function (a, b) { return a.concat(b); }, []).filter(function (w) { return w.length >= 1; });
+      if (!ws.length) { parent.appendChild(document.createTextNode(text)); return; }
+      var re = new RegExp('(' + ws.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
+      String(text).split(re).forEach(function (p, i) { if (!p) return; if (i % 2) parent.appendChild(el('mark', 'sf-hl', p)); else parent.appendChild(document.createTextNode(p)); });
+    }
+    function card(f) {
+      var c = el('article', 'sf-card');
+      var tg = el('span', 'sf-tag'), dot = el('i'); dot.style.background = SF_COL[f.grp] || 'var(--muted)'; tg.appendChild(dot); tg.appendChild(document.createTextNode(f.grp + (f.sub && f.sub !== '기타' ? ' › ' + f.sub : '') + ' · ' + f.unit + ' 단위')); c.appendChild(tg);
+      var h = el('h4'); hl(h, f.stat); c.appendChild(h);
+      var og = el('p', 'sf-org'); hl(og, f.org); c.appendChild(og);
+      var mt = el('p', 'sf-meta'); hl(mt, f.scope); mt.appendChild(document.createTextNode(' · ')); var pb = el('b', null, f.period || '–'); mt.appendChild(pb); mt.appendChild(document.createTextNode(' · ' + fmt(f.rows) + '행')); c.appendChild(mt);
+      if (f.lic) c.appendChild(el('p', 'sf-lic', '이용 조건: ' + f.lic));
+      var act = el('div', 'sf-act');
+      var bt = el('button', 'btn primary raw-dl'); bt.type = 'button'; bt.setAttribute('aria-label', f.stat + ' 원자료 CSV 내려받기');
+      bt.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; bt.appendChild(document.createTextNode('CSV · ' + mb(f.bytes)));
+      bt.addEventListener('click', function () {
+        var t0 = bt.lastChild.nodeValue; bt.disabled = true; bt.lastChild.nodeValue = '받는 중…';
+        rawText(f.path).then(function (t) { saveFile(new Blob([t], { type: 'text/csv;charset=utf-8' }), f.name + '.csv'); bt.lastChild.nodeValue = t0; bt.disabled = false; },
+          function (e) { bt.lastChild.nodeValue = t0; bt.disabled = false; var a = el('a', null, '압축 파일로 받기'); a.href = f.path; a.setAttribute('download', ''); act.appendChild(a); console.warn(e); });
+      });
+      act.appendChild(bt);
+      if (f.url) { var a1 = el('a'); a1.href = f.url; a1.target = '_blank'; a1.rel = 'noopener'; a1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; a1.appendChild(document.createTextNode('원 사이트')); a1.title = f.org + ' 누리집에서 이 통계 보기(새 창)'; act.appendChild(a1); }
+      if (f.page && f.page_name) { var a2 = el('a'); a2.href = f.page; a2.appendChild(document.createTextNode(f.page_name + ' 화면 →')); act.appendChild(a2); }
+      c.appendChild(act);
+      return c;
+    }
+    function draw() {
+      var grps = []; files.forEach(function (f) { if (grps.indexOf(f.grp) < 0) grps.push(f.grp); });
+      var orgs = []; files.forEach(function (f) { var o = orgName(f.org); if (orgs.indexOf(o) < 0) orgs.push(o); });
+      chips($('#sf-theme'), 'grp', '큰 분류', grps);
+      var sbox = $('#sf-sub'), subs = []; files.forEach(function (f) { if (sel.grp && f.grp === sel.grp && f.sub && subs.indexOf(f.sub) < 0) subs.push(f.sub); });
+      if (sbox) { sbox.hidden = !sel.grp || subs.length < 2; if (!sbox.hidden) chips(sbox, 'sub', '세부 분류', subs); }
+      chips($('#sf-org'), 'org', '기관', orgs);
+      chips($('#sf-unit'), 'unit', '지역 단위', ['전국', '시도', '시군구', '읍면동'].filter(function (u) { return files.some(function (f) { return f.unit === u; }); }));
+      var hit = files.filter(function (f) { return match(f); });
+      n.textContent = ''; n.appendChild(document.createTextNode('자료 ' + files.length + '개 가운데 ')); n.appendChild(el('b', null, hit.length + '개')); n.appendChild(document.createTextNode(sel.q || sel.grp || sel.sub || sel.org || sel.unit ? ' 찾음' : ' · 주제나 기관을 누르거나 찾는 말을 넣어 좁혀 보세요'));
+      list.textContent = '';
+      if (!hit.length) { list.appendChild(el('p', 'sf-empty', '맞는 자료가 없습니다. 찾는 말을 줄이거나 다른 주제를 골라 보세요.')); return; }
+      hit.forEach(function (f) { list.appendChild(card(f)); });
+    }
+    var tmr = null;
+    q.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(function () { sel.q = q.value; draw(); }, 120); });
+    draw();
+  }
   function fillRaw() {
-    var tb = $('#src-raw tbody'), all = $('#raw-all'), note = $('#raw-all-note'); if (!tb || rawDone) return; rawDone = true;
+    var list = $('#sf-list'), all = $('#raw-all'), note = $('#raw-all-note'); if (!list || rawDone) return; rawDone = true;
     fetch('data/region/raw-files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
       fetch('data/check/readings.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
         var pv = $('#src-verify'); if (!pv) return;
@@ -585,26 +662,8 @@
           tr.appendChild(el('td', u.last ? null : 'muted', u.last || '첫 자료 준비 중')); cy.appendChild(tr);
         });
       }
-      tb.textContent = ''; var total = 0, gcur = null, gcnt = {};
-      m.files.forEach(function (f) { gcnt[f.grp || '기타'] = (gcnt[f.grp || '기타'] || 0) + 1; });
-      m.files.forEach(function (f) {
-        total += f.bytes;
-        var g = f.grp || '기타';
-        if (g !== gcur) { gcur = g; var gr = el('tr', 'raw-grp'), gh = el('th', null, g + ' · ' + gcnt[g] + '개'); gh.colSpan = 6; gh.scope = 'colgroup'; gr.appendChild(gh); tb.appendChild(gr); }
-        var tr = el('tr');
-        tr.appendChild(el('td', null, f.org));
-        var st = el('td'); st.appendChild(el('span', null, f.stat)); if (f.lic) st.appendChild(el('small', 'raw-lic', '이용 조건: ' + f.lic)); tr.appendChild(st);
-        tr.appendChild(el('td', null, f.scope));
-        tr.appendChild(el('td', null, f.period || '–'));
-        tr.appendChild(el('td', 'num', fmt(f.rows)));
-        var td = el('td'), bt = el('button', 'btn ghost raw-dl', 'CSV · ' + mb(f.bytes)); bt.type = 'button'; bt.setAttribute('aria-label', f.stat + ' 원자료 CSV 내려받기');
-        bt.addEventListener('click', function () {
-          var t0 = bt.textContent; bt.disabled = true; bt.textContent = '받는 중…';
-          rawText(f.path).then(function (t) { saveFile(new Blob([t], { type: 'text/csv;charset=utf-8' }), f.name + '.csv'); bt.textContent = t0; bt.disabled = false; },
-            function (e) { bt.textContent = t0; bt.disabled = false; var a = el('a', null, ' 압축 파일로 받기'); a.href = f.path; a.setAttribute('download', ''); td.appendChild(a); console.warn(e); });
-        });
-        td.appendChild(bt); tr.appendChild(td); tb.appendChild(tr);
-      });
+      smartFind(m);
+      var total = 0; m.files.forEach(function (f) { total += f.bytes; });
       if (note) note.textContent = m.files.length + '개 파일 · 내려받을 크기 약 ' + mb(total) + '(풀면 더 커짐) · 목록 기준일 ' + m.built + ' · PC에서 받기를 권합니다.';
       if (all) all.addEventListener('click', function () {
         var t0 = all.textContent; all.disabled = true;
@@ -626,7 +685,7 @@
           }).then(function (blob) { saveFile(blob, '지역산업통계_원자료_' + stamp + '.zip'); });
         }).then(function () { setT(t0.trim()); all.disabled = false; }, function (e) { setT(t0.trim()); all.disabled = false; if (note) note.textContent = '내려받지 못했습니다(' + (e && e.message ? e.message : e) + '). 표의 파일을 하나씩 받아 주세요.'; });
       });
-    }).catch(function () { rawDone = false; tb.textContent = ''; var tr = el('tr'); tr.appendChild(el('td', null, '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); tb.appendChild(tr); });
+    }).catch(function () { rawDone = false; list.textContent = ''; list.appendChild(el('p', 'sf-empty', '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
   }
   /* ───────── 계산기 ───────── */
   function num(input) { var v = parseFloat(String(input.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : NaN; }

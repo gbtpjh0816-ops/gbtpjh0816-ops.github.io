@@ -35,13 +35,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261129e9">
-<script src="assets/theme.js?v=20261129e9"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129e9"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261129f1">
+<script src="assets/theme.js?v=20261129f1"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261129f1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3.5l1.7 4.8 4.8 1.7-4.8 1.7L10 16.5l-1.7-4.8L3.5 10l4.8-1.7zM18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2.8H7.2A2.2 2.2 0 0 0 5 5v14a2.2 2.2 0 0 0 2.2 2.2h9.6A2.2 2.2 0 0 0 19 19V7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2.8v5h5M12 10.5v6.2m-2.6-2.6 2.6 2.6 2.6-2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-share-ios" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 10H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -1012,9 +1015,26 @@
   <section class="block">
     <div class="wrap">
       <div class="sec-head">
-        <h2>자료 출처와 관련 사이트</h2>
-        <p>이 사이트와 보고서·저서에 쓰는 공공데이터입니다. 유료 상용 데이터는 싣지 않습니다.</p>
+        <h2>자료 출처 스마트 검색</h2>
+        <p>이 사이트가 쓰는 공공데이터를 주제·기관·지역 단위로 찾아, 원자료를 바로 내려받거나 원래 기관 누리집에서 확인할 수 있습니다. 유료 상용 데이터는 싣지 않습니다.</p>
       </div>
+      <section class="sfind" id="raw" aria-labelledby="sf-h">
+        <div class="sfind-top">
+          <h3 id="sf-h" class="sr-only">자료 찾기</h3>
+          <label class="sfind-q"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="sf-q" placeholder="무엇을 찾으세요? 예: 종사자, 수출, 인구, 출산율, 연체율, 산업단지" autocomplete="off" aria-label="자료 이름·기관·내용으로 찾기"></label>
+          <div class="sfind-all"><button class="btn primary" type="button" id="raw-all"><svg aria-hidden="true"><use href="#i-doc"/></svg>원자료 전체 내려받기(ZIP)</button><span class="src-note" id="raw-all-note">파일 목록을 불러오는 중…</span></div>
+        </div>
+        <div class="sfind-f" id="sf-theme" role="group" aria-label="큰 분류로 고르기"></div>
+        <div class="sfind-f sfind-sub" id="sf-sub" role="group" aria-label="세부 분류로 고르기" hidden></div>
+        <div class="sfind-f sfind-f2">
+          <div id="sf-org" role="group" aria-label="기관으로 고르기"></div>
+          <div id="sf-unit" role="group" aria-label="지역 단위로 고르기"></div>
+        </div>
+        <p class="sfind-n" id="sf-n" aria-live="polite"></p>
+        <div class="sfind-list" id="sf-list"></div>
+        <p class="src-note">받은 CSV는 엑셀에서 바로 열립니다(UTF-8). 각 기관이 공개한 공공데이터이므로 누구나 받아 쓸 수 있으며, 쓸 때는 기관과 통계 이름을 출처로 밝혀 주세요. 개인사업자 이름과 주소는 담지 않았습니다.</p>
+      </section>
+      <h3 class="src-sub">통계별 조사 범위와 쓰임</h3>
       <div class="table-wrap">
         <table class="src-table">
           <thead><tr><th>기관</th><th>통계(통계표)</th><th>기간·범위</th><th>쓰임</th></tr></thead>
@@ -1041,10 +1061,6 @@
       <p class="src-note">국가통계포털 통계표별 최종 갱신일</p>
       <div class="table-wrap"><table class="src-table" id="src-status"><thead><tr><th>통계표</th><th>기관</th><th>국가통계포털 최종 갱신일</th><th>받은 행 수</th></tr></thead><tbody><tr><td colspan="4">불러오는 중…</td></tr></tbody></table></div>
       <p class="src-note" id="src-built"></p>
-      <h3 class="src-sub" id="raw">원자료 내려받기</h3>
-      <p class="src-note">이 사이트가 각 기관에서 받아 쓰는 원자료입니다. 받은 값을 고치지 않고 한 줄에 값 하나씩 담은 표(CSV)로, 엑셀에서 바로 열립니다. 매월 자동 갱신 때 함께 바뀝니다. 각 기관이 공개한 공공데이터이므로 누구나 받아 쓸 수 있으며, 쓸 때는 표의 기관과 통계 이름을 출처로 밝혀 주세요. 개인사업자 이름과 주소는 담지 않았습니다.</p>
-      <div class="raw-all"><button class="btn primary" type="button" id="raw-all"><svg aria-hidden="true"><use href="#i-doc"/></svg>원자료 전체 내려받기(ZIP)</button><span class="src-note" id="raw-all-note">파일 목록을 불러오는 중…</span></div>
-      <div class="table-wrap"><table class="src-table" id="src-raw"><thead><tr><th>기관</th><th>통계</th><th>범위</th><th>기간</th><th>행 수</th><th>내려받기</th></tr></thead><tbody><tr><td colspan="6">불러오는 중…</td></tr></tbody></table></div>
       <h3 class="src-sub">연결 준비 중인 자료</h3>
       <ul class="src-list">
         <li>한국은행 지역산업연관표 — 시도별 생산·부가가치·취업 유발계수.</li>
@@ -1133,10 +1149,10 @@
   </section>
 </div>
 
-<script src="assets/insight.js?v=20261129e9" defer></script>
-<script src="assets/site.js?v=20261129e9" defer></script>
-<script src="assets/explore.js?v=20261129e9" defer></script>
-<script src="assets/indicators.js?v=20261129e9" defer></script>
-<script src="assets/econ.js?v=20261129e9" defer></script>
+<script src="assets/insight.js?v=20261129f1" defer></script>
+<script src="assets/site.js?v=20261129f1" defer></script>
+<script src="assets/explore.js?v=20261129f1" defer></script>
+<script src="assets/indicators.js?v=20261129f1" defer></script>
+<script src="assets/econ.js?v=20261129f1" defer></script>
 </body>
 </html>
