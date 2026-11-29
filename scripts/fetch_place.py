@@ -1785,7 +1785,31 @@ def job_poi_pages():
             out["%s/%s" % (pid, kind)] = {"title": portal_meta(t).get("_title"), "uddi": sorted(set(UDDI.findall(t))), "snips": [safe(s) for s in snips],
                                           "urls": sorted(set(u for u in re.findall(r"https?://[^\s\"'<>]+", t) if re.search(r"down|file|localdata|\.zip|\.csv", u, re.I)))[:40]}
             print("PAGE", pid, kind, out["%s/%s" % (pid, kind)]["title"], len(snips), flush=True)
+            # 화면 원문과 화면이 부르는 스크립트(내려받기 함수가 든 것)를 점검 산출물로(받는 길을 정확히 읽으려고)
+            pg = OUT / "poi_pages"
+            pg.mkdir(parents=True, exist_ok=True)
+            (pg / ("%s_%s.html" % (pid, kind))).write_text(safe_all(t), encoding="utf-8")
+            for s in re.findall(r'<script[^>]+src="([^"]+)"', t):
+                if not re.search(r"dss|std|data|down|file|tcs", s, re.I) or re.search(r"jquery|bootstrap|swiper|chart|polyfill", s, re.I):
+                    continue
+                u = s if s.startswith("http") else "https://www.data.go.kr" + (s if s.startswith("/") else "/" + s)
+                fn = pg / re.sub(r"[^0-9A-Za-z._-]", "_", u.split("?")[0].split("/", 3)[-1])[-120:]
+                if fn.exists():
+                    continue
+                try:
+                    fn.write_text(safe_all(http(u, tries=1, timeout=60)), encoding="utf-8")
+                except Exception as e:  # noqa: BLE001
+                    out.setdefault("_js_err", {})[u] = safe(e)[:120]
     json.dump(out, open(OUT / "poi_pages.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def safe_all(s):
+    """긴 글 전체에서 인증키를 지운다(safe 는 400자로 자름)."""
+    s = str(s)
+    for k in (KEY, urllib.parse.quote(KEY, safe="") if KEY else None, KOSIS):
+        if k:
+            s = s.replace(k, "KEY")
+    return s
 
 
 def job_poi_probe():
