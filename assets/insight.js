@@ -109,7 +109,7 @@
     var lt = o.a.t[la - 1], va = o.a.v[la - 1], vb = mb[lt];
     if (vb != null) {
       var g = gp(va, vb, d);
-      out.push(lab(lt) + ' ' + jo(o.a.name, '은', '는') + ' ' + ro(fmt(va, d) + u) + ' ' + o.b.name + '(' + fmt(vb, d) + u + ')' + (g === 0 ? '와 같음' : '보다 **' + fmt(Math.abs(g), d) + pp + ' ' + (g > 0 ? '높음' : '낮음') + '**'));
+      out.push(lab(lt) + ' ' + jo(o.a.name, '은', '는') + ' ' + ro(fmt(va, d) + u) + ' ' + o.b.name + '(' + fmt(vb, d) + u + ')' + (g === 0 ? (bat(o.b.name) ? '과' : '와') + ' 같음' :'보다 **' + fmt(Math.abs(g), d) + pp + ' ' + (g > 0 ? '높음' : '낮음') + '**'));
     }
     var W = o.win || { a: o.a, b: o.b }, hi = 0, tot = 0;
     var wb = {}; W.b.t.forEach(function (x, i) { wb[x] = W.b.v[i]; });

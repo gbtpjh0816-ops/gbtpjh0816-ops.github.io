@@ -981,11 +981,49 @@ def job_kosis_cpi():
     LOG["jobs"]["kosis_cpi"]["tables"] = done
 
 
+def cpi_items_recent(tbl, objs, codes, a, b, ci):
+    """이미 받은 파일이 있으면 최근 3년만 다시 받아 그 기간을 덮는다(월간 갱신이 한 시간 넘게 걸리지 않게).
+    다시 받은 앞 1년 값이 받아 둔 값과 2% 넘게 다르면(기준연도 개편 등) None → 처음부터 다시 받는다."""
+    p = OUT / ("kosis_cpi_%s.csv.gz" % tbl)
+    if not p.exists() or os.environ.get("CPI_FULL"):
+        return None
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        r = csv.reader(f)
+        if next(r, None) != CPI_COLS:
+            return None
+        old = [[sys.intern(x) if i != 4 else x for i, x in enumerate(row)] for row in r]
+    if not old:
+        return None
+    a2 = "%d01" % (int(max(row[0] for row in old)[:4]) - 2)
+    new, info = [], {}
+    for rc in codes[ci]:
+        order = ["ALL"] * len(objs)
+        order[ci] = rc
+        part = cpi_slim(kosis_range_split("101", tbl, "M", max(a, a2), b, order, codes))
+        new += part
+        info[rc] = len(part)
+    y1 = "%d12" % (int(a2[:4]))
+    was = {(row[0], row[5], row[7]): row[4] for row in old if a2 <= row[0] <= y1}
+    comp = [(r[0], r[5], r[7]) for r in new if (r[0], r[5], r[7]) in was]
+    same = sum(1 for r in new if was.get((r[0], r[5], r[7])) == r[4])
+    if not comp or same < len(comp) * 0.98:
+        LOG["jobs"]["kosis_cpi_items"]["recent_check"] = "앞 1년 값 %d개 가운데 같은 값 %d개 → 처음부터 다시 받음" % (len(comp), same)
+        return None
+    LOG["jobs"]["kosis_cpi_items"]["mode"] = "%s 이후만 다시 받아 덮음(겹친 앞 1년 값 %d개 모두 같음)" % (a2, len(comp)) if same == len(comp) else "%s 이후만 다시 받아 덮음" % a2
+    return [row for row in old if row[0] < a2] + new, info
+
+
 def job_kosis_cpi_items():
-    """지출목적별 품목 지수: 시도 하나씩, 5년씩(581개 분류 × 60개월 = 34,860칸 < 40,000칸)."""
+    """지출목적별 품목 지수: 시도 하나씩, 5년씩(581개 분류 × 60개월 = 34,860칸 < 40,000칸).
+    받아 둔 파일이 있으면 최근 3년만 다시 받는다(환경 변수 CPI_FULL=1 이면 늘 처음부터)."""
     tbl, desc = CPI_BIG
     objs, codes, a, b, items = cpi_meta(tbl)
     ci = objs.index("C")
+    got = cpi_items_recent(tbl, objs, codes, a, b, ci)
+    if got:
+        n, prds = cpi_write(tbl, got[0], items)
+        LOG["jobs"]["kosis_cpi_items"].update(desc=desc, rows=n, first=prds[0] if prds else None, last=prds[-1] if prds else None, by_region=got[1], objs=[(o, len(c)) for o, c in zip(objs, codes)])
+        return
     rows, info = [], {}
     for rc in codes[ci]:
         got, y = 0, int(a[:4])

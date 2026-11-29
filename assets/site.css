@@ -1868,7 +1868,7 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
   .ec-tile .ec-wx-ic { width: 32px; height: 26px; }
 }
 /* 지역 물가: 시도 타일 지도(전국 상승률과의 차이를 지도 색 단계로), 품목 찾기 */
-.ec-hero-pr > .gi-read, .ec-hero-pr > .src { grid-column: 1 / -1; }
+.ec-hero-wx > .gi-read, .ec-hero-pr > .src { grid-column: 1 / -1; }
 .ec-tile.pr-0 { background: var(--surface); }
 .ec-tile.pr-a1, .ec-pr-lg .pr-a1 { background: color-mix(in srgb, var(--ch-p1) 45%, var(--surface)); }
 .ec-tile.pr-a2, .ec-pr-lg .pr-a2 { background: var(--ch-p1); }
@@ -1903,6 +1903,7 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 /* 히어로·지역 고르기 줄의 자료 내려받기(CSV) */
 .ec-hero-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 14px; font-size: 0.78rem; color: var(--muted); }
 .ec-reg { flex-wrap: wrap; }
+.ec-dls { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .ec-reg .ec-reg-dl { margin: 0 0 0 auto; }
 .ec-cmpbars { display: grid; gap: 10px; margin: 6px 0 4px; }
 .ec-cb { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: center; gap: 10px; }

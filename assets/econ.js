@@ -260,6 +260,7 @@
   /* 그래프 자료 전체를 CSV(엑셀에서 바로 열리게 UTF-8 BOM)로: rows는 배열이나, 누를 때 만드는 함수 */
   function csvBtn(c, name, head, rows) {
     var top = c.querySelector(':scope > .card-top') || c;
+    if (top !== c) top = top.querySelector(':scope > .ec-dls') || top.appendChild(el('span', 'ec-dls')); // 단추가 여럿이면 제목 오른쪽에 한데 모은다
     var b = el('button', 'csv', 'CSV'); b.type = 'button';
     b.title = '그래프에 쓴 자료 전체 기간을 CSV로 내려받기'; b.setAttribute('aria-label', name + ' 자료 CSV 내려받기');
     b.addEventListener('click', function () {
@@ -1194,7 +1195,7 @@
       legend(c1, [[nm, 'a'], ['전국', 'b']]);
       tchart(chartBox(c1), [{ name: nm, t: yA.t, v: yA.v, cls: 'a' }, { name: '전국', t: yN.t, v: yN.v, cls: 'b' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + '과 전국 소비자물가 상승률 추이' }));
       tableView(c1, ['월', nm + ' 상승률', '전국 상승률', nm + ' 지수'], yA.t.slice(-13).reverse().map(function (t) { var a = at(yA, t), n = at(yN, t); return [ym(t), a == null ? '–' : fmt(a, 1) + '%', n == null ? '–' : fmt(n, 1) + '%', fmt(at(tA, t), 2)]; }));
-      src(c1, PSRC + ' 「소비자물가지수(2020=100)」(DT_1J22003, 시도별 총지수, 1965년 1월부터). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산했습니다.');
+      src(c1, PSRC + ' 「소비자물가지수(2020=100)」(DT_1J22003, 시도별 총지수, 공표 첫 달은 ' + nm + ' ' + ym(tA.t[0]) + '·전국 ' + ym(tN.t[0]) + '). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산했습니다.');
       csvBtn(c1, nm + '_전국_소비자물가_국가통계포털', ['시점', nm + ' 소비자물가지수(2020=100)', '전국 소비자물가지수(2020=100)', nm + ' 상승률(1년 전 대비, %)', '전국 상승률(1년 전 대비, %)'], function () { return csvRows([tA, tN, yA, yN]); });
       if (G && yA.t.length) {
         var L1 = TR({ name: nm + ' 소비자물가 상승률', t: yA.t, v: yA.v, lab: ym, unit: '%', d: 1, kind: 'rate', step: '전월', yoy: 12, stepUnit: '개월', win: win(yA), winLab: winLab() });
@@ -1237,10 +1238,27 @@
       var ib = el('div', 'ec-item'); c3.appendChild(ib);
       prItemView(ib, c3, R0, nm, draw, go);
       src(c3, PSRC + ' ' + (PR.meta.src || []).filter(function (x) { return x.tbl !== 'DT_1J22003'; }).map(function (x) { return '「' + x.name + '」(' + x.tbl + ')'; }).join('·') + ', 시도별. 상승률은 화면이 지수로 계산했습니다. 시도마다 조사하는 품목이 달라 공표 값이 없는 품목도 있습니다.');
-      csvBtn(c3, nm + '_전국_품목별_소비자물가_국가통계포털', ['시점', '품목', nm + ' 지수(2020=100)', '전국 지수(2020=100)', nm + ' 상승률(%)', '전국 상승률(%)'], function () {
-        var k = st.pitem, a = pser(R0, k), n = pser('T10', k);
-        return csvRows([a, n, yoy(a), yoy(n)]).map(function (r) { return [r[0], PR.by[k] ? (PR.by[k].o || PR.by[k].n) : k].concat(r.slice(1)); });
+      // 고른 품목: 19개 지역 전부(그래프의 시도·전국 선과 17개 시도 막대의 바탕), 공표 첫 달부터
+      var b3 = csvBtn(c3, '시도별_' + inm(st.pitem).replace(/\s+/g, '_') + '_지수_국가통계포털', ['시점', '지역', '분류표', '분류 코드', '품목·분류', '지수(2020=100)', '1년 전 대비(%)'], function () {
+        var k = st.pitem, it = PR.by[k] || {}, tb = ptbl(k);
+        return Promise.all(PR.regions.map(function (r) { return loadPF(r[0]); })).then(function () {
+          var out = [];
+          PR.regions.forEach(function (r) { var s = pser(r[0], k); if (!s) return; var y = yoy(s); s.t.forEach(function (t, i) { var yy = at(y, t); out.push([t, r[1], tb[0], k.replace(/^.:/, ''), it.o || it.n || k, s.v[i], yy == null ? '' : r4(yy)]); }); });
+          return out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+        });
       });
+      b3.textContent = '고른 품목 CSV'; b3.title = '고른 품목의 19개 지역 지수 전체 기간을 CSV로 내려받기';
+      // 고른 시도의 모든 품목·분류(많이 오른·내린 품목 막대의 바탕), 공표 첫 달부터
+      var b4 = csvBtn(c3, nm + '_모든_품목_소비자물가지수_국가통계포털', ['시점', '지역', '분류표', '분류 코드', '품목·분류', '상위 분류', '지수(2020=100)', '1년 전 대비(%)'], function () {
+        var out = [];
+        PR.items.forEach(function (it) {
+          var s = pser(R0, it.c); if (!s || !s.t.length) return;
+          var y = yoy(s), tb = ptbl(it.c), par = it.p && PR.by[it.p] ? (PR.by[it.p].o || PR.by[it.p].n) : '';
+          s.t.forEach(function (t, i) { var yy = at(y, t); out.push([t, PR.regions[PR.ri[R0]][1], tb[0], it.c === '0' ? '0' : it.c.replace(/^.:/, ''), it.o || it.n, par, s.v[i], yy == null ? '' : r4(yy)]); });
+        });
+        return out;
+      });
+      b4.textContent = nm + ' 전 품목 CSV'; b4.title = nm + '의 모든 품목·분류 지수 전체 기간을 CSV로 내려받기';
 
       // 5. 경북 22개 시군 밥상물가(오픈API, 받은 달)
       if (PR.gb) gbCard(cards, draw);

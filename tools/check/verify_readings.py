@@ -296,7 +296,7 @@ def check_prices(line, errs, ctx):
             errs.append("%s %s %s 상승률 %s: 문장과 자료가 다름" % (m.group(3), m.group(4), t, m.group(5))); return False
         ctx.update(keys=[good], t=t, reg=c, item=m.group(4))
     # 'YYYY년 M월 경북 외식은 3.8%로 전국(2.9%)보다 0.9%p 높음' (총지수 카드는 '경북은')
-    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+?)(?: (.+?))?[은는] ([−\-\d.]+)%로 전국\(([−\-\d.]+)%\)(?:보다 ([\d.]+)%p (높음|낮음)|와 같음)", line)
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+?)(?: (.+?))?[은는] ([−\-\d.]+)%로 전국\(([−\-\d.]+)%\)(?:보다 ([\d.]+)%p (높음|낮음)|[과와] 같음)", line)
     if m and m.group(3) in P_REG:
         hit = True
         t, c = t_of(m.group(1), m.group(2)), P_REG[m.group(3)]
