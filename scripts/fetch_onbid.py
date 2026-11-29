@@ -277,6 +277,39 @@ def probe():
     return {"calls": CALLS, "ok": {k: sum(1 for r in v if r.get("ok")) for k, v in out["svc"].items()}}
 
 
+# 2026-11-30 추가 승인(같은 인증키): 정부재산목록 3종·순위물건목록 3종 — 주소·기능 이름은 서비스 안내 화면에서 읽는다(probe2)
+SVC2 = {"gov_k": ("15157719", "정부재산목록 국유일반재산"), "gov_p": ("15157725", "정부재산목록 공유일반재산"), "gov_j": ("15157733", "정부재산목록 친일귀속재산"),
+        "rank_v": ("15157704", "순위물건목록 조회수 순위"), "rank_i": ("15157699", "순위물건목록 관심물건순위"), "rank_d": ("15157709", "순위물건목록 저감률순위")}
+
+
+def probe2():
+    """새로 승인된 6개 서비스: 안내 화면(기능 이름·swagger) → 몇 가지 조건으로 불러 항목 이름·건수·예시를 data/raw/place/onbid_probe2.json 에."""
+    out = {"run": NOW.isoformat(), "svc": {}, "pages": {}}
+    for k, (pk, nm) in SVC2.items():
+        pg = svc_page(pk)
+        out["pages"][k] = pg
+        bases = pg.get("base") or []
+        ops = [o for o in (pg.get("ops") or []) if o.lower() not in ("getlist",)]
+        tried = []
+        for b in bases[:2]:
+            for op in ops[:4]:
+                path = b.split("B010003/")[1] + "/" + op
+                SVC[k] = (pk, path, nm)
+                for params in ({}, {"sdnm": "경상북도"}, {"sdnm": "서울특별시"}, {"lctnSdnm": "경상북도"}):
+                    r = {"path": path, "params": params}
+                    try:
+                        it, tot, j = api(k, params, rows=20)
+                        r.update(ok=True, total=tot, n=len(it), fields=fields(it), sample=it[:3], header=find(j, "header"))
+                    except Exception as e:  # noqa: BLE001
+                        r.update(ok=False, error=hide(e)[:300])
+                    tried.append(r)
+                    print(k, nm, path, json.dumps(params, ensure_ascii=False), {x: r.get(x) for x in ("ok", "total", "n", "error")}, flush=True)
+        out["svc"][k] = tried
+    out["calls"] = CALLS
+    (OUT / "onbid_probe2.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"calls": CALLS, "ok": {k: sum(1 for r in v if r.get("ok")) for k, v in out["svc"].items()}}
+
+
 def portal_search(kw):
     res = []
     for typ in ("FILE", "API"):

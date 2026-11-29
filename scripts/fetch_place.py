@@ -1210,7 +1210,7 @@ def job_rtms_codes():
 def job_onbid(mode):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import fetch_onbid  # noqa: E402
-    r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
+    r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.probe2() if mode == "probe2" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
     k = "onbid_" + mode if mode != "run" else "onbid"
     LOG["jobs"].setdefault(k, {}).update(result=r)
 
@@ -1625,6 +1625,7 @@ RUN = {
     "onbid_probe": lambda: job_onbid("probe"),
     "onbid_files": lambda: job_onbid("files"),
     "onbid": lambda: job_onbid("run"),
+    "onbid_probe2": lambda: job_onbid("probe2"),
     "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
     "hpi_probe": job_hpi_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
