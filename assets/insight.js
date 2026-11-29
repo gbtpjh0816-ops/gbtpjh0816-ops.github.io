@@ -10,7 +10,9 @@
   'use strict';
   var DIG = { 0: 1, 1: 8, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 8, 8: 8, 9: 0 }; // 숫자를 읽었을 때 받침(1 있음, 8 ㄹ)
   function bat(w) {
-    w = String(w).replace(/\*\*/g, '').replace(/[\s)\]」』'"”’.]+$/, '');
+    w = String(w).replace(/\*\*/g, '').replace(/\s+$/, '');
+    while (/\([^()]*\)$/.test(w)) w = w.replace(/\s*\([^()]*\)$/, ''); // 괄호 풀이는 건너뛰고 앞말에 조사를 붙인다
+    w = w.replace(/[\s)\]」』'"”’.]+$/, '');
     if (!w) return 0;
     var ch = w.charCodeAt(w.length - 1);
     if (ch >= 0xAC00 && ch <= 0xD7A3) { var j = (ch - 0xAC00) % 28; return j === 0 ? 0 : j === 8 ? 8 : 1; }
@@ -154,7 +156,7 @@
   function box(card, lines, opt) {
     opt = opt || {};
     lines = (lines || []).filter(Boolean);
-    var old = card.querySelector(':scope > .gi-read'); if (old) old.remove();
+    var host = opt.into || (opt.before && opt.before.parentNode) || card, old = host.querySelector(':scope > .gi-read'); if (old) old.remove();
     card._read = lines.map(function (x) { return x.replace(/\*\*/g, ''); });
     if (!lines.length) return null;
     var b = document.createElement('div'); b.className = 'gi-read';
@@ -173,8 +175,8 @@
       ul.appendChild(li);
     });
     b.appendChild(ul);
-    var at = opt.before || card.querySelector(':scope > details.tview, :scope > p.src');
-    if (at && at.parentNode === card) card.insertBefore(b, at); else card.appendChild(b);
+    var at = opt.before || (opt.into ? null : card.querySelector(':scope > details.tview, :scope > p.src'));
+    if (opt.into) opt.into.appendChild(b); else if (at && at.parentNode) at.parentNode.insertBefore(b, at); else card.appendChild(b);
     return b;
   }
 

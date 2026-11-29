@@ -441,6 +441,10 @@
     c.appendChild(l);
   }
   function src(c, text) { c.appendChild(el('p', 'src', text)); }
+  // 그래프 읽기(assets/insight.js): 그래프에 쓰인 숫자만 정해진 규칙으로 읽는다
+  function readBox(c, lines, opt) { if (window.GBR) GBR.box(c, lines, opt); }
+  function J(w, a, b) { return window.GBR ? GBR.jo(w, a, b) : w + a; }
+  function RO(w) { return window.GBR ? GBR.ro(w) : w + '로'; }
   // 한글 보고서용 그림 설명: 주(뜻·계산식, 개조식)와 자료(기관 「통계명」 기준연도). 화면 조작 안내는 넣지 않는다. y는 그림의 기준 연도
   function rmeta(c, note, srcLine, y) { c._rep = { note: note || '', src: srcLine || '', y: y || null }; return c; }
   function srcOf(ds, y) { return DS[ds].org + ' 「' + DS[ds].name + '」 ' + y + '년'; }
@@ -808,6 +812,20 @@
       });
       c.appendChild(el('p', 'note', lvl + ' ' + kids.length + '개 중 ' + (withVal.length > 15 ? '그래프는 상위 15개만 먼저 그렸습니다(아래 ‘더보기’로 모두 볼 수 있습니다). ' : '') + (kids.some(function (k) { return k.deep; }) ? '막대나 표의 업종 이름을 누르면 아래 단계로 들어갑니다. ' : '') + (kids.some(function (k) { return k.x == null; }) ? '‘비공개’는 사업체가 적어 공표되지 않은 값입니다.' : '')));
     }
+    if (withVal.length >= 2) (function () {
+      var NM = fullName(r) + (st.node === '0' ? '' : ' ' + kname(st.node, ds)), sn = D.series[si], L = [];
+      var ww = yrs.slice(w0(yrs), yi + 1), big = withVal.filter(function (k) { return total && k.x / total >= 0.01; });
+      var t3 = withVal.slice(0, 3), s3 = t3.reduce(function (sum, k) { return sum + k.x; }, 0);
+      L.push(yrs[yi] + '년 ' + NM + ' ' + sn + ' 기준 상위 ' + lvl + J(lvl, '은', '는').slice(lvl.length) + ' ' + t3.map(function (k) { return k.name + '(' + show(ds, si, k.x) + (total ? ', ' + pct(k.x / total * 100) + '%' : '') + ')'; }).join(', '));
+      if (total && withVal.length > 3) L.push('상위 3개 업종이 전체의 **' + pct(s3 / total * 100) + '%**를 차지');
+      if (!isRef) {
+        var sp = withVal.filter(function (k) { return k.lq != null && k.lq >= 1; }).length, bl = big.filter(function (k) { return k.lq != null; }).sort(function (a2, b2) { return b2.lq - a2.lq; });
+        L.push(refName(ds) + '보다 비중이 높은(입지계수 1.0 이상) ' + lvl + J(lvl, '은', '는').slice(lvl.length) + ' ' + withVal.length + '개 가운데 ' + sp + '개' + (bl.length ? ', 비중 1% 이상 업종 중 입지계수가 가장 높은 것은 ' + bl[0].name + '(' + fmt(bl[0].lq, 2) + ')' : ''));
+      }
+      var gg = big.filter(function (k) { return k.g != null; }).sort(function (a2, b2) { return b2.g - a2.g; });
+      if (gg.length >= 3 && ww.length > 1) L.push(ww[0] + '~' + ww[ww.length - 1] + '년 연평균 증가율은 ' + J(gg[0].name + '(' + signed(gg[0].g, 1) + '%)', '이', '가') + ' 가장 높고 ' + J(gg[gg.length - 1].name + '(' + signed(gg[gg.length - 1].g, 1) + '%)', '이', '가') + ' 가장 낮음(비중 1% 이상 업종)');
+      readBox(c, L);
+    })();
     // 표: 최근 5개년 값과 지표
     var mm = ds === 'mmc', wy = yrs.slice(w0(yrs), yi + 1);
     c.appendChild(el('p', 'note tcap', '연도 칸: ' + D.series[si] + '(' + D.unit[si] + ') · 나머지는 ' + yrs[yi] + '년 기준, 증가율은 ' + wy[0] + '~' + wy[wy.length - 1] + '년 연평균'));
@@ -860,6 +878,20 @@
       return { title: s, a: b[st.node] ? cut(b[st.node][i]) : [], b: isRef || !rb[st.node] ? null : cut(rb[st.node][i]), fmt: function (x) { return show(ds, i, x); } };
     });
     chartBox(c, function (box) { lines(box, panels, yrs, { aName: fullName(r), bName: refName(ds), aria: fullName(r) + ' ' + kname(st.node, ds) + ' 추이' }); });
+    (function () {
+      var L = [];
+      panels.forEach(function (p, i) {
+        var a = p.a || [], i0 = -1, i1 = -1; a.forEach(function (x, k) { if (x != null) { if (i0 < 0) i0 = k; i1 = k; } });
+        if (i0 < 0 || i1 <= i0 || !a[i0]) return;
+        var g = (a[i1] / a[i0] - 1) * 100, n = yrs[i1] - yrs[i0], cg = (Math.pow(a[i1] / a[i0], 1 / n) - 1) * 100;
+        var s1 = yrs[i0] + '→' + yrs[i1] + '년 ' + J(p.title, '은', '는') + ' ' + show(ds, i, a[i0]) + '에서 ' + RO(show(ds, i, a[i1])) + ' **' + fmt(Math.abs(g), 1) + '% ' + (Math.round(g * 10) === 0 ? '변화 없음' : g > 0 ? '증가' : '감소') + '**(연평균 ' + signed(cg, 1) + '%)';
+        if (p.b && p.b[i0] && p.b[i1] != null) { var gb = (p.b[i1] / p.b[i0] - 1) * 100, df = Math.round(g * 10) / 10 - Math.round(gb * 10) / 10; s1 += ', ' + refName(ds) + ' 같은 업종(' + signed(gb, 1) + '%)보다 ' + (Math.round(df * 10) === 0 ? '같은 흐름' : fmt(Math.abs(df), 1) + '%p ' + (df > 0 ? '높음' : '낮음')); }
+        L.push(s1);
+        var mx = -Infinity, im = -1; a.forEach(function (x, k) { if (x != null && x > mx) { mx = x; im = k; } });
+        if (im !== i1 && im > i0) L.push(p.title + ' 정점은 ' + yrs[im] + '년(' + show(ds, i, mx) + ')이고 ' + yrs[i1] + '년은 그보다 ' + fmt(Math.abs((a[i1] / mx - 1) * 100), 1) + '% 적음');
+      });
+      readBox(c, L);
+    })();
     var head = ['연도'];
     D.series.forEach(function (s, i) { head.push(s + '(' + D.unit[i] + ')'); });
     if (!isRef) D.series.forEach(function (s, i) { head.push(refName(ds) + ' ' + s); });
@@ -1053,6 +1085,21 @@
       }
       cb._draw = draw; requestAnimationFrame(function () { cb._w = cb.clientWidth; draw(); }); if (ro) ro.observe(cb);
       box.appendChild(el('p', 'note', '막대를 누르면 그 지역 화면으로 넘어갑니다. ' + yrs[yi] + '년 기준이며 값이 비공개인 지역은 그래프에서 뺐습니다.'));
+      if (withL.length >= 3) (function () {
+        var L = [], me = withL.filter(function (q) { return q.id === st.rid; })[0], N = withL.length, scope = isGroup(r) ? N + '개 권역' : r.level === 2 ? BY[par].name + ' 안 ' + N + '개 시군구' : N + '개 시도', sum = withL.reduce(function (t, z) { return t + (z.x || 0); }, 0);
+        if (root) {
+          L.push(yrs[yi] + '년 ' + D.series[si] + ' 상위는 ' + withL.slice(0, 3).map(function (q) { return q.name + '(' + show(ds, si, q.x) + ')'; }).join(', ') + ', 가장 적은 곳은 ' + withL[N - 1].name + '(' + show(ds, si, withL[N - 1].x) + ')');
+          if (me) L.push(J(fullName(r), '은', '는') + ' ' + scope + ' 가운데 **' + rank[me.id] + '위**' + (sum ? '로 합계의 ' + fmt(me.x / sum * 100, 1) + '%' : ''));
+        } else {
+          L.push(yrs[yi] + '년 ' + kname(st.node, ds) + ' 입지계수 상위는 ' + withL.slice(0, 3).map(function (q) { return q.name + '(' + fmt(q.lq, 2) + ')'; }).join(', '));
+          if (me) L.push(J(fullName(r), '은', '는') + ' 입지계수 **' + fmt(me.lq, 2) + '**로 ' + scope + ' 가운데 ' + rank[me.id] + '위' + (me.lq >= 1 ? ', 지역 안 이 업종 비중이 ' + refName(ds) + ' 평균의 ' + fmt(me.lq, 2) + '배' : ', 지역 안 이 업종 비중이 ' + refName(ds) + ' 평균보다 낮음'));
+          var over = withL.filter(function (q) { return q.lq >= 1; }).length;
+          L.push('입지계수 1.0 이상(특화)인 곳은 ' + scope + ' 가운데 ' + over + '곳');
+          var bigX = withL.slice().sort(function (a2, b2) { return (b2.x || 0) - (a2.x || 0); })[0];
+          if (bigX && sum) L.push(D.series[si] + ' 규모가 가장 큰 곳은 ' + bigX.name + '(' + show(ds, si, bigX.x) + ', 합계의 ' + fmt(bigX.x / sum * 100, 1) + '%)');
+        }
+        readBox(c, L, { into: box });
+      })();
       // 전체 산업은 지역 안 비중이 늘 100%, 입지계수가 늘 1이라 두 칸을 뺀다
       var head = root ? ['지역', D.series[si] + '(' + D.unit[si] + ')', '순위'] : ['지역', D.series[si] + '(' + D.unit[si] + ')', '지역 안 비중(%)', '입지계수', '순위'];
       table(box, head, rows.map(function (q) {
@@ -1090,7 +1137,18 @@
         };
       }), { max: ax.max, ticks: ax.ticks, tickFmt: compact, valFmt: function (x) { return compact(x); }, aria: fullName(r) + ' 수출 상위 품목(백만 달러)' });
     });
-    c.appendChild(el('p', 'note', '막대 단위는 백만 달러입니다. 현시비교우위(RCA)는 지역 수출에서 그 품목이 차지하는 비중을 전국 비중으로 나눈 값으로, 입지계수와 같은 방식입니다.'));
+    c.appendChild(el('p', 'note', '막대 단위는 백만 달러입니다. 현시비교우위(RCA)는 지역 수출에서 그 품목이 차지하는 비중을 전국 비중으로 나눈 값으로, 입지계수와 같은 방식입니다.'))
+    if (allX.length >= 3 && ex) (function () {
+      var L = [], usd = function (x) { var e = x / 1e5; return fmt(e, e >= 100 ? 0 : 1) + '억 달러'; }, t3 = allX.slice(0, 3), s3 = t3.reduce(function (t, i) { return t + i.x; }, 0);
+      var g0 = cagrW(ty.map(function (y, k) { return tot(tr, k, 0); }), ty);
+      L.push(ty[ti] + '년 ' + fullName(r) + ' 수출은 **' + usd(ex) + '**' + (isNat ? '' : '로 전국 수출의 ' + fmt(ex / nex * 100, 1) + '%') + (g0 == null ? '' : ', ' + ty[w0(ty)] + '~' + ty[ti] + '년 연평균 ' + signed(g0, 1) + '%'));
+      L.push('상위 품목은 ' + t3.map(function (i) { return i.name + '(' + fmt(i.x / ex * 100, 1) + '%)'; }).join(', ') + '이며 세 품목이 수출의 ' + fmt(s3 / ex * 100, 1) + '%');
+      var big = allX.filter(function (i) { return i.x / ex >= 0.01; });
+      if (!isNat) { var rr = big.filter(function (i) { return i.rca != null; }).sort(function (a2, b2) { return b2.rca - a2.rca; }); if (rr.length) L.push('수출 비중 1% 이상 품목 중 전국보다 특히 강한(현시비교우위가 가장 높은) 품목은 ' + rr[0].name + '(' + fmt(rr[0].rca, 2) + ')'); }
+      var gg = big.filter(function (i) { return i.g != null; }).sort(function (a2, b2) { return b2.g - a2.g; });
+      if (gg.length >= 3) L.push(ty[w0(ty)] + '~' + ty[ti] + '년 연평균 증가율은 ' + J(gg[0].name + '(' + signed(gg[0].g, 1) + '%)', '이', '가') + ' 가장 높고 ' + J(gg[gg.length - 1].name + '(' + signed(gg[gg.length - 1].g, 1) + '%)', '이', '가') + ' 가장 낮음(비중 1% 이상 품목)');
+      readBox(c, L);
+    })();;
     var head = ['품목(HS)', ty[ti] + '년 수출(천 달러)', '비중(%)'];
     if (!isNat) head.push('RCA');
     head.push('연평균 증가율(%)', ty[ti] + '년 수입(천 달러)');
