@@ -53,7 +53,9 @@
   function than(lbl, a, b, more, less, abs) { // '그 앞 12개월(3,773건)보다 0.3% 적습니다.' / '…과 같습니다.'
     if (a === b) return J(lbl, '과', '와') + ' 같습니다.';
     var p = pct(a, b);
-    return lbl + '보다 ' + (p != null && r(Math.abs(p), 1) > 0 ? fmt(Math.abs(p), 1) + '%' : abs(Math.abs(a - b))) + ' ' + (a > b ? more : less) + '.';
+    if (p != null && r(Math.abs(p), 1) > 0) return lbl + '보다 ' + fmt(Math.abs(p), 1) + '% ' + (a > b ? more : less) + '.';
+    if (!abs) return J(lbl, '과', '와') + ' 같은 수준입니다.'; // 가격: 변화율이 0.0%로 보이면
+    return lbl + '보다 ' + abs(Math.abs(a - b)) + ' ' + (a > b ? more : less) + '.';
   }
   function hiLo(grp, metric, noun, hi, lo, f) { // '거래 10건 이상인 구간 가운데 ㎡당 중위 가격이 가장 높은 구간은 A(…), 가장 낮은 구간은 B(…)'
     if (f(hi.v) === f(lo.v)) return grp + ' 가운데 ' + J(metric, '은', '는') + ' 모두 ' + RO(f(hi.v)) + ' 같음';
@@ -370,7 +372,7 @@
     if (i >= 0) {
       L.push(ym(F.done) + ' 거래 ' + fmt(F.n[i]) + '건' + (F.u[i] != null ? ', ㎡당 중위 가격 ' + fmt(F.u[i], ud) + '만 원' : '') + (F.p[i] != null ? ', 중위 거래금액 ' + man(F.p[i]) : '') + '입니다.');
       if (row && row.l[0]) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래는 ' + fmt(row.l[0]) + '건' + (row.q[0] ? '으로 ' + than('그 앞 12개월(' + fmt(row.q[0]) + '건)', row.l[0], row.q[0], '많습니다', '적습니다', function (x) { return fmt(x) + '건'; }) : '입니다(그 앞 12개월에는 거래가 없었습니다).'));
-      if (row && row.l[2] != null && row.q[2]) L.push('같은 기간 ㎡당 중위 가격은 ' + fmt(row.l[2], ud) + '만 원으로 ' + than('그 앞 12개월(' + fmt(row.q[2], ud) + '만 원)', r(row.l[2], ud), r(row.q[2], ud), '높습니다', '낮습니다', function (x) { return fmt(x, ud) + '만 원'; }));
+      if (row && row.l[2] != null && row.q[2]) L.push('같은 기간 ㎡당 중위 가격은 ' + fmt(row.l[2], ud) + '만 원으로 ' + than('그 앞 12개월(' + fmt(row.q[2], ud) + '만 원)', row.l[2], row.q[2], '높습니다', '낮습니다'));
     }
     var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, nb(x))); }); ht.appendChild(ul);
     hero.appendChild(ht);
@@ -409,9 +411,9 @@
     tableView(c, ['연도', '거래(건)', '중위 거래금액(만 원)', '㎡당 중위(만 원)'], yr.map(function (y) { return [y[0] + '년' + (String(y[0]) === F.t1.slice(0, 4) && F.t1.slice(4) !== '12' ? '(' + (+F.t1.slice(4)) + '월까지)' : ''), fmt(y[1]), fmt(y[2]), fmt(y[3], ud)]; }));
     var dl = dlBar(c);
     csvBtn(dl, '월별 CSV', nm + '_' + TY[t].nm + '_월별', ['시군구', '계약 연월', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)', '신고 기간 중'], function () {
-      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.n[k], F.p[k], F.u[k] == null ? '' : r(F.u[k], 2), k > di ? '예' : '']; });
+      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.n[k], F.p[k], F.u[k] == null ? '' : r(F.u[k], 4), k > di ? '예' : '']; });
     });
-    csvBtn(dl, '연도별 CSV', nm + '_' + TY[t].nm + '_연도별', ['시군구', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'], function () { return (F.year || []).map(function (y) { return [nm, y[0], y[1], y[2], y[3] == null ? '' : r(y[3], 2)]; }); });
+    csvBtn(dl, '연도별 CSV', nm + '_' + TY[t].nm + '_연도별', ['시군구', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'], function () { return (F.year || []).map(function (y) { return [nm, y[0], y[1], y[2], y[3] == null ? '' : r(y[3], 4)]; }); });
     src(c, t);
     return c;
   }
@@ -462,7 +464,7 @@
       tableView(cc, ['연도'].concat(labs.map(bandLab)), ys.slice().reverse().map(function (yy) { return [yy + '년' + (yy === lastY && partial ? '(' + (+F.t1.slice(4)) + '월까지)' : '')].concat(labs.map(function (k) { var x = by[k][yy]; return x && x[3] != null ? fmt(x[3], ud) + ' (' + fmt(x[1]) + '건)' : '–'; })); }));
     }
     csvBtn(dlBar(cc), 'CSV 내려받기', nm + '_' + TY[t].nm + '_전용면적별_연도별', ['시군구', '전용면적(㎡, 초과~이하)', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'], function () {
-      var out = []; labs.forEach(function (k) { F.band[k].y.forEach(function (y) { out.push([nm, bandLab(k), y[0], y[1], y[2], y[3] == null ? '' : r(y[3], 2)]); }); out.push([nm, bandLab(k), '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', F.band[k].l[0], F.band[k].l[1], F.band[k].l[2] == null ? '' : r(F.band[k].l[2], 2)]); out.push([nm, bandLab(k), '앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', F.band[k].q[0], F.band[k].q[1], F.band[k].q[2] == null ? '' : r(F.band[k].q[2], 2)]); }); return out;
+      var out = []; labs.forEach(function (k) { F.band[k].y.forEach(function (y) { out.push([nm, bandLab(k), y[0], y[1], y[2], y[3] == null ? '' : r(y[3], 4)]); }); out.push([nm, bandLab(k), '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', F.band[k].l[0], F.band[k].l[1], F.band[k].l[2] == null ? '' : r(F.band[k].l[2], 4)]); out.push([nm, bandLab(k), '앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', F.band[k].q[0], F.band[k].q[1], F.band[k].q[2] == null ? '' : r(F.band[k].q[2], 4)]); }); return out;
     });
     src(cc, t);
   }
@@ -515,7 +517,7 @@
     var dl = dlBar(cc);
     var yh = rent ? ['시군구', '법정동', '연도', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'] : ['시군구', '법정동', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'];
     csvBtn(dl, '법정동 연도별 CSV', nm + '_' + TY[t].nm + '_법정동_연도별', yh, function () {
-      var out = []; names.slice().sort().forEach(function (k) { var d = F.dong[k]; d.y.forEach(function (y) { out.push([nm, k].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 2) : v; }))); }); out.push([nm, k, '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')'].concat(d.l.map(function (v) { return v == null ? '' : v; }))); out.push([nm, k, '앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')'].concat(d.q.map(function (v) { return v == null ? '' : v; }))); }); return out;
+      var out = []; names.slice().sort().forEach(function (k) { var d = F.dong[k]; d.y.forEach(function (y) { out.push([nm, k].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 4) : v; }))); }); out.push([nm, k, '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')'].concat(d.l.map(function (v) { return v == null ? '' : v; }))); out.push([nm, k, '앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')'].concat(d.q.map(function (v) { return v == null ? '' : v; }))); }); return out;
     });
     csvBtn(dl, '법정동 월별 건수 CSV', nm + '_' + TY[t].nm + '_법정동_월별건수', ['시군구', '법정동', '계약 연월', '거래 건수'], function () {
       var ts = months(F), out = []; names.slice().sort().forEach(function (k) { (F.dong[k].m || []).forEach(function (x) { out.push([nm, k, ts[x[0]].slice(0, 4) + '-' + ts[x[0]].slice(4), x[1]]); }); }); return out;
@@ -544,12 +546,12 @@
     if (most && tot) L.push('최근 12개월 ' + (rent ? '전월세 ' : '') + '거래가 가장 많은 ' + J(noun, '은', '는') + ' **' + catLab(k0, most) + '**(' + fmt(cnt(most)) + '건, 전체 ' + fmt(tot) + '건의 ' + fmt(cnt(most) / tot * 100, 1) + '%)');
     var en = items.filter(function (k) { return cntU(k) >= 10 && C.items[k].l[ui] != null; }).sort(function (a, b) { return C.items[b].l[ui] - C.items[a].l[ui]; });
     if (en.length >= 2) L.push(hiLo((rent ? '전세' : '거래') + ' 10건 이상인 ' + noun, metric, '것', { name: catLab(k0, en[0]), v: C.items[en[0]].l[ui] }, { name: catLab(k0, en[en.length - 1]), v: C.items[en[en.length - 1]].l[ui] }, manU(ud)));
-    if (most && C.items[most].q[ui] && C.items[most].l[ui] != null) { var m1 = C.items[most]; L.push(catLab(k0, most) + '의 ' + J(metric, '은', '는') + ' ' + RO(fmt(m1.l[ui], ud) + '만 원') + ' ' + than('그 앞 12개월(' + fmt(m1.q[ui], ud) + '만 원)', r(m1.l[ui], ud), r(m1.q[ui], ud), '높음', '낮음', manU(ud)).replace(/\.$/, '').replace(/같습니다$/, '같음')); }
+    if (most && C.items[most].q[ui] && C.items[most].l[ui] != null) { var m1 = C.items[most]; L.push(catLab(k0, most) + '의 ' + J(metric, '은', '는') + ' ' + RO(fmt(m1.l[ui], ud) + '만 원') + ' ' + than('그 앞 12개월(' + fmt(m1.q[ui], ud) + '만 원)', m1.l[ui], m1.q[ui], '높음', '낮음').replace(/\.$/, '').replace(/같습니다$/, '같음').replace(/같은 수준입니다$/, '같은 수준')); }
     read(cc, L);
     tableView(cc, [C.label, '거래(건)', rent ? '전세 중위 보증금' : '중위 거래금액', (rent ? '전세 ' : '') + '㎡당 중위(만 원)', '앞 12개월 ㎡당', '변화(%)'], items.slice().sort(function (a, b) { return cnt(b) - cnt(a); }).map(function (k) { var x = C.items[k]; return [catLab(k0, k), fmt(cnt(k)), man(x.l[1]), fmt(x.l[ui], ud), fmt(x.q[ui], ud), sgp(pct(x.l[ui], x.q[ui]), 1)]; }));
     var hd = rent ? ['시군구', '분류', '이름', '연도', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'] : ['시군구', '분류', '이름', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'];
     csvBtn(dlBar(cc), 'CSV 내려받기', nm + '_' + TY[t].nm + '_' + keys.map(function (k) { return F.cat[k].label; }).join('_') + '_연도별', hd, function () {
-      var out = []; keys.forEach(function (kk) { var Cx = F.cat[kk]; Object.keys(Cx.items).forEach(function (k) { var x = Cx.items[k]; x.y.forEach(function (y) { out.push([nm, Cx.label, catLab(kk, k)].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 2) : v; }))); }); out.push([nm, Cx.label, catLab(kk, k), '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')'].concat(x.l.map(function (v) { return v == null ? '' : v; }))); }); }); return out;
+      var out = []; keys.forEach(function (kk) { var Cx = F.cat[kk]; Object.keys(Cx.items).forEach(function (k) { var x = Cx.items[k]; x.y.forEach(function (y) { out.push([nm, Cx.label, catLab(kk, k)].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 4) : v; }))); }); out.push([nm, Cx.label, catLab(kk, k), '최근 12개월(' + c.win[0] + '~' + c.win[1] + ')'].concat(x.l.map(function (v) { return v == null ? '' : v; }))); }); }); return out;
     });
     src(cc, t);
   }
@@ -597,8 +599,8 @@
     var ch = rent ? ['시도', '시군구', '시군구 코드', '기간', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'] : ['시도', '시군구', '시군구 코드', '기간', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'];
     csvBtn(dlBar(cc), 'CSV 내려받기', '대구경북_32개시군구_' + TY[t].nm + '_최근12개월', ch, function () {
       var out = [];
-      SUM.sgg.forEach(function (s) { var x = c.rows[s.code]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([s.sido, s.name, s.code, p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 2) : v); }))); }); });
-      ['대구', '경북', '전체'].forEach(function (g) { var x = c.ref && c.ref[g]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([g === '전체' ? '대구·경북' : g, '전체', '', p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 2) : v); }))); }); });
+      SUM.sgg.forEach(function (s) { var x = c.rows[s.code]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([s.sido, s.name, s.code, p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 4) : v); }))); }); });
+      ['대구', '경북', '전체'].forEach(function (g) { var x = c.ref && c.ref[g]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([g === '전체' ? '대구·경북' : g, '전체', '', p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 4) : v); }))); }); });
       return out;
     });
     src(cc, t, '대구 군위군에는 2023년 7월 대구 편입 전(경북 군위군) 거래도 들어 있음');
@@ -701,9 +703,9 @@
     read(c, L);
     var dl = dlBar(c);
     csvBtn(dl, '월별 CSV', nm + '_' + TY[t].nm + '_월별', ['시군구', '계약 연월', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)', '월세 비중(%)', '신고 기간 중'], function () {
-      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.nj[k], F.dj[k], F.uj[k] == null ? '' : r(F.uj[k], 2), F.nw[k], F.dw[k], F.rw[k], ws[k] == null ? '' : r(ws[k], 2), k > di ? '예' : '']; });
+      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.nj[k], F.dj[k], F.uj[k] == null ? '' : r(F.uj[k], 4), F.nw[k], F.dw[k], F.rw[k], ws[k] == null ? '' : r(ws[k], 2), k > di ? '예' : '']; });
     });
-    csvBtn(dl, '연도별 CSV', nm + '_' + TY[t].nm + '_연도별', ['시군구', '연도', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'], function () { return (F.year || []).map(function (y) { return [nm].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 2) : v; })); }); });
+    csvBtn(dl, '연도별 CSV', nm + '_' + TY[t].nm + '_연도별', ['시군구', '연도', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'], function () { return (F.year || []).map(function (y) { return [nm].concat(y.map(function (v, j) { return v == null ? '' : j === 3 ? r(v, 4) : v; })); }); });
     src(c, t);
   }
   function rentPriceCard(cards, F, t, nm) {
@@ -737,7 +739,7 @@
     }
     read(c, L);
     csvBtn(dlBar(c), 'CSV 내려받기', nm + '_' + TY[t].nm + '_보증금_월세_월별', ['시군구', '계약 연월', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)', '신고 기간 중'], function () {
-      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.dj[k], F.uj[k] == null ? '' : r(F.uj[k], 2), F.dw[k], F.rw[k], k > di ? '예' : '']; });
+      return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.dj[k], F.uj[k] == null ? '' : r(F.uj[k], 4), F.dw[k], F.rw[k], k > di ? '예' : '']; });
     });
     src(c, t);
   }
