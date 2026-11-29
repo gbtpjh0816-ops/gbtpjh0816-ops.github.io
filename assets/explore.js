@@ -4455,7 +4455,7 @@
     var wrap = el('div', 'rx-tbl po-mxw'); c.appendChild(wrap);
     var tb = el('table', 'mini po-pm'), th = el('thead'), tr = el('tr'); tr.appendChild(el('th', null, '분야'));
     PO_COLS.forEach(function (s) { var h = el('th', 'po-ch j65-h-' + PO.RS[s].id, poShortName(s)); tr.appendChild(h); });
-    tr.appendChild(el('th', 'num', '세 정책 일치')); th.appendChild(tr); tb.appendChild(th);
+    tr.appendChild(el('th', 'num', '일치(곳)')); th.appendChild(tr); tb.appendChild(th);
     var bd = el('tbody'), agree = {};
     PO.fields.forEach(function (f) {
       var r = el('tr'); r.appendChild(el('th', 'j65-fn', f[1])); var full = 0;

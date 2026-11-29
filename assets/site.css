@@ -641,7 +641,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .kcrumb { line-height: 1.9; }
 .kcrumb b { color: var(--ink); }
 .lnk { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-.rx-tbl { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.rx-tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 .rx-tbl table.mini { min-width: 100%; }
 .rx-tbl thead th { position: sticky; top: 0; z-index: 1; }
 .rx-tbl table.mini td:not(.num) { white-space: normal; min-width: 8em; font-weight: 400; }
