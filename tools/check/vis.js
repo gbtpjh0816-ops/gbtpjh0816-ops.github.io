@@ -71,10 +71,10 @@ function audit() {
     if (!isSvg) {
       const rr = [...r.getClientRects()];
       let box = null, scroller = false;
-      for (let a = el; a && a !== document.body; a = a.parentElement) {
+      for (let a = el; a && a !== document.body; a = a.parentElement) { // 가로로 밀리는 상자 안이면 넘쳐도 정상
         const ca = getComputedStyle(a);
-        if (/auto|scroll/.test(ca.overflowX)) { scroller = true; break; }
-        if (a !== el && (parseFloat(ca.borderLeftWidth) > 0 || rgba(ca.backgroundColor)[3] > 0.5) && ca.display !== 'inline') { box = a; break; }
+        if (/auto|scroll/.test(ca.overflowX) || ca.display === 'contents' && a.closest('.nav-row')) { scroller = true; break; }
+        if (!box && a !== el && (parseFloat(ca.borderLeftWidth) > 0 || rgba(ca.backgroundColor)[3] > 0.5) && ca.display !== 'inline') box = a;
       }
       if (!scroller) {
         const maxR = Math.max(...rr.map(z => z.right)), minL = Math.min(...rr.map(z => z.left));

@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129c4';
+  var VER = '20261129c5';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
@@ -238,19 +238,25 @@
   /* 값 읽는 띠 */
   function band(box, segs, marks, o) {
     o = o || {};
-    var w = Math.max(280, Math.round(box.clientWidth || 480)), h = 78, l = 6, r = 6, y = 30, bh = 14, dx = 8, dy = -6;
-    var lo = segs[0].from, hi = segs[segs.length - 1].to, svg = svgIn(box, w, h, o.aria), sw = (w - l - r - dx) / segs.length;
+    // 아직 화면에 붙기 전이면(너비 0) 붙은 뒤 실제 너비로 그린다 — 기본 너비로 그리면 휴대폰에서 글자가 작게 줄어든다
+    if (!box.clientWidth && (o._try = (o._try || 0) + 1) < 40) { requestAnimationFrame(function () { band(box, segs, marks, o); }); return; }
+    box.textContent = '';
+    // 칸 너비를 실제 화면 너비로 잡아 글자가 줄어들지 않게 하고, 이름이 칸보다 길면 두 줄로 엇갈려 놓는다
+    var w = Math.max(220, Math.round(box.clientWidth || 480)), l = 6, r = 6, y = 30, bh = 14, dx = 8, dy = -6;
+    var sw = (w - l - r - dx) / segs.length, longest = Math.max.apply(null, segs.map(function (s) { return s.label.length; }));
+    var stag = sw < longest * 12 + 8, h = stag ? 94 : 78;
+    var lo = segs[0].from, hi = segs[segs.length - 1].to, svg = svgIn(box, w, h, o.aria);
     function X(v) {
       v = Math.max(lo, Math.min(hi, v));
       for (var k = 0; k < segs.length; k++) if (v <= segs[k].to || k === segs.length - 1) return l + (k + (v - segs[k].from) / (segs[k].to - segs[k].from)) * sw;
       return l;
     }
-    segs.forEach(function (s) {
+    segs.forEach(function (s, k) {
       var x = X(s.from), ww = X(s.to) - x, g = S('g', {}, svg);
       block3d(g, x, y, ww - 1, bh, 'bar ' + s.cls, dx, dy);
-      T(svg, x + ww / 2, y + bh + 15, s.label, 'ink', 'middle').style.fontSize = '11px';
+      T(svg, x + ww / 2, y + bh + 16 + (stag && k % 2 ? 15 : 0), s.label, 'ink', 'middle').style.fontSize = '12px';
     });
-    (o.cuts || segs.slice(1).map(function (s) { return s.from; })).forEach(function (v) { T(svg, X(v), y + bh + 29, fmt(v, o.cd == null ? 2 : o.cd).replace(/\.?0+$/, ''), '', 'middle').style.fontSize = '10px'; });
+    (o.cuts || segs.slice(1).map(function (s) { return s.from; })).forEach(function (v) { T(svg, X(v), y + bh + (stag ? 46 : 31), fmt(v, o.cd == null ? 2 : o.cd).replace(/\.?0+$/, ''), '', 'middle').style.fontSize = '11px'; });
     marks.forEach(function (m) {
       if (m.v == null || !isFinite(m.v)) return;
       var x = X(m.v);
