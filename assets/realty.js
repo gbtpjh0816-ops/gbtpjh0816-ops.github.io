@@ -1,5 +1,5 @@
-/* 부동산 실거래 분석: 국토교통부 실거래가 신고 자료(공공데이터포털 오픈API)를 대구·경북 32개 시군구별로 보여 준다.
-   자료는 data/rtms(매주 월요일 자동 갱신, scripts/build_rtms.py 가 집계). 계약한 달 기준이고 해제된 거래·지분 거래는 뺐다.
+/* 부동산 실거래 분석: 국토교통부 실거래가 신고 자료(공공데이터포털 오픈API)를 전국 시군구별로 보여 준다.
+   자료는 data/rtms(자동 갱신, scripts/build_rtms.py 가 집계). 계약한 달 기준이고 해제된 거래·지분 거래는 뺐다.
    그래프마다 '그래프 읽기'(숫자의 크기·방향만, 전망·투자 판단 없음)와 전체 자료 CSV 단추를 둔다. window.GBT */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
-  var st = { sgg: '47113', range: 0, y0: null, y1: null, sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
+  var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
   var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
@@ -84,7 +84,11 @@
     return FILES[k];
   }
   function sggOf(code) { var s = (SUM && SUM.sgg || []).filter(function (x) { return x.code === code; })[0]; return s || null; }
-  function full(code) { var s = sggOf(code); return !s ? code : s.sido === '대구' ? '대구 ' + s.name : s.name; }
+  function full(code) { var s = sggOf(code); return !s ? code : s.sido === '세종' ? s.name : s.sido + ' ' + s.name; } // 전국에 같은 이름(중구·고성군 등)이 있어 시도를 붙임
+  function sidoOf(code) { var s = sggOf(code); return s ? s.sido : ''; }
+  function sidoList() { if (SUM.sido && SUM.sido.length) return SUM.sido; var seen = {}, out = []; SUM.sgg.forEach(function (s) { if (!seen[s.sido]) { seen[s.sido] = 1; out.push({ name: s.sido, full: s.sido }); } }); return out; }
+  function sidoFull(nm) { var x = sidoList().filter(function (o) { return o.name === nm; })[0]; return x && x.full ? x.full : nm; }
+  function nSgg() { return SUM.sgg.length; }
   function has(t) { var m = SUM && SUM.types && SUM.types[t]; return !!(m && m.t0 && m.used > 0); }
   function months(o) { var out = [], a = mi(o.t0), b = mi(o.t1); for (var m = a; m <= b; m++) out.push(tOf(m)); return out; }
   function srcLine(t) { return '자료: 국토교통부 「' + TY[t].ds + '」(공공데이터포털 오픈API), 계약일 기준' + (/rent$/.test(t) ? '' : t === 'land' || t === 'nrg' || t === 'indu' ? ', 해제·지분 거래 제외' : ', 해제 거래 제외'); }
@@ -319,7 +323,7 @@
   function winLab(ts, w) { return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
 
   /* ── 읽기 문장 ─────────────────────────── */
-  function cmpRank(t, key, code) { // 32개 시군구 가운데 순위(높은 순)
+  function cmpRank(t, key, code) { // 전국 시군구 가운데 순위(높은 순)
     var c = SUM.cmp[t]; if (!c) return null;
     var k = c.keys.indexOf(key); if (k < 0) return null;
     var it = Object.keys(c.rows).map(function (cd) { return { c: cd, v: c.rows[cd].l[k] }; }).filter(function (x) { return x.v != null && (key.charAt(0) === 'n' || x.v > 0); });
@@ -359,7 +363,7 @@
     }
     var c = SUM.cmp[t], ra = cmpRank(t, 'n', F.code), rb = cmpRank(t, 'u', F.code);
     if (c && ra && !ra.v) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ')에는 ' + nm + ' ' + tn + ' 거래가 없었음');
-    else if (c && ra) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래 ' + fmt(ra.v) + '건은 ' + ra.of + '개 시군구 가운데 ' + ra.pos + '위' + (rb ? ', ㎡당 중위 가격 ' + fmt(rb.v, ud) + '만 원은 ' + rb.pos + '위' : ''));
+    else if (c && ra) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래 ' + fmt(ra.v) + '건은 전국 ' + ra.of + '개 시군구 가운데 ' + ra.pos + '위' + (rb ? ', ㎡당 중위 가격 ' + fmt(rb.v, ud) + '만 원은 ' + rb.pos + '위' : ''));
     return L;
   }
 
@@ -559,10 +563,10 @@
     src(cc, t);
   }
 
-  /* 32개 시군구 비교 */
+  /* 시군구·시도 비교: 고른 시도 안 시군구 / 시도별 / 전국 시군구 */
   function cmpCard(cards, t, code) {
     var c = SUM.cmp[t]; if (!c) return null;
-    var rent = isRent(t), ud = TY[t].ud;
+    var rent = isRent(t), ud = TY[t].ud, sd = sidoOf(code), sdF = sidoFull(sd);
     var M = rent ? [['uj', '전세 ㎡당 중위 보증금', function (x) { return x.l[2]; }, function (v) { return fmt(v, ud) + '만 원'; }, 'price', ud, '만 원'],
       ['rw', '월세 중위 월세', function (x) { return x.l[5]; }, function (v) { return fmt(v) + '만 원'; }, 'price', 0, '만 원'],
       ['ws', '월세 비중', function (x) { var a = (x.l[0] || 0) + (x.l[3] || 0); return a ? x.l[3] / a * 100 : null; }, function (v) { return fmt(v, 1) + '%'; }, 'rate', 1, '%'],
@@ -574,41 +578,62 @@
         ['nc', '거래 건수 1년 변화', function (x) { return pct(x.l[0], x.q[0]); }, function (v) { return sgp(v, 1) + '%'; }, 'rate', 1, '%'],
         ['p', '중위 거래금액', function (x) { return x.l[1]; }, function (v) { return man(v); }, 'price', 0, '만 원']];
     var mk = st.cmp[t] || M[0][0], m = M.filter(function (x) { return x[0] === mk; })[0] || M[0];
-    var cc = card(cards, '32개 시군구 비교', '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 모아 낸 값입니다. 변화는 그 앞 12개월(' + ym(c.prev[0]) + '~' + ym(c.prev[1]) + ')과 비교했습니다. 고른 시군구는 진하게, 점선은 대구·경북 전체입니다. 막대를 누르면 그 시군구로 바뀝니다.', true);
+    var scope = st.scope === 'sido' || st.scope === 'nat' ? st.scope : 'sd';
+    var nIn = SUM.sgg.filter(function (s) { return s.sido === sd; }).length;
+    var title = scope === 'sido' ? '시도별 비교' : scope === 'nat' ? '전국 시군구 비교' : sdF + ' 시군구 비교';
+    var cc = card(cards, title, '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 모아 낸 값입니다. 변화는 그 앞 12개월(' + ym(c.prev[0]) + '~' + ym(c.prev[1]) + ')과 비교했습니다. ' +
+      (scope === 'sido' ? '고른 시도는 진하게, 점선은 전국입니다.' : scope === 'nat' ? '전국 시군구 가운데 위·아래 15곳과 고른 시군구를 보여 줍니다(전체는 표와 CSV). 점선은 전국입니다. 막대를 누르면 그 시군구로 바뀝니다.' : '고른 시군구는 진하게, 점선은 ' + sdF + ' 전체입니다. 막대를 누르면 그 시군구로 바뀝니다.'), true);
+    chips(cc, [['sd', sd + ' 안 시군구'], ['sido', '시도별'], ['nat', '전국 시군구']], scope, function (v) { st.scope = v; var y = window.scrollY; show(cur); window.scrollTo(0, y); }, '비교 범위');
     chips(cc, M.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.cmp[t] = v; var y = window.scrollY; show(cur); window.scrollTo(0, y); }, '비교 지표');
-    // 가운데 값·변화율을 낸 거래 수(전세 값은 전세, 월세 값은 월세). 10건이 안 되면 막대 이름 옆에 건수를 적는다
     var few = { u: 0, p: 0, uc: 0, nc: 0, uj: 0, rw: 3 }[m[0]], cntOf = function (x) { return few == null || !x ? null : x.l[few] || 0; };
-    var rows = SUM.sgg.map(function (s) { var x = c.rows[s.code], v = x ? m[2](x) : null, k = cntOf(x); return { code: s.code, name: full(s.code), label: full(s.code) + (k != null && k < 10 ? ' (' + fmt(k) + '건)' : ''), k: k, v: v, hi: s.code === code, x: x, tip: k != null ? [[rent ? (few === 3 ? '월세' : '전세') : '거래', fmt(k) + '건']] : null }; })
-      .filter(function (x) { return x.v != null && isFinite(x.v) && (m[4] !== 'price' || x.v > 0); }).sort(function (a, b) { return b.v - a.v || (a.code < b.code ? -1 : 1); });
-    rows.forEach(function (x) { x.on = function () { st.sgg = x.code; show(cur); var tp = $('.rt-bar-top'); if (tp) tp.scrollIntoView({ block: 'start' }); }; });
-    var ref = c.ref && c.ref['전체'] ? m[2](c.ref['전체']) : null;
-    hbars(chartBox(cc), rows, { fmt: m[3], name: m[1], ref: ref != null && isFinite(ref) ? { v: ref, label: '대구·경북 전체' } : null, aria: '32개 시군구 ' + m[1] });
+    var ok = function (v) { return v != null && isFinite(v) && (m[4] !== 'price' || v > 0); };
+    var nat = c.ref && c.ref['전국'] ? m[2](c.ref['전국']) : null, sdv = c.ref && c.ref[sd] ? m[2](c.ref[sd]) : null;
+    var nmOf = function (s) { return scope === 'sd' ? s.name : full(s.code); }; // 시도 안 비교는 시도 이름을 떼고
+    var all = SUM.sgg.map(function (s) { var x = c.rows[s.code], v = x ? m[2](x) : null, k = cntOf(x); return { code: s.code, sido: s.sido, name: nmOf(s), label: nmOf(s) + (k != null && k < 10 ? ' (' + fmt(k) + '건)' : ''), k: k, v: v, hi: s.code === code, x: x, tip: k != null ? [[rent ? (few === 3 ? '월세' : '전세') : '거래', fmt(k) + '건']] : null }; })
+      .filter(function (x) { return ok(x.v); }).sort(function (a, b) { return b.v - a.v || (a.code < b.code ? -1 : 1); });
+    all.forEach(function (x) { x.on = function () { st.sgg = x.code; show(cur); var tp = $('.rt-bar-top'); if (tp) tp.scrollIntoView({ block: 'start' }); }; });
+    var rows, refv, refName, L = [];
+    if (scope === 'sido') {
+      rows = sidoList().map(function (o) { var x = c.ref && c.ref[o.name], v = x ? m[2](x) : null; return { code: o.name, name: o.name, label: o.name, v: v, hi: o.name === sd, x: x }; }).filter(function (x) { return ok(x.v); }).sort(function (a, b) { return b.v - a.v; });
+      rows.forEach(function (x) { x.on = function () { var f = SUM.sgg.filter(function (s) { return s.sido === x.name; })[0]; if (f) { st.sgg = f.code; st.scope = 'sido'; show(cur); } }; });
+      refv = nat; refName = '전국';
+    } else if (scope === 'nat') {
+      var top = all.slice(0, 15), bot = all.length > 30 ? all.slice(-15) : all.slice(15);
+      rows = top.concat(bot); if (!rows.some(function (x) { return x.code === code; })) { var me = all.filter(function (x) { return x.code === code; })[0]; if (me) rows.splice(15, 0, me); }
+      rows = rows.filter(function (x, i, a) { return a.indexOf(x) === i; });
+      refv = nat; refName = '전국';
+    } else { rows = all.filter(function (x) { return x.sido === sd; }); refv = sdv; refName = sdF + ' 전체'; }
+    hbars(chartBox(cc), rows, { fmt: m[3], name: m[1], ref: ok(refv) ? { v: refv, label: refName } : null, aria: title + ' ' + m[1] });
     if (window.GBR) {
-      var its = rows.map(function (x) { return { name: x.name, v: m[5] != null ? r(x.v, m[5]) : x.v, f: x.code === code }; }).sort(function (a, b) { return (b.f ? 1 : 0) - (a.f ? 1 : 0); }); // 같은 값이면 고른 곳이 앞(공동 순위의 맨 앞 순위)
-      var L = GBR.rank({ items: its, focus: full(code), unit: m[6], d: m[5], kind: m[4] === 'rate' ? 'rate' : 'amount', what: '최근 12개월 ' + m[1], ref: ref != null && isFinite(ref) ? { name: '대구·경북 전체', v: r(ref, m[5]) } : null, n: 3 });
-      var dg = c.ref && c.ref['대구'] ? m[2](c.ref['대구']) : null, gb = c.ref && c.ref['경북'] ? m[2](c.ref['경북']) : null;
-      if (dg != null && gb != null && isFinite(dg) && isFinite(gb)) L.push('시도 전체로는 대구 ' + m[3](dg) + ', 경북 ' + m[3](gb));
+      var pool = scope === 'sido' ? rows : scope === 'nat' ? all : rows, focus = scope === 'sido' ? sd : nmOf(sggOf(code));
+      var its = pool.map(function (x) { return { name: x.name, v: m[5] != null ? r(x.v, m[5]) : x.v, f: x.name === focus }; }).sort(function (a, b) { return (b.f ? 1 : 0) - (a.f ? 1 : 0); });
+      L = GBR.rank({ items: its, focus: focus, unit: m[6], d: m[5], kind: m[4] === 'rate' ? 'rate' : 'amount', what: '최근 12개월 ' + m[1], ref: ok(refv) ? { name: refName, v: r(refv, m[5]) } : null, n: 3 });
+      if (scope === 'sd' && ok(nat) && ok(sdv)) L.push(sdF + ' 전체 ' + m[3](sdv) + ', 전국 ' + m[3](nat));
       if (!L.length && rows.length) L.push('최근 12개월 ' + m[1] + ': ' + rows.map(function (x) { return x.name + '(' + m[3](x.v) + ')'; }).join(', '));
-      var sm = rows.filter(function (x) { return x.k != null && x.k < 10; }).sort(function (a, b) { return a.k - b.k || (a.code < b.code ? -1 : 1); }), smL = function (x) { return x.name + '(' + fmt(x.k) + '건)'; };
-      if (sm.length) L.push('최근 12개월 ' + (rent ? (few === 3 ? '월세' : '전세') + ' 거래' : '거래') + '가 10건 미만인 곳은 ' + (sm.length > 6 ? sm.length + '곳으로, 적은 순으로 ' + sm.slice(0, 6).map(smL).join(', ') + ' 등' : sm.map(smL).join(', ')));
+      if (scope !== 'sido') {
+        var sm = pool.filter(function (x) { return x.k != null && x.k < 10; }).sort(function (a, b) { return a.k - b.k || (a.code < b.code ? -1 : 1); }), smL = function (x) { return x.name + '(' + fmt(x.k) + '건)'; };
+        if (sm.length) L.push('최근 12개월 ' + (rent ? (few === 3 ? '월세' : '전세') + ' 거래' : '거래') + '가 10건 미만인 곳은 ' + (sm.length > 6 ? sm.length + '곳으로, 적은 순으로 ' + sm.slice(0, 6).map(smL).join(', ') + ' 등' : sm.map(smL).join(', ')));
+      }
       read(cc, L);
     }
-    var head = rent ? ['시군구', '전세(건)', '전세 ㎡당(만 원)', '앞 12개월 전세 ㎡당', '변화(%)', '월세(건)', '월세 중위(만 원)', '월세 비중(%)'] : ['시군구', '거래(건)', '앞 12개월 거래', '중위 거래금액', '㎡당 중위(만 원)', '앞 12개월 ㎡당', '변화(%)'];
-    var all = SUM.sgg.map(function (s) { return { code: s.code, x: c.rows[s.code] }; }).filter(function (o) { return o.x; });
+    var head = rent ? [scope === 'sido' ? '시도' : '시군구', '전세(건)', '전세 ㎡당(만 원)', '앞 12개월 전세 ㎡당', '변화(%)', '월세(건)', '월세 중위(만 원)', '월세 비중(%)'] : [scope === 'sido' ? '시도' : '시군구', '거래(건)', '앞 12개월 거래', '중위 거래금액', '㎡당 중위(만 원)', '앞 12개월 ㎡당', '변화(%)'];
     function cells(lb, x) { if (rent) { var a = (x.l[0] || 0) + (x.l[3] || 0); return [lb, fmt(x.l[0]), fmt(x.l[2], ud), fmt(x.q[2], ud), sgp(pct(x.l[2], x.q[2]), 1), fmt(x.l[3]), fmt(x.l[5]), a ? fmt(x.l[3] / a * 100, 1) : '–']; } return [lb, fmt(x.l[0]), fmt(x.q[0]), man(x.l[1]), fmt(x.l[2], ud), fmt(x.q[2], ud), sgp(pct(x.l[2], x.q[2]), 1)]; }
-    var trs = all.map(function (o) { return { pin: o.code === code, cells: cells(full(o.code), o.x) }; });
-    ['대구', '경북', '전체'].forEach(function (g) { if (c.ref && c.ref[g]) trs.push({ cells: cells(g === '전체' ? '대구·경북 전체' : g + ' 전체', c.ref[g]) }); });
+    var trs;
+    if (scope === 'sido') trs = sidoList().filter(function (o) { return c.ref && c.ref[o.name]; }).map(function (o) { return { pin: o.name === sd, cells: cells(o.name, c.ref[o.name]) }; });
+    else trs = SUM.sgg.filter(function (s) { return c.rows[s.code] && (scope === 'nat' || s.sido === sd); }).map(function (s) { return { pin: s.code === code, cells: cells(nmOf(s), c.rows[s.code]) }; });
+    if (scope === 'sd' && c.ref && c.ref[sd]) trs.push({ cells: cells(sdF + ' 전체', c.ref[sd]) });
+    if (c.ref && c.ref['전국']) trs.push({ cells: cells('전국', c.ref['전국']) });
     tableView(cc, head, trs);
     var ch = rent ? ['시도', '시군구', '시군구 코드', '기간', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)'] : ['시도', '시군구', '시군구 코드', '기간', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'];
-    csvBtn(dlBar(cc), 'CSV 내려받기', '대구경북_32개시군구_' + TY[t].nm + '_최근12개월', ch, function () {
-      var out = [];
-      SUM.sgg.forEach(function (s) { var x = c.rows[s.code]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([s.sido, s.name, s.code, p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 4) : v); }))); }); });
-      ['대구', '경북', '전체'].forEach(function (g) { var x = c.ref && c.ref[g]; if (!x) return; [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]].forEach(function (p) { out.push([g === '전체' ? '대구·경북' : g, '전체', '', p[0]].concat(p[1].map(function (v, j) { return v == null ? '' : (j === 2 ? r(v, 4) : v); }))); }); });
+    csvBtn(dlBar(cc), 'CSV 내려받기(전국 시군구·시도)', '전국_시군구_' + TY[t].nm + '_최근12개월', ch, function () {
+      var out = [], per = function (x) { return [['최근 12개월(' + c.win[0] + '~' + c.win[1] + ')', x.l], ['앞 12개월(' + c.prev[0] + '~' + c.prev[1] + ')', x.q]]; }, cv = function (v, j) { return v == null ? '' : (j === 2 ? r(v, 4) : v); };
+      SUM.sgg.forEach(function (s) { var x = c.rows[s.code]; if (!x) return; per(x).forEach(function (p) { out.push([sidoFull(s.sido), s.name, s.code, p[0]].concat(p[1].map(cv))); }); });
+      sidoList().concat([{ name: '전국', full: '전국' }]).forEach(function (o) { var x = c.ref && c.ref[o.name]; if (!x) return; per(x).forEach(function (p) { out.push([o.full || o.name, '전체', '', p[0]].concat(p[1].map(cv))); }); });
       return out;
     });
-    src(cc, t, '대구 군위군에는 2023년 7월 대구 편입 전(경북 군위군) 거래도 들어 있음');
+    src(cc, t, '시군구는 지금 행정구역 기준(바뀌기 전 코드로 신고된 거래도 지금 시군구로 모음)');
     cc._tbl = { head: head, widths: rent ? [2.2, 1, 1.2, 1.2, 1, 1, 1.1, 1] : [2.2, 1, 1.1, 1.6, 1.2, 1.2, 1], rows: trs.map(function (x) { return x.cells; }) };
-    return { h: '32개 시군구 비교(' + TY[t].nm + ', 최근 12개월)', head: head, widths: cc._tbl.widths, rows: cc._tbl.rows, src: srcLine(t).replace(/^자료:\s*/, '') };
+    return { h: title + '(' + TY[t].nm + ', 최근 12개월)', head: head, widths: cc._tbl.widths, rows: cc._tbl.rows, src: srcLine(t).replace(/^자료:\s*/, '') };
   }
 
   /* 최근 거래 목록 */
@@ -733,7 +758,7 @@
       if (m != null) L.push('같은 달 월세 중위 월세는 **' + fmt(m) + '만 원**' + (F.dw[di] != null ? '(중위 보증금 ' + man(F.dw[di]) + ')' : '') + (my != null ? ', 1년 전 ' + fmt(my) + '만 원' : ''));
       var yrs = fullYears(F, ts[a], ts[Math.min(b, di)]);
       if (yrs.length >= 2) { var y0 = yrs[0], y1 = yrs[yrs.length - 1]; L.push('연간 전세 ㎡당 중위 보증금은 ' + y0[0] + '년 ' + fmt(y0[3], ud) + '만 원에서 ' + y1[0] + '년 ' + fmt(y1[3], ud) + '만 원으로 ' + (r(pct(y1[3], y0[3]), 1) === 0 ? '같은 수준' : fmt(Math.abs(pct(y1[3], y0[3])), 1) + '% ' + (y1[3] > y0[3] ? '상승' : '하락'))); }
-      var ru = cmpRank(t, 'uj', F.code); if (ru) L.push('최근 12개월 전세 ㎡당 중위 보증금 ' + fmt(ru.v, ud) + '만 원은 ' + ru.of + '개 시군구 가운데 ' + ru.pos + '위');
+      var ru = cmpRank(t, 'uj', F.code); if (ru) L.push('최근 12개월 전세 ㎡당 중위 보증금 ' + fmt(ru.v, ud) + '만 원은 전국 ' + ru.of + '개 시군구 가운데 ' + ru.pos + '위');
     }
     if (!L.length && b >= a) { // 거래가 드문 지역: 고른 기간 안 마지막 값
       [[F.uj, '전세 ㎡당 중위 보증금', ud], [F.rw, '월세 중위 월세', 0]].forEach(function (x) {
@@ -750,21 +775,21 @@
 
   /* ── 자료를 아직 못 받은 화면(첫 자료 준비 중) ───────────────── */
   var WILL = {
-    apt: ['계약한 달 기준 월별 거래 건수와 ㎡당 중위 가격(2006년 1월부터 매달)', '전용면적 구간별(60㎡ 이하~135㎡ 초과) ㎡당 중위 가격과 연도별 흐름', '법정동별 거래와 32개 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)'],
-    rent: ['계약한 달 기준 전세·월세 거래 건수와 월세 비중', '전세 ㎡당 중위 보증금과 월세 중위 월세의 흐름', '법정동별 거래와 32개 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)'],
-    house: ['연립다세대·단독다가구 월별 거래 건수와 ㎡당 중위 가격', '주택 유형(연립·다세대, 단독·다가구)별 ㎡당 중위 가격', '법정동별 거래와 32개 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)'],
-    land: ['계약한 달 기준 월별 거래 건수와 ㎡당 중위 가격(2006년 1월부터 매달)', '지목·용도지역별 ㎡당 중위 가격', '법정동별 거래와 32개 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)'],
-    etc: ['오피스텔·상업업무용·공장창고 월별 거래 건수와 ㎡당 중위 가격', '오피스텔 전용면적 구간별, 상업업무용·공장창고 건물 용도·용도지역별 ㎡당 중위 가격', '법정동별 거래와 32개 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)']
+    apt: ['계약한 달 기준 월별 거래 건수와 ㎡당 중위 가격(2006년 1월부터 매달)', '전용면적 구간별(60㎡ 이하~135㎡ 초과) ㎡당 중위 가격과 연도별 흐름', '법정동별 거래, 시도 안 시군구·시도별·전국 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)과 지도'],
+    rent: ['계약한 달 기준 전세·월세 거래 건수와 월세 비중', '전세 ㎡당 중위 보증금과 월세 중위 월세의 흐름', '법정동별 거래, 시도 안 시군구·시도별·전국 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)과 지도'],
+    house: ['연립다세대·단독다가구 월별 거래 건수와 ㎡당 중위 가격', '주택 유형(연립·다세대, 단독·다가구)별 ㎡당 중위 가격', '법정동별 거래, 시도 안 시군구·시도별·전국 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)과 지도'],
+    land: ['계약한 달 기준 월별 거래 건수와 ㎡당 중위 가격(2006년 1월부터 매달)', '지목·용도지역별 ㎡당 중위 가격', '법정동별 거래, 시도 안 시군구·시도별·전국 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)과 지도'],
+    etc: ['오피스텔·상업업무용·공장창고 월별 거래 건수와 ㎡당 중위 가격', '오피스텔 전용면적 구간별, 상업업무용·공장창고 건물 용도·용도지역별 ㎡당 중위 가격', '법정동별 거래, 시도 안 시군구·시도별·전국 시군구 비교(최근 12개월과 그 앞 12개월)', '최근 3개월 거래 목록(찾기·CSV)과 지도']
   };
   var SINCE = { apt: '아파트 매매 2006년 1월, 분양권 전매 2007년 6월 29일 이후 계약분부터', rent: '2011년 1월 계약분부터(확정일자 자료, 2021년 6월부터는 임대차 신고 자료 포함)', house: '2006년 1월 계약분부터', land: '2006년 1월 계약분부터', etc: '2006년 1월 계약분부터' };
   function pending(body, tab, ts, why) {
     var box = el('section', 'ec-hero rt-pend'), ht = el('div', 'ec-hero-t'), tn = TABS.filter(function (x) { return x[0] === tab; })[0][1];
     ht.appendChild(el('p', 'ec-eyebrow', tn + ' · 국토교통부 실거래가 공개 자료'));
     ht.appendChild(el('h3', null, '첫 자료를 준비하고 있습니다'));
-    ht.appendChild(el('p', 'ec-hero-p', why || '국토교통부 ' + ts.map(function (t) { return '「' + TY[t].ds + '」'; }).join(', ') + '를 공공데이터포털 오픈API로 받아 대구·경북 32개 시군구별로 정리합니다. 첫 자료가 들어오면 이 자리에 아래 그래프와 표가 나타나고, 그 뒤로는 매주 월요일 새로 받습니다.'));
+    ht.appendChild(el('p', 'ec-hero-p', why || '국토교통부 ' + ts.map(function (t) { return '「' + TY[t].ds + '」'; }).join(', ') + '를 공공데이터포털 오픈API로 받아 전국 시군구별로 정리합니다. 가장 최근 달부터 거꾸로 받아 첫 자료가 들어오면 이 자리에 아래 그래프와 표가 나타나고, 전체 기간을 다 받을 때까지 매일, 그 뒤로는 매주 월요일 새로 받습니다.'));
     var ul = el('ul', 'ec-sum'); WILL[tab].forEach(function (x) { ul.appendChild(el('li', null, x)); }); ht.appendChild(ul); box.appendChild(ht);
     var side = el('div', 'rt-pend-s'), rent = tab === 'rent';
-    [['대상 지역', '대구 9개 구·군, 경북 22개 시군(포항시는 남구·북구) 32곳'], ['기간', SINCE[tab]], ['기준', rent ? '계약일 기준' : '계약일 기준, 해제된 거래 제외'], ['갱신', '매주 월요일 아침']].forEach(function (x) {
+    [['대상 지역', '전국 시군구(법정동 시군구 코드 기준, 구가 있는 시는 구별)'], ['기간', SINCE[tab]], ['기준', rent ? '계약일 기준' : '계약일 기준, 해제된 거래 제외'], ['갱신', '전체 기간을 받는 동안 매일, 그 뒤 매주 월요일']].forEach(function (x) {
       var d = el('div', 'rt-pend-i'); d.appendChild(el('span', null, x[0])); d.appendChild(el('b', null, x[1])); side.appendChild(d);
     });
     box.appendChild(side);
@@ -803,13 +828,19 @@
     root.appendChild(tabsNav(param));
     var body = el('div', 'ec-body'); root.appendChild(body);
     // 지역·유형 고르기
-    var tb = el('div', 'ec-bar-top rt-bar-top');
+    var tb = el('div', 'ec-bar-top rt-bar-top'), sd0 = sidoOf(code);
+    var lab0 = el('label', 'rt-pick'); lab0.appendChild(el('span', 'ec-bar-l', '시도'));
+    var sel0 = el('select', 'ec-sel'); sel0.setAttribute('aria-label', '시도 고르기');
+    sidoList().forEach(function (o) { var op = el('option', null, o.full || o.name); op.value = o.name; if (o.name === sd0) op.selected = true; sel0.appendChild(op); });
+    sel0.addEventListener('change', function () { var f = SUM.sgg.filter(function (s) { return s.sido === sel0.value; })[0]; if (f) { st.sgg = f.code; st.q = ''; show(cur); } });
+    lab0.appendChild(sel0); tb.appendChild(lab0);
     var lab = el('label', 'rt-pick'); lab.appendChild(el('span', 'ec-bar-l', '시군구'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '시군구 고르기');
-    ['대구', '경북'].forEach(function (g) { var og = el('optgroup'); og.label = g === '대구' ? '대구광역시' : '경상북도'; SUM.sgg.filter(function (s) { return s.sido === g; }).forEach(function (s) { var o = el('option', null, s.name); o.value = s.code; if (s.code === code) o.selected = true; og.appendChild(o); }); sel.appendChild(og); });
+    SUM.sgg.filter(function (s) { return s.sido === sd0; }).forEach(function (s) { var o = el('option', null, s.name); o.value = s.code; if (s.code === code) o.selected = true; sel.appendChild(o); });
     sel.addEventListener('change', function () { st.sgg = sel.value; st.q = ''; show(cur); });
     lab.appendChild(sel); tb.appendChild(lab);
     if (subs.length > 1) chips(tb, subs.map(function (x) { return [x[0], x[1]]; }), t, function (v) { st.sub[param] = v; st.sub['_' + param] = 1; show(cur); }, '유형');
+    var mapA = el('a', 'rt-map', '지도에서 보기'); mapA.href = 'land/#' + t + '/' + code; mapA.title = full(code) + ' ' + TY[t].nm + ' 거래를 지도에서 봅니다'; tb.appendChild(mapA);
     body.appendChild(tb);
     if (!has(t)) { pending(body, param, [t], failNote(t)); return; }
     body.appendChild(coverage(t));
@@ -824,7 +855,7 @@
   }
   function failNote(t) {
     var lg = SUM.types[t] || {};
-    return '국토교통부 「' + TY[t].ds + '」는 아직 받지 못했습니다. 공공데이터포털 오픈API로 받아 대구·경북 32개 시군구별로 정리하면 이 자리에 아래 그래프와 표가 나타나고, 그 뒤로는 매주 월요일 새로 받습니다.' + (lg.asof ? ' (마지막 확인 ' + lg.asof + ')' : '');
+    return '국토교통부 「' + TY[t].ds + '」는 아직 받지 못했습니다. 공공데이터포털 오픈API로 받아 전국 시군구별로 정리하면 이 자리에 아래 그래프와 표가 나타나고, 전체 기간을 다 받을 때까지 매일, 그 뒤로는 매주 월요일 새로 받습니다.' + (lg.asof ? ' (마지막 확인 ' + lg.asof + ')' : '');
   }
   function tabsNav(param) {
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '부동산 실거래 화면');
@@ -834,10 +865,10 @@
   function coverage(t) {
     var m = SUM.types[t], p = el('p', 'rt-cov');
     var ex = [m.cancel ? '해제 ' + fmt(m.cancel) + '건' : '', m.share ? '지분 거래 ' + fmt(m.share) + '건' : '', m.bad ? (isRent(t) ? '보증금·월세가 없는 ' : '거래금액이 없는 ') + fmt(m.bad) + '건' : ''].filter(Boolean);
-    var parts = ['자료 범위 ' + ym(m.t0) + '~' + ym(m.t1) + ' 계약분', '대구·경북 32개 시군구', '집계 ' + fmt(m.used) + '건' + (ex.length ? '(원자료 ' + fmt(m.rows) + '건에서 ' + ex.join('·') + ' 제외)' : ''), (m.asof ? m.asof.replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, mo, d) { return y + '년 ' + (+mo) + '월 ' + (+d) + '일'; }) + ' 받음' : ''), '매주 월요일 갱신'];
+    var parts = ['자료 범위 ' + ym(m.t0) + '~' + ym(m.t1) + ' 계약분', '전국 ' + fmt(nSgg()) + '개 시군구', '집계 ' + fmt(m.used) + '건' + (ex.length ? '(원자료 ' + fmt(m.rows) + '건에서 ' + ex.join('·') + ' 제외)' : ''), (m.asof ? m.asof.replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, mo, d) { return y + '년 ' + (+mo) + '월 ' + (+d) + '일'; }) + ' 받음' : ''), (m.got && m.got.all && m.got.done < m.got.all ? '다 받을 때까지 매일 갱신' : '매주 월요일 갱신')];
     p.appendChild(el('b', null, TY[t].nm)); p.appendChild(document.createTextNode(' · ' + parts.filter(Boolean).join(' · ')));
     var g = m.got;
-    if (g && g.all && g.done < g.all) p.appendChild(el('span', 'rt-cov-w', '아직 받는 중: ' + ym(g.first) + '부터 ' + ym(g.last) + '까지 32개 시군구의 달별 자료 ' + fmt(g.all) + '개 가운데 ' + fmt(g.done) + '개(' + fmt(g.done / g.all * 100, 1) + '%)를 받았고, 나머지는 받는 대로 채웁니다.'));
+    if (g && g.all && g.done < g.all) p.appendChild(el('span', 'rt-cov-w', '아직 받는 중: ' + ym(g.first) + '부터 ' + ym(g.last) + '까지 전국 시군구의 달별 자료 ' + fmt(g.all) + '개 가운데 ' + fmt(g.done) + '개(' + fmt(g.done / g.all * 100, 1) + '%)를 받았습니다. 가장 최근 달부터 거꾸로 받아 나머지는 받는 대로 채웁니다.'));
     return p;
   }
   function draw(holder, F, t, nm, code) {

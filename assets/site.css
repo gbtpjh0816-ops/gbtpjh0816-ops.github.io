@@ -2023,6 +2023,9 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 /* ───────── 부동산 실거래 분석(국토교통부) ───────── */
 .rt-bar-top { gap: 10px 14px; }
 .rt-pick { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.rt-map { margin-left: auto; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; font-size: 0.85rem; font-weight: 600; color: var(--accent); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.rt-map:hover { border-color: var(--accent); }
+.rt-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rt-pick .ec-sel { max-width: 100%; }
 .rt-cov { margin: -4px 0 0; font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
 .rt-cov b { color: var(--ink); font-weight: 700; }
