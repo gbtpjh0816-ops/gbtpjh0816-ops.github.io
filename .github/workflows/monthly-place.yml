@@ -52,6 +52,7 @@ jobs:
           python -u tools/pop/build.py
           python -u tools/food/build.py
           python -u tools/theme/build.py
+          python -u tools/sanhak/build.py
           python -u tools/prices/build.py
           python -u scripts/build_raw_manifest.py
-          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/ecos/prices_region.json data/ecos/prices data/region/raw-files.json
+          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/sanhak data/ecos/prices_region.json data/ecos/prices data/region/raw-files.json

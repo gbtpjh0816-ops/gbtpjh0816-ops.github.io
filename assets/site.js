@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'realty', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'realty', 'sanhak', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
   var SITE = '박종혁의 지역산업·공간정보 스마트 분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
@@ -49,7 +49,7 @@
       document.title = c.view === 'home' || !link ? SITE : (lb ? lb.textContent : link.textContent) + ' · ' + SITE;
       shown = c.view;
     }
-    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty') && !!c.param && !changed;
+    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty' || c.view === 'sanhak') && !!c.param && !changed;
     if (c.target) {
       if (c.target.tagName === 'DETAILS') c.target.open = true;
       requestAnimationFrame(function () { c.target.scrollIntoView({ block: 'start' }); });
@@ -60,6 +60,7 @@
     if (c.view === 'indicators') { initCalcs(); if (window.GBI) window.GBI.show(c.param || ''); }
     if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
     if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
+    if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
     if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
@@ -260,6 +261,7 @@
         else if (c.view === 'indicators' && window.GBI) window.GBI.show(c.param || '');
         else if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
         else if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
+        else if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
         setTimeout(function () { window.scrollTo(0, y); }, 400);
       }, 60);
     });
@@ -267,9 +269,18 @@
   /* 지역통계 분석 펼침 메뉴: 단추를 누르면 열고 닫는다. 메뉴를 고르거나 바깥을 누르거나 Esc를 누르면 닫는다 */
   (function () {
     $$('.nav-grp').forEach(function (g) {
-      var btn = $('.nav-grp-btn', g);
+      var btn = $('.nav-grp-btn', g), sub = $('.nav-sub', g);
       if (!btn) return;
-      function set(open) { g.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+      function fit() { // 넓은 펼침 메뉴가 화면 밖으로 나가면 옆으로 민다(화살표는 단추 아래 그대로)
+        if (!sub) return;
+        sub.style.marginLeft = ''; sub.style.removeProperty('--sub-dx');
+        var r = sub.getBoundingClientRect(); if (!r.width) return;
+        var vw = document.documentElement.clientWidth, dx = r.left < 12 ? 12 - r.left : r.right > vw - 12 ? vw - 12 - r.right : 0;
+        if (dx) { sub.style.marginLeft = dx + 'px'; sub.style.setProperty('--sub-dx', dx + 'px'); }
+      }
+      g.addEventListener('mouseenter', function () { requestAnimationFrame(fit); });
+      g.addEventListener('focusin', function () { requestAnimationFrame(fit); });
+      function set(open) { g.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) requestAnimationFrame(fit); }
       btn.addEventListener('click', function () { g.classList.remove('shut'); set(!g.classList.contains('open')); });
       $$('.nav-sub a', g).forEach(function (a) {
         a.addEventListener('click', function () { set(false); g.classList.add('shut'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
@@ -888,5 +899,6 @@
   window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, twx: twx, EXPORT_FONT: EXPORT_FONT, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
     fresh: fresh, niceTicks: niceTicks, barChart: barChart, dotChart: dotChart, bubbleChart: bubbleChart, route: route };
   route();
+  markSub(); // route()가 지운 펼침 메뉴 하위 화면 표시를 처음 열 때도 다시 붙인다
   load();
 })();
