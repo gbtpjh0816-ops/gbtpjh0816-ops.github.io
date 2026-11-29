@@ -22,6 +22,7 @@ import json
 import os
 import re
 import statistics
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -308,6 +309,10 @@ def parse_name(name, emd):
     return ri, san + str(int(m.group(1))) + ("-" + str(int(m.group(2))) if m.group(2) and int(m.group(2)) else "")
 
 
+ROUNDS = {}
+LEAN = ["id", "kind", "prpt", "dsps", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "road", "area", "appr", "minbid", "start", "end", "rnd", "fails", "status", "org"]
+
+
 def items_build(asof):
     rows = rdict(OB / "items.csv.gz")
     if not rows:
@@ -346,6 +351,13 @@ def items_build(asof):
             return (3, "" if not e else str(10 ** 12 - int(e)))
         rs.sort(key=score)
         r = rs[0]
+        rnds = {}
+        for q in rs:  # 회차별 일정(목록의 공매 조건 줄마다): [회차, 입찰 시작, 입찰 마감, 최저입찰가, 상태]
+            n_ = (q.get("pbctNsq") or "").strip()
+            mb = num(q.get("lowstBidPrcIndctCont"))
+            rnds[(int(n_) if n_.isdigit() else 0, dt(q.get("cltrBidBgngDt")))] = [int(n_) if n_.isdigit() else None, dt_txt(q.get("cltrBidBgngDt")), dt_txt(q.get("cltrBidEndDt")),
+                                                                                    mb if isinstance(mb, (int, float)) and mb > 0 else None, STAT.get(q.get("pbctStatCd", ""), q.get("pbctStatNm", ""))]
+        ROUNDS[no] = [rnds[k] for k in sorted(rnds)]
         sgg5, bjd, jb = pnu_parts(r.get("ltnoPnu"))
         sdn, sgn, emd = short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm")), (r.get("lctnEmdNm") or "").strip()
         ri, jb2 = parse_name(r.get("onbidCltrNm"), emd)
@@ -529,6 +541,150 @@ def addr2(name):
     return short(a), sgg_disp(b)
 
 
+# ───────── 정부재산(국유일반재산 매각·대부 검토 대상, 친일귀속재산) ─────────
+GOV_ST = {"0001": "사용중", "0002": "매각 제한", "0003": "매각(입찰) 검토", "0004": "대부(입찰) 검토", "0007": "사용 중(대부·수의)", "0008": "사용 중(대부·입찰)"}
+ADDR_JB = re.compile(r"^(산\s?)?(\d+)(?:-(\d+))?(?:번지)?$")
+
+
+def parse_addr(a):
+    """'경상북도 경산시 남산면 상대리 73-2' → (시도 전체 이름, 시군구 이름, 읍면동, 리, 지번). 지번 꼴이 아니면 지번은 빈칸."""
+    t = (a or "").replace(",", " ").split()
+    if len(t) < 3:
+        return "", "", "", "", ""
+    sd = t[0]
+    sd = {"경북": "경상북도", "경남": "경상남도", "충북": "충청북도", "충남": "충청남도", "전북": "전북특별자치도", "전남": "전라남도", "경기": "경기도", "강원": "강원특별자치도",
+          "제주": "제주특별자치도", "서울": "서울특별시", "부산": "부산광역시", "대구": "대구광역시", "인천": "인천광역시", "광주": "광주광역시", "대전": "대전광역시", "울산": "울산광역시",
+          "세종": "세종특별자치시"}.get(sd, sd)
+    i = 1
+    sg = ""
+    if sd != "세종특별자치시" or (len(t) > 1 and re.search(r"(시|군|구)$", t[1]) and not re.search(r"(읍|면|동|리|가)$", t[1])):
+        if i < len(t) and re.search(r"(시|군|구)$", t[i]):
+            sg = t[i]
+            i += 1
+            if i < len(t) and sg.endswith("시") and re.search(r"구$", t[i]) and not re.search(r"(읍|면|동|리|가)$", t[i]):
+                sg += " " + t[i]
+                i += 1
+    emd = t[i] if i < len(t) and re.search(r"(읍|면|동|가|로)$", t[i]) else ""
+    if emd:
+        i += 1
+    ri = t[i] if i < len(t) and re.match(r"^[가-힣0-9]+리$", t[i]) else ""
+    if ri:
+        i += 1
+    jb = ""
+    if i < len(t):
+        x = t[i] + ((" " + t[i + 1]) if t[i] == "산" and i + 1 < len(t) else "")
+        m = ADDR_JB.match(x.replace("산 ", "산"))
+        if m:
+            jb = ("산 " if m.group(1) else "") + str(int(m.group(2))) + ("-" + str(int(m.group(3))) if m.group(3) and int(m.group(3)) else "")
+    return sd, sg, emd, ri, jb
+
+
+def gov_build():
+    rows = rdict(OB / "gov_k.csv.gz")
+    rj = rdict(OB / "gov_j.csv.gz")
+    cnt = rdict(OB / "gov_counts.csv.gz")
+    if not rows and not rj and not cnt:
+        return None, []
+    cmap = code_map()
+    items = []
+    for kind, src in (("국유일반재산", rows), ("친일귀속재산", rj)):
+        for r in src:
+            addr = (r.get("zadrNm") or r.get("gvwsPrptCltrNm") or "").strip()
+            sdf, sgf, emd, ri, jb = parse_addr(addr)
+            sgg5, bjd, jb0 = pnu_parts(r.get("ltnoPnu"))
+            dong = (emd + " " + ri) if ri else emd
+            s2, a2, b2 = cmap(sgg5, emd) if sgg5 else cmap.by_name(sdf or (r.get("_sdnm") or ""), sgf, emd)
+            if a2 and b2:
+                sgg5 = s2
+                bjd = (s2 + bjd[5:]) if bjd else (cmap.bjd(s2, dong) if emd else "")
+            la, ba = num(r.get("landSqms")), num(r.get("bldSqms"))
+            la, ba = (la or None), (ba or None)
+            use = (r.get("cltrUsgSclsCtgrNm") or r.get("clandCont") or r.get("cltrUsgMclsCtgrNm") or "").strip()
+            stc = (r.get("_stat") or r.get("mngStatCd") or "").strip()
+            items.append({"kind": "정부재산", "prpt": kind, "use": use, "usgM": (r.get("cltrUsgMclsCtgrNm") or "").strip(), "jimok": (r.get("clandCont") or "").strip(),
+                          "name": addr, "sido": a2 or short(r.get("_sdnm")), "sgg": b2 or sgf, "sgg5": sgg5 if a2 else "", "dong": dong, "bjd": bjd if a2 else "",
+                          "jibun": jb0 or jb, "road": (r.get("cltrRadr") or "").strip(), "landA": la, "bldA": ba, "area": ba or la,
+                          "status": GOV_ST.get(stc, (r.get("mngStatNm") or "").strip()), "org": org_ok(r.get("dlgtOrgNm")),
+                          "loc": (r.get("locVntyPscdCont") or "").strip()[:200]})
+    items = [{k: v for k, v in x.items() if v not in (None, "")} for x in items]
+    items.sort(key=lambda x: (SIDO_ORDER.index(x.get("sido")) if x.get("sido") in SIDO_ORDER else 99, x.get("sgg5", ""), x.get("dong", ""), x.get("jibun", ""), x.get("name", "")))
+    seen = Counter()
+    for x in items:
+        base = ("국유 " if x["prpt"] == "국유일반재산" else "귀속 ") + x.get("name", "")
+        seen[base] += 1
+        x["id"] = base + ("" if seen[base] == 1 else " #%d" % seen[base])
+    # 시도 × 관리상태 건수(전체 재산), 시도·시군구 × 상태 × 지목 건수·면적(매각·대부 검토 대상)
+    cs = {}
+    for r in cnt:
+        sdn = short(r.get("sdnm"))
+        cs.setdefault(sdn, {})[r.get("mngStatCd")] = int(num(r.get("total")) or 0)
+    by = {}
+    for x in items:
+        if x["prpt"] != "국유일반재산":
+            continue
+        k = (x.get("sido", "미상"), x.get("sgg", "미상"), x.get("status", ""), x.get("jimok") or x.get("use", ""))
+        a = by.setdefault(k, [0, 0.0])
+        a[0] += 1
+        a[1] += x.get("landA") or 0
+    G = {"counts": {k: cs[k] for k in sorted(cs, key=lambda s: (SIDO_ORDER.index(s) if s in SIDO_ORDER else 99, s))}, "stat_names": GOV_ST,
+         "by": [[k[0], k[1], k[2], k[3], v[0], round(v[1], 2)] for k, v in sorted(by.items())],
+         "by_cols": ["시도", "시군구", "관리 상태", "지목", "필지 수", "토지 면적 합계(㎡)"],
+         "n": {"국유일반재산": sum(1 for x in items if x["prpt"] == "국유일반재산"), "친일귀속재산": sum(1 for x in items if x["prpt"] == "친일귀속재산")},
+         "src": "한국자산관리공사 「차세대 온비드 정부재산목록 국유일반재산 조회서비스」(공공데이터포털 15157719)·「친일귀속재산 조회서비스」(15157733)"}
+    try:
+        lg = json.loads((OB / "log.json").read_text(encoding="utf-8")).get("gov") or {}
+        G["asof"] = lg.get("fetched", "")
+        G["gov_p"] = lg.get("gov_p")
+    except (OSError, ValueError):
+        pass
+    return G, items
+
+
+RANK_NM = {"rank_v": "조회수 상위", "rank_i": "관심 물건 상위", "rank_d": "저감률 상위"}
+
+
+def rank_build(idx):
+    rows = rdict(OB / "rank.csv.gz")
+    if not rows:
+        return None
+    out = {"asof": rows[0].get("_fetched", ""), "names": RANK_NM, "lists": {},
+           "cols": ["순위", "물건명", "시도", "시군구", "용도", "재산 유형", "처분 방식", "감정가(원)", "최저입찰가(원)", "감정가 대비 최저입찰가(%)", "최초 최저입찰가 대비(%)",
+                    "입찰 시작", "입찰 마감", "진행 상태", "물건관리번호"],
+           "src": "한국자산관리공사 「차세대 온비드 순위물건목록 조회수 순위·관심물건순위·저감률순위 조회서비스」(공공데이터포털 15157704·15157699·15157709), 부동산"}
+    for r in rows:
+        k = r.get("_rank")
+        it = idx.get(r.get("cltrMngNo")) or {}
+        name = r.get("onbidCltrNm", "")
+        if PERSON_HINT.search(name):
+            name = ""
+        out["lists"].setdefault(k, []).append([int(num(r.get("sn")) or 0), name, it.get("sido", ""), it.get("sgg", ""), r.get("cltrUsgSclsCtgrNm") or r.get("cltrUsgMclsCtgrNm", ""),
+                                               PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")), r.get("dspsMthodNm", ""), num(r.get("apslEvlAmt")),
+                                               (lambda v: v if isinstance(v, (int, float)) and v > 0 else None)(num(r.get("lowstBidPrcIndctCont"))),
+                                               num(r.get("apslPrcCtrsLowstBidRto")), num(r.get("frstCtrsLowstBidPrcRto")), dt_txt(r.get("cltrBidBgngDt")), dt_txt(r.get("cltrBidEndDt")),
+                                               STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), r.get("cltrMngNo", "")])
+    for k in out["lists"]:
+        out["lists"][k].sort(key=lambda x: x[0])
+    return out
+
+
+def pbanc_build():
+    rows = rdict(OB / "pbanc.csv.gz")
+    if not rows:
+        return None
+    cols = ["공고일", "공고명", "공고 기관", "공고 종류", "재산 유형", "처분 방식", "입찰 방식", "입찰 시작", "입찰 마감", "개찰 일시", "온비드 공고번호"]
+    out = []
+    for r in rows:
+        out.append([dt_txt(r.get("pbancYmd"))[:10], r.get("onbidPbancNm", ""), org_ok(r.get("orgNm")), r.get("pbancKindNm", ""), PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")),
+                    r.get("dspsMthodNm", ""), r.get("bidDivNm", ""), dt_txt(r.get("cltrBidBgngDt")), dt_txt(r.get("cltrBidEndDt")), dt_txt(r.get("cltrOpbdDt")), r.get("onbidPbancNo", "")])
+    out.sort(key=lambda x: (x[7] or "9", x[10]))
+    try:
+        st = json.loads((OB / "log.json").read_text(encoding="utf-8")).get("pbanc") or {}
+    except (OSError, ValueError):
+        st = {}
+    return {"asof": st.get("fetched", ""), "from": st.get("from", ""), "to": st.get("to", ""), "cols": cols, "rows": out,
+            "src": "한국자산관리공사 「차세대 온비드 공고목록 조회서비스」(공공데이터포털 15157216), 부동산"}
+
+
 def dump(p, obj):
     s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -587,10 +743,53 @@ def main():
     if len(api) > 2:
         api["built"] = built
         out["auction_api"] = dump(OUT / "auction_api.json", api)
+    G, gitems = gov_build()
+    if G:
+        A["gov"] = G
+    DET = OUT / "auction"
+    lean_items, lean_f = [], {}
     if items:
-        items["built"] = built
-        out["auction_items"] = dump(OUT / "auction_items.json", items)
+        # 공매 화면용 시도별 자세한 파일(물건마다 모든 항목 + 회차별 일정)
+        by = {}
+        for it in items["items"]:
+            by.setdefault(SIDO_CODE.get(it.get("sido"), "00"), []).append(it)
+        for code, lst in by.items():
+            dump(DET / ("items_%s.json" % code), {"built": built, "asof": items["asof"], "fields": items["fields"], "notes": items["notes"], "src": items["src"],
+                                                 "items": lst, "rounds": {it["id"]: ROUNDS.get(it["id"], []) for it in lst},
+                                                 "rounds_cols": ["회차", "입찰 시작", "입찰 마감", "최저입찰가(원)", "진행 상태"]})
+        A["items_files"] = sorted(by)
+        lean_items += [dict({k: it[k] for k in LEAN if k in it}, kind="공매물건") for it in items["items"]]
+        lean_f.update({k: items["fields"][k] for k in LEAN if k in items["fields"]})
         out["items"] = len(items["items"])
+    if gitems:
+        by = {}
+        for it in gitems:
+            by.setdefault(SIDO_CODE.get(it.get("sido"), "00"), []).append(it)
+        for code, lst in by.items():
+            dump(DET / ("gov_%s.json" % code), {"built": built, "asof": (G or {}).get("asof", ""), "src": (G or {}).get("src", ""), "items": lst})
+        A["gov_files"] = sorted(by)
+        lean_items += [{k: it[k] for k in LEAN if k in it} for it in gitems]
+        out["gov_items"] = len(gitems)
+    if lean_items:
+        lean_f.update({"kind": "구분", "status": "진행 상태(정부재산은 관리 상태)"})
+        fo = ["id", "kind"] + [k for k in LEAN if k not in ("id", "kind")]
+        notes = {"kind": "공매물건: 온비드에 올라온 부동산 공매 물건 · 정부재산: 한국자산관리공사가 관리하는 국유일반재산 가운데 매각·대부(입찰) 검토 대상과 친일귀속재산",
+                 "status": "공매물건은 입찰 진행 상태, 정부재산은 관리 상태"}
+        if items:
+            notes.update({k: v for k, v in items["notes"].items() if k in LEAN})
+        out["auction_items"] = dump(OUT / "auction_items.json", {"built": built, "asof": (items or {}).get("asof", ""), "gov_asof": (G or {}).get("asof", ""),
+                                                                  "fields": {k: lean_f.get(k, k) for k in fo if k in lean_f or k == "kind"}, "notes": notes, "cols": fo,
+                                                                  "items": [[it.get(k) for k in fo] for it in lean_items],
+                                                                  "src": ((items or {}).get("src", "") + (" · " + G["src"] if G else "")).strip(" ·")})
+    idx = {it["id"]: it for it in (items or {}).get("items", [])}
+    rk = rank_build(idx)
+    if rk:
+        rk["built"] = built
+        out["auction_rank"] = dump(OUT / "auction_rank.json", rk)
+    pb = pbanc_build()
+    if pb:
+        pb["built"] = built
+        out["auction_pbanc"] = dump(OUT / "auction_pbanc.json", pb)
     if wins:
         wins["built"] = built
         out["auction_wins"] = dump(OUT / "auction_wins.json", wins)

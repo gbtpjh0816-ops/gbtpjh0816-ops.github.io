@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "받을 자료(띄어 적기): lawd rtms_codes onbid_probe onbid_files onbid onbid_items onbid_probe2 onbid_probe3 hpi_probe hpi school library hosp rtms stores icbnd busstop kosis_living"
+        description: "받을 자료(띄어 적기): lawd rtms_codes onbid_probe onbid_files onbid onbid_items onbid_probe2 onbid_probe3 onbid_new hpi_probe hpi school library hosp rtms stores icbnd busstop kosis_living"
         required: false
         default: ""
 
@@ -49,6 +49,7 @@ jobs:
             data/raw/place
             data/rtms/sgg_codes.json
             data/rtms/auction*.json
+            data/rtms/auction
             data/rtms/hpi.json
           if-no-files-found: ignore
           retention-days: 14

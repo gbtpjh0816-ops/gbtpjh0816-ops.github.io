@@ -834,19 +834,120 @@ def run_detail(log, items):
     log["dtl"] = st
 
 
+# ───────── 정부재산(국유일반재산·친일귀속재산), 순위 물건, 공고 목록 ─────────
+GOV_STAT = {"0001": "사용중인재산", "0002": "매각제한재산", "0003": "매각(입찰)검토재산", "0004": "대부(입찰)검토재산",
+            "0007": "사용중인재산(대부/수의)", "0008": "사용중인재산(대부/입찰)"}
+GOV_LIST = ("0003", "0004")  # 목록은 매각·대부(입찰) 검토 대상만(나머지는 시도·관리상태별 건수만)
+
+
+def run_gov(log):
+    """국유일반재산: 시도 × 관리상태 건수(한 줄씩 불러 전체 건수), 매각·대부 검토 대상은 목록 전부. 친일귀속재산: 시도마다 목록 전부.
+    공유일반재산(15157725)은 시도 이름으로 불러도 0건이라(2026-11-30 확인) 건수만 기록한다."""
+    st = {"counts": 0, "rows": 0}
+    counts, rows, rows_j, pcount = [], [], [], []
+    try:
+        for sd in SIDO_FULL:
+            for c in GOV_STAT:
+                it, tot, _ = capi("gov_k", {"sdnm": sd, "mngStatCd": c}, rows=1)
+                counts.append({"sdnm": sd, "mngStatCd": c, "mngStatNm": GOV_STAT[c], "total": tot or 0})
+            for c in GOV_LIST:
+                it, tot, full = all_pages("gov_k", {"sdnm": sd, "mngStatCd": c}, rows=1000)
+                for x in it:
+                    x.update(_sdnm=sd, _stat=c)
+                rows.extend(it)
+            it, tot, full = all_pages("gov_j", {"sdnm": sd}, rows=1000)
+            for x in it:
+                x.update(_sdnm=sd)
+            rows_j.extend(it)
+            it, tot, _ = capi("gov_p", {"sdnm": sd}, rows=1)
+            pcount.append({"sdnm": sd, "total": tot or 0, "n": len(it)})
+        done = True
+    except Budget as e:
+        st["stopped"] = str(e)
+        done = False
+    except Exception as e:  # noqa: BLE001
+        st["error"] = hide(e)[:200]
+        done = False
+    if done:  # 시도 전부를 받았을 때만 바꾼다(반쯤 받은 목록으로 지난 목록을 덮지 않게)
+        write_rows(DIR / "gov_counts.csv.gz", counts, cols=["sdnm", "mngStatCd", "mngStatNm", "total"])
+        write_rows(DIR / "gov_k.csv.gz", rows, first=("_sdnm", "_stat"))
+        write_rows(DIR / "gov_j.csv.gz", rows_j, first=("_sdnm",))
+        st.update(counts=len(counts), rows=len(rows), rows_j=len(rows_j), gov_p=pcount, fetched=NOW.strftime("%Y-%m-%d"))
+    log["gov"] = st
+
+
+RANKS = {"rank_v": "조회수", "rank_i": "관심 물건", "rank_d": "저감률"}
+
+
+def run_rank(log):
+    """순위 물건(부동산): 조회수·관심 물건·저감률 상위(서비스가 주는 만큼, 지금 20개씩). 날마다 그날 목록으로 바꾼다."""
+    rows, st = [], {}
+    for k, nm in RANKS.items():
+        try:
+            it, tot, _ = capi(k, {"cltrDivNm": "부동산"}, rows=100)
+            for x in it:
+                scrub(x)
+                x.update(_rank=k, _fetched=NOW.strftime("%Y-%m-%d"))
+            rows.extend(it)
+            st[k] = len(it)
+        except (Budget, ApiErr, RuntimeError) as e:
+            st[k] = "실패: " + hide(e)[:120]
+    if rows and all(isinstance(v, int) for v in st.values()):
+        write_rows(DIR / "rank.csv.gz", rows, first=("_rank", "_fetched"))
+    log["rank"] = st
+
+
+PBANC_DROP = ("rspbSbrNm",)  # 담당자 이름이 들어갈 수 있는 칸은 받지 않는다
+
+
+def run_pbanc(log):
+    """공고 목록(부동산): 개찰일이 지난 30일부터 앞으로 90일까지. 공고명에 소유자 등 사람을 가리키는 말이 있으면 비우고, 기관 이름은 기관으로 보이는 것만."""
+    a, b = (NOW - timedelta(days=30)).strftime("%Y%m%d"), (NOW + timedelta(days=90)).strftime("%Y%m%d")
+    st = {"from": a, "to": b}
+    try:
+        it, tot, full = all_pages("pb", {"cltrTypeCd": "0001", "prptDivCd": PRPT_ALL, "opbdDtStart": a, "opbdDtEnd": b}, rows=1000)
+        out = []
+        for x in it:
+            for k in PBANC_DROP:
+                x.pop(k, None)
+            if PERSON_HINT.search(cell(x.get("onbidPbancNm"))):
+                x["onbidPbancNm"] = ""
+            if cell(x.get("orgNm")):
+                x["orgNm"] = org_ok(cell(x.get("orgNm")))
+            out.append(x)
+        out.sort(key=lambda r: (cell(r.get("cltrBidBgngDt")), cell(r.get("pbancMngNo"))))
+        st.update(total=tot, rows=len(out), full=full)
+        if full and out:
+            write_rows(DIR / "pbanc.csv.gz", out)
+            st["fetched"] = NOW.strftime("%Y-%m-%d")
+    except Budget as e:
+        st["stopped"] = str(e)
+    except Exception as e:  # noqa: BLE001
+        st["error"] = hide(e)[:200]
+    log["pbanc"] = st
+
+
 def run():
-    """ONBID_PARTS(띄어 적기, 기본 전부): items stats rslt dtl files"""
+    """ONBID_PARTS(띄어 적기, 기본 전부): items stats rslt dtl files gov rank pbanc"""
     DIR.mkdir(parents=True, exist_ok=True)
-    parts = os.environ.get("ONBID_PARTS", "items stats rslt dtl files").split()
-    log = {"run": NOW.isoformat(), "parts": parts}
+    parts = os.environ.get("ONBID_PARTS", "items stats rslt dtl files gov rank pbanc").split()
+    try:  # 지난 기록에 이번에 받은 부분만 덮어쓴다(요일마다 받는 부분이 달라서)
+        log = json.loads((DIR / "log.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        log = {}
+    log.update(run=NOW.isoformat(), parts=parts)
     items = []
     if "items" in parts:
         try:
             items = run_items(log)
+            log["items"]["run"] = NOW.isoformat()
         except Budget as e:
             log["items"] = {"stopped": str(e)}
         except Exception as e:  # noqa: BLE001
             log["items"] = {"error": hide(e)[:300]}
+    for part, fn in (("rank", run_rank), ("pbanc", run_pbanc), ("gov", run_gov)):
+        if part in parts:
+            fn(log)
     if "files" in parts:
         log["files"] = job_files()
     if "stats" in parts:

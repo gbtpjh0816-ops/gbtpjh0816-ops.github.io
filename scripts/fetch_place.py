@@ -1626,6 +1626,7 @@ RUN = {
     "onbid_files": lambda: job_onbid("files"),
     "onbid": lambda: job_onbid("run"),
     "onbid_probe2": lambda: job_onbid("probe2"),
+    "onbid_new": lambda: (os.environ.__setitem__("ONBID_PARTS", "rank pbanc gov"), job_onbid("run")),  # 순위·공고·정부재산만
     "onbid_probe3": lambda: job_onbid("probe3"),
     "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
     "hpi_probe": job_hpi_probe,
