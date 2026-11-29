@@ -74,7 +74,7 @@ svg { flex: none; }
 .ld-kinds button { border: 0; background: none; border-radius: 10px; padding: 5px 12px; font-size: 0.88rem; font-weight: 700; white-space: nowrap; color: var(--ink); transition: background-color .15s, box-shadow .15s; }
 .ld-kinds button:hover { background: var(--surface); box-shadow: var(--raise); }
 .ld-kinds button[aria-selected="true"] { background: var(--act); color: var(--act-ink); box-shadow: var(--act-sh); }
-.ld-bar-r { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.ld-bar-r { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: space-between; }
 .ld-fs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); }
 .seg button { border: 0; background: none; border-radius: 8px; padding: 3px 11px; font-size: 0.84rem; font-weight: 700; white-space: nowrap; color: var(--ink); }
@@ -91,7 +91,7 @@ svg { flex: none; }
 .tg i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .18s; }
 .tg[aria-pressed="true"] i { background: var(--accent); }
 .tg[aria-pressed="true"] i::after { transform: translateX(12px); }
-.ld-search { position: relative; display: flex; align-items: center; flex: 0 1 230px; min-width: 150px; }
+.ld-search { position: relative; display: flex; align-items: center; flex: 0 1 340px; min-width: 160px; margin-left: 8px; }
 .ld-search > svg { position: absolute; left: 10px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
 .ld-search input { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 6px 10px 6px 32px; font-size: 0.88rem; }
 .ld-search input:focus { background: var(--surface); outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0; }
@@ -130,9 +130,9 @@ svg { flex: none; }
 /* 지도 도구(오른쪽) */
 .ld-ctl { position: absolute; top: 12px; right: 12px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
 .ld-ctl .grp { display: flex; flex-direction: column; border-radius: 13px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--raise); overflow: hidden; }
-.ld-ctl button { display: grid; justify-items: center; gap: 0; width: 56px; padding: 7px 2px 6px; border: 0; background: none; font-size: 0.68rem; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; }
+.ld-ctl button { display: grid; justify-items: center; gap: 0; width: 54px; padding: 5px 2px 4px; border: 0; background: none; font-size: 0.68rem; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; }
 .ld-ctl button + button { border-top: 1px solid var(--line2); }
-.ld-ctl button svg { width: 20px; height: 20px; margin-bottom: 2px; color: var(--accent); }
+.ld-ctl button svg { width: 18px; height: 18px; margin-bottom: 1px; color: var(--accent); }
 .ld-ctl button:hover { background: var(--accent-soft); }
 .ld-ctl button[aria-pressed="true"] { background: var(--act); color: var(--act-ink); }
 .ld-ctl button[aria-pressed="true"] svg { color: var(--act-ink); }
@@ -335,7 +335,7 @@ svg { flex: none; }
 .mini-row .bar { height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
 .mini-row .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #5B9CC0, var(--accent)); }
 .mini-row em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
-.formula { font-size: 0.8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; line-height: 1.7; }
+.formula { white-space: pre-line; font-size: 0.8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; line-height: 1.7; }
 .bigv { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .bigv small { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
 
@@ -345,12 +345,12 @@ svg { flex: none; }
 .mk::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: var(--c, #1D5674); transform: translateX(-50%) rotate(45deg); border-right: 1.5px solid rgba(255, 255, 255, 0.95); border-bottom: 1.5px solid rgba(255, 255, 255, 0.95); border-bottom-right-radius: 2px; z-index: -1; }
 .mk small { display: block; font-size: 10.5px; font-weight: 600; opacity: 0.88; letter-spacing: 0; line-height: 1.25; }
 .mk .ag { position: absolute; top: -9px; right: -9px; min-width: 22px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; font-weight: 700; color: #fff; background: var(--ac); border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-.mk .pl { position: absolute; top: -8px; left: -8px; min-width: 18px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.mk .pl, .dg .pl { position: absolute; top: -8px; left: -8px; min-width: 18px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
 .mk.agg { border-style: dashed; }
 .mk:hover, .mk.hov { transform: scale(1.08); z-index: 5; }
 .mk.on { transform: scale(1.12); box-shadow: 0 0 0 3px var(--ochre-hi), 0 8px 16px -6px rgba(0, 0, 0, 0.55); }
 .mk.cx b { text-decoration: line-through; }
-.dg { display: grid; justify-items: center; gap: 0; padding: 5px 11px 5px; border-radius: 14px; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 16px -8px rgba(0,0,0,.45); cursor: pointer; font: 600 12px/1.3 var(--f-body); color: var(--ink); white-space: nowrap; transition: transform .14s; }
+.dg { position: relative; display: grid; justify-items: center; gap: 0; padding: 5px 11px 5px; border-radius: 14px; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 16px -8px rgba(0,0,0,.45); cursor: pointer; font: 600 12px/1.3 var(--f-body); color: var(--ink); white-space: nowrap; transition: transform .14s; }
 .dg b { font-size: 12.5px; font-weight: 700; }
 .dg span { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dg small { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -422,7 +422,11 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 
 /* ── 큰 화면 아닌 경우 ── */
 @media (max-width: 1240px) {
-  .ld-links { display: none; }
+  .ld-links a:not(:last-child) { display: none; }
+}
+@media (max-height: 720px) and (min-width: 761px) {
+  .ld-ctl button span { display: none; }
+  .ld-ctl button { padding: 7px 2px; width: 40px; }
 }
 @media (max-width: 1100px) {
   :root { --panel-w: 352px; }
@@ -446,10 +450,11 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
   .ld-bar-r { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-right: 12px; }
   .ld-bar-r::-webkit-scrollbar { display: none; }
   .ld-fs { flex-wrap: nowrap; }
-  .ld-search { flex: 0 0 auto; min-width: 0; width: 36px; }
+  .ld-search { flex: 0 0 auto; min-width: 0; width: 36px; margin-left: auto; }
   .ld-search input { padding: 6px 4px 6px 30px; width: 36px; color: transparent; }
   .ld-search input::placeholder { color: transparent; }
-  .ld-search.open { position: absolute; left: 12px; right: 12px; top: 6px; width: auto; z-index: 70; }
+  .ld-search.open { position: absolute; left: 12px; right: 12px; top: 6px; width: auto; z-index: 70; margin: 0; }
+  .ld-links { margin-left: 6px; }
   .ld-search.open input { width: 100%; color: var(--ink); padding-right: 10px; background: var(--surface); box-shadow: var(--shadow-lift); }
   .ld-search.open input::placeholder { color: var(--muted); }
   .ld-setbtn span { display: none; }
