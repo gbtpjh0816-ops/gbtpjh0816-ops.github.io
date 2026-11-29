@@ -309,6 +309,9 @@ ZN = dict(TO_K)
 ZN.update({'서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천', '광주광역시': '광주', '대전광역시': '대전', '울산광역시': '울산',
            '세종특별자치시': '세종', '경기도': '경기', '강원특별자치도': '강원', '충청북도': '충북', '충청남도': '충남', '전북특별자치도': '전북', '전라남도': '전남',
            '경상북도': '경북', '경상남도': '경남', '제주특별자치도': '제주', '제주도': '제주', '전라북도': '전북', '강원도': '강원'})
+ZN['전남광주'] = JG  # 대학알리미 학교 목록은 광주·전남 학교를 모든 공시연도에 '전남광주'(지역코드 12) 한 지역으로 적는다
+KU = [k for k in K if k not in ('광주', '전남')]
+KU.insert(K.index('광주'), JG)  # 학교 목록·산학협력(학교별) 집계 지역: 광주 자리에 전남광주(통합), 16개 지역
 COOP_OP = {  # 산학협력(학교별) 기능 → 원자료 이름(공공데이터포털 명세)
     'getStdnStupSuptCstt': '학생의 창업 및 창업지원 현황', 'getTcherStupSuptCstt': '교원의 창업 및 창업지원 현황', 'getStupEdcSuptCstt': '창업교육 지원 현황',
     'getGrndsPrcOperCstt': '현장실습 운영 현황', 'getCsptDsgnOperCstt': '캡스톤디자인 운영 현황', 'getCntrctmjrInstOperCstt': '계약학과 설치·운영 현황',
@@ -370,9 +373,10 @@ def build_alimi():
         for c in v.values():
             kinds.update(c)
     A['years'] = yrs
+    A['keys'] = KU
     A['kinds'] = [k for k, _ in sorted(kinds.items(), key=lambda x: (-x[1], x[0]))]
     A['n'] = {y: {k: dict(sorted(c.items())) for k, c in sorted(v.items())} for y, v in sorted(nb.items())}
-    A['zn_unmatched'] = dict(sorted(bad.items()))
+    assert not bad, ('학교 목록 지역 이름', dict(bad))
     # 산학협력: 학교별 값을 연도·시도로 더한다
     cache = {op: (urows('coop_' + op) if (UD / ('coop_' + op + '.csv.gz')).exists() else []) for op in COOP_OP}
     cy = sorted({x['요청 공시연도'] for op in cache for x in cache[op]})
@@ -402,12 +406,12 @@ def build_alimi():
                                'nat': {y: r2(v) for y, v in sorted(nat.items())}})
     names = {(x['요청 공시연도'], x['schlId']): [x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')] for x in S}
     A['coop']['sch'] = {y: sorted([[sid] + names.get((y, sid), ['', '', '', '']) + [sk.get((y, sid), '')] + [r2(v) for v in vals] for sid, vals in d.items()],
-                                  key=lambda r: (K.index(r[5]) if r[5] in K else 99, r[1], r[2])) for y, d in sorted(sch.items())}
+                                  key=lambda r: (KU.index(r[5]) if r[5] in KU else 99, r[1], r[2])) for y, d in sorted(sch.items())}
     A['coop']['have'] = lgj.get('coop_years', {})
     # 최근 연도 학교 목록(본교·분교 포함)
     ly = yrs[-1] if yrs else ''
     A['list'] = sorted([[x['schlId'], x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), ZN.get(x.get('znNm', ''), ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')]
-                        for x in S if x['요청 공시연도'] == ly and ZN.get(x.get('znNm', ''))], key=lambda r: (K.index(r[3]), r[1], r[2]))
+                        for x in S if x['요청 공시연도'] == ly and ZN.get(x.get('znNm', ''))], key=lambda r: (KU.index(r[3]), r[1], r[2]))
     A['reg'] = build_regional()
     return A
 
@@ -426,8 +430,14 @@ REG_OP = {  # 지역별 통계 기능 → 명세(swagger)의 기능 이름. 지�
     'getRegionalStudentForPersonDataPurchasePrice': '학생 1인당 자료 구입비'}
 
 
+# 원자료 값이 코드표 단위(천원)가 아니라 원 단위로 오는 지표: 코드표 단위로 볼 때 나올 수 없는 크기(천 원 기준 상한)를 넘으면 1,000으로 나눠 천 원으로 적는다.
+# 38 평균등록금·45 재학생 1인당 장학금(상한 1억 원), 40 학생 1인당 교육비(10억 원), 69 학생 1인당 자료 구입비(500만 원). 41·42 연구비는 천 원 값 그대로 온다.
+WON_CEIL = {'38': 100000, '40': 1000000, '45': 100000, '69': 5000}
+
+
 def build_regional():
     """지역별 공시 통계(학교구분마다 최근 공시연도 2~3개): 대학알리미가 계산해 공개한 지역 값을 그대로 싣는다(평균·비율을 다시 계산하지 않음).
+    한 기능이 지표 여럿(지표아이디)을 돌려주므로 (기능, 학교구분, 지표아이디)마다 따로 묶는다.
     응답 모양이 두 가지다. ① znNm·indctFirst/Second/ThirdSvyYr·Val·SchlCnt  ② fieldVal7(지역)·fieldType4~6(연도)·fieldVal4~6(값)·fieldVal1~3(학교 수)."""
     codes = urows('codes') if (UD / 'codes.csv.gz').exists() else []
     KI = {}
@@ -435,13 +445,13 @@ def build_regional():
         if x.get('코드 구분') == '주요지표' and x.get('cdid') and x['cdid'] not in KI:
             KI[x['cdid']] = (x.get('cdnm', ''), x.get('rmk', ''))
     DIV = {x['cdid']: x['cdnm'] for x in codes if x.get('코드 구분') == '학교종류' and x.get('cdid')}
-    out, dropped, seen = [], [], {}
+    cand, dropped = [], []
     for svc, sname in REG_SVC:
         if not (UD / ('regional_' + svc + '.csv.gz')).exists():
             continue
         g = {}
         for x in urows('regional_' + svc):
-            op, dv = x['기능'], x['요청 학교구분 코드']
+            op, dv, iid = x['기능'], x['요청 학교구분 코드'], x.get('indctId', '')
             if x.get('indctFirstSvyYr') or x.get('znNm'):
                 zn = x.get('znNm', '')
                 trip = [(x.get('indct%sSvyYr' % o, ''), x.get('indct%sVal' % o, ''), x.get('indct%sSchlCnt' % o, '')) for o in ('First', 'Second', 'Third')]
@@ -449,31 +459,44 @@ def build_regional():
                 zn = x.get('fieldVal7', '')
                 trip = [(x.get('fieldType%d' % (i + 4), ''), x.get('fieldVal%d' % (i + 4), ''), x.get('fieldVal%d' % (i + 1), '')) for i in range(3)]
             k = '전국' if zn == '전체' else zn if zn in ('수도권', '비수도권') else ZN.get(zn)
-            if not k:
-                continue
-            e = g.setdefault((op, dv), {'id': x.get('indctId', ''), 'v': {}, 'n': {}})
+            assert k and k != JG, ('지역별 통계 지역 이름', op, zn)
+            e = g.setdefault((op, dv, iid), {'v': {}, 'n': {}})
             for y, v, n in trip:
-                if re.fullmatch(r'\d{4}', y or '') and fnum(v) is not None:
-                    e['v'].setdefault(k, {})[y] = fnum(v)
+                if re.fullmatch(r'\d{4}', y or ''):
+                    if fnum(v) is not None:
+                        e['v'].setdefault(k, {})[y] = fnum(v)
                     if fnum(n) is not None:
                         e['n'].setdefault(k, {})[y] = int(fnum(n))
         for op in REG_OP:
-            for dv in sorted({d for (o, d) in g if o == op}):
-                e = g[(op, dv)]
+            for (o, dv, iid) in sorted([t for t in g if t[0] == op], key=lambda t: (t[1], int(t[2]) if t[2].isdigit() else 999, t[2])):
+                e = g[(o, dv, iid)]
                 ys = sorted({y for k in e['v'] for y in e['v'][k]})
-                vals = [e['v'].get(k, {}).get(y) for k in K for y in ys]
+                vals = [e['v'].get(k, {}).get(y) for k in ['전국'] + K for y in ys]
                 if not ys or not any(vals):
-                    dropped.append([op, dv, '값이 모두 0이거나 없음'])
+                    dropped.append([op, dv, iid, '값이 모두 0이거나 없음'])
                     continue
-                sig = (dv, tuple(ys), tuple(vals))
-                if sig in seen:  # 다른 기능과 값이 모두 같으면(원자료 오류로 보임) 뒤의 것은 싣지 않는다
-                    dropped.append([op, dv, '값이 %s와 모두 같음' % seen[sig]])
-                    continue
-                seen[sig] = op
-                nm, u = KI.get(e['id'], ('', ''))
-                out.append({'svc': svc, 'sname': sname, 'op': op, 'fn': REG_OP[op], 'id': e['id'], 'nm': nm or REG_OP[op], 'u': u, 'div': dv, 'divNm': DIV.get(dv, dv), 'years': ys,
-                            'v': {k: [e['v'].get(k, {}).get(y) for y in ys] for k in ['전국', '수도권', '비수도권'] + K if k in e['v']},
-                            'n': {k: [e['n'].get(k, {}).get(y) for y in ys] for k in ['전국'] + K if k in e['n']}})
+                nm, u = KI.get(iid, ('', ''))
+                sc = 1
+                if iid in WON_CEIL and max(abs(v) for v in vals if v is not None) > WON_CEIL[iid]:
+                    sc = 1000
+                cand.append({'svc': svc, 'sname': sname, 'op': op, 'fn': REG_OP[op], 'id': iid, 'nm': nm, 'u': u, 'div': dv, 'divNm': DIV.get(dv, dv), 'years': ys,
+                             'won': sc == 1000,
+                             'v': {k: [None if e['v'].get(k, {}).get(y) is None else r2(e['v'][k][y] / sc) for y in ys] for k in ['전국', '수도권', '비수도권'] + K if k in e['v']},
+                             'n': {k: [e['n'].get(k, {}).get(y) for y in ys] for k in ['전국', '수도권', '비수도권'] + K if k in e['n']}, '_sig': (dv, tuple(ys), tuple(vals))})
+    # 값이 모두 같은 지표가 둘이면(원자료 오류로 보임) 하나만 싣는다: 코드표에 이름이 있는 지표, 그다음 명세 순서가 앞선 지표
+    out, keep = [], {}
+    for c in cand:
+        keep.setdefault(c['_sig'], []).append(c)
+    for c in cand:
+        grp = keep[c['_sig']]
+        win = ([x for x in grp if x['nm']] or grp)[0]
+        if c is not win:
+            dropped.append([c['op'], c['div'], c['id'], '값이 %s(지표아이디 %s)와 모두 같음' % (win['op'], win['id'])])
+            continue
+        assert c['nm'], ('코드표에 이름이 없는 지표', c['op'], c['id'])
+        del c['_sig']
+        c['key'] = c['op'] + '.' + c['id']
+        out.append(c)
     return {'m': out, 'dropped': dropped}
 
 
