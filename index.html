@@ -104,8 +104,8 @@
         </div>
         <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
         <div class="nav-grp">
-          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" aria-expanded="false" aria-controls="nav-sub-region"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="nav-sub two" id="nav-sub-region">
+          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" data-views="sanhak" aria-expanded="false" aria-controls="nav-sub-region"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub two three" id="nav-sub-region">
             <div class="nav-col">
               <p class="nav-col-t">지역별 분석</p>
               <a href="#analysis/00" data-fam="00"><b>지역통계 분석</b><span>전국·시도·시군구</span></a>
@@ -119,6 +119,15 @@
               <a href="#analysis/ksic" data-fam="ksic"><b>산업분류별 분석</b><span>대분류부터 세세분류까지 지역 순위</span></a>
               <a href="#analysis/vs-sido" data-fam="vs-sido"><b>광역 비교분석</b><span>시도와 권역을 골라 나란히 비교</span></a>
               <a href="#analysis/vs-sgg" data-fam="vs-sgg"><b>시군 비교분석</b><span>전국 시군구를 골라 나란히 비교</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">산학연 정보 분석</p>
+              <a href="#sanhak/lab"><b>연구소기업</b><span>연구개발특구·강소특구별, 등록연도별</span></a>
+              <a href="#sanhak/venture"><b>벤처기업</b><span>시도·시군구, 확인 유형, 업종 세세분류</span></a>
+              <a href="#sanhak/innobiz"><b>이노비즈·메인비즈</b><span>혁신형 중소기업 시도·관련업종</span></a>
+              <a href="#sanhak/bi"><b>창업보육 입주기업</b><span>지역·센터·업종, 창업·입주연도</span></a>
+              <a href="#sanhak/rnd"><b>연구개발특구·출연연</b><span>특구 20년 통계, 출연연 인력, 대학 내 기업</span></a>
+              <a href="#sanhak/uni"><b>대학·산학협력</b><span>대학 창업·현장실습, 교육·연구 여건</span></a>
             </div>
           </div>
         </div>
@@ -355,6 +364,19 @@
         <p>국토교통부가 공개하는 부동산 실거래가 신고 자료를 대구·경북 32개 시군구별로 매주 받아, 계약한 달 기준 거래 건수와 중위 가격을 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
       </div>
       <div id="realty-root" class="econ realty" aria-live="polite"><p class="note">실거래가 자료를 불러오는 중입니다.</p></div>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────── 산학연 정보 분석(공공데이터포털) ───────────── -->
+<div class="view" id="sanhak" data-view="sanhak" hidden>
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>산학연 정보 분석<small id="sanhak-title">산학연 한눈에</small></h2>
+        <p>연구소기업·벤처기업·혁신형 중소기업·창업보육센터 입주기업 명단과 연구개발특구·출연연·대학 통계를 공공데이터포털에서 매달 받아 전국·시도·시군구·업종별로 보여 줍니다. 그래프마다 바탕 자료 전체를 CSV로 받을 수 있습니다.</p>
+      </div>
+      <div id="sanhak-root" class="econ sanhak" aria-live="polite"><p class="note">산학연 자료를 불러오는 중입니다.</p></div>
     </div>
   </section>
 </div>
@@ -1153,6 +1175,16 @@
         <a href="#analysis/5g3t" data-fam="5g3t"><svg aria-hidden="true"><use href="#i-region"/></svg><b>5극3특 분석</b><span>초광역권·특별자치도</span></a>
         <a href="#analysis/pop" data-fam="pop"><svg aria-hidden="true"><use href="#i-user"/></svg><b>인구·지역소멸</b><span>소멸위험·복합위기</span></a>
       </div>
+      <p class="ms-sec">산학연 정보 분석</p>
+      <div class="ms-grid">
+        <a href="#sanhak"><svg aria-hidden="true"><use href="#i-compare"/></svg><b>산학연 한눈에</b><span>시도별 기업 분포</span></a>
+        <a href="#sanhak/lab"><svg aria-hidden="true"><use href="#i-spark"/></svg><b>연구소기업</b><span>특구별·등록연도별</span></a>
+        <a href="#sanhak/venture"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>벤처기업</b><span>시군구·업종 세세분류</span></a>
+        <a href="#sanhak/innobiz"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>이노비즈·메인비즈</b><span>혁신형 중소기업</span></a>
+        <a href="#sanhak/bi"><svg aria-hidden="true"><use href="#i-home"/></svg><b>창업보육 입주기업</b><span>지역·센터·업종</span></a>
+        <a href="#sanhak/rnd"><svg aria-hidden="true"><use href="#i-data"/></svg><b>연구개발특구</b><span>특구 20년·출연연 인력</span></a>
+        <a href="#sanhak/uni"><svg aria-hidden="true"><use href="#i-book"/></svg><b>대학·산학협력</b><span>대학 창업·현장실습</span></a>
+      </div>
       <p class="ms-sec">산업·업종 분석</p>
       <div class="ms-grid">
         <a href="#analysis/theme" data-fam="theme"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>산업테마 분석</b><span>주력산업·성장엔진·식품</span></a>
@@ -1196,5 +1228,6 @@
 <script src="assets/indicators.js?v=20261129o1" defer></script>
 <script src="assets/econ.js?v=20261129o1" defer></script>
 <script src="assets/realty.js?v=20261129o1" defer></script>
+<script src="assets/sanhak.js?v=20261129o1" defer></script>
 </body>
 </html>

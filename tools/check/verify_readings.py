@@ -27,6 +27,7 @@ PAGES = ["econ", "econ/region", "econ/prices", "analysis/00", "analysis/37", "an
          "analysis/5g3t", "analysis/vs-sido", "analysis/pop", "analysis/pop/37050"]
 PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
 PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc"]  # 부동산 실거래(국토교통부)
+PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd"]
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
 ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
@@ -901,7 +902,8 @@ def scan(page, cards, res, lm, rctx=None):
             if BAD_TXT.search(line):
                 res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "빈 값이나 어색한 조사"}); continue
             for y, m in re.findall(r"(\d{4})년 (\d{1,2})월", line):
-                if t_of(y, m) > lm and not page.startswith("analysis"):
+                # 산학연 화면은 확인서 유효기간 종료일처럼 앞으로의 날짜가 원자료 값이라 이 점검에서 뺀다
+                if t_of(y, m) > lm and not page.startswith(("analysis", "sanhak")):
                     res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "자료보다 늦은 달 %s" % t_of(y, m)})
             r1 = check_prices(line, errs, ctx) if page.startswith("econ/prices") else check_econ(line, errs) if page.startswith("econ") else check_realty(line, rctx, errs) if page.startswith("realty") else None
             if r1 is False:
