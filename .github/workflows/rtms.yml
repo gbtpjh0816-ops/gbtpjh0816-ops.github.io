@@ -186,7 +186,7 @@ jobs:
 
   build:
     needs: [plan, fetch]
-    if: ${{ always() && env.ON_MAIN == 'true' && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'skip' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'skip' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
