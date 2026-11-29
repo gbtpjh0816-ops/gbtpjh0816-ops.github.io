@@ -836,10 +836,6 @@
     var top = el('div', 'dt-top'), back = btn('dt-back', '목록', 'i-back');
     back.addEventListener('click', closeDetail); top.appendChild(back); top.appendChild(el('span', 'sp'));
     if (window.GBShare) top.appendChild(GBShare.button('ghost'));
-    if (P.pos) {
-      var kk = el('a', 'ib'); kk.href = 'https://map.kakao.com/link/map/' + encodeURIComponent(P.name || P.addr) + ',' + P.pos.lat + ',' + P.pos.lng; kk.target = '_blank'; kk.rel = 'noopener'; kk.title = '카카오맵에서 보기'; kk.setAttribute('aria-label', '카카오맵에서 보기'); kk.appendChild(svgUse('i-ext')); top.appendChild(kk);
-      var rvb = btn('ib', null, 'i-rv', '로드뷰'); rvb.addEventListener('click', function () { openRv(P.name || P.addr, P.pos); }); top.appendChild(rvb);
-    }
     var xb = btn('ib', null, 'i-close', '닫기'); xb.addEventListener('click', closeDetail); top.appendChild(xb);
     pbody.appendChild(top);
     var hd = el('div', 'dt-head'), tg = el('p', 'dt-k'); hd.appendChild(tg);
@@ -849,11 +845,17 @@
       var y = s.byear || s.byear0, age = siteAge(s);
       if (y) tg.appendChild(el('span', 'tag o', '건축 ' + y + '년'));
       if (age != null) { var ta = el('span', 'tag age', age + '년'); ta.style.setProperty('--ac', ageColor(age)[0]); ta.style.color = ageColor(age)[1]; ta.title = '건축년도부터 ' + ymL(lastYm()).slice(0, 4) + '년까지'; tg.appendChild(ta); }
+      if (s.C.use != null) { var u0 = null; for (var ui = 0; ui < s.d.length && !u0; ui++) u0 = s.d[ui][s.C.use]; if (u0) tg.appendChild(el('span', 'tag', '용도지역 ' + u0)); }
       if (s.masked) tg.appendChild(el('span', 'tag x', '지번 일부만 공개'));
       else if (P.pos && P.pos.ap) tg.appendChild(el('span', 'tag x', '위치 대략(법정동)'));
     } else tg.appendChild(el('span', 'tag', '필지'));
     hd.appendChild(el('h2', null, P.name || P.addr));
     var ad = el('p', 'dt-addr'); ad.appendChild(el('b', null, P.addr)); if (P.road) ad.appendChild(document.createTextNode(' · ' + P.road)); hd.appendChild(ad);
+    if (P.pos) {
+      var ha = el('div', 'acts'), ka = el('a', 'btn', '카카오맵에서 보기'); ka.href = 'https://map.kakao.com/link/map/' + encodeURIComponent(P.name || P.addr) + ',' + P.pos.lat + ',' + P.pos.lng; ka.target = '_blank'; ka.rel = 'noopener'; ka.insertBefore(svgUse('i-ext'), ka.firstChild);
+      var rb2 = btn('btn', '로드뷰', 'i-rv'); rb2.addEventListener('click', function () { openRv(P.name || P.addr, P.pos); });
+      ha.appendChild(ka); ha.appendChild(rb2); ha.style.marginTop = '8px'; hd.appendChild(ha);
+    }
     pbody.appendChild(hd);
     if (s) pbody.appendChild(siteKpis(s));
     else { var kp = el('div', 'kpis'); kp.id = 'pkpi'; pbody.appendChild(kp); parcelKpis(P, kp); }
@@ -1970,6 +1972,10 @@
     if ((m = h.match(/^([a-z_]+)(?:\/(\d{5}))?$/)) && KIND_OF[m[1]]) {
       setKindFromType(m[1]);
       if (m[2] && sggPos(m[2])) { map.setLevel(7); map.setCenter(LL(sggPos(m[2]))); return 'sgg'; }
+      if (m[2] && IDX && IDX.sgg[m[2]]) { // 중심 좌표가 없는 시군구: 이름으로 찾아 옮김(저장하지 않음)
+        var g = IDX.sgg[m[2]]; gc.addressSearch(((g.sido || '') + ' ' + (g.name || '')).trim(), function (r, s2) { if (s2 === kakao.maps.services.Status.OK && r[0]) { map.setLevel(7); map.setCenter(new kakao.maps.LatLng(+r[0].y, +r[0].x)); } });
+        return 'sgg';
+      }
       return 'kind';
     }
     return null;
