@@ -26,6 +26,7 @@
     return loading;
   }
   function fullSd(s) { return SDN[s] || s; }
+  function has(n) { return !A || !A.has || A.has.indexOf(n) >= 0; } // auction.json 이 알려 주는 있는 파일(예전 자료면 있다고 봄)
   function ymd(s) { return s && s.length >= 8 ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : ''; }
   function won(v) { // 원 → '3억 2,500만 원'(만 원 아래는 버리지 않고 반올림)
     if (v == null || !isFinite(v)) return '–';
@@ -204,7 +205,7 @@
       });
       src(c, SRC_API + ', 캠코 압류재산');
     };
-    if (AP) go(); else get('data/rtms/auction_api.json').then(function (d) { AP = d; go(); }, function () { holder.remove(); });
+    if (AP) go(); else if (!has('auction_api')) holder.remove(); else get('data/rtms/auction_api.json').then(function (d) { AP = d; go(); }, function () { holder.remove(); });
   }
 
   /* 진행 중인 물건 */
@@ -270,7 +271,7 @@
       K1.csvBtn(dl, '전국 물건 CSV', '전국_온비드_공매_진행물건_' + IT.asof, names, function () { return IT.rows.map(function (x) { return x.map(function (v) { return v == null ? '' : v; }); }); });
       src(body, SRC_IT + '·「부동산 물건상세 조회서비스」(15157247, 주소). 물건명·주소는 공고 그대로이며 소유자 등 개인 정보는 없습니다');
     };
-    if (IT) go(); else get('data/rtms/auction_items.json').then(function (d) { // {items:[{항목:값}], fields:{항목:설명}} → 표로 쓰기 좋게 줄 배열로
+    if (IT) go(); else (has('auction_items') ? get('data/rtms/auction_items.json') : Promise.reject(new Error('none'))).then(function (d) { // {items:[{항목:값}], fields:{항목:설명}} → 표로 쓰기 좋게 줄 배열로
       if (d.items && !d.rows) { d.cols = Object.keys(d.fields || {}); d.rows = d.items.map(function (o) { return d.cols.map(function (k) { return o[k] == null ? null : o[k]; }); }); }
       IT = d; go(); }, function () { body.textContent = ''; body.appendChild(el('p', 'note ec-none', '진행 중인 물건 목록은 한국자산관리공사 오픈API로 받아 매주 새로 정리합니다. 첫 자료가 들어오면 이 자리에 시군구별 물건 수와 목록이 나타납니다.')); src(body, SRC_IT); });
   }
@@ -327,7 +328,7 @@
       fill();
       K1.csvBtn(K1.dlBar(lw), '낙찰 물건 CSV(전국, 최근 12개월)', '전국_온비드_낙찰물건_최근12개월', W.cols, function () { return W.rows.map(function (x) { return x.map(function (v) { return v == null ? '' : v; }); }); });
     };
-    if (WN) go(); else get('data/rtms/auction_wins.json').then(function (d) { WN = d; go(); }, function () {});
+    if (WN) go(); else if (has('auction_wins')) get('data/rtms/auction_wins.json').then(function (d) { WN = d; go(); }, function () {});
     src(c, SRC_W + ', 매각 물건');
   }
 

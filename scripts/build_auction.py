@@ -583,7 +583,7 @@ def main():
     if res:
         A["res"] = res
     api = api_stats()
-    out = {"auction": dump(OUT / "auction.json", A)}
+    out = {}
     if len(api) > 2:
         api["built"] = built
         out["auction_api"] = dump(OUT / "auction_api.json", api)
@@ -595,6 +595,9 @@ def main():
         wins["built"] = built
         out["auction_wins"] = dump(OUT / "auction_wins.json", wins)
         out["wins"] = len(wins["rows"])
+    # 화면이 있는 파일만 부르게(없는 파일을 불러 404 가 나지 않게)
+    A["has"] = sorted(p.stem for p in OUT.glob("auction_*.json"))
+    out["auction"] = dump(OUT / "auction.json", A)
     for p in OUT.glob("auction*.json"):
         out[p.name + "_bytes"] = p.stat().st_size
     print(json.dumps(out, ensure_ascii=False))
