@@ -1253,7 +1253,53 @@ def job_hpi_probe():
     LOG["jobs"]["hpi_probe"]["tables"] = {k: {"name": v.get("name"), "org": v.get("org"), "objs": {o: (x["OBJ_NM"], x["n"]) for o, x in (v.get("objs") or {}).items()}, "prd": v.get("PRD")} for k, v in out["tables"].items()}
 
 
+# 한국부동산원 전국주택가격동향조사 매매가격지수(월간): 표마다 전체 기간·전체 지역·전체 항목을 받아 data/raw/place/kosis_hpi_<표>.csv.gz
+HPI_TABLES = [("408", "DT_30404_A012", "유형별 매매가격지수(월간, 2021.6=100 — 표 A)"), ("408", "DT_30404_B012", "유형별 매매가격지수(표 B)"),
+              ("408", "DT_30404_C012", "유형별 매매가격지수(표 C)"), ("408", "DT_40803_N0001", "유형별 매매가격지수(2003~2025 계열)"),
+              ("101", "DT_1YL20163E", "아파트매매가격지수(시도/시/군/구, 지역통계)")]
+HPI_COLS = ["PRD_DE", "PRD_SE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT", "C1", "C1_NM", "C2", "C2_NM", "C3", "C3_NM"]
+
+
+def job_hpi():
+    done = {}
+    for org, tbl, desc in HPI_TABLES:
+        try:
+            mt = kosis_meta(org, tbl, "ITM")
+            objs = []
+            for x in mt:
+                if x.get("OBJ_ID") != "ITEM" and x.get("OBJ_ID") not in objs:
+                    objs.append(x["OBJ_ID"])
+            codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
+            prd = kosis_meta(org, tbl, "PRD")
+            m = [x for x in prd if x.get("PRD_SE") == "월"]
+            if not m:
+                done[tbl] = {"desc": desc, "skip": "월 자료 없음", "prd": prd}
+                continue
+            a, b = m[0]["STRT_PRD_DE"].replace(".", ""), m[0]["END_PRD_DE"].replace(".", "")
+            order = ["ALL"] * len(objs)
+            rows, y = [], int(a[:4])
+            while y <= int(b[:4]):
+                for r in kosis_range_split(org, tbl, "M", max(a, "%d01" % y), min(b, "%d12" % (y + 4)), order, codes):
+                    rows.append([str(r.get(c, "") or "") for c in HPI_COLS])
+                y += 5
+            rows.sort(key=lambda r: (r[6], r[8], r[10], r[2], r[0]))
+            with gz_wt(OUT / ("kosis_hpi_%s.csv.gz" % tbl)) as f:
+                w = csv.writer(f)
+                w.writerow(HPI_COLS)
+                w.writerows(rows)
+            items = [[x.get("OBJ_ID"), x.get("OBJ_NM"), x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")] for x in mt]
+            json.dump({"org": org, "tbl": tbl, "desc": desc, "range": [a, b], "items": items}, open(OUT / ("kosis_hpi_%s_meta.json" % tbl), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+            prds = sorted({r[0] for r in rows})
+            done[tbl] = {"desc": desc, "rows": len(rows), "first": prds[0] if prds else None, "last": prds[-1] if prds else None,
+                         "objs": [(o, len(c)) for o, c in zip(objs, codes)], "range": [a, b]}
+        except Exception as e:  # noqa: BLE001
+            done[tbl] = {"desc": desc, "error": safe(e)}
+        print(" ", tbl, json.dumps(done[tbl], ensure_ascii=False)[:300], flush=True)
+    LOG["jobs"]["hpi"]["tables"] = done
+
+
 RUN = {
+    "hpi": job_hpi,
     "rtms_codes": job_rtms_codes,
     "onbid_probe": lambda: job_onbid("probe"),
     "onbid_files": lambda: job_onbid("files"),
