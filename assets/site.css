@@ -1244,6 +1244,7 @@ html[data-rx="theme"] .rx-pick { display: none; }
 .tm-fill.cur { background: var(--ochre); }
 .tm-firms { margin-top: 16px; }
 .tm-h5 { margin: 0 0 8px; font-size: 0.95rem; }
+.tm-star { font-size: 0.8rem; color: var(--muted); margin-left: 4px; }
 .tm-next { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 24px; }
 
 /* ───── 휴대폰 앱 화면: 위쪽 앱 막대 + 떠 있는 아래 탭 5개 + 전체 메뉴 판 ─────

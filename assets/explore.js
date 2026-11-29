@@ -3700,7 +3700,7 @@
       var head = el('div', 'rx-title');
       head.appendChild(el('p', 'crumb', '지역산업 분석 › 산업테마 분석'));
       head.appendChild(el('h3', null, '산업테마 분석'));
-      head.appendChild(el('p', 'rx-meta', '성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다. 시도 값은 국가데이터처 전국사업체조사, 시군구 값은 국민연금 가입 법인 기준입니다.'));
+      head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다. 시도 값은 국가데이터처 전국사업체조사, 시군구 값은 국민연금 가입 법인 기준입니다.'));
       body.appendChild(head);
       var bar = el('div', 'tm-frames'); body.appendChild(bar);
       seg(bar, F.map(function (x) { return [x.id, x.tab]; }), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
@@ -3844,19 +3844,21 @@
       var lqv = e != null && en && t && tn ? (e / t[1]) / (en / tn[1]) : null;
       var s0 = a && a[2] ? a[2][a[2].length - 2] : null, s1 = a && a[2] ? a[2][a[2].length - 1] : null;
       var rk = null; if (e != null) { rk = 1; TH.meta.sido.forEach(function (s2) { var b = TH.est[cd][s2]; if (b && b[1] != null && b[1] > e) rk++; }); }
-      return { c: cd, nm: TH.names[cd], n: a ? a[0] : null, e: e, en: en, sh: e != null && en ? e / en * 100 : null, lq: lqv, rk: rk, g: s0 && s1 != null ? (s1 / s0 - 1) * 100 : null };
+      return { c: cd, nm: TH.names[cd], k: g.anchor && g.anchor.indexOf(cd) >= 0 ? '앵커' : g.ai && g.ai.indexOf(cd) >= 0 ? 'AI 공통' : '', n: a ? a[0] : null, e: e, en: en, sh: e != null && en ? e / en * 100 : null, lq: lqv, rk: rk, g: s0 && s1 != null ? (s1 / s0 - 1) * 100 : null };
     }).sort(function (a, b) { return (b.e || 0) - (a.e || 0); });
     var top = rows.filter(function (r) { return r.e > 0; }).slice(0, 15);
     if (top.length) {
       var ax = axis(top[0].e, 4);
-      chartBox(c, function (box) { V.barChart(box, top.map(function (r) { return { label: r.nm.replace(/ 제조업$/, ''), value: r.e, cls: r.lq != null && r.lq >= 1 ? 'm-a' : 'm-m', aria: r.nm + ' ' + fmt(r.e) + '명',
+      chartBox(c, function (box) { V.barChart(box, top.map(function (r) { return { label: (r.k === '앵커' ? '★ ' : '') + r.nm.replace(/ 제조업$/, ''), value: r.e, cls: r.lq != null && r.lq >= 1 ? 'm-a' : 'm-m', aria: r.nm + ' ' + fmt(r.e) + '명',
         tip: { title: r.nm + ' (' + r.c + ')', rows: [['종사자', fmt(r.e) + '명'], ['사업체', r.n == null ? '–' : fmt(r.n) + '개'], ['전국 대비', r.sh == null ? '–' : fmt(r.sh, 1) + '%'], ['입지계수', r.lq == null ? '–' : fmt(r.lq, 2)], ['시도 순위', r.rk ? r.rk + '위' : '–']] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: compact, valFmt: fmt, aria: sname + ' ' + gName + ' 세세분류 업종 종사자' }); });
       legend(c, [['a', '전국보다 특화(입지계수 1.0 이상)'], ['m', '그 밖']]);
+      if (g.anchor) c.lastChild.appendChild(el('span', 'tm-star', '★ 주력산업 앵커 업종'));
     }
-    var head = ['코드', '업종명', '사업체(개)', '종사자(명)', '전국 종사자(명)', '전국 대비(%)', '입지계수', '시도 순위', '증감률(%)'];
-    table(c, head, rows.map(function (r) { return { cells: [r.c, r.nm, r.n == null ? '–' : fmt(r.n), r.e == null ? (r.n ? 'X' : '–') : fmt(r.e), r.en == null ? '–' : fmt(r.en), r.sh == null ? '–' : fmt(r.sh, 1), r.lq == null ? '–' : fmt(r.lq, 2), r.rk ? r.rk + '위' : '–', r.g == null ? '–' : sg1(r.g)] }; }), { text: 2, page: 15 });
+    var kc = !!(g.anchor || g.ai);
+    var head = ['코드', '업종명'].concat(kc ? ['구분'] : [], ['사업체(개)', '종사자(명)', '전국 종사자(명)', '전국 대비(%)', '입지계수', '시도 순위', '증감률(%)']);
+    table(c, head, rows.map(function (r) { return { cells: [r.c, r.nm].concat(kc ? [r.k || '–'] : [], [r.n == null ? '–' : fmt(r.n), r.e == null ? (r.n ? 'X' : '–') : fmt(r.e), r.en == null ? '–' : fmt(r.en), r.sh == null ? '–' : fmt(r.sh, 1), r.lq == null ? '–' : fmt(r.lq, 2), r.rk ? r.rk + '위' : '–', r.g == null ? '–' : sg1(r.g)]) }; }), { text: kc ? 3 : 2, page: 15 });
     var foot = el('div', 'rx-foot'); c.appendChild(foot);
-    csvButton(foot, '산업테마_' + gName + '_' + sname + '_세세분류_' + yl, head, function () { return rows.map(function (r) { return [r.c, r.nm, r.n, r.e == null ? (r.n ? 'X' : '') : r.e, r.en, r.sh == null ? '' : +r.sh.toFixed(3), r.lq == null ? '' : +r.lq.toFixed(4), r.rk || '', r.g == null ? '' : +r.g.toFixed(3)]; }); });
+    csvButton(foot, '산업테마_' + gName + '_' + sname + '_세세분류_' + yl, head, function () { return rows.map(function (r) { return [r.c, r.nm].concat(kc ? [r.k] : [], [r.n, r.e == null ? (r.n ? 'X' : '') : r.e, r.en, r.sh == null ? '' : +r.sh.toFixed(3), r.lq == null ? '' : +r.lq.toFixed(4), r.rk || '', r.g == null ? '' : +r.g.toFixed(3)]); }); });
     src(foot, '자료: ' + TH.meta.est_src + ', ' + yl + '년. X는 비공개, –는 해당 사업체 없음. 입지계수는 전체 산업 종사자 기준, 시도 순위는 17개 시도 가운데 종사자 순위, 증감률은 ' + Y[Y.length - 2] + '→' + yl + '년 종사자 증감률입니다.');
   }
   function thSggCard(grid, f, g, gName) {
