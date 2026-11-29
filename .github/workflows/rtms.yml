@@ -3,7 +3,7 @@ name: 부동산 실거래가 갱신
 # 국토교통부 부동산 실거래가 12종(공공데이터포털 오픈API)을 전국 시군구(data/rtms/sgg_codes.json, 법정동 시군구 코드)별로 받는다.
 # 인증키는 저장소 비밀값 DATA_GO_KR_KEY. 원자료(거래 한 건이 한 줄)는 GitHub Release "rtms-raw" 자산(scripts/rtms_release.py)에 두고,
 # 저장소에는 화면·지도용 집계(data/rtms/summary.json, sgg/, geo/)만 올린다.
-# 받는 순서: 가장 최근 달부터 거꾸로 각 유형의 공개 첫 달(아파트 매매 2006년 1월 …)까지. 유형마다 따로 작업을 돌려(한 번에 넷씩)
+# 받는 순서: 가장 최근 달부터 거꾸로 각 유형의 공개 첫 달(아파트 매매 2006년 1월 …)까지. 유형마다 따로 작업을 돌려(한 번에 여섯씩 — 유형마다 한도가 따로라 서로 겹치지 않음)
 # 유형별 하루 호출 한도(개발 계정 10,000번) 안에서 받고, 한도·시간에 걸리면 받은 데까지 보관하고 다음 날 이어 받는다.
 # 일정: 매시 47분 — 아직 받은 자료가 없으면 서버가 인증키를 받아 주는지 한 번만 물어보고, 되면 확인(probe) 뒤 전체 받기를 시작한다.
 #       매일 05:37 — 아직 다 받지 못한 유형이 있으면 이어 받기(full), 다 받았으면 월요일에만 최근 4개월 + 빠진 달(update).
@@ -133,7 +133,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
         type: ${{ fromJSON(needs.plan.outputs.types) }}
     steps:
