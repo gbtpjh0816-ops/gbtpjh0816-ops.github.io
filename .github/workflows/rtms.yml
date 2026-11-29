@@ -41,7 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: main 의 자료 가져오기
-        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms/summary.json data/rtms/manifest.json data/rtms/probe.json 2>/dev/null || true)
+        run: |
+          git fetch -q --depth=1 origin main
+          for f in data/rtms/summary.json data/rtms/manifest.json data/rtms/probe.json; do git checkout origin/main -- "$f" 2>/dev/null || true; done
       - id: p
         env:
           T: ${{ inputs.types }}
