@@ -272,6 +272,18 @@ def ptexts(run, key):
     return out
 
 
+def won_v(t):
+    # '1억 9,900만 원' → 199(백만 원), '8,500만 원' → 85, '−3백만 원' → −3
+    t = t.strip()
+    m = re.fullmatch(r'([−-]?[\d,]+)백만 원', t)
+    if m:
+        return num(m.group(1).replace('−', '-'))
+    m = re.fullmatch(r'(?:([\d,]+)억)? ?(?:([\d,]+)만)? 원', t)
+    if not m or not (m.group(1) or m.group(2)):
+        return None
+    return (num(m.group(1)) * 100 if m.group(1) else 0) + (num(m.group(2)) / 100 if m.group(2) else 0)
+
+
 def lq_word(x):
     return '특화' if x >= 1.25 else '다소 높은' if x >= 1 else '다소 낮은' if x >= 0.75 else '크게 낮은'
 
@@ -402,7 +414,12 @@ def check(run):
                 flag('판단 불일치: 입지계수 수준(표시값 기준)', run, m.group(0)[:100])
         if '특화·' in g:
             flag('용어 불일치: 업종 유형에 “특화” 사용', run, g[:80])
+        mq = re.search(r'‘집적 평균·(성장 우위|성장 열위)’ 업종', g)
+        if mq and q.get('lq1') is not None and not (0.95 <= shown(q['lq1'], 2) < 1.05):
+            flag('판단 불일치: 집적 평균인데 입지계수가 0.95~1.05 밖', run, '%s (표시 %s)' % (mq.group(0), fmt(q['lq1'], 2)))
         m = re.search(r'‘(집적 우위|집적 열위)·(성장 우위|성장 열위)’ 업종: 입지계수(?:가|는) 1\.00 (이상|미만)', g)
+        if m and q.get('lq1') is not None and 0.95 <= shown(q['lq1'], 2) < 1.05:
+            flag('판단 불일치: 입지계수 0.95~1.05인데 집적 우위/열위로 단정', run, '%s (표시 %s)' % (m.group(0), fmt(q['lq1'], 2)))
         if m and q.get('lq1') is not None:
             lqd = shown(q['lq1'], 2)
             if (lqd >= 1) != (m.group(1) == '집적 우위') or (lqd >= 1) != (m.group(3) == '이상'):
@@ -447,9 +464,13 @@ def check(run):
             a_, b_ = num(m.group(1)), num(m.group(2))
             exp = '보다 높음' if a_ > b_ else '보다 낮음' if a_ < b_ else '과 같음'
             if exp != m.group(3): flag('판단 불일치: 부가가치율', run, m.group(0))
-        m = re.search(r'1인당 부가가치는 ([\d,]+)백만 원으로 전국\(([\d,]+)백만 원\)의 ([\d,]+)% 수준', g)
+        W = r'((?:[\d,]+억)? ?(?:[\d,]+만)? 원|[−-]?[\d,]+백만 원)'
+        m = re.search(r'1인당 부가가치는 ' + W + r'으로 전국\(' + W + r'\)의 ([\d,]+)% 수준', g)
         if m:
-            a_, b_, p_ = num(m.group(1)), num(m.group(2)), num(m.group(3))
+            a_, b_, p_ = won_v(m.group(1)), won_v(m.group(2)), num(m.group(3))
+            if a_ is None or b_ is None:
+                flag('표기: 1인당 부가가치 금액 형식', run, m.group(0))
+                continue
             if b_ and fmt(a_ / b_ * 100, 0).replace(',', '') != m.group(3).replace(',', ''):
                 flag('반올림 모순: 1인당 부가가치 비율', run, '%s (표시값으로 계산 %.1f%%)' % (m.group(0), a_ / b_ * 100))
     # 수출
@@ -459,6 +480,27 @@ def check(run):
             a_, b_ = num(m.group(1)), num(m.group(2))
             exp = '보다 높다' if a_ > b_ else '보다 낮다' if a_ < b_ else '과 같다'
             if exp != m.group(3): flag('판단 불일치: 수출 증가율', run, m.group(0))
+    # 핵심 요약: 본문과 같은 값인지
+    for g in texts(run, 'sum'):
+        m = re.search(r'규모: (\d{4})년 종사자 ([\d,]+)명', g)
+        if m and (int(m.group(1)) != q['Y1'] or num(m.group(2)) != q['e1']):
+            flag('요약 불일치: 종사자', run, m.group(0))
+        m = re.search(r'특화도: 입지계수 ([\d.]+)\(([^)]+)\)', g)
+        if m and q.get('lq1') is not None:
+            d_ = num(m.group(1))
+            if abs(d_ - shown(q['lq1'], 2)) > 1e-9:
+                flag('요약 불일치: 입지계수', run, m.group(0))
+            ew = '특화' if d_ >= 1.25 else '평균보다 다소 높음' if d_ >= 1.05 else '평균 수준' if d_ >= 0.95 else '평균보다 다소 낮음' if d_ >= 0.8 else '평균보다 크게 낮음'
+            if ew != m.group(2):
+                flag('요약 불일치: 입지계수 수준', run, m.group(0))
+        m = re.search(r'추세: .+? 연평균 ([+−]?[\d.,]+)%', g)
+        if m and q.get('cg') is not None and abs(num(m.group(1)) - shown(q['cg'], len(m.group(1).split('.')[-1]) if '.' in m.group(1) else 0)) > 1e-9:
+            flag('요약 불일치: 연평균 증가율', run, m.group(0))
+    body = ' '.join(t for s in run['secs'] or [] if s['key'] != 'sum' for it in s['list'] for t in [it['g']])
+    for g in texts(run, 'sum'):
+        for qn in re.findall(r'‘([^’]+)’ 유형', g):
+            if '‘' + qn + '’' not in body:
+                flag('요약 불일치: 업종 유형이 본문에 없음', run, qn)
     # 세부 업종·지역 분포 비중 합
     # 3차 수정: 비중은 반올림 전 값으로 계산해 반올림(합을 맞추려고 끝자리를 바꾸지 않음)
     for g in texts(run, 'kids'):
@@ -499,7 +541,8 @@ def check(run):
 
 def main():
     n = 0
-    for line in open(D + 'runs.jsonl', encoding='utf-8'):
+    import sys
+    for line in open(D + (sys.argv[1] if len(sys.argv) > 1 else 'runs.jsonl'), encoding='utf-8'):
         run = json.loads(line)
         n += 1
         check(run)
