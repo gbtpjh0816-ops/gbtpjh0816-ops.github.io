@@ -358,7 +358,10 @@
     var mn = it[it.length - 1].v, lows = it.filter(function (x) { return x.v === mn; }); // 가장 적은 값이 여럿이면 모두 적는다
     L.push(what + ' 상위는 ' + topList(it.filter(function (x) { return x.v > 0; }), tot, u) + ', 가장 적은 곳은 ' + (lows.length > 1 ? lows.map(function (x) { return x.name; }).join('·') + '(각 ' + fmt(mn) + u + (mn ? ', 각 ' + fmt(pc(mn, tot), 1) + '%' : '') + ')' : it[it.length - 1].name + '(' + fmt(mn) + u + (mn ? ', ' + fmt(pc(mn, tot), 1) + '%' : '') + ')'));
     var pos = -1; it.forEach(function (x, i) { if (x.name === focus) pos = i; });
-    if (pos >= 0) L.push(jo(it[pos].name, '은', '는') + ' ' + (it.length === 17 ? '17개 시도' : it.length + '개 지역') + ' 가운데 **' + (pos + 1) + '위**(' + fmt(it[pos].v) + u + ', 전국의 ' + fmt(pc(it[pos].v, tot), 1) + '%)');
+    if (pos >= 0) { // 같은 값이 여럿이면 공동 순위
+      var rk = 1 + it.filter(function (x) { return x.v > it[pos].v; }).length, same = it.filter(function (x) { return x.v === it[pos].v; }).length;
+      L.push(jo(it[pos].name, '은', '는') + ' ' + (it.length === 17 ? '17개 시도' : it.length + '개 지역') + ' 가운데 **' + (same > 1 ? '공동 ' : '') + rk + '위**(' + fmt(it[pos].v) + u + ', 전국의 ' + fmt(pc(it[pos].v, tot), 1) + '%)');
+    }
     var cap = it.filter(function (x) { return x.name === '서울' || x.name === '인천' || x.name === '경기'; });
     if (cap.length === 3) { var cs = sum(cap.map(function (x) { return x.v; })); L.push('수도권(서울·인천·경기) 합계는 ' + RO(fmt(cs) + u) + ' 전국의 ' + fmt(pc(cs, tot), 1) + '%'); }
     var t3 = sum(it.slice(0, 3).map(function (x) { return x.v; })), capTop = it.slice(0, 3).every(function (x) { return x.name === '서울' || x.name === '인천' || x.name === '경기'; });
@@ -1188,6 +1191,28 @@
   }
   /* 지역별 공시 통계: 대학알리미가 계산해 공개한 시도 값(학교구분·지표아이디마다 최근 공시연도 2~3개)을 그대로 보여 준다 */
   function uU(u) { return (u || '').replace(/^천원$/, '천 원').replace(/^백만원$/, '백만 원'); }
+  /* 순위 해설(같은 값 묶기): 화면에 적는 자릿수로 반올림한 값이 같으면 같은 순위로 보고 '각'으로 묶는다. items [{name, v}] */
+  function tieRank(items, focus, u, dd, what, nat, f) {
+    var p = Math.pow(10, dd), r = function (v) { return Math.round(v * p) / p; };
+    var it = items.map(function (x) { return { name: x.name, q: r(x.v) }; }).sort(function (a, b) { return b.q - a.q || (a.name < b.name ? -1 : 1); });
+    var n = it.length, L = [], grp = [];
+    if (!n) return L;
+    it.forEach(function (x) { var g = grp[grp.length - 1]; if (g && g.q === x.q) g.n.push(x.name); else grp.push({ q: x.q, n: [x.name] }); });
+    function gtxt(g) { return (g.n.length > 4 ? g.n.slice(0, 3).join('·') + ' 등 ' + g.n.length + '곳' : g.n.join('·')) + '(' + (g.n.length > 1 ? '각 ' : '') + f(g.q) + ')'; }
+    var top = [], c = 0; for (var i = 0; i < grp.length && c < 3; i++) { top.push(grp[i]); c += grp[i].n.length; }
+    var low = grp[grp.length - 1], NS = n + '개 시도';
+    if (grp.length === 1) L.push(jo(what, '은', '는') + ' ' + NS + ' 모두 ' + f(low.q));
+    else L.push(what + ' 상위는 ' + top.map(gtxt).join(', ') + (top.indexOf(low) < 0 ? ', 가장 낮은 곳은 ' + gtxt(low) : ''));
+    var me = it.filter(function (x) { return x.name === focus; })[0], rn = nat != null ? r(nat) : null;
+    if (me) {
+      var rk = 1 + it.filter(function (x) { return x.q > me.q; }).length, same = it.filter(function (x) { return x.q === me.q; }).length;
+      var s = jo(focus, '은', '는') + ' ' + NS + ' 가운데 **' + (same > 1 ? '공동 ' : '') + rk + '위**(' + f(me.q) + ')';
+      if (rn != null) { var d = r(me.q - rn); s += d === 0 ? ', 전국(' + f(rn) + ')과 같음' : '로 전국(' + f(rn) + ')보다 ' + fmt(Math.abs(d), dd) + (u === '%' ? '%p' : u) + ' ' + (d > 0 ? '높음' : '낮음'); }
+      L.push(s);
+    }
+    if (rn != null) { var hi = it.filter(function (x) { return x.q > rn; }).length, eq = it.filter(function (x) { return x.q === rn; }).length; L.push('전국 값보다 높은 곳은 ' + NS + ' 가운데 ' + hi + '곳' + (eq ? ', 같은 곳은 ' + eq + '곳' : '')); }
+    return L;
+  }
   function regionalCards(cards, k0) {
     var R = UA.reg && UA.reg.m || [];
     if (!R.length) return;
@@ -1200,7 +1225,7 @@
     var all = []; Object.keys(e.v).forEach(function (k) { e.v[k].forEach(function (v) { if (v != null) all.push(Math.abs(v)); }); });
     var mx = Math.max.apply(null, all), dd = mx >= 1000 ? 0 : Math.min(2, Math.max.apply(null, all.map(function (v) { var s = String(v); return s.indexOf('.') >= 0 ? s.split('.')[1].length : 0; })));
     function f(v) { return v == null ? '–' : fmt(v, dd) + u; }
-    var c = card(cards, '대학 교육·연구 여건(지역별 공시 통계)', '대학알리미가 학교구분·지역별로 계산해 공개한 값을 그대로 보여 줍니다. 공시연도 ' + ys.join('·') + '년. 점선은 전국 값입니다.', true);
+    var c = card(cards, '대학 교육·연구 여건(지역별 공시 통계)', '대학알리미가 학교구분·지역별로 계산해 공개한 값을 그대로 보여 줍니다. 공시연도 ' + ys.join('·') + '년.' + (e.cnt ? ' 수를 센 지표라 시도 값을 더하면 전국 값입니다.' : ' 점선은 전국 값입니다.'), true);
     var ct = el('div', 'sh-ctl'); c.appendChild(ct);
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지표 고르기');
     var grp = {}; ops.forEach(function (x) { if (!grp[x.sname]) { grp[x.sname] = el('optgroup'); grp[x.sname].label = x.sname; sel.appendChild(grp[x.sname]); } var o = el('option', null, x.nm + (x.u ? '(' + uU(x.u) + ')' : '')); o.value = x.key; if (x.key === st.ui) o.selected = true; grp[x.sname].appendChild(o); });
@@ -1210,7 +1235,7 @@
     var nat = e.v['전국'] ? e.v['전국'][il] : null;
     var rows = KK().filter(function (k) { return e.v[k] && e.v[k][il] != null; }).map(function (k) { var a = e.v[k], n = e.n[k] || []; return { label: k, v: a[il], hi: k === k0, tip: ys.map(function (y, i) { return [y + '년 공시', f(a[i]) + (n[i] != null ? ' · ' + fmt(n[i]) + '곳' : '')]; }) }; }).sort(function (a, b) { return b.v - a.v; });
     var miss = KK().filter(function (k) { return !(e.v[k] && e.v[k][il] != null); });
-    hbars(chartBox(c), rows, { fmt: f, ref: nat != null ? { v: nat, label: '전국' } : null, name: e.nm, aria: '시도별 ' + e.nm });
+    hbars(chartBox(c), rows, { fmt: f, ref: nat != null && !e.cnt ? { v: nat, label: '전국' } : null, name: e.nm, aria: '시도별 ' + e.nm });
     var hd = ['지역'].concat(ys.map(function (y) { return y + '년(' + (u || '값') + ')'; }), ys.map(function (y) { return y + '년 학교 수'; }));
     tableView(c, hd, ['전국', '수도권', '비수도권'].concat(KK()).filter(function (k) { return e.v[k] || e.n[k]; }).map(function (k) { return [k].concat(ys.map(function (y, i) { var v = (e.v[k] || [])[i]; return v == null ? '–' : fmt(v, dd); }), ys.map(function (y, i) { var n = e.n[k]; return n && n[i] != null ? fmt(n[i]) : '–'; })); }));
     csv(c, '대학알리미_지역별_공시통계_전체', ['영역', '지표', '단위', '지표아이디', '원자료 기능', '학교구분', '지역', '공시연도', '값', '학교 수', '비고'], function () {
@@ -1219,7 +1244,8 @@
     src(c, USR('「' + e.fn + '」 지역별 통계(' + e.divNm + '), 지표 이름·단위는 원자료 주요지표 코드표(지표아이디 ' + e.id + ')' + (e.won ? '. 원자료 값이 원 단위라 1,000으로 나눠 천 원으로 적음' : '')));
     URP(c);
     (function () {
-      var Lr = window.GBR ? GBR.rank({ items: rows.map(function (r) { return { name: r.label, v: r.v }; }), focus: k0, unit: u, d: dd, kind: u === '%' ? 'rate' : 'amount', what: yl + '년 공시 ' + e.divNm + ' ' + e.nm, ref: nat != null ? { name: '전국', v: nat } : null }) : [];
+      var what = yl + '년 공시 ' + e.divNm + ' ' + e.nm, its = rows.map(function (r) { return { name: r.label, v: r.v }; });
+      var Lr = e.cnt && nat ? sidoCountLines(its, nat, what, u, k0) : tieRank(its, k0, u, dd, what, nat, f);
       var a = e.v[k0];
       if (a && il > 0 && a[il] != null && a[il - 1] != null) {
         var g = Math.round((a[il] - a[il - 1]) * Math.pow(10, dd)) / Math.pow(10, dd);

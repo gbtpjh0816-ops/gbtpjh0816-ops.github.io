@@ -497,6 +497,17 @@ def build_regional():
         del c['_sig']
         c['key'] = c['op'] + '.' + c['id']
         out.append(c)
+    # 수를 센 지표(외국인 전임교원 수 등): 해마다 시도 값의 합(빈 칸은 0)이 전국 값과 같고 수도권+비수도권도 전국과 같으면 '합계형'으로 표시한다.
+    # 화면은 합계형이면 전국 값과 견주지 않고 전국에서 차지하는 비중을 적는다
+    add = defaultdict(list)
+    for c in out:
+        for i in range(len(c['years'])):
+            nat = (c['v'].get('전국') or [None] * 9)[i]
+            ss = sum((c['v'].get(k) or [None] * 9)[i] or 0 for k in K)
+            cap = [(c['v'].get(k) or [None] * 9)[i] for k in ('수도권', '비수도권')]
+            add[c['id']].append(nat is not None and nat >= 10 and abs(ss - nat) <= 0.005 * nat and None not in cap and abs(sum(cap) - nat) <= 0.005 * nat)
+    for c in out:
+        c['cnt'] = all(add[c['id']])
     return {'m': out, 'dropped': dropped}
 
 
