@@ -2231,7 +2231,7 @@
       var n = svg.closest('.chart') || svg.parentNode;
       for (var up = 0; up < 3 && n && n !== card; up++, n = n.parentNode) {
         for (var p2 = n.previousElementSibling; p2; p2 = p2.previousElementSibling) {
-          if (p2.matches && p2.matches('h5, p.cmp-t')) return p2.textContent;
+          if (p2.matches && p2.matches('h5, p.cmp-t, p.ec-sub-t, .ec-sub, .ec-fx-h')) return (p2.matches('.ec-fx-h') && p2.querySelector('b') ? p2.querySelector('b') : p2).textContent; // 경제지표 화면의 작은 그래프 제목도
           if (p2.querySelector && p2.querySelector('svg')) break;
         }
       }
@@ -3247,6 +3247,7 @@
           if (b.note) out.push({ t: 'fn', text: '주: ' + b.note.replace(/[.\s]+$/, '') });
           var srcTxt = String(b.src || '').replace(/^\s*자료\s*:\s*/, '').replace(/[.\s]+$/, '');
           if (srcTxt) out.push({ t: 'fs', text: '자료: ' + srcTxt });
+          (b.read || []).forEach(function (x) { out.push({ t: 'b', text: '○ ' + x }); }); // 그래프 읽기
           return out;
         }, function () { return []; });
       })).then(function (parts) { return [].concat.apply([], parts).filter(Boolean); });
@@ -3290,7 +3291,7 @@
         var main = [], late = [];
         cards.forEach(function (c) {
           var m = c._rep || repFallback(c), h = c.querySelector('h4');
-          (Yb && m.y && m.y !== Yb ? late : main).push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note });
+          (Yb && m.y && m.y !== Yb ? late : main).push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read });
         });
         if (main.length || late.length) {
           B.push({ t: 'h', text: RN[no++] + '. 그래프로 본 ' + fullName(r) });
@@ -5420,7 +5421,52 @@
     var t = null;
     new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; body.querySelectorAll('.chart-card').forEach(function (c) { if (!c.querySelector('.png-btn') && c.querySelector('svg')) pngButton(c); }); }, 300); }).observe(body, { childList: true, subtree: true });
   })();
+  // 어느 화면이든: 요약 문장 + 화면의 그래프(문서용 흰 바탕) + 그래프마다 '그래프 읽기' → 한글 보고서
+  function gae(x) { // 화면의 '~습니다' 문장을 보고서 개조식(~음·~임)으로
+    return x.replace(/\s+$/, '').replace(/입니다\.?$/, '임').replace(/됩니다\.?$/, '됨').replace(/합니다\.?$/, '함').replace(/습니다\.?$/, '음').replace(/\.$/, '');
+  }
+  function pageReport(o) {
+    var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'], no = 0;
+    var B = [{ t: 'title', text: o.title }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr)' + (o.sub ? ' · ' + o.sub : '') }];
+    (o.lead || []).forEach(function (sec, i) {
+      if (!sec || !sec.lines || !sec.lines.length) return;
+      B.push({ t: 'h', text: RN[no++] + '. ' + sec.h });
+      sec.lines.forEach(function (x) { B.push({ t: 'b', text: '○ ' + gae(String(x).replace(/\*\*/g, '')) }); });
+      if (sec.src) B.push({ t: 'r', text: '자료: ' + sec.src });
+    });
+    (o.tables || []).forEach(function (tb) {
+      if (!tb || !tb.rows || !tb.rows.length) return;
+      B.push({ t: 'h', text: RN[no++] + '. ' + tb.h });
+      B.push({ t: 'table', head: tb.head, widths: tb.widths, rows: tb.rows });
+      if (tb.src) B.push({ t: 'r', text: '자료: ' + tb.src });
+    });
+    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (c.querySelector('.chart svg, .map-box svg') || c._tbl); });
+    if (cards.length) {
+      B.push({ t: 'h', text: RN[no++] + '. ' + (o.figH || '그래프와 해설') });
+      cards.forEach(function (c) {
+        var m = c._rep || repFallback(c), h = c.querySelector('h4');
+        if (c.querySelector('.chart svg, .map-box svg')) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
+        // 그래프 그림이 없는 카드(막대를 글상자로 그린 것): 표 + 해설
+        B.push({ t: 'h', text: '□ ' + (h ? h.textContent : '') });
+        B.push({ t: 'table', head: c._tbl.head, widths: c._tbl.widths, rows: c._tbl.rows });
+        if (m.src) B.push({ t: 'r', text: '자료: ' + m.src });
+        (c._read || []).forEach(function (x) { B.push({ t: 'b', text: '○ ' + x }); });
+      });
+    }
+    if (o.notes && o.notes.length) { B.push({ t: 'h', text: '□ 참고' }); o.notes.forEach(function (x) { B.push({ t: 'r', text: '※ ' + x }); }); }
+    return figBlocks(B).then(hwpxBlob).then(function (b) { saveBlob(b, fileName(o.file || o.title) + '.hwpx'); });
+  }
+  function reportButton(parent, label, make) { // 화면 아래 '이 화면을 보고서로 저장' 띠
+    var bar = el('div', 'rep-bar');
+    bar.appendChild(el('p', null, '이 화면의 그래프와 그래프 읽기(해설)를 한글 보고서(.hwpx) 한 파일로 저장합니다. 그래프는 문서용 흰 바탕으로 들어가고, 고른 기간·지역이 그대로 반영됩니다.'));
+    var bt = el('button', 'btn primary rx-rep', label || '이 화면을 보고서로 저장(한글)'); bt.type = 'button';
+    bt.addEventListener('click', function () { busy(bt, Promise.resolve().then(make)).catch(function (e) { alertNote(bt, e); }); });
+    bar.appendChild(bt); parent.appendChild(bar); return bar;
+  }
+
   var GBX = window.GBX = {
+    pageReport: pageReport,
+    reportButton: reportButton,
     show: function (param) {
       var body = $('#rx-body'); if (!body) return;
       boot().then(function () {
