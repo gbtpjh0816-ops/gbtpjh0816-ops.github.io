@@ -2015,6 +2015,9 @@
     document.addEventListener('click', function (e) { var p = $('#pop'); if (popOpen && !p.contains(e.target) && !popOpen.contains(e.target)) closePop(); });
     window.addEventListener('gbthemechange', function () { legend(); });
     window.GBLand = { map: map, render: render }; // 점검용(지도 옮기기)
+    // 화면 밖 표지에 초점이 가도 쪽 전체·지도 틀이 옆으로 밀리지 않게
+    window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
+    $('#mapwrap').addEventListener('scroll', function () { this.scrollLeft = 0; this.scrollTop = 0; });
     ctlBuild(); kindsBuild(); filtersBuild(); searchBuild(); sheetBuild(); crumb(); listView(); layers();
     loadPoiIndex().then(function () { render(); });
     loadAuc();
