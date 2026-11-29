@@ -231,8 +231,9 @@ def items_build(asof):
     by = {}
     for r in rows:
         by.setdefault(r.get("cltrMngNo", ""), []).append(r)
-    cols = ["no", "cltr", "pbanc", "prpt", "dsps", "usgL", "usgM", "usgS", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
-            "landA", "bldA", "apsl", "lowst", "lrate", "bgn", "end", "rnd", "fail", "stat", "pvct", "share", "batch", "org", "rqst", "rounds",
+    # 항목 이름은 지도 화면(land/land.js)이 읽는 이름에 맞춤: appr 감정가, minbid 최저입찰가, start·end 입찰 기간, status 진행 상태, fails 유찰 횟수, use 용도, area 면적
+    cols = ["no", "cltr", "pbanc", "prpt", "dsps", "usgL", "usgM", "usgS", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
+            "landA", "bldA", "area", "appr", "minbid", "lrate", "start", "end", "rnd", "fails", "status", "pvct", "share", "batch", "org", "rqst", "rounds",
             "win", "wrate", "wdt", "wbid"]
     out = []
     for no, rs in by.items():
@@ -259,42 +260,45 @@ def items_build(asof):
         name = r.get("onbidCltrNm", "").strip()
         if PERSON_HINT.search(name):
             name = ""
+        la, ba = num(r.get("landSqms")), num(r.get("bldSqms"))
         out.append([no, num(r.get("onbidCltrno")), num(r.get("onbidPbancNo")), PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")), r.get("dspsMthodNm", ""),
-                    r.get("cltrUsgLclsCtgrNm", ""), r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), name,
+                    r.get("cltrUsgLclsCtgrNm", ""), r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm") or r.get("cltrUsgMclsCtgrNm", ""), name,
                     short(r.get("lctnSdnm")), sgg_disp(r.get("lctnSggnm")), sgg5, r.get("lctnEmdNm", ""), bjd, jb, d.get("zadrNm", ""), d.get("cltrRadr", ""),
-                    num(r.get("landSqms")), num(r.get("bldSqms")), apsl, lowst if isinstance(lowst, (int, float)) else None,
+                    la, ba, ba or la, apsl, lowst if isinstance(lowst, (int, float)) else None,
                     round(lowst / apsl * 100, 2) if isinstance(lowst, (int, float)) and apsl else None,
                     dt(r.get("cltrBidBgngDt")), dt(r.get("cltrBidEndDt")), r.get("pbctNsq", ""), num(r.get("usbdNft")),
                     STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), r.get("pvctTrgtYn", ""), 1 if r.get("alcYn") == "Y" else 0,
                     1 if r.get("batcBidYn") == "Y" else 0, org_ok(r.get("orgNm")), org_ok(r.get("rqstOrgNm")), len(rs),
                     num(w.get("scfbAmt")) if w else None, num(w.get("apslPrcCtrsScfbPrcRto")) if w else None, dt(w.get("cltrOpbdDt"))[:8] if w else "",
                     num(w.get("vldBddrNope")) if w else None])
-    out.sort(key=lambda x: (SIDO_ORDER.index(x[9]) if x[9] in SIDO_ORDER else 99, x[11], x[0]))
+    ci = {k: i for i, k in enumerate(cols)}
+    out.sort(key=lambda x: (SIDO_ORDER.index(x[ci["sido"]]) if x[ci["sido"]] in SIDO_ORDER else 99, x[ci["sgg5"]] or "", x[0]))
     fields = {"no": "물건관리번호", "cltr": "온비드 물건번호", "pbanc": "온비드 공고번호", "prpt": "재산 유형", "dsps": "처분 방식(매각·임대)",
-              "usgL": "용도 대분류", "usgM": "용도 중분류", "usgS": "용도 소분류", "name": "물건명(공고 그대로)", "sido": "시도(짧은 이름)", "sgg": "시군구",
+              "usgL": "용도 대분류", "usgM": "용도 중분류", "usgS": "용도 소분류", "use": "용도(소분류, 없으면 중분류)", "name": "물건명(공고 그대로)", "sido": "시도(짧은 이름)", "sgg": "시군구",
               "sgg5": "시군구 코드(지번 PNU 앞 5자리)", "dong": "읍면동", "bjd": "법정동 코드(PNU 앞 10자리)", "jibun": "지번(PNU에서, 산은 '산 ')",
               "addr": "지번 주소(물건상세, 받은 물건만)", "road": "도로명 주소(물건상세, 받은 물건만)", "landA": "토지 면적(㎡)", "bldA": "건물 면적(㎡)",
-              "apsl": "감정평가금액(원)", "lowst": "최저입찰가(원, 비공개면 빈칸)", "lrate": "감정가 대비 최저입찰가(%)", "bgn": "입찰 시작(yyyymmddhhmm)",
-              "end": "입찰 종료(yyyymmddhhmm)", "rnd": "회차", "fail": "유찰 횟수", "stat": "진행 상태", "pvct": "수의계약 가능(Y/N)", "share": "지분 물건(1)",
+              "area": "면적(㎡, 건물 면적, 없으면 토지 면적)", "appr": "감정평가금액(원)", "minbid": "최저입찰가(원, 비공개면 빈칸)", "lrate": "감정가 대비 최저입찰가(%)",
+              "start": "입찰 시작(yyyymmddhhmm)", "end": "입찰 종료(yyyymmddhhmm)", "rnd": "회차", "fails": "유찰 횟수", "status": "진행 상태", "pvct": "수의계약 가능(Y/N)", "share": "지분 물건(1)",
               "batch": "일괄 입찰(1)", "org": "공고 기관", "rqst": "의뢰 기관(압류재산)", "rounds": "목록에 있는 공매 조건(회차) 수",
               "win": "낙찰가(원, 받은 입찰 결과에 있을 때)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일(yyyymmdd)", "wbid": "유효 입찰자 수"}
     # 요약: 시도 × 용도 중분류
     summ = {"asof": asof, "n": len(out), "by": {}, "usg": {}, "prpt": {}, "stat": {}}
     for x in out:
-        if x[4] and x[4] != "매각":
-            summ["by"].setdefault(x[9] or "미상", {}).setdefault("_rent", 0)
-            summ["by"][x[9] or "미상"]["_rent"] += 1
+        sdn, dsp, um = x[ci["sido"]] or "미상", x[ci["dsps"]], x[ci["usgM"]] or "미상"
+        if dsp and dsp != "매각":
+            summ["by"].setdefault(sdn, {}).setdefault("_rent", 0)
+            summ["by"][sdn]["_rent"] += 1
             continue
-        b = summ["by"].setdefault(x[9] or "미상", {})
-        b[x[6] or "미상"] = b.get(x[6] or "미상", 0) + 1
-        summ["usg"][x[6] or "미상"] = summ["usg"].get(x[6] or "미상", 0) + 1
-        summ["prpt"][x[3] or "미상"] = summ["prpt"].get(x[3] or "미상", 0) + 1
-        summ["stat"][x[26] or "미상"] = summ["stat"].get(x[26] or "미상", 0) + 1
+        b = summ["by"].setdefault(sdn, {})
+        b[um] = b.get(um, 0) + 1
+        summ["usg"][um] = summ["usg"].get(um, 0) + 1
+        summ["prpt"][x[ci["prpt"]] or "미상"] = summ["prpt"].get(x[ci["prpt"]] or "미상", 0) + 1
+        summ["stat"][x[ci["status"]] or "미상"] = summ["stat"].get(x[ci["status"]] or "미상", 0) + 1
     # 시도별 감정가 대비 최저입찰가 중위값(매각, 값이 있는 것)
     med = {}
     for x in out:
-        if x[4] == "매각" and x[21] is not None:
-            med.setdefault(x[9], []).append(x[21])
+        if x[ci["dsps"]] == "매각" and x[ci["lrate"]] is not None:
+            med.setdefault(x[ci["sido"]], []).append(x[ci["lrate"]])
     summ["lrate_med"] = {k: round(statistics.median(v), 2) for k, v in med.items() if len(v) >= 1}
     summ["lrate_n"] = {k: len(v) for k, v in med.items()}
     # 지도 화면(land/)과 맞춘 꼴: {items: [물건마다 {항목: 값}], fields: {항목: 설명}, src} — 빈 값은 싣지 않는다

@@ -229,7 +229,7 @@
       var o0 = el('option', null, fullSd(sd) + ' 전체 (' + K1.fmt(mine.length) + '건)'); o0.value = ''; sel.appendChild(o0);
       keys.forEach(function (k) { var o = el('option', null, sgs[k].nm + ' (' + K1.fmt(sgs[k].n) + '건)'); o.value = k; if (k === st.sgg) o.selected = true; sel.appendChild(o); });
       sel.addEventListener('change', function () { st.sgg = sel.value; K1.redraw(); }); lab.appendChild(sel); ctl.appendChild(lab);
-      if (st.sgg) { var a = el('a', 'rt-map', '지도에서 보기'); a.href = 'land/#auction/' + st.sgg; ctl.appendChild(a); }
+      if (st.sgg) { var a = el('a', 'rt-map', '지도에서 보기'); a.href = 'land/#apt/' + st.sgg; a.title = K1.J(sgs[st.sgg].nm, '을', '를') + ' 부동산 지도에서 봅니다(지도의 공매 표시로 물건 위치를 볼 수 있습니다)'; ctl.appendChild(a); }
       body.appendChild(ctl);
       var list = st.sgg ? mine.filter(function (x) { return x[ix.sgg5] === st.sgg; }) : mine;
       var us = {}; list.forEach(function (x) { if (x[ix.dsps] !== '매각') return; var k = x[ix.usgM] || '미상'; us[k] = (us[k] || 0) + 1; });
@@ -254,7 +254,7 @@
       var more = el('button', 'rt-more', '더 보기'); more.type = 'button'; body.appendChild(more);
       var shown = st.more;
       var sorted = list.slice().sort(function (a, b) { return (a[ix.end] || '9') < (b[ix.end] || '9') ? -1 : (a[ix.end] || '9') > (b[ix.end] || '9') ? 1 : (a[ix.no] < b[ix.no] ? -1 : 1); });
-      function cells(x) { return [ymdh(x[ix.end]) || '미정', x[ix.sgg], x[ix.dong], x[ix.jibun], x[ix.name], [x[ix.usgM], x[ix.usgS]].filter(Boolean).join(' > '), x[ix.prpt] + (x[ix.dsps] && x[ix.dsps] !== '매각' ? '(' + x[ix.dsps] + ')' : ''), won(x[ix.apsl]), x[ix.lowst] == null ? '비공개' : won(x[ix.lowst]), x[ix.lrate] == null ? '–' : K1.fmt(x[ix.lrate], 1), x[ix.fail] == null ? '' : K1.fmt(x[ix.fail]), x[ix.stat], x[ix.no]]; }
+      function cells(x) { return [ymdh(x[ix.end]) || '미정', x[ix.sgg], x[ix.dong], x[ix.jibun], x[ix.name], [x[ix.usgM], x[ix.usgS]].filter(Boolean).join(' > '), x[ix.prpt] + (x[ix.dsps] && x[ix.dsps] !== '매각' ? '(' + x[ix.dsps] + ')' : ''), won(x[ix.appr]), x[ix.minbid] == null ? '비공개' : won(x[ix.minbid]), x[ix.lrate] == null ? '–' : K1.fmt(x[ix.lrate], 1), x[ix.fails] == null ? '' : K1.fmt(x[ix.fails]), x[ix.status], x[ix.no]]; }
       function fl() { var q = st.q.replace(/\s+/g, ''); return !q ? sorted : sorted.filter(function (x) { return [x[ix.name], x[ix.dong], x[ix.jibun], x[ix.usgM], x[ix.usgS], x[ix.sgg], x[ix.no]].join(' ').replace(/\s+/g, '').indexOf(q) >= 0; }); }
       function fill() {
         var lst = fl(); bd.textContent = '';
