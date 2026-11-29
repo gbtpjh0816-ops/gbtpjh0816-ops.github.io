@@ -723,6 +723,12 @@ def write(pts, stores, scnt, how, check):
         old = (prev.get("cats") or {}).get(cat)
         if old and old.get("n") and c["n"] < old["n"] * 0.7:
             kept.append([cat, old["n"], c["n"]])
+    for cat in (prev.get("cats") or {}):   # 이번에 원자료를 받지 못한 분류도 지난 파일 그대로
+        if cat not in cats and (OUT / cat).exists():
+            kept.append([cat, prev["cats"][cat].get("n"), 0])
+            sgg_out_missing = [s for s, v in (prev.get("sgg") or {}).items() if cat in v and s not in sgg_out]
+            for s in sgg_out_missing:
+                sgg_out[s] = {k: prev["sgg"][s][k] for k in ("n", "c", "b") if k in prev["sgg"][s]}
     for cat, _o, _n in kept:
         cats[cat] = prev["cats"][cat]
         blobs = {k: v for k, v in blobs.items() if not k.startswith(cat + "/")}
@@ -730,6 +736,9 @@ def write(pts, stores, scnt, how, check):
             d.pop(cat, None)
             if cat in (prev.get("sgg") or {}).get(s, {}):
                 d[cat] = prev["sgg"][s][cat]
+    order = [c[0] for c in CATS]
+    index["cats"] = {k: cats[k] for k in sorted(cats, key=lambda k: order.index(k) if k in order else 99)}
+    index["sgg"] = {s: {k: v for k, v in sorted(d.items(), key=lambda kv: (kv[0] not in ("n", "c", "b"), order.index(kv[0]) if kv[0] in order else -1))} for s, d in sorted(sgg_out.items())}
     body = dump({"cats": index["cats"], "sgg": index["sgg"]})
     index["built"] = prev.get("built", "") if prev and dump({"cats": prev.get("cats"), "sgg": prev.get("sgg")}) == body else datetime.now(timezone.utc).isoformat()[:19] + "Z"
     blobs["index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
