@@ -52,6 +52,8 @@ jobs:
           git reset -q --hard origin/main
           rm -rf data/nps && cp -r /tmp/nps_new data/nps
           cp /tmp/keep/* data/raw/place/
+          # 지역통계 분석 화면(data/region)에 들어가는 국민연금 요약도 같이 새로
+          python -u scripts/build_regions.py
           python -u scripts/build_raw_manifest.py
-          bash scripts/push_data.sh "국민연금 가입 사업장 갱신 $(date -u +%Y-%m-%d)" data/nps data/raw/nps \
-            data/raw/place/nps_closed.csv.gz data/raw/place/nps_decline.csv.gz data/raw/place/log_nps_closed.json data/region/raw-files.json
+          bash scripts/push_data.sh "국민연금 가입 사업장 갱신 $(date -u +%Y-%m-%d)" data/nps data/raw/nps data/region \
+            data/raw/place/nps_closed.csv.gz data/raw/place/nps_decline.csv.gz data/raw/place/log_nps_closed.json

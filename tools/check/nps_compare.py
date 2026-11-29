@@ -53,6 +53,9 @@ def main():
         bad.append("전국 사업장 수가 10% 넘게 줄었음")
     if len([k for k in gone if "|" in k]) > 20:
         bad.append("시군구가 20곳 넘게 빠졌음")
+    odd = [k for k in new if "|" not in k]
+    if odd:
+        bad.append("처음 보는 시도 이름: " + ", ".join(odd))
     if m1.get("ym") and m2.get("ym") and m2["ym"] < m1["ym"]:
         bad.append("새 자료의 기준월이 더 이름")
     if bad:

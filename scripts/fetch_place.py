@@ -535,11 +535,15 @@ def job_nps_closed():
     save_csv("nps_decline", head, keep_d)
     LOG["jobs"]["nps_closed"].update(file=nm, head=h[:30], rows=n, closed=len(keep_c), decline=len(keep_d))
     if act_out:
-        ym = yms.most_common(1)[0][0] if yms else ""
+        ym = re.sub(r"\D", "", yms.most_common(1)[0][0]) if yms else ""
+        LOG["jobs"]["nps_closed"]["active_yms"] = dict(yms.most_common(5))
         m = re.search(r"(20\d{2})(\d{2})(\d{2})\D*$", nm or "")
         meta = {"ym": "%s-%s" % (ym[:4], ym[4:6]) if len(ym) >= 6 else "", "released": "-".join(m.groups()) if m else "", "file": nm, "active": len(act)}
         json.dump({"meta": meta, "recs": act}, open(act_out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         LOG["jobs"]["nps_closed"].update(active=len(act), active_meta=meta)
+
+
+NPS_SIDO = {"강원도": "강원특별자치도", "전라북도": "전북특별자치도"}
 
 
 def nps_active_rec(row, g):
@@ -548,8 +552,11 @@ def nps_active_rec(row, g):
     addr = (g(row, "사업장지번상세주소") or g(row, "사업장도로명상세주소")).split()
     sido = addr[0] if addr else ""
     sgg = addr[1] if len(addr) > 1 else ""
+    sido = NPS_SIDO.get(sido, sido)  # 주소에 남은 옛 시도 이름은 지금 이름으로
     if sido.startswith("세종"):
         sgg = sido
+    if sido == "경상북도" and sgg == "군위군":  # 2023년 7월 대구광역시로 편입
+        sido = "대구광역시"
     def num(k):
         try:
             return int(float(g(row, k) or 0))

@@ -61,6 +61,8 @@ cdir = out / 'companies'
 if cdir.exists(): shutil.rmtree(cdir)
 cdir.mkdir()
 for sido, rows in comp.items():
+    if sido not in CODE:  # 처음 보는 시도 이름: 목록 파일은 만들지 않고 알린다(tools/check/nps_compare.py 가 막음)
+        print('목록 제외(모르는 시도 이름):', sido, len(rows)); continue
     rows.sort(key=lambda r: (-r[3], r[1]))
     by = defaultdict(list)
     for r in rows: by[r[0]].append(r[1:])

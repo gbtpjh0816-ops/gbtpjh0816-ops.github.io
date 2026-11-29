@@ -390,10 +390,10 @@ def updates():
         {"what": "지역 물가: 시도별 소비자물가지수(국가통계포털)·경상북도 밥상물가(공공데이터포털·물가정보 누리집)", "how": A, "cycle": "매월 3일", "last": _date("data/ecos/prices_region.json", "meta", "built")},
         {"what": "인구·이동·출생·고용·지역소멸 지표(국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/pop/pop.json", "meta", "built")},
         {"what": "산업테마·식품 가치사슬(국가통계포털·관세청)", "how": A, "cycle": "매월 3일", "last": _date("data/theme/themes.json", "meta", "built")},
-        {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 3일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
+        {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 26일·6일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
         {"what": "부동산 실거래가 12종(국토교통부)", "how": A, "cycle": "매주 월요일" + ("" if rt else " · 첫 자료는 국토교통부 서버에 인증키가 반영되는 대로 매시 확인해 받기 시작"), "last": rt},
-        {"what": "국민연금 가입 사업장 업종·지역(국민연금공단)", "how": M, "cycle": "공단이 달마다 내는 파일을 확인해 반영", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
+        {"what": "국민연금 가입 사업장 업종·지역·법인 목록(국민연금공단)", "how": A, "cycle": "매월 26일·6일(공단이 달마다 20일 무렵 앞달 자료 공개)", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
         {"what": "상장기업 본사 소재지(금융감독원 전자공시 기업개황)", "how": M, "cycle": "수시 반영", "last": "2026년 11월 자료"},
         {"what": "전국 등록공장 현황(한국산업단지공단)", "how": M, "cycle": "공단이 해마다 내는 파일을 확인해 반영", "last": "2024년 12월 31일 기준"},
     ]
