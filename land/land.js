@@ -692,7 +692,9 @@
     var ul = el('ul', 'ls');
     sites.slice(0, st.more).forEach(function (s) { ul.appendChild(siteRow(s)); });
     body.appendChild(ul);
+    var lf = el('div', 'tblfoot'); lf.appendChild(csvBtn('목록 CSV', function () { return scopeName() + '_' + kindLabel() + '_' + perTxt() + '_단지목록'; }, function () { return ['유형', '시군구', '법정동', '지번', '단지·건물명', '건축년도', '거래 수(해제 제외)', '해제 거래 수', '최근 계약일', '최근 면적(㎡)', '최근 가격·보증금(만 원)', '최근 월세(만 원)', '최근 1년 ㎡당 중위(만 원)']; }, function () { return sites.map(function (s) { var r = s.last; return [tName(s.t), sggFull(s.sgg), s.dong, s.jibun, s.name, s.byear || '', s.n, s.nx, r ? r[s.C.ymd] : '', r ? areaOf(s, r) : '', r ? priceOf(s, r) : '', r && isRent(s.t) ? r[s.C.rent] : '', s.u1 != null ? rnd(s.u1, 1) : '']; }); })); lf.appendChild(el('p', 'note', '지도 화면 안 ' + fmt(sites.length) + '곳 · 기간·면적·가격 거름 반영')); 
     if (sites.length > st.more) { var mb = btn('btn ls-more', '더 보기(' + fmt(Math.min(60, sites.length - st.more)) + '곳 더 · 모두 ' + fmt(sites.length) + '곳)'); mb.addEventListener('click', function () { st.more += 60; listView(); }); body.appendChild(mb); }
+    body.appendChild(lf);
     body.appendChild(el('p', 'src', '자료: ' + activeTypes().map(function (t) { return (IDX.types[t] && IDX.types[t].ds) || '국토교통부 「' + tName(t) + ' 실거래가 자료」'; }).join(', ') + '(공공데이터포털) · 계약일 기준, 해제 거래는 가격 계산에서 뺌 · 위치는 카카오 지도 주소 검색(저장하지 않음)'));
     pbody.scrollTop = keep;
   }
@@ -877,7 +879,7 @@
     kpi(kp, '최근 거래', last ? (isRent(s.t) ? markerValLong(s, last) : man(last[C.price]).replace(/ 원$/, '')) : '–', last ? ymdL(last[C.ymd]) + ' · ' + areaTxt(areaOf(s, last), s.t) + (C.floor != null && last[C.floor] != null ? ' · ' + last[C.floor] + '층' : '') : '거래 없음');
     var y1 = addMonths(lastYm(), -11) * 100 + 1, u = median(all.filter(function (r) { return r[C.ymd] >= y1; }).map(function (r) { return unitPrice(s, r); }).filter(Boolean));
     kpi(kp, '1년 ㎡당 중위' + (isRent(s.t) ? '(보증금)' : ''), u != null ? fmt(u, u < 100 ? 1 : 0) + '만 원' : '–', u != null ? (S.p33 ? '3.3㎡당 ' + fmt(u * PY, 0) + '만 원' : '') : '최근 1년 거래 없음');
-    var n1 = all.filter(function (r) { return r[C.ymd] >= y1; }).length, nx = s.d.filter(function (r) { return r[C.cancel]; }).length;
+    var n1 = all.filter(function (r) { return r[C.ymd] >= y1; }).length, nx = s.d.filter(function (r) { return r[C.cancel] && dealOk(s, r); }).length;
     kpi(kp, '거래 수', fmt(all.length) + '건', '최근 1년 ' + fmt(n1) + '건' + (nx ? ' · 해제 ' + fmt(nx) + '건' : ''));
     return kp;
   }
@@ -1547,6 +1549,7 @@
           row.appendChild(em); list.appendChild(row);
         });
         hold.appendChild(list);
+        var nf = el('div', 'tblfoot'); nf.appendChild(csvBtn('CSV 내려받기', function () { return (P.name || P.addr) + '_주변_생활시설'; }, function () { return ['분류', '종류', '가장 가까운 곳', '세부', '주소', '직선거리(m)', '500m 안(곳)', '1km 안(곳)']; }, function () { return res.map(function (r) { var ci = catInfo(r.cat); return [ci.g, ci.nm, r.best ? r.best.n : '', r.best ? r.best.sub : '', r.best ? r.best.addr : '', r.best ? Math.round(r.d) : '', r.n5, r.n10]; }); })); hold.appendChild(nf);
         var srcs = {}; cats.forEach(function (k) { var ci = catInfo(k); if (ci.src) srcs[ci.src + (ci.asof ? '(' + ci.asof + ' 기준)' : '')] = 1; });
         hold.appendChild(el('p', 'src', '자료: ' + Object.keys(srcs).join(' · ') + ' · 거리는 두 점 사이 직선거리(걷는 길이 아님)'));
       });
@@ -1652,7 +1655,7 @@
       [[300, '300m'], [500, '500m'], [1000, '1km'], [2000, '2km'], [0, '끌어서']].forEach(function (o) { var b = btn('', o[1]); b.setAttribute('aria-pressed', (o[0] ? TOOL.r === o[0] && !TOOL.drag : TOOL.drag) ? 'true' : 'false'); b.addEventListener('click', function () { if (o[0]) { TOOL.r = o[0]; TOOL.drag = false; } else TOOL.drag = true; if (TOOL.c) { radiusDraw(); if (o[0]) radiusFit(); } toolBar(); }); seg.appendChild(b); });
       tb.appendChild(seg);
       if (!TOOL.c) tb.appendChild(el('span', null, '지도에서 가운데를 누르세요'));
-      else { var sm = radiusSum(); tb.appendChild(el('span', 'v', sm.txt)); tb.appendChild(csvBtn('CSV', function () { return '반경' + distTxt(TOOL.r) + '_거래'; }, function () { return ['단지·필지', '유형', '주소', '계약일', '면적(㎡)', '층', '가격(만 원)', '월세(만 원)', '해제사유 발생일', '가운데에서 직선거리(m)']; }, function () { return sm.rows; })); }
+      else { var sm = radiusSum(); tb.appendChild(el('span', 'v', sm.txt)); tb.appendChild(csvBtn('CSV', function () { return '반경' + distTxt(TOOL.r) + '_거래'; }, function () { return ['단지·필지', '유형', '주소(법정동·지번)', '계약일', '면적(㎡)', '층', '가격·보증금(만 원)', '월세(만 원)', '해제사유 발생일']; }, function () { return sm.rows; })); }
     } else if (k === 'dist') {
       tb.appendChild(el('b', null, '거리 재기'));
       tb.appendChild(el('span', TOOL.pts.length > 1 ? 'v' : null, TOOL.pts.length > 1 ? '모두 ' + distTxt(lineLen()) : '지도에서 점을 차례로 누르세요'));
@@ -1690,7 +1693,7 @@
     var c = TOOL.c, R = TOOL.r, sites = 0, deals = 0, rows = [];
     loadedSites(nearSgg(4)).forEach(function (s) {
       var p = sitePos(s); if (!p || p.ap) return; var d = haversine(c.lat, c.lng, p.lat, p.lng); if (d > R) return;
-      var k = 0; s.d.forEach(function (r) { if (!passRow(s, r)) return; if (!r[s.C.cancel]) k++; rows.push([siteTitle(s), tName(s.t), addrOf(s), r[s.C.ymd], areaOf(s, r), s.C.floor != null ? r[s.C.floor] : '', priceOf(s, r), isRent(s.t) ? r[s.C.rent] : '', r[s.C.cancel] || '', Math.round(d)]); });
+      var k = 0; s.d.forEach(function (r) { if (!passRow(s, r)) return; if (!r[s.C.cancel]) k++; rows.push([siteTitle(s), tName(s.t), addrOf(s), r[s.C.ymd], areaOf(s, r), s.C.floor != null ? r[s.C.floor] : '', priceOf(s, r), isRent(s.t) ? r[s.C.rent] : '', r[s.C.cancel] || '']); });
       if (k) { sites++; deals += k; }
     });
     var au = 0; if (AUC.state === 'ok') AUC.items.forEach(function (a) { var g = sggInfo(a.sgg) || {}, ad = a.addr && /\S+\s\S+/.test(a.addr) ? a.addr : [g.sido, g.name, a.dong, a.jibun].filter(Boolean).join(' '), p = GEO[ad]; if (p && haversine(c.lat, c.lng, p.lat, p.lng) <= R) au++; });
@@ -1950,8 +1953,9 @@
     if (P && P.kind === 'site') h = '#site/' + P.site.t + '/' + P.site.sgg + '/' + P.site.h;
     else if (P && P.kind === 'parcel') h = '#p/' + P.pos.lat.toFixed(6) + ',' + P.pos.lng.toFixed(6);
     else h = '#' + primaryType() + (map && map.getLevel() <= 8 && CUR.sgg && IDX && IDX.sgg[CUR.sgg] ? '/' + CUR.sgg : '');
-    if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { /* 무시 */ }
+    lastHash = h; if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { /* 무시 */ }
   }, 300);
+  var lastHash = '';
   function setKindFromType(t) { var k = KIND_OF[t]; if (!k) return false; st.kind = k; st.deal = isRent(t) ? 'jeonse' : 'sale'; return true; }
   function fromHash() {
     var h = decodeURIComponent((location.hash || '').slice(1)), m;
@@ -2022,7 +2026,12 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('#settings').hidden) { $('#settings').hidden = true; return; } if (popOpen) { closePop(); return; } if (TOOL.k) { toolEnd(); return; } if (!$('#rv').hidden) { $('#rv').hidden = true; return; } if (st.mode === 'detail') closeDetail(); } });
     document.addEventListener('click', function (e) { var p = $('#pop'); if (popOpen && !p.contains(e.target) && !popOpen.contains(e.target)) closePop(); });
     window.addEventListener('gbthemechange', function () { legend(); });
-    window.GBLand = { map: map, render: render }; // 점검용(지도 옮기기)
+    window.addEventListener('hashchange', function () { // 주소를 직접 바꾸거나 다른 화면의 '지도에서 보기' 링크로 들어온 경우
+      if (!IDX || location.hash === lastHash) return;
+      if (st.mode === 'detail') { clearSel(); st.sel = null; st.mode = 'list'; }
+      fromHash(); kindsBuild(); applyFilters();
+    });
+    window.GBLand = { map: map, render: render, tiles: wmsTiles }; // 점검용(지도 옮기기·바둑판 맞춤 확인)
     // 화면 밖 표지에 초점이 가도 쪽 전체·지도 틀이 옆으로 밀리지 않게
     window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
     $('#mapwrap').addEventListener('scroll', function () { this.scrollLeft = 0; this.scrollTop = 0; });
