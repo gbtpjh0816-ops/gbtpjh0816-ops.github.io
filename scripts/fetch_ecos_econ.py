@@ -1,6 +1,6 @@
 """한국은행 경제통계시스템(ECOS) Open API → 거시·물가·금융·지역 경기 자료 → data/ecos/econ.json
 
-담는 자료(월별은 2015년 1월부터 최신까지, 연간은 2017년부터):
+담는 자료(자료마다 한국은행이 공개한 가장 이른 달부터 최신까지):
 - 전국: 기준금리, 소비자물가지수(총지수·식료품·주거·교통), 생산자물가지수, 수출·수입물가지수, 환율(원/달러·위안·엔·유로),
   수출입 총괄(통관 기준 수출·수입 금액), 경제심리지수, 소비자심리지수, 기업경기실사지수(전산업·제조업·비제조업 업황 실적)
 - 지역(한국은행 지역본부·시도): 제조업·비제조업 업황 BSI(실적), 소비자심리지수(지역), 예금은행 가계대출·원화대출금 잔액,
@@ -22,8 +22,8 @@ KEY = os.environ.get("ECOS_API_KEY", "").strip()
 OUT = Path(__file__).resolve().parent.parent / "data" / "ecos" / "econ.json"
 KST = timezone(timedelta(hours=9))
 NOW = datetime.now(KST)
-M0, M1 = "201501", NOW.strftime("%Y%m")
-A0, A1 = "2017", NOW.strftime("%Y")
+M0, M1 = "196001", NOW.strftime("%Y%m")  # 자료마다 공표 첫 달부터(없는 앞쪽은 비어 온다)
+A0, A1 = "1960", NOW.strftime("%Y")
 # ECOS 지역 이름 → 사이트 지역 번호(시도). 합친 권역·지역본부 도시는 이름 그대로 둔다
 SIDO = {"서울": "11", "부산": "21", "대구": "22", "인천": "23", "광주": "24", "대전": "25", "울산": "26", "세종": "29", "경기": "31",
         "강원": "32", "충북": "33", "충남": "34", "전북": "35", "전남": "36", "경북": "37", "경남": "38", "제주": "39", "전국": "00"}
@@ -88,11 +88,39 @@ def codes_of(lst, grp=None, cycle=None):
     return out
 
 
+def mnext(t):
+    y, m = int(t[:4]), int(t[4:])
+    return "%d%02d" % (y + (m == 12), 1 if m == 12 else m + 1)
+
+
+def cpi_items():
+    """소비자물가지수 품목 전체(월별): 대분류·중분류·품목을 부모 코드로 잇고, 공표 첫 달부터 받는다 → data/ecos/cpi_items.json"""
+    lst = [r for r in items("901Y009") if r.get("CYCLE") == "M"]
+    seen, out = set(), []
+    for r in lst:
+        c = r["ITEM_CODE"]
+        if c in seen:
+            continue
+        seen.add(c)
+        s = search("901Y009", "M", M0, M1, c)
+        if not s["t"]:
+            continue
+        rec = {"c": c, "n": r["ITEM_NAME"].strip(), "p": r.get("P_ITEM_CODE") or "", "w": r.get("WEIGHT") or "", "s": s["t"][0], "e": s["t"][-1]}
+        ok = all(mnext(a) == b for a, b in zip(s["t"], s["t"][1:]))  # 달이 빠짐없이 이어지면 값만 담는다
+        rec["v"] = [round(x, 3) for x in s["v"]]
+        if not ok:
+            rec["t"] = s["t"]
+        out.append(rec)
+    p = OUT.parent / "cpi_items.json"
+    p.write_text(json.dumps({"meta": {"built": NOW.strftime("%Y-%m-%d"), "stat": "901Y009", "name": "소비자물가지수(품목별, 2020=100)", "org": "한국은행 경제통계시스템(ECOS)·국가데이터처"}, "items": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("cpi_items", len(out), "items", p.stat().st_size, "bytes")
+
+
 def main():
     if not KEY:
         sys.exit("ECOS_API_KEY is empty")
     D = {"meta": {"built": NOW.strftime("%Y-%m-%d"), "org": "한국은행 경제통계시스템(ECOS)",
-                  "note": "월별 자료는 2015년 1월부터, 시도 가계 자산·부채·소득은 2017년부터. 지역 경기·소비자 심리는 한국은행 지역본부 조사(권역·도시 단위 포함)."},
+                  "note": "자료마다 한국은행 경제통계시스템이 공개한 가장 이른 시점부터 받는다. 지역 경기·소비자 심리는 한국은행 지역본부 조사(권역·도시 단위 포함)."},
          "nat": {}, "reg": {}, "ann": {}}
 
     def nat(key, label, stat, cyc, *codes, unit=None, start=None):
@@ -167,6 +195,7 @@ def main():
             print("ann", code, nm, len(out))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(D, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cpi_items()
     print("wrote", OUT, OUT.stat().st_size, "bytes", "nat", len(D["nat"]), "reg", len(D["reg"]), "ann", len(D["ann"]))
 
 
