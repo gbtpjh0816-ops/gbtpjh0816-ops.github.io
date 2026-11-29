@@ -1976,3 +1976,60 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .m-bub-t .bub-t { font-size: 15px; font-weight: 800; fill: #3B2306; paint-order: stroke; stroke: rgba(255, 255, 255, 0.92); stroke-width: 4px; pointer-events: none; font-variant-numeric: tabular-nums; }
 .rx-bubbtn { margin-left: 4px; }
 .legend .bub-leg i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, #D98A1C 62%, transparent); border: 1px solid #fff; }
+
+/* ───────── 부동산 실거래 분석(국토교통부) ───────── */
+.rt-bar-top { gap: 10px 14px; }
+.rt-pick { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.rt-pick .ec-sel { max-width: 100%; }
+.rt-cov { margin: -4px 0 0; font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
+.rt-cov b { color: var(--ink); font-weight: 700; }
+.rt-cov-w { color: var(--ochre); font-weight: 600; }
+.rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rt-hero .ec-kpi-v small { white-space: nowrap; }
+.chart .rt-bar { stroke: none; }
+.chart .rt-bar-b { fill: color-mix(in srgb, var(--viz-b) 62%, var(--surface)); }
+.chart .rt-bar-a { fill: color-mix(in srgb, var(--viz-a) 70%, var(--surface)); }
+.chart .rt-bar.pend { fill-opacity: 0.38; }
+.chart .rt-l { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chart .rt-l-a { stroke: var(--viz-a); } .chart .rt-l-b { stroke: var(--viz-b); } .chart .rt-l-k { stroke: var(--ink); stroke-width: 1.8; opacity: 0.75; }
+.chart .rt-l.pend { stroke-dasharray: 3 3; opacity: 0.6; }
+.chart .rt-dot { stroke: var(--surface); stroke-width: 1.5; }
+.chart .rt-d-a { fill: var(--viz-a); } .chart .rt-d-b { fill: var(--viz-b); } .chart .rt-d-k { fill: var(--ink); }
+.chart .rt-dot.pend { opacity: 0.55; }
+.chart text.rt-rax-a { fill: var(--viz-a); } .chart text.rt-rax-b { fill: var(--viz-b); } .chart text.rt-rax-k { fill: var(--ink); }
+.chart .rt-l-g1 { stroke: var(--g-1); } .chart .rt-l-g2 { stroke: var(--g-3); } .chart .rt-l-g3 { stroke: var(--g-4); } .chart .rt-l-g4 { stroke: var(--g-2); } .chart .rt-l-g5 { stroke: var(--g-7); }
+.chart .rt-d-g1 { fill: var(--g-1); } .chart .rt-d-g2 { fill: var(--g-3); } .chart .rt-d-g3 { fill: var(--g-4); } .chart .rt-d-g4 { fill: var(--g-2); } .chart .rt-d-g5 { fill: var(--g-7); }
+.chart text.rt-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.legend i.rt-lg-bar.b { background: color-mix(in srgb, var(--viz-b) 62%, var(--surface)); }
+.legend i.rt-lg-bar.a { background: color-mix(in srgb, var(--viz-a) 70%, var(--surface)); }
+.legend i.rt-lg-pend { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--viz-b) 30%, var(--surface)) 0 3px, var(--surface) 3px 5px); background-color: color-mix(in srgb, var(--viz-b) 30%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--viz-b) 35%, var(--line)); } /* 보고서 그림 범례는 바탕색을 씀 */
+.legend i.rt-lg-a { background: var(--viz-a); } .legend i.rt-lg-b { background: var(--viz-b); } .legend i.rt-lg-k { background: var(--ink); opacity: 0.75; }
+.legend i.rt-lg-g1 { background: var(--g-1); } .legend i.rt-lg-g2 { background: var(--g-3); } .legend i.rt-lg-g3 { background: var(--g-4); } .legend i.rt-lg-g4 { background: var(--g-2); } .legend i.rt-lg-g5 { background: var(--g-7); }
+.rt-dl { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rt-q { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.rt-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rt-cnt { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rt-tbl { max-height: 460px; overflow: auto; }
+.rt-tbl table.mini { min-width: 100%; }
+.rt-tbl table.mini td, .rt-tbl table.mini th { white-space: nowrap; }
+.rt-tbl table.mini thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.rt-more { align-self: flex-start; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; white-space: nowrap; } /* '더 보기'는 내려받기 횟수에 넣지 않으려고 .csv 를 쓰지 않음 */
+.rt-more:hover { border-color: var(--accent); }
+.rt-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-pend { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.rt-pend-s { display: grid; gap: 8px; align-content: start; }
+.rt-pend-i { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, var(--surface)); }
+.rt-pend-i span { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+.rt-pend-i b { font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
+@media (max-width: 960px) { .rt-pend { grid-template-columns: minmax(0, 1fr); } }
+.realty .gi-read li, .realty .ec-sum li, .realty .chart-card .sub, .realty .rt-cov, .realty .ec-kpi-d, .realty .src { text-wrap: pretty; } /* 마지막 줄에 한두 글자만 남지 않게 */
+.realty .ec-yr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.realty .ec-yr-l { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+@media (max-width: 560px) {
+  .realty .ec-tabs { flex-wrap: wrap; overflow: visible; } /* 탭 다섯 개를 옆으로 밀지 않고 두 줄로 */
+  .realty .ec-tab { flex: 1 1 auto; padding: 9px 12px; font-size: 0.88rem; }
+  .rt-pick { width: 100%; }
+  .rt-pick .ec-sel { flex: 1; }
+  .rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

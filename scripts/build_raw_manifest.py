@@ -235,6 +235,8 @@ RTMS = {  # 유형: (공공데이터포털 자료 이름, 자료 번호, 내려�
     "indu": ("공장 및 창고 등 부동산 매매 실거래가 자료", "15126470", "국토교통부_공장창고매매_실거래가_대구경북"),
 }
 RTMS_URLS = {t: "https://www.data.go.kr/data/%s/openapi.do" % v[1] for t, v in RTMS.items()}
+RT_TAB = {"apt": "apt", "apt_silv": "apt", "apt_rent": "rent", "rh_rent": "rent", "sh_rent": "rent", "offi_rent": "rent",
+          "rh": "house", "sh": "house", "land": "land", "offi": "etc", "nrg": "etc", "indu": "etc"}  # 부동산 실거래 화면 탭
 
 
 def rtms_files():
@@ -254,10 +256,12 @@ def rtms_files():
         a, b = e.get("first") or "", e.get("last") or ""
         per = ("%s년 %d월~%s년 %d월" % (a[:4], int(a[4:6]), b[:4], int(b[4:6]))) if len(a) == 6 and len(b) == 6 else ""
         out.append({"path": parts[0], "parts": parts, "org": "국토교통부", "stat": stat,
-                    "scope": "대구·경북 32개 시군구 · 거래 한 건이 한 줄 · 받은 항목 그대로(계약 연월·조회 지역 코드 앞에 붙임, 해제 거래 포함)",
+                    "scope": "대구·경북 32개 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임"
+                             + (")" if t.endswith("_rent") else ", 해제 거래 포함)"),
                     "period": per + " 계약분" if per else "", "rows": e["rows"], "cols": e.get("cols", 0),
                     "bytes": sum((ROOT / p).stat().st_size for p in parts), "name": name, "grp": "부동산", "lic": LIC_PORTAL,
-                    "url": RTMS_URLS[t], "big": True})
+                    "url": RTMS_URLS[t], "big": True, "sub": "전월세" if t.endswith("_rent") else "매매",
+                    "page": "#realty/" + RT_TAB[t], "page_name": "부동산 실거래"})
     return out
 
 

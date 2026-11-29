@@ -22,6 +22,7 @@ import io
 import json
 import os
 import statistics
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -121,6 +122,25 @@ def dump(p, obj):
 
 
 # ───────── 한 유형 읽기 ─────────
+class Rec:
+    """거래 한 건. 줄이 수백만 개라 dict 대신 칸을 정해 둔 객체로 메모리를 줄인다(x["m"] 꼴로도 읽음)."""
+    __slots__ = ("c", "m", "dong", "area", "jibun", "floor", "day", "gbn", "name", "by", "jimok", "use", "buse", "btype", "htype",
+                 "ctype", "cterm", "own", "plot", "v", "u", "dep", "rent")
+
+    def __init__(self, **kw):
+        for k, v in kw.items():
+            setattr(self, k, v)
+
+    def __getitem__(self, k):
+        return getattr(self, k)
+
+    def __setitem__(self, k, v):
+        setattr(self, k, v)
+
+    def get(self, k, d=None):
+        return getattr(self, k, d)
+
+
 def read_type(t):
     """돌려주는 것: 거래 목록(dict), 원자료 정보."""
     nm, kind, area_c, area_nm, name_c = TYPES[t]
@@ -153,12 +173,13 @@ def read_type(t):
                 if "지분" in g("share"):
                     info["share"] += 1
                     continue
-                code = ALIAS.get(row[0], row[0])
-                ym = row[1]
+                code = sys.intern(ALIAS.get(row[0], row[0]))
+                ym = sys.intern(row[1])
                 a = num(g("area"))
-                rec = {"c": code, "m": ym, "dong": g("dong"), "area": a, "jibun": g("jibun"), "floor": g("floor"), "day": g("day"),
-                       "gbn": g("gbn"), "name": g("name"), "by": g("by"), "jimok": g("jimok"), "use": g("use"), "buse": g("buse"),
-                       "btype": g("btype"), "htype": g("htype"), "ctype": g("ctype"), "cterm": g("cterm"), "own": g("own"), "plot": num(g("plot"))}
+                gi = lambda k: sys.intern(g(k))  # noqa: E731  같은 글자(동 이름·지목 등)는 한 번만 담는다
+                rec = Rec(c=code, m=ym, dong=gi("dong"), area=a, jibun=g("jibun"), floor=gi("floor"), day=gi("day"),
+                          gbn=gi("gbn"), name=gi("name"), by=gi("by"), jimok=gi("jimok"), use=gi("use"), buse=gi("buse"),
+                          btype=gi("btype"), htype=gi("htype"), ctype=gi("ctype"), cterm=gi("cterm"), own=gi("own"), plot=num(g("plot")))
                 if kind == "trade":
                     v = num(g("amt"))
                     if not v or v <= 0:
@@ -191,6 +212,31 @@ def asof_of(t):
                 if r.get("fetched") and (best is None or r["fetched"] > best):
                     best = r["fetched"]
     return date.fromisoformat(best) if best else None
+
+
+FIRST = {"apt_silv": "200706", "apt_rent": "201101", "rh_rent": "201101", "sh_rent": "201101", "offi_rent": "201101"}  # 그 밖은 200601(fetch_rtms.py 와 같음)
+
+
+def progress(t, cov):
+    """받기 진행: 받기 시작 달(API가 내주는 가장 이른 달)부터 마지막으로 받은 달까지 32개 시군구×달 가운데 마친 수."""
+    if not cov:
+        return None
+    first = FIRST.get(t, "200601")
+    try:
+        pf = (json.loads((D / "probe.json").read_text(encoding="utf-8")).get("types") or {}).get(t, {}).get("first")
+        if pf:
+            first = min(first, pf)
+    except (OSError, ValueError):
+        pass
+    last = max(v[1] for v in cov.values())
+    n_all = len(SGG) * (mi(last) - mi(first) + 1)
+    p = RAW / t / "_index.csv"
+    done = set()
+    with open(p, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if first <= r["DEAL_YMD"] <= last:
+                done.add((ALIAS.get(r["LAWD_CD"], r["LAWD_CD"]), r["DEAL_YMD"]))
+    return {"first": first, "last": last, "done": len(done), "all": n_all, "from": min(v[0] for v in cov.values())}
 
 
 def coverage(t):
@@ -371,7 +417,7 @@ def main():
         cov = coverage(t)
         meta = {"name": TYPES[t][0], "kind": TYPES[t][1], "area": TYPES[t][3], "rows": info["rows"], "used": len(deals),
                 "cancel": info["cancel"], "share": info["share"], "bad": info["bad"], "fields": info["fields"],
-                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}}
+                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}, "got": progress(t, cov)}
         if agg:
             meta.update(t0=agg["t0"], t1=agg["t1"], done=agg["done"], keys=agg["keys"])
             summ["tot"][t] = agg["tot"]
