@@ -1395,7 +1395,8 @@ def job_uni():
             have = {r.get("요청 공시연도") for r in csv.DictReader(f)}
     lg["coop_have"] = sorted(y for y in have if y)
     start = UNI_CALLS[0]
-    for y in [y for y in latest if y not in have]:
+    # 가장 최근 공시연도는 매번 다시 받는다(대학알리미 공시는 한 해에도 여러 차례 나뉘어 올라온다). 이전 연도는 아직 받지 않은 해만
+    for y in [y for y in latest if y not in have or y == latest[0]]:
         ids = sorted({it.get("schlId", "") for it in by_year[y] if it.get("schlId")})
         if UNI_CALLS[0] - start + len(ids) * len(per) > budget or time.time() - t0 > 150 * 60:
             break
