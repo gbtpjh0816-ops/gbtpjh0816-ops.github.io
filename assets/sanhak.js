@@ -487,12 +487,16 @@
     var pts = rows.filter(function (r) { return r[ci] != null; }), L = [];
     if (pts.length < 2) return L;
     var a = pts[0], b = pts[pts.length - 1], n = b[0] - a[0], cagr = (Math.pow(b[ci] / a[ci], 1 / n) - 1) * 100;
-    var rr = a[ci] > 0 ? b[ci] / a[ci] : null; // 배수는 1.5배 이상·3분의 2 이하로 크게 바뀐 때만 적는다(1.0배 같은 표현 피하기)
-    L.push(jo(name, '은', '는') + ' ' + a[0] + '년 ' + fmt(a[ci], d) + u + '에서 ' + b[0] + '년 **' + (b[ci] === a[ci] ? RO(fmt(b[ci], d) + u + '**') + ' 같음' : rr ? RO(fmt(b[ci], d) + u + '**') + ' ' + (rr >= 1.5 || rr <= 2 / 3 ? bae(rr) + '(연평균 ' + fmt(Math.abs(cagr), 1) + '% ' + (cagr >= 0 ? '증가' : '감소') + ')' : fmt(Math.abs(b[ci] - a[ci]), d) + u + ' ' + (b[ci] > a[ci] ? '증가' : '감소') + '(연평균 ' + fmt(Math.abs(cagr), 1) + '%)') : fmt(b[ci], d) + u + '**'));
+    var rr = a[ci] > 0 ? b[ci] / a[ci] : null, one = n === 1, ca = '연평균 ' + fmt(Math.abs(cagr), 1) + '%', B = RO(fmt(b[ci], d) + u + '**');
+    // 배수는 1.5배 이상·3분의 2 이하로 크게 바뀐 때만 적는다(1.0배 같은 표현 피하기). 두 해 사이 한 번 바뀐 것이면 연평균 대신 증감률
+    var tail = b[ci] === a[ci] ? B + ' 같음' : !rr ? fmt(b[ci], d) + u + '**'
+      : (rr >= 1.5 || rr <= 2 / 3) ? B + ' ' + bae(rr) + (one ? '' : '(' + ca + ' ' + (cagr >= 0 ? '증가' : '감소') + ')')
+      : B + ' ' + fmt(Math.abs(b[ci] - a[ci]), d) + u + ' ' + (b[ci] > a[ci] ? '증가' : '감소') + '(' + (one ? fmt(Math.abs((rr - 1) * 100), 1) + '%' : ca) + ')';
+    L.push(jo(name, '은', '는') + ' ' + a[0] + '년 ' + fmt(a[ci], d) + u + '에서 ' + b[0] + '년 **' + tail);
     var p = pts[pts.length - 2];
-    if (p[0] === b[0] - 1 && p[ci]) L.push('최근 1년(' + p[0] + '→' + b[0] + '년) ' + (b[ci] === p[ci] ? '변화 없음' : fmt(Math.abs((b[ci] / p[ci] - 1) * 100), 1) + '% ' + (b[ci] >= p[ci] ? '증가' : '감소') + '(' + sg(b[ci] - p[ci], d) + u + ')'));
+    if (pts.length > 2 && p[0] === b[0] - 1 && p[ci]) L.push('최근 1년(' + p[0] + '→' + b[0] + '년) ' + (b[ci] === p[ci] ? '변화 없음' : fmt(Math.abs((b[ci] / p[ci] - 1) * 100), 1) + '% ' + (b[ci] >= p[ci] ? '증가' : '감소') + '(' + sg(b[ci] - p[ci], d) + u + ')'));
     var best = null; for (var i = 1; i < pts.length; i++) { if (pts[i][0] !== pts[i - 1][0] + 1) continue; var g = pts[i][ci] - pts[i - 1][ci]; if (!best || g > best.g) best = { y: pts[i][0], g: g }; }
-    if (best && best.g > 0) L.push('한 해 사이 가장 많이 늘어난 해는 ' + best.y + '년(' + sg(best.g, d) + u + ')');
+    if (pts.length > 2 && best && best.g > 0) L.push('한 해 사이 가장 많이 늘어난 해는 ' + best.y + '년(' + sg(best.g, d) + u + ')');
     var mx = pts.reduce(function (m, r) { return r[ci] > m[ci] ? r : m; }, pts[0]);
     if (mx !== b) L.push('가장 많았던 해는 ' + mx[0] + '년(' + fmt(mx[ci], d) + u + ')');
     return L;
