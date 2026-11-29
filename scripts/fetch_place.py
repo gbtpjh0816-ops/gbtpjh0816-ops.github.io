@@ -18,6 +18,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
   food_probe    식품 원물(농축수산물 생산)·수출(관세청 시군구·품목) 통계표와 오픈API 찾기(목록·응답 견본만)
   customs_food  관세청 시도별 농림축수산·식품(HS 01~24장) 4단위 수출입(2020년~), 경북·대구 6단위, 경북 시군구(가능하면)
+  kosis_food2   국가통계포털 식품 원물 보충(식량작물·채소·특용작물·계란)과 돼지·닭·어업 통계표 찾기
   kosis_food    국가통계포털 식품 원물(과실·채소·논벼·가축·농가)과 가공(식료품 제조업 생산액) 통계표 받기
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
@@ -720,6 +721,32 @@ def job_kosis_food():
     json.dump(out, open(OUT / "food_probe2.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
+KOSIS_FOOD2 = [
+    ("101", "DT_1ET0021", "Y", 6, "식량작물 생산량(정곡), 시도"),
+    ("101", "DT_1ET0027", "Y", 6, "채소생산량(과채류), 시도"),
+    ("101", "DT_1ET0028", "Y", 6, "채소생산량(엽채류), 시도"),
+    ("101", "DT_1ET0029", "Y", 6, "채소생산량(근채류), 시도"),
+    ("101", "DT_1ET0293", "Y", 6, "특용작물생산량, 시도"),
+    ("101", "DT_1ET0016", "Y", 3, "뽕밭, 기타수원지, 기타작물 재배면적"),
+]
+FOOD_PROBE3 = ["돼지 사육 마릿수 시도", "시도별 돼지 사육가구", "닭 사육 마릿수 시도", "육용계 시도별", "산란계 시도별 마릿수", "가축동향조사", "어업생산량 시도별",
+               "시도별 어업생산", "해면어업 생산량", "천해양식어업", "내수면어업 생산량", "인삼 재배면적", "인삼 생산량", "축산물 생산액", "농림업생산액 시도"]
+
+
+def job_kosis_food2():
+    job_kosis_pop(KOSIS_FOOD2, "kosis_food2")
+    out = {}
+    for q in FOOD_PROBE3:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=30" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            out[q] = [{k: r.get(k) for k in ("ORG_ID", "TBL_ID", "TBL_NM", "STRT_PRD_DE", "END_PRD_DE") if k in r} for r in d] if isinstance(d, list) else d
+        except Exception as e:  # noqa: BLE001
+            out[q] = {"error": safe(e)}
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "food_probe3.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
 RUN = {
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
@@ -740,6 +767,7 @@ RUN = {
     "food_probe": job_food_probe,
     "customs_food": job_customs_food,
     "kosis_food": job_kosis_food,
+    "kosis_food2": job_kosis_food2,
 }
 
 
