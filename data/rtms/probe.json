@@ -1,21 +1,9 @@
 {
- "run": "2026-11-29T20:28:12.494222+09:00",
+ "run": "2026-11-29T20:30:50.137698+09:00",
  "key_form": null,
  "types": {
   "apt": {
    "name": "아파트 매매",
-   "ok": false,
-   "error": "형식1: 결과코드 04 HTTP 에러",
-   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>HTTP_ERROR</errMsg>\n  <returnAuthMsg>HTTP 에러</returnAuthMsg>\n  <returnReasonCode>04</returnReasonCode>\n</cmmMsgHeader>\n</OpenAPI_ServiceResponse>\n"
-  },
-  "rh": {
-   "name": "연립다세대 매매",
-   "ok": false,
-   "error": "형식1: 결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <returnAuthMsg>등록되지 않은 서비스키</returnAuthMsg>   <returnReasonCode",
-   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>HTTP_ERROR</errMsg>\n  <returnAuthMsg>HTTP 에러</returnAuthMsg>\n  <returnReasonCode>04</returnReasonCode>\n</cmmMsgHeader>\n</OpenAPI_ServiceResponse>\n"
-  },
-  "land": {
-   "name": "토지 매매",
    "ok": false,
    "error": "형식1: 결과코드 04 HTTP 에러",
    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>HTTP_ERROR</errMsg>\n  <returnAuthMsg>HTTP 에러</returnAuthMsg>\n  <returnReasonCode>04</returnReasonCode>\n</cmmMsgHeader>\n</OpenAPI_ServiceResponse>\n"
