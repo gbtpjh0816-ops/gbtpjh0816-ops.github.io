@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129c9';
+  var VER = '20261129d1';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -594,7 +594,8 @@
     try {
       if (param === 'region') regionView(body); else if (param === 'calc') calcView(body); else nationView(body);
     } catch (e) { body.appendChild(el('p', 'note', '화면을 그리지 못했습니다(' + e.message + ').')); if (window.console) console.error(e); }
-    var t = $('#econ-title'); if (t) t.textContent = TABS.filter(function (x) { return x[0] === param; })[0][1];
+    var nm = TABS.filter(function (x) { return x[0] === param; })[0][1], t = $('#econ-title'); if (t) t.textContent = nm;
+    document.title = nm + ' · 주요 경제지표 동향 · 박종혁의 지역산업·공간정보 스마트 분석';
   }
   function load() {
     if (D) return Promise.resolve(D);

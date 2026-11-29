@@ -45,7 +45,8 @@
       });
       $$('[data-views]').forEach(function (b) { if (b.getAttribute('data-views').split(' ').indexOf(c.view) >= 0) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       var link = $('.nav a[href="#' + c.view + '"]');
-      document.title = c.view === 'home' || !link ? SITE : link.textContent + ' · ' + SITE;
+      var lb = link && link.querySelector('b');
+      document.title = c.view === 'home' || !link ? SITE : (lb ? lb.textContent : link.textContent) + ' · ' + SITE;
       shown = c.view;
     }
     var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ') && !!c.param && !changed;
