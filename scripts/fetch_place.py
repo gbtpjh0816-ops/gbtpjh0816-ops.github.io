@@ -26,6 +26,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_cpi_probe  국가통계포털 소비자물가조사 시도별 통계표 찾기(목록과 표 구성만)
   kosis_cpi        국가통계포털 시도별 소비자물가지수(총지수·품목성질별·생활물가·신선식품)와 시도/시 등락률, 월별 공표 첫 달부터
   kosis_cpi_items  국가통계포털 시도별 지출목적별 소비자물가지수(품목 포함 581개 분류), 월별 공표 첫 달부터
+  gb_table_price_hist  경상북도 물가정보 누리집 밥상물가 월별 표(2009년 12월~2025년 1월, 누리집 공표분 전부)
   gb_table_price   경상북도_밥상물가 정보조회(오픈API) — 22개 시군·도 평균 품목 가격, 받은 달로 달마다 쌓음
 """
 import csv
@@ -1078,8 +1079,43 @@ def job_gb_table_price():
     LOG["jobs"]["gb_table_price"].update(month=ym, items=len(items), rows=len(rows), months=sorted({r[0] for r in rows}))
 
 
+def job_gb_table_price_hist():
+    """경상북도 물가정보 누리집 '밥상물가' 월별 표(2009년 12월~, 누리집이 공표한 달 전부): 22개 시군·도 평균, 품목 14개 안팎.
+    값은 누리집 표 그대로(0은 그달 조사 값이 없는 칸). 규격은 표 아래 안내 문구를 따로 적는다."""
+    base = "https://www.gb.go.kr/open_content/mulga/mulga_gb/pages/table_price/table_price.jsp"
+    dec = lambda b: b.decode("cp949", "replace")
+    t0 = dec(http(base, raw=True, timeout=90))
+    opts = sorted(set(re.findall(r'<option value="(\d{4}-\d{2}-\d{2})"', t0)))
+    body = re.sub(r"<!--.*?-->", "", t0, flags=re.S)
+    units = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r'<p class="ex">(.*?)</p>', body, flags=re.S)]
+    rows, by = [], {}
+    for d in opts:
+        try:
+            t = dec(http(base, data=urllib.parse.urlencode({"symode": "1", "cpage": "1", "inquiry_date_string": d}).encode(), raw=True, timeout=90))
+        except Exception as e:  # noqa: BLE001
+            by[d] = "error " + safe(e)
+            continue
+        i = t.find('id="printArea"')
+        seg = t[i:t.find("</table>", i)] if i >= 0 else ""
+        head = [re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", h)) for h in re.findall(r"<th[^>]*>(.*?)</th>", seg, flags=re.S)]
+        n = 0
+        for tr in re.findall(r"<tr>(.*?)</tr>", seg.split("<tbody>", 1)[-1], flags=re.S):
+            cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S)]
+            if len(cells) < 2 or len(cells) != len(head):
+                continue
+            for h, v in zip(head[1:], cells[1:]):
+                rows.append([d[:4] + d[5:7], d, h, cells[0], v.replace(",", "")])
+                n += 1
+        by[d] = n
+        time.sleep(0.4)
+    save_csv("gb_table_price_hist", ["조사월", "조사일", "품목", "지역", "값"], rows)
+    LOG["jobs"]["gb_table_price_hist"].update(months=len(opts), first=opts[0] if opts else None, last=opts[-1] if opts else None, rows=len(rows),
+                                            units=units, items=sorted({r[2] for r in rows}), regions=sorted({r[3] for r in rows}), by_month=by)
+
+
 RUN = {
     "kosis_cpi_probe": job_kosis_cpi_probe,
+    "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
     "kosis_cpi_items": job_kosis_cpi_items,
     "gb_table_price": job_gb_table_price,
