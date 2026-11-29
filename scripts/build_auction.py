@@ -328,7 +328,7 @@ def results_build():
         for d, k in ((sd, k1), (sg, k2)):
             if not k:
                 continue
-            a = d.setdefault(k, [[0, 0, 0, 0, 0, 0, 0] for _ in months])[i]
+            a = d.setdefault(k, [[0, 0, 0, 0, 0, 0, 0, 0.0, 0] for _ in months])[i]
             if st in ("0010", "0011"):
                 a[0] += n
             if st == "0010":
@@ -339,7 +339,25 @@ def results_build():
                 a[5] += int(r["bidders"] or 0)
             if st == "0012":
                 a[6] += n
-    cols = ["개찰 회차(낙찰+유찰)", "낙찰", "낙찰 물건 감정가 합계(원)", "낙찰가 합계(원)", "낙찰 물건 최저입찰가 합계(원)", "낙찰 회차 유효 입찰자 수 합계", "취소"]
+    # 낙찰가율 평균(물건별 낙찰가율의 평균, 공표 통계와 같은 방식): 낙찰된 회차 줄(win_<연도>)에서 다시 센다
+    for d in (sd, sg):
+        for v in d.values():
+            for a in v:
+                a[7], a[8] = 0.0, 0
+    for p in sorted(OB.glob("win_*.csv.gz")):
+        for r in rdict(p):
+            i = mi.get((r.get("cltrOpbdDt") or "")[:6])
+            ra = num(r.get("apslPrcCtrsScfbPrcRto"))
+            if i is None or r.get("dspsMthodCd") != "0001" or not ra or ra <= 0:
+                continue
+            k1, k2 = addr2(r.get("onbidCltrNm", ""))
+            k1 = k1 or "미상"
+            for d, k in ((sd, k1), (sg, k1 + "|" + k2 if k2 else None)):
+                if k and k in d:
+                    d[k][i][7] = round(d[k][i][7] + ra, 2)
+                    d[k][i][8] += 1
+    cols = ["개찰 회차(낙찰+유찰)", "낙찰", "낙찰 물건 감정가 합계(원)", "낙찰가 합계(원)", "낙찰 물건 최저입찰가 합계(원)", "낙찰 회차 유효 입찰자 수 합계", "취소",
+            "물건별 감정가 대비 낙찰가율(%)의 합", "낙찰가율이 있는 낙찰 수"]
     res = {"months": months, "cols": cols, "sido": {k: sd[k] for k in sorted(sd, key=lambda s: (SIDO_ORDER.index(s) if s in SIDO_ORDER else 99, s))},
            "sgg": {k: sg[k] for k in sorted(sg)}, "first": months[0] if months else None, "last": months[-1] if months else None,
            "fetched": {m: idx[m].get("fetched") for m in months if m in idx}}

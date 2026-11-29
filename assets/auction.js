@@ -278,25 +278,25 @@
   function winsCard(cards) {
     var R = A.res; if (!R || !R.months || !R.months.length) return;
     var K1 = K, sd = st.sd, n = R.months.length, a = Math.max(0, n - 12);
-    var c = K1.card(cards, '시군구별 낙찰(최근 12개월, 입찰 결과)', K1.ym(R.months[a]) + '~' + K1.ym(R.months[n - 1]) + ' 개찰된 매각 물건 회차를 온비드 입찰 결과에서 시군구별로 모았습니다(재산 유형 전부). 낙찰률은 낙찰 ÷ 개찰 회차(낙찰+유찰), 낙찰가율은 낙찰가 합계 ÷ 낙찰 물건 감정가 합계입니다. 시군구는 물건명의 주소 앞부분으로 나눴습니다.', true);
+    var c = K1.card(cards, '시군구별 낙찰(최근 12개월, 입찰 결과)', K1.ym(R.months[a]) + '~' + K1.ym(R.months[n - 1]) + ' 개찰된 매각 물건 회차를 온비드 입찰 결과에서 시군구별로 모았습니다(재산 유형 전부). 낙찰률은 낙찰 ÷ 개찰 회차(낙찰+유찰), 낙찰가율은 낙찰된 회차마다의 감정가 대비 낙찰가율을 평균한 값(한국자산관리공사 공표 통계와 같은 방식)입니다. 시군구는 물건명의 주소 앞부분으로 나눴습니다.', true);
     var rows = [];
     Object.keys(R.sgg).forEach(function (k) {
       var p = k.split('|'); if (p[0] !== sd) return;
-      var s = [0, 0, 0, 0, 0, 0, 0]; R.sgg[k].slice(a).forEach(function (z) { for (var j = 0; j < 7; j++) s[j] += z[j]; });
-      if (s[0]) rows.push({ nm: p[1], s: s });
+      var s = [0, 0, 0, 0, 0, 0, 0, 0, 0]; R.sgg[k].slice(a).forEach(function (z) { for (var j = 0; j < 9; j++) s[j] += z[j] || 0; });
+      if (s[0]) rows.push({ nm: p[1], s: s, ra: s[8] ? s[7] / s[8] : null });
     });
     rows.sort(function (x, y) { return y.s[1] - x.s[1] || (x.nm < y.nm ? -1 : 1); });
-    var bars = rows.filter(function (x) { return x.s[1] > 0; }).map(function (x) { return { label: x.nm + ' (' + K1.fmt(x.s[1]) + '건)', v: x.s[2] ? x.s[3] / x.s[2] * 100 : 0, nm: x.nm, tip: [['개찰 회차', K1.fmt(x.s[0])], ['낙찰', K1.fmt(x.s[1]) + '건'], ['낙찰가 합계', won(x.s[3])]] }; }).sort(function (x, y) { return y.v - x.v; });
+    var bars = rows.filter(function (x) { return x.s[1] > 0 && x.ra != null; }).map(function (x) { return { label: x.nm + ' (' + K1.fmt(x.s[1]) + '건)', v: x.ra, nm: x.nm, tip: [['개찰 회차', K1.fmt(x.s[0])], ['낙찰', K1.fmt(x.s[1]) + '건'], ['낙찰가 합계', won(x.s[3])]] }; }).sort(function (x, y) { return y.v - x.v; });
     var mostN = rows[0]; bars.forEach(function (b) { b.hi = mostN && b.nm === mostN.nm; });
     K1.hbars(K1.chartBox(c), bars, { fmt: function (v) { return K1.fmt(v, 1) + '%'; }, name: '낙찰가율(감정가 대비)', aria: fullSd(sd) + ' 시군구별 낙찰가율' });
-    var L = [], tot = rows.reduce(function (s, x) { s[0] += x.s[0]; s[1] += x.s[1]; s[2] += x.s[2]; s[3] += x.s[3]; return s; }, [0, 0, 0, 0]);
-    if (tot[0]) L.push(fullSd(sd) + ' 최근 12개월 개찰 ' + K1.fmt(tot[0]) + '회차 가운데 낙찰 ' + K1.fmt(tot[1]) + '건(낙찰률 ' + K1.fmt(tot[1] / tot[0] * 100, 1) + '%)' + (tot[2] ? ', 낙찰가율 ' + K1.fmt(tot[3] / tot[2] * 100, 1) + '%' : ''));
+    var L = [], tot = rows.reduce(function (s, x) { s[0] += x.s[0]; s[1] += x.s[1]; s[2] += x.s[7]; s[3] += x.s[8]; return s; }, [0, 0, 0, 0]);
+    if (tot[0]) L.push(fullSd(sd) + ' 최근 12개월 개찰 ' + K1.fmt(tot[0]) + '회차 가운데 낙찰 ' + K1.fmt(tot[1]) + '건(낙찰률 ' + K1.fmt(tot[1] / tot[0] * 100, 1) + '%)' + (tot[3] ? ', 낙찰가율 평균 ' + K1.fmt(tot[2] / tot[3], 1) + '%' : ''));
     if (mostN && mostN.s[1]) L.push('낙찰이 가장 많은 시군구는 ' + mostN.nm + '(' + K1.fmt(mostN.s[1]) + '건)');
     var en = bars.filter(function (b) { var x = rows.filter(function (y) { return y.nm === b.nm; })[0]; return x && x.s[1] >= 10; });
     if (en.length >= 2) L.push('낙찰 10건 이상인 시군구 가운데 낙찰가율이 가장 높은 곳은 ' + en[0].nm + '(' + K1.fmt(en[0].v, 1) + '%), 가장 낮은 곳은 ' + en[en.length - 1].nm + '(' + K1.fmt(en[en.length - 1].v, 1) + '%)');
     if (!L.length) L.push(fullSd(sd) + ' 최근 12개월 개찰된 공매 회차가 없습니다');
     K1.read(c, L);
-    K1.tableView(c, ['시군구', '개찰 회차', '낙찰(건)', '낙찰률(%)', '낙찰가율(%)', '낙찰가 합계', '취소'], rows.map(function (x) { return [x.nm, K1.fmt(x.s[0]), K1.fmt(x.s[1]), K1.fmt(x.s[1] / x.s[0] * 100, 1), x.s[2] ? K1.fmt(x.s[3] / x.s[2] * 100, 1) : '–', won(x.s[3]), K1.fmt(x.s[6])]; }));
+    K1.tableView(c, ['시군구', '개찰 회차', '낙찰(건)', '낙찰률(%)', '낙찰가율 평균(%)', '낙찰가 합계', '취소'], rows.map(function (x) { return [x.nm, K1.fmt(x.s[0]), K1.fmt(x.s[1]), K1.fmt(x.s[1] / x.s[0] * 100, 1), x.ra == null ? '–' : K1.fmt(x.ra, 1), won(x.s[3]), K1.fmt(x.s[6])]; }));
     var dl = K1.dlBar(c);
     K1.csvBtn(dl, '시군구·월별 CSV(받은 기간 전체)', '온비드_입찰결과_시군구_월별', ['시도', '시군구', '연월'].concat(R.cols), function () { var out = []; Object.keys(R.sgg).forEach(function (k) { var p = k.split('|'); R.sgg[k].forEach(function (z, j) { if (z.some(function (v) { return v; })) out.push([p[0], p[1], R.months[j].slice(0, 4) + '-' + R.months[j].slice(4)].concat(z)); }); }); return out; });
     K1.csvBtn(dl, '시도·월별 CSV', '온비드_입찰결과_시도_월별', ['시도', '연월'].concat(R.cols), function () { var out = []; Object.keys(R.sido).forEach(function (k) { R.sido[k].forEach(function (z, j) { out.push([k, R.months[j].slice(0, 4) + '-' + R.months[j].slice(4)].concat(z)); }); }); return out; });
