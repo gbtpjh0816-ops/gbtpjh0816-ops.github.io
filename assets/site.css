@@ -1946,3 +1946,26 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .btn.kshare { display: inline-flex; align-items: center; gap: 6px; }
 .btn.kshare svg { width: 17px; height: 17px; flex-shrink: 0; }
 .kshare-url { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; width: min(560px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 0.9rem; }
+
+/* 직접 계산해 보기 모음: 분야·찾기 막대, 목록 입력, 계산식, 작은 막대 */
+.calc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+.calc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 420px; min-width: 0; }
+.calc-chip { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.calc-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.calc-n { font-size: 0.82rem; color: var(--muted); margin-left: 4px; }
+.calc-find { font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; flex: 0 1 300px; min-width: 0; }
+.calc label.wide { grid-column: 1 / -1; }
+.calc select, .calc textarea { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+.calc textarea { resize: vertical; min-height: 2.6em; font-variant-numeric: tabular-nums; }
+.calc select:focus, .calc textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.calc .out { word-break: keep-all; }
+.calc-eq { margin: -4px 0 0; font-size: 0.8rem; color: var(--muted); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 8px; padding: 6px 9px; line-height: 1.55; }
+.calc .why p { margin: 0 0 4px; }
+.calc-bars { display: grid; gap: 5px; }
+.calc-bars:empty { display: none; }
+.cb-row { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 0.8rem; }
+.cb-l { color: var(--muted); }
+.cb-v { font-variant-numeric: tabular-nums; }
+.cb-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.cb-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.cb-track i.neg { background: color-mix(in srgb, #C0392B 75%, var(--accent)); }
