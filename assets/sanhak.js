@@ -355,7 +355,7 @@
   function sidoCountLines(items, tot, what, u, focus) {
     var it = items.slice().sort(function (a, b) { return b.v - a.v || (a.name < b.name ? -1 : 1); }), L = [];
     var mn = it[it.length - 1].v, lows = it.filter(function (x) { return x.v === mn; }); // 가장 적은 값이 여럿이면 모두 적는다
-    L.push(what + ' 상위는 ' + topList(it.filter(function (x) { return x.v > 0; }), tot, u) + ', 가장 적은 곳은 ' + (lows.length > 1 ? lows.map(function (x) { return x.name; }).join('·') + '(각 ' + fmt(mn) + u + (mn ? ', 각 ' + fmt(pc(mn, tot), 1) + '%' : '') + ')' : it[it.length - 1].name + '(' + fmt(mn) + u + ', ' + fmt(pc(mn, tot), 1) + '%)'));
+    L.push(what + ' 상위는 ' + topList(it.filter(function (x) { return x.v > 0; }), tot, u) + ', 가장 적은 곳은 ' + (lows.length > 1 ? lows.map(function (x) { return x.name; }).join('·') + '(각 ' + fmt(mn) + u + (mn ? ', 각 ' + fmt(pc(mn, tot), 1) + '%' : '') + ')' : it[it.length - 1].name + '(' + fmt(mn) + u + (mn ? ', ' + fmt(pc(mn, tot), 1) + '%' : '') + ')'));
     var pos = -1; it.forEach(function (x, i) { if (x.name === focus) pos = i; });
     if (pos >= 0) L.push(jo(it[pos].name, '은', '는') + ' ' + (it.length === 17 ? '17개 시도' : it.length + '개 지역') + ' 가운데 **' + (pos + 1) + '위**(' + fmt(it[pos].v) + u + ', 전국의 ' + fmt(pc(it[pos].v, tot), 1) + '%)');
     var cap = it.filter(function (x) { return x.name === '서울' || x.name === '인천' || x.name === '경기'; });
@@ -1053,34 +1053,37 @@
   function USR(extra) { return '자료: ' + USR0() + (extra ? '. ' + extra : ''); }
   function URP(c, note) { c._rep = { src: USR0(), note: note || '' }; }
   function gsi(op, y) { var b = UA.coop.base[op] && UA.coop.base[op][y]; return y + '년 공시' + (b && b.length && /^\d{4}$/.test(b[0][0]) ? '(기준연도 ' + b[0][0] + '년)' : ''); }
+  function UK() { return UA.keys || KK(); } // 학교 목록·산학협력(학교별): 대학알리미 지역 이름대로 광주·전남이 '전남광주' 하나(16개 지역)
+  function nOf(n) { return n === 17 ? '17개 시도' : n + '개 지역'; }
   function uniView(body) {
-    var A = UA, k0 = st.reg, nm = k0, C = A.coop, CY = C.years, M = C.m;
+    var A = UA, k0 = st.reg, kU = UK().indexOf(k0) >= 0 ? k0 : bk(k0), nm = kU, nmL = bkL(kU), C = A.coop, CY = C.years, M = C.m, NK = nOf(UK().length);
     if (!CY.length || !A.years.length) { body.appendChild(el('p', 'note', '대학알리미 자료를 아직 받지 못했습니다.')); return; }
     if (CY.indexOf(st.uy) < 0) st.uy = CY[CY.length - 1];
-    var ly = CY[CY.length - 1], y0 = st.uy, SY = A.years, sy = SY[SY.length - 1];
+    var ly = CY[CY.length - 1], y0 = st.uy, SY = A.years, sy = SY[SY.length - 1], jgNote = UK().indexOf(JG) >= 0 ? '전남광주는 광주·전남 학교를 합친 값(대학알리미 학교 목록의 지역 이름이 전남광주)' : '';
     function mOf(k) { return M.filter(function (x) { return x.k === k; })[0]; }
     var m = mOf(st.um) || M[0]; st.um = m.k;
     function nSch(k, y, kind) { var o = (A.n[y] || {})[k] || {}; return kind ? (o[kind] || 0) : sum(Object.keys(o).map(function (z) { return o[z]; })); }
-    function natSch(y, kind) { return sum(KK().map(function (k) { return nSch(k, y, kind); })); }
+    function natSch(y, kind) { return sum(UK().map(function (k) { return nSch(k, y, kind); })); }
     function mv(mm, y, k) { return k ? ((mm.by[y] || {})[k] || 0) : (mm.nat[y] || 0); }
-    function mrank(mm, y, k) { return KK().slice().sort(function (a, b) { return mv(mm, y, b) - mv(mm, y, a); }).indexOf(k) + 1; }
+    function mrank(mm, y, k) { var v = mv(mm, y, k); return UK().filter(function (z) { return mv(mm, y, z) > v; }).length + 1; } // 같은 값은 같은 순위
     function mtxt(mm, y, k, withNat) { var v = mv(mm, y, k), t = mv(mm, y); return (withNat ? '전국 ' + fmt(t) + mm.u + ', ' : '') + (k ? nm + ' ' + fmt(v) + mm.u + '(전국의 ' + fmt(pc(v, t), 1) + '%, ' + mrank(mm, y, k) + '위)' : ''); }
     var mSF = mOf('stu_firm'), mTF = mOf('tch_firm'), mFD = mOf('field'), mCT = mOf('contract'), mED = mOf('edu_take'), mCP = mOf('capstone');
     var kindsNow = A.kinds.filter(function (kd) { return natSch(sy, kd) > 0; });
     var lines = [
-      sy + '년 대학알리미 공시 학교는 전국 **' + fmt(natSch(sy)) + '곳**(' + kindsNow.slice(0, 4).map(function (kd) { return kd + ' ' + fmt(natSch(sy, kd)) + '곳'; }).join(', ') + (kindsNow.length > 4 ? ' 등' : '') + '), ' + jo(nm, '은', '는') + ' ' + fmt(nSch(k0, sy)) + '곳(전국의 ' + fmt(pc(nSch(k0, sy), natSch(sy)), 1) + '%)',
-      gsi(mSF.op, ly) + ' 학생 창업기업은 ' + mtxt(mSF, ly, k0, true) + ', 교원 창업기업은 ' + mtxt(mTF, ly, k0, true),
-      '현장실습 이수학생 ' + mtxt(mFD, ly, k0, true) + ', 캡스톤디자인 이수학생 ' + mtxt(mCP, ly, k0, true),
-      '계약학과 재학생 ' + mtxt(mCT, ly, k0, true)
+      sy + '년 대학알리미 공시 학교는 전국 **' + fmt(natSch(sy)) + '곳**(' + kindsNow.slice(0, 4).map(function (kd) { return kd + ' ' + fmt(natSch(sy, kd)) + '곳'; }).join(', ') + (kindsNow.length > 4 ? ' 등' : '') + '), ' + jo(nm, '은', '는') + ' ' + fmt(nSch(kU, sy)) + '곳(전국의 ' + fmt(pc(nSch(kU, sy), natSch(sy)), 1) + '%)',
+      gsi(mSF.op, ly) + ' 학생 창업기업은 ' + mtxt(mSF, ly, kU, true) + ', 교원 창업기업은 ' + mtxt(mTF, ly, kU, true),
+      '현장실습 이수학생 ' + mtxt(mFD, ly, kU, true) + ', 캡스톤디자인 이수학생 ' + mtxt(mCP, ly, kU, true),
+      '계약학과 재학생 ' + mtxt(mCT, ly, kU, true)
     ];
-    var grid = hero(body, '대학·산학협력 · ' + USR0().replace(/\(공공데이터포털.*$/, '') + ' ' + (CY.length > 1 ? CY[0] + '~' + ly : ly) + '년 공시', '대학의 창업·현장실습·계약학과 실적을 시도별로', lines);
-    kpi(grid, { label: '공시 학교', when: sy + '년 공시', value: fmt(natSch(sy)), unit: '곳', d: nm + ' ' + fmt(nSch(k0, sy)) + '곳 · ' + fmt(pc(nSch(k0, sy), natSch(sy)), 1) + '%', s: '본교·분교를 따로 셈' });
-    [mSF, mTF, mED, mFD, mCT].forEach(function (mm) { var v = mv(mm, ly, k0); kpi(grid, { label: mm.nm, when: ly + '년 공시', value: fmt(mv(mm, ly)), unit: mm.u, d: nm + ' ' + fmt(v) + mm.u + ' · ' + fmt(pc(v, mv(mm, ly)), 1) + '%', s: '17개 시도 중 ' + mrank(mm, ly, k0) + '위' }); });
-    regBar(body, '학교 소재지(대학알리미 지역) 기준으로 셉니다.');
+    if (kU === JG) lines.push(jgNote);
+    var grid = hero(body, '대학·산학협력 · ' + USR0().replace(/\(공공데이터포털.*$/, '') + ' ' + (CY.length > 1 ? CY[0] + '~' + ly : ly) + '년 공시', '대학의 창업·현장실습·계약학과 실적을 지역별로', lines);
+    kpi(grid, { label: '공시 학교', when: sy + '년 공시', value: fmt(natSch(sy)), unit: '곳', d: nmL + ' ' + fmt(nSch(kU, sy)) + '곳 · ' + fmt(pc(nSch(kU, sy), natSch(sy)), 1) + '%', s: '본교·분교를 따로 셈' });
+    [mSF, mTF, mED, mFD, mCT].forEach(function (mm) { var v = mv(mm, ly, kU); kpi(grid, { label: mm.nm, when: ly + '년 공시', value: fmt(mv(mm, ly)), unit: mm.u, d: nmL + ' ' + fmt(v) + mm.u + ' · ' + fmt(pc(v, mv(mm, ly)), 1) + '%', s: NK + ' 중 ' + mrank(mm, ly, kU) + '위' }); });
+    regBar(body, '학교 수·산학협력 실적은 학교 소재지 기준 ' + NK + '(광주·전남은 대학알리미 표기대로 전남광주 하나), 교육·연구 여건은 17개 시도입니다.');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
-    // 1. 시도 비교
-    var c1 = card(cards, '17개 시도 대학 산학협력 실적', '항목과 공시연도를 고르면 시도 순위가 바뀝니다. 학교별 공시 값을 학교 소재 시도로 더했습니다. 진한 막대가 고른 시도입니다.', true);
+    // 1. 지역 비교
+    var c1 = card(cards, NK + ' 대학 산학협력 실적', '항목과 공시연도를 고르면 순위가 바뀝니다. 학교별 공시 값을 학교 소재 지역으로 더했습니다. 진한 막대가 고른 지역입니다.', true);
     var ct1 = el('div', 'sh-ctl'); c1.appendChild(ct1);
     var msel = el('select', 'ec-sel'); msel.setAttribute('aria-label', '항목 고르기');
     var grpOf = {}; Object.keys(C.ops).forEach(function (op) { var g = el('optgroup'); g.label = C.ops[op]; grpOf[op] = g; msel.appendChild(g); });
@@ -1088,29 +1091,29 @@
     msel.addEventListener('change', function () { st.um = msel.value; redraw(); });
     ct1.appendChild(msel);
     if (CY.length > 1) chips(ct1, CY.map(function (y) { return [y, y + '년']; }), y0, function (v) { st.uy = v; redraw(); }, '공시연도');
-    var R1 = KK().map(function (k) { var v = mv(m, y0, k); return { label: k, v: v, hi: k === k0, tip: [[m.nm, fmt(v) + m.u], ['전국 비중', fmt(pc(v, mv(m, y0)), 1) + '%'], ['공시 학교', fmt(nSch(k, y0) || nSch(k, sy)) + '곳']] }; }).sort(function (a, b) { return b.v - a.v; });
-    hbars(chartBox(c1), R1, { fmt: function (v) { return fmt(v) + m.u; }, name: m.nm, aria: '시도별 ' + m.nm });
-    tableView(c1, ['시도'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), KK().map(function (k) { return [k].concat(M.map(function (mm) { return fmt(mv(mm, y0, k)); })); }).concat([['전국'].concat(M.map(function (mm) { return fmt(mv(mm, y0)); }))]), '표로 보기(' + y0 + '년 공시, 항목 ' + M.length + '개 전체)');
-    csv(c1, '대학알리미_산학협력_시도별_전체연도', ['공시연도', '시도'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), function () {
-      var out = []; CY.forEach(function (y) { KK().concat(['전국']).forEach(function (k) { out.push([y, k].concat(M.map(function (mm) { return mv(mm, y, k === '전국' ? null : k); }))); }); }); return out;
+    var R1 = UK().map(function (k) { var v = mv(m, y0, k); return { k: k, label: bkL(k), v: v, hi: k === kU, tip: [[m.nm, fmt(v) + m.u], ['전국 비중', fmt(pc(v, mv(m, y0)), 1) + '%'], ['공시 학교', fmt(nSch(k, y0) || nSch(k, sy)) + '곳']] }; }).sort(function (a, b) { return b.v - a.v; });
+    hbars(chartBox(c1), R1, { fmt: function (v) { return fmt(v) + m.u; }, name: m.nm, aria: '지역별 ' + m.nm });
+    tableView(c1, ['지역'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), UK().map(function (k) { return [bkL(k)].concat(M.map(function (mm) { return fmt(mv(mm, y0, k)); })); }).concat([['전국'].concat(M.map(function (mm) { return fmt(mv(mm, y0)); }))]), '표로 보기(' + y0 + '년 공시, 항목 ' + M.length + '개 전체)');
+    csv(c1, '대학알리미_산학협력_지역별_전체연도', ['공시연도', '지역'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), function () {
+      var out = []; CY.forEach(function (y) { UK().concat(['전국']).forEach(function (k) { out.push([y, bkL(k)].concat(M.map(function (mm) { return mv(mm, y, k === '전국' ? null : k); }))); }); }); return out;
     });
     src(c1, USR(gsi(m.op, y0) + ' 「' + C.ops[m.op] + '」 ‘' + m.raw + '’. 학교별 값을 더한 값이라 대학알리미 화면의 학교 평균·비율과는 다릅니다'));
     URP(c1);
-    read(c1, sidoCountLines(R1.map(function (r) { return { name: r.label, v: r.v }; }), mv(m, y0), gsi(m.op, y0) + ' ' + m.nm, m.u, k0));
+    read(c1, sidoCountLines(R1.map(function (r) { return { name: r.k, v: r.v }; }), mv(m, y0), gsi(m.op, y0) + ' ' + m.nm, m.u, kU).concat(jgNote ? [jgNote] : []));
 
-    // 2. 연도별 흐름(공시연도가 둘 이상일 때)
+    // 2. 공시연도별 흐름(공시연도가 둘 이상일 때)
     if (CY.length > 1) {
-      var c2 = card(cards, m.nm + ' 공시연도별 흐름', '전국과 ' + nm + '의 ' + m.nm + '입니다. 단위가 같아도 규모가 달라 따로 그렸습니다.', true);
+      var c2 = card(cards, m.nm + ' 공시연도별 흐름', '전국과 ' + nmL + '의 ' + m.nm + '입니다. 규모가 달라 따로 그렸습니다.', true);
       var fx2 = el('div', 'ec-fx'); c2.appendChild(fx2);
-      var yy = CY.map(Number), rows2 = CY.map(function (y) { return [+y, mv(m, y), mv(m, y, k0)]; });
-      [['전국', 1, 'b'], [nm, 2, 'a']].forEach(function (z) {
+      var yy = CY.map(Number), rows2 = CY.map(function (y) { return [+y, mv(m, y), mv(m, y, kU)]; });
+      [['전국', 1, 'b'], [nmL, 2, 'a']].forEach(function (z) {
         var bx = el('div', 'ec-fx-i'), hd = el('div', 'ec-fx-h'); hd.appendChild(el('b', null, z[0])); hd.appendChild(el('span', 'ec-fx-v', fmt(rows2[rows2.length - 1][z[1]]) + m.u)); bx.appendChild(hd);
         bx.appendChild(el('p', 'ec-fx-d', ly + '년 공시 · ' + CY[0] + '년 ' + fmt(rows2[0][z[1]]) + m.u));
         var cb = el('div', 'chart'); bx.appendChild(cb); fx2.appendChild(bx);
         ylines(cb, yy, [{ name: z[0] + ' ' + m.nm, v: rows2.map(function (r) { return r[z[1]]; }), cls: z[2] }], { u: m.u, h: 170, aria: z[0] + ' ' + m.nm + ' 추이' });
       });
-      tableView(c2, ['공시연도', '전국', nm, nm + ' 비중(%)'], rows2.slice().reverse().map(function (r) { return [r[0] + '년', fmt(r[1]), fmt(r[2]), fmt(pc(r[2], r[1]), 1)]; }));
-      csv(c2, '대학알리미_' + m.nm + '_공시연도별_시도별', ['공시연도', '기준연도(원자료)', '전국'].concat(KK()), function () { return CY.map(function (y) { var b = C.base[m.op][y]; return [y, b && b.length ? b[0][0] : '', mv(m, y)].concat(KK().map(function (k) { return mv(m, y, k); })); }); });
+      tableView(c2, ['공시연도', '전국', nmL, nmL + ' 비중(%)'], rows2.slice().reverse().map(function (r) { return [r[0] + '년', fmt(r[1]), fmt(r[2]), fmt(pc(r[2], r[1]), 1)]; }));
+      csv(c2, '대학알리미_' + m.nm + '_공시연도별_지역별', ['공시연도', '기준연도(원자료)', '전국'].concat(UK().map(bkL)), function () { return CY.map(function (y) { var b = C.base[m.op][y]; return [y, b && b.length ? b[0][0] : '', mv(m, y)].concat(UK().map(function (k) { return mv(m, y, k); })); }); });
       src(c2, USR('공시연도 ' + CY[0] + '~' + ly + '년. 학교별 값은 최근 공시연도부터 차례로 받아 쌓습니다'));
       URP(c2);
       (function () {
@@ -1121,50 +1124,50 @@
       })();
     }
 
-    // 3. 시도별 공시 학교 수
-    var c3 = card(cards, '시도별 공시 학교 수', sy + '년 대학알리미 학교 목록의 학교 종류별 수입니다. 본교와 분교는 따로 셉니다.', true);
+    // 3. 지역별 공시 학교 수
+    var c3 = card(cards, '지역별 공시 학교 수', sy + '년 대학알리미 학교 목록의 학교 종류별 수입니다. 본교와 분교는 따로 셉니다.', true);
     if (!kindsNow.length) kindsNow = A.kinds;
     if (st.uk && kindsNow.indexOf(st.uk) < 0) st.uk = '';
     chips(c3, [['', '전체']].concat(kindsNow.map(function (kd) { return [kd, kd]; })), st.uk || '', function (v) { st.uk = v; redraw(); }, '학교 종류');
-    var R3 = KK().map(function (k) { var v = nSch(k, sy, st.uk); return { label: k, v: v, hi: k === k0, tip: kindsNow.map(function (kd) { return [kd, fmt(nSch(k, sy, kd)) + '곳']; }).concat([['합계', fmt(nSch(k, sy)) + '곳']]) }; }).sort(function (a, b) { return b.v - a.v; });
-    hbars(chartBox(c3), R3, { fmt: function (v) { return fmt(v) + '곳'; }, aria: '시도별 공시 학교 수' });
-    tableView(c3, ['시도'].concat(kindsNow, ['합계']), KK().concat(['전국']).map(function (k) { return [k].concat(kindsNow.map(function (kd) { return fmt(k === '전국' ? natSch(sy, kd) : nSch(k, sy, kd)); }), [fmt(k === '전국' ? natSch(sy) : nSch(k, sy))]); }));
-    csv(c3, '대학알리미_공시학교수_시도별_학교종류별_전체연도', ['공시연도', '시도'].concat(A.kinds, ['합계']), function () { var out = []; SY.forEach(function (y) { KK().forEach(function (k) { out.push([y, k].concat(A.kinds.map(function (kd) { return nSch(k, y, kd); }), [nSch(k, y)])); }); }); return out; });
+    var R3 = UK().map(function (k) { var v = nSch(k, sy, st.uk); return { k: k, label: bkL(k), v: v, hi: k === kU, tip: kindsNow.map(function (kd) { return [kd, fmt(nSch(k, sy, kd)) + '곳']; }).concat([['합계', fmt(nSch(k, sy)) + '곳']]) }; }).sort(function (a, b) { return b.v - a.v; });
+    hbars(chartBox(c3), R3, { fmt: function (v) { return fmt(v) + '곳'; }, aria: '지역별 공시 학교 수' });
+    tableView(c3, ['지역'].concat(kindsNow, ['합계']), UK().concat(['전국']).map(function (k) { return [bkL(k)].concat(kindsNow.map(function (kd) { return fmt(k === '전국' ? natSch(sy, kd) : nSch(k, sy, kd)); }), [fmt(k === '전국' ? natSch(sy) : nSch(k, sy))]); }));
+    csv(c3, '대학알리미_공시학교수_지역별_학교종류별_전체연도', ['공시연도', '지역'].concat(A.kinds, ['합계']), function () { var out = []; SY.forEach(function (y) { UK().forEach(function (k) { out.push([y, bkL(k)].concat(A.kinds.map(function (kd) { return nSch(k, y, kd); }), [nSch(k, y)])); }); }); return out; });
     src(c3, USR('「대학 코드조회」 ' + SY[0] + '~' + sy + '년 공시 학교 목록, 학교 종류는 원자료 ‘학교구분(종류)명’'));
     URP(c3);
-    read(c3, sidoCountLines(R3.map(function (r) { return { name: r.label, v: r.v }; }), natSch(sy, st.uk), sy + '년 공시 ' + (st.uk || '학교') + ' 수', '곳', k0));
+    read(c3, sidoCountLines(R3.map(function (r) { return { name: r.k, v: r.v }; }), natSch(sy, st.uk), sy + '년 공시 ' + (st.uk || '학교') + ' 수', '곳', kU).concat(jgNote ? [jgNote] : []));
 
     // 4. 공시 학교 수 연도별
     if (SY.length > 1) {
       var c4 = card(cards, '공시 학교 수 연도별', SY[0] + '~' + sy + '년 대학알리미 학교 목록의 학교 수입니다' + (st.uk ? '(' + st.uk + ')' : '') + '.', true);
       var fx4 = el('div', 'ec-fx'); c4.appendChild(fx4);
-      var rows4 = SY.map(function (y) { return [+y, natSch(y, st.uk), nSch(k0, y, st.uk)]; });
-      [['전국', 1, 'b'], [nm, 2, 'a']].forEach(function (z) {
+      var rows4 = SY.map(function (y) { return [+y, natSch(y, st.uk), nSch(kU, y, st.uk)]; });
+      [['전국', 1, 'b'], [nmL, 2, 'a']].forEach(function (z) {
         var bx = el('div', 'ec-fx-i'), hd = el('div', 'ec-fx-h'); hd.appendChild(el('b', null, z[0])); hd.appendChild(el('span', 'ec-fx-v', fmt(rows4[rows4.length - 1][z[1]]) + '곳')); bx.appendChild(hd);
         bx.appendChild(el('p', 'ec-fx-d', sy + '년 · ' + SY[0] + '년 ' + fmt(rows4[0][z[1]]) + '곳'));
         var cb = el('div', 'chart'); bx.appendChild(cb); fx4.appendChild(bx);
         ylines(cb, rows4.map(function (r) { return r[0]; }), [{ name: z[0] + ' 공시 학교', v: rows4.map(function (r) { return r[z[1]]; }), cls: z[2] }], { u: '곳', h: 170, aria: z[0] + ' 공시 학교 수 추이' });
       });
-      tableView(c4, ['공시연도', '전국', nm, nm + ' 비중(%)'], rows4.slice().reverse().map(function (r) { return [r[0] + '년', fmt(r[1]), fmt(r[2]), fmt(pc(r[2], r[1]), 1)]; }));
-      csv(c4, '대학알리미_공시학교수_연도별', ['공시연도', '학교 종류', '전국'].concat(KK()), function () { var out = []; SY.forEach(function (y) { [''].concat(A.kinds).forEach(function (kd) { out.push([y, kd || '전체', natSch(y, kd)].concat(KK().map(function (k) { return nSch(k, y, kd); }))); }); }); return out; });
+      tableView(c4, ['공시연도', '전국', nmL, nmL + ' 비중(%)'], rows4.slice().reverse().map(function (r) { return [r[0] + '년', fmt(r[1]), fmt(r[2]), fmt(pc(r[2], r[1]), 1)]; }));
+      csv(c4, '대학알리미_공시학교수_연도별', ['공시연도', '학교 종류', '전국'].concat(UK().map(bkL)), function () { var out = []; SY.forEach(function (y) { [''].concat(A.kinds).forEach(function (kd) { out.push([y, kd || '전체', natSch(y, kd)].concat(UK().map(function (k) { return nSch(k, y, kd); }))); }); }); return out; });
       src(c4, USR('「대학 코드조회」 공시연도별 학교 목록'));
       URP(c4);
       read(c4, growLines(rows4, 1, '전국 공시 ' + (st.uk || '학교'), '곳').slice(0, 2).concat(growLines(rows4, 2, nm + ' 공시 ' + (st.uk || '학교'), '곳').slice(0, 2)));
     }
 
     // 5. 학교별 표
-    var SCH = (C.sch[y0] || []).filter(function (r) { return r[5] === k0; });
+    var SCH = (C.sch[y0] || []).filter(function (r) { return r[5] === kU; });
     var MI = ['stu_firm', 'tch_firm', 'edu_take', 'field', 'capstone', 'contract', 'order'].map(function (k) { var i = -1; M.forEach(function (mm, j) { if (mm.k === k) i = j; }); return i; }).filter(function (i) { return i >= 0; });
-    var c5 = card(cards, nm + ' 학교별 산학협력 실적', y0 + '년 공시 값입니다. 머리글을 누르면 정렬됩니다. CSV에는 전국 모든 학교·공시연도·항목 ' + M.length + '개가 들어 있습니다.', true);
+    var c5 = card(cards, nmL + ' 학교별 산학협력 실적', y0 + '년 공시 값입니다. 머리글을 누르면 정렬됩니다. CSV에는 전국 모든 학교·공시연도·항목 ' + M.length + '개가 들어 있습니다.', true);
     var f5 = el('div', 'sh-find'), q5 = el('input'); q5.type = 'search'; q5.placeholder = '학교 이름으로 찾기'; q5.setAttribute('aria-label', '학교 이름으로 찾기'); q5.autocomplete = 'off'; f5.appendChild(q5);
     var n5 = el('span', 'sh-n'); f5.appendChild(n5); c5.appendChild(f5);
     var h5 = el('div', 'sh-list'); c5.appendChild(h5);
     var head5 = ['학교', '본분교', '학교 종류', '설립'].concat(MI.map(function (i) { return M[i].nm + '(' + M[i].u + ')'; }));
     var all5 = SCH.map(function (r) { return [r[1], r[2], r[3], r[4]].concat(MI.map(function (i) { return r[6 + i]; })); });
     var T5 = sortTable(h5, head5, all5, { num: MI.map(function (_, j) { return 4 + j; }), page: 20 });
-    function f5a() { var q = q5.value.replace(/\s+/g, ''); var L = q ? all5.filter(function (r) { return r[0].replace(/\s+/g, '').indexOf(q) >= 0; }) : all5; T5.fill(L); n5.textContent = (q ? '찾은 학교 ' + fmt(L.length) + '곳 / ' : '') + nm + ' ' + fmt(all5.length) + '곳'; }
+    function f5a() { var q = q5.value.replace(/\s+/g, ''); var L = q ? all5.filter(function (r) { return r[0].replace(/\s+/g, '').indexOf(q) >= 0; }) : all5; T5.fill(L); n5.textContent = (q ? '찾은 학교 ' + fmt(L.length) + '곳 / ' : '') + nmL + ' ' + fmt(all5.length) + '곳'; }
     var tm5 = null; q5.addEventListener('input', function () { clearTimeout(tm5); tm5 = setTimeout(f5a, 160); }); f5a();
-    csv(c5, '대학알리미_학교별_산학협력_전체', ['공시연도', '학교아이디', '학교', '본분교', '학교 종류', '설립', '시도'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), function () { var out = []; CY.forEach(function (y) { (C.sch[y] || []).forEach(function (r) { out.push([y].concat(r)); }); }); return out; });
+    csv(c5, '대학알리미_학교별_산학협력_전체', ['공시연도', '학교아이디', '학교', '본분교', '학교 종류', '설립', '지역'].concat(M.map(function (mm) { return mm.nm + '(' + mm.u + ')'; })), function () { var out = []; CY.forEach(function (y) { (C.sch[y] || []).forEach(function (r) { out.push([y].concat(r.slice(0, 5), [bkL(r[5])], r.slice(6))); }); }); return out; });
     src(c5, USR('학교마다 「' + Object.keys(C.ops).map(function (op) { return C.ops[op]; }).join('」·「') + '」 공시 값을 더했습니다. 값이 없는 학교는 0'));
     URP(c5);
     (function () {
@@ -1178,18 +1181,18 @@
 
     regionalCards(cards, k0);
 
-    reportBtn(body, nm + ' 대학 산학협력 현황(' + ly + '년 공시)', USR0(), lines, USR0(),
-      [{ h: '17개 시도 대학 산학협력 실적(' + ly + '년 공시)', head: ['시도', '공시 학교', mSF.nm, mTF.nm, mFD.nm, mCT.nm], widths: [1.2, 1.3, 1.6, 1.6, 1.8, 1.8], rows: KK().map(function (k) { return [k, fmt(nSch(k, sy)), fmt(mv(mSF, ly, k)), fmt(mv(mTF, ly, k)), fmt(mv(mFD, ly, k)), fmt(mv(mCT, ly, k))]; }).concat([['전국', fmt(natSch(sy)), fmt(mv(mSF, ly)), fmt(mv(mTF, ly)), fmt(mv(mFD, ly)), fmt(mv(mCT, ly))]]), src: USR0() }]);
+    reportBtn(body, nmL + ' 대학 산학협력 현황(' + ly + '년 공시)', USR0(), lines, USR0(),
+      [{ h: NK + ' 대학 산학협력 실적(' + ly + '년 공시)', head: ['지역', '공시 학교', mSF.nm, mTF.nm, mFD.nm, mCT.nm], widths: [1.4, 1.2, 1.6, 1.6, 1.8, 1.8], rows: UK().map(function (k) { return [bkL(k), fmt(nSch(k, sy)), fmt(mv(mSF, ly, k)), fmt(mv(mTF, ly, k)), fmt(mv(mFD, ly, k)), fmt(mv(mCT, ly, k))]; }).concat([['전국', fmt(natSch(sy)), fmt(mv(mSF, ly)), fmt(mv(mTF, ly)), fmt(mv(mFD, ly)), fmt(mv(mCT, ly))]]), src: USR0() }]);
   }
-  /* 지역별 공시 통계: 대학알리미가 계산해 공개한 시도 값(학교구분마다 최근 공시연도 2~3개)을 그대로 보여 준다 */
+  /* 지역별 공시 통계: 대학알리미가 계산해 공개한 시도 값(학교구분·지표아이디마다 최근 공시연도 2~3개)을 그대로 보여 준다 */
   function uU(u) { return (u || '').replace(/^천원$/, '천 원').replace(/^백만원$/, '백만 원'); }
   function regionalCards(cards, k0) {
     var R = UA.reg && UA.reg.m || [];
     if (!R.length) return;
     var nm = k0, ops = [], seen = {};
-    R.forEach(function (e) { if (!seen[e.op]) { seen[e.op] = 1; ops.push(e); } });
-    if (!seen[st.ui]) st.ui = ops[0].op;
-    var divs = R.filter(function (e) { return e.op === st.ui; });
+    R.forEach(function (e) { if (!seen[e.key]) { seen[e.key] = 1; ops.push(e); } });
+    if (!seen[st.ui]) st.ui = ops[0].key;
+    var divs = R.filter(function (e) { return e.key === st.ui; });
     var e = divs.filter(function (x) { return x.div === st.ud; })[0] || divs.filter(function (x) { return x.divNm === '대학'; })[0] || divs[0]; st.ud = e.div;
     var ys = e.years, yl = ys[ys.length - 1], il = ys.length - 1, u = uU(e.u);
     var all = []; Object.keys(e.v).forEach(function (k) { e.v[k].forEach(function (v) { if (v != null) all.push(Math.abs(v)); }); });
@@ -1198,19 +1201,20 @@
     var c = card(cards, '대학 교육·연구 여건(지역별 공시 통계)', '대학알리미가 학교구분·지역별로 계산해 공개한 값을 그대로 보여 줍니다. 공시연도 ' + ys.join('·') + '년. 점선은 전국 값입니다.', true);
     var ct = el('div', 'sh-ctl'); c.appendChild(ct);
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지표 고르기');
-    var grp = {}; ops.forEach(function (x) { if (!grp[x.sname]) { grp[x.sname] = el('optgroup'); grp[x.sname].label = x.sname; sel.appendChild(grp[x.sname]); } var o = el('option', null, x.nm + (x.u ? '(' + uU(x.u) + ')' : '')); o.value = x.op; if (x.op === st.ui) o.selected = true; grp[x.sname].appendChild(o); });
+    var grp = {}; ops.forEach(function (x) { if (!grp[x.sname]) { grp[x.sname] = el('optgroup'); grp[x.sname].label = x.sname; sel.appendChild(grp[x.sname]); } var o = el('option', null, x.nm + (x.u ? '(' + uU(x.u) + ')' : '')); o.value = x.key; if (x.key === st.ui) o.selected = true; grp[x.sname].appendChild(o); });
     sel.addEventListener('change', function () { st.ui = sel.value; redraw(); });
     ct.appendChild(sel);
     if (divs.length > 1) chips(ct, divs.map(function (x) { return [x.div, x.divNm]; }), e.div, function (v) { st.ud = v; redraw(); }, '학교구분');
     var nat = e.v['전국'] ? e.v['전국'][il] : null;
     var rows = KK().filter(function (k) { return e.v[k] && e.v[k][il] != null; }).map(function (k) { var a = e.v[k], n = e.n[k] || []; return { label: k, v: a[il], hi: k === k0, tip: ys.map(function (y, i) { return [y + '년 공시', f(a[i]) + (n[i] != null ? ' · ' + fmt(n[i]) + '곳' : '')]; }) }; }).sort(function (a, b) { return b.v - a.v; });
+    var miss = KK().filter(function (k) { return !(e.v[k] && e.v[k][il] != null); });
     hbars(chartBox(c), rows, { fmt: f, ref: nat != null ? { v: nat, label: '전국' } : null, name: e.nm, aria: '시도별 ' + e.nm });
     var hd = ['지역'].concat(ys.map(function (y) { return y + '년(' + (u || '값') + ')'; }), ys.map(function (y) { return y + '년 학교 수'; }));
-    tableView(c, hd, ['전국', '수도권', '비수도권'].concat(KK()).filter(function (k) { return e.v[k]; }).map(function (k) { return [k].concat(e.v[k].map(function (v) { return v == null ? '–' : fmt(v, dd); }), ys.map(function (y, i) { var n = e.n[k]; return n && n[i] != null ? fmt(n[i]) : '–'; })); }));
-    csv(c, '대학알리미_지역별_공시통계_전체', ['영역', '지표', '단위', '지표아이디', '원자료 기능', '학교구분', '지역', '공시연도', '값', '학교 수'], function () {
-      var out = []; R.forEach(function (x) { Object.keys(x.v).forEach(function (k) { x.years.forEach(function (y, i) { if (x.v[k][i] == null) return; out.push([x.sname, x.nm, x.u, x.id, x.fn, x.divNm, k, y, x.v[k][i], x.n[k] && x.n[k][i] != null ? x.n[k][i] : '']); }); }); }); return out;
+    tableView(c, hd, ['전국', '수도권', '비수도권'].concat(KK()).filter(function (k) { return e.v[k] || e.n[k]; }).map(function (k) { return [k].concat(ys.map(function (y, i) { var v = (e.v[k] || [])[i]; return v == null ? '–' : fmt(v, dd); }), ys.map(function (y, i) { var n = e.n[k]; return n && n[i] != null ? fmt(n[i]) : '–'; })); }));
+    csv(c, '대학알리미_지역별_공시통계_전체', ['영역', '지표', '단위', '지표아이디', '원자료 기능', '학교구분', '지역', '공시연도', '값', '학교 수', '비고'], function () {
+      var out = []; R.forEach(function (x) { ['전국', '수도권', '비수도권'].concat(KK()).forEach(function (k) { if (!x.v[k] && !x.n[k]) return; x.years.forEach(function (y, i) { var v = (x.v[k] || [])[i], n = (x.n[k] || [])[i]; if (v == null && n == null) return; out.push([x.sname, x.nm, uU(x.u), x.id, x.fn, x.divNm, k, y, v == null ? '' : v, n == null ? '' : n, v == null ? '원자료에 값 없음' : x.won ? '원자료 원 단위 값 ÷ 1,000' : '']); }); }); }); return out;
     });
-    src(c, USR('「' + e.fn + '」 지역별 통계(' + e.divNm + '), 지표 이름·단위는 원자료 주요지표 코드표(지표아이디 ' + e.id + ')'));
+    src(c, USR('「' + e.fn + '」 지역별 통계(' + e.divNm + '), 지표 이름·단위는 원자료 주요지표 코드표(지표아이디 ' + e.id + ')' + (e.won ? '. 원자료 값이 원 단위라 1,000으로 나눠 천 원으로 적음' : '')));
     URP(c);
     (function () {
       var Lr = window.GBR ? GBR.rank({ items: rows.map(function (r) { return { name: r.label, v: r.v }; }), focus: k0, unit: u, d: dd, kind: u === '%' ? 'rate' : 'amount', what: yl + '년 공시 ' + e.divNm + ' ' + e.nm, ref: nat != null ? { name: '전국', v: nat } : null }) : [];
@@ -1220,6 +1224,7 @@
         Lr.push(nm + ' 값은 ' + ys[il - 1] + '년 ' + f(a[il - 1]) + '에서 ' + yl + '년 ' + RO(f(a[il])) + (g === 0 ? ' 같음' : ' ' + fmt(Math.abs(g), dd) + (u === '%' ? '%p' : u) + ' ' + (g > 0 ? '높아짐' : '낮아짐')));
       }
       if (e.v['수도권'] && e.v['비수도권'] && e.v['수도권'][il] != null && e.v['비수도권'][il] != null) Lr.push('수도권 ' + f(e.v['수도권'][il]) + ', 비수도권 ' + f(e.v['비수도권'][il]));
+      if (miss.length) Lr.push(miss.join('·') + ' ' + yl + '년 값은 원자료에 없음');
       read(c, Lr);
     })();
   }
