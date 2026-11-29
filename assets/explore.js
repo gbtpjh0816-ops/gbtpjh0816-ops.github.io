@@ -3696,7 +3696,9 @@
   }
   function renderTheme(parts) {
     if (parts[0] === 'fchain') { renderFoodChain(parts.slice(1)); return; }
-    if (parts[0] === 'jr65') { renderJr65(parts.slice(1)); return; }
+    if (parts[0] === 'jr65' || (!parts[0] && (!tm.f || tm.f === 'jr65'))) { renderJr65(parts.slice(1)); return; }
+    if (parts[0] === 'gex' || (!parts[0] && tm.f === 'gex')) { renderGex(parts.slice(1)); return; }
+    if (parts[0] === 'pcmp' || (!parts[0] && tm.f === 'pcmp')) { renderPcmp(parts.slice(1)); return; }
     st.page = 'theme';
     if (ro) ro.disconnect();
     var body = $('#rx-body'); body.textContent = '';
@@ -3720,8 +3722,8 @@
       head.appendChild(el('h3', null, '산업테마 분석'));
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다. 시도 값은 국가데이터처 전국사업체조사, 시군구 값은 국민연금 가입 법인 기준입니다.'));
       body.appendChild(head);
-      var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, [['jr65', '지역주력산업 65']].concat(F.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      tmBar(body, f.id === 'ge' ? 'gex' : f.id);
+      if (f.id === 'ge') { var bk = el('p', 'tm-back'); var ba = el('a', null, '← 성장엔진 25개 전국 한눈에 보기'); ba.href = '#analysis/theme/gex/' + sid; bk.appendChild(ba); body.appendChild(bk); }
       var lead = el('p', 'tm-lead', f.lead); body.appendChild(lead);
       // 테마 고르기
       var pickBox = el('section', 'tm-pick'); body.appendChild(pickBox);
@@ -3958,10 +3960,11 @@
     var body = $('#rx-body'); body.textContent = '';
     markTabs({ id: 'theme', level: -1 });
     body.appendChild(el('p', 'note', '불러오는 중…'));
-    Promise.all([thLoad(), j65Load()]).then(function () {
+    poLoad().then(function () {
       var M = J65.meta, al = M.alias || {};
       var p0 = al[parts[0]] || parts[0];
       if (p0 && J65.items.some(function (x) { return x.s === p0; })) j65.sid = p0;
+      if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.sid = parts[0];
       tm.f = 'jr65';
       try { history.replaceState(null, '', '#analysis/theme/jr65/' + j65.sid); } catch (e) { /* 무시 */ }
       body.textContent = '';
@@ -3970,8 +3973,7 @@
       head.appendChild(el('h3', null, '산업테마 분석'));
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
       body.appendChild(head);
-      var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, [['jr65', '지역주력산업 65']].concat(TH.frames.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), 'jr65', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      tmBar(body, 'jr65');
       body.appendChild(el('p', 'tm-lead', '2026년 하반기에 개편된 비수도권 13개 시도의 지역주력산업 65개를 권역별로 봅니다. ▲는 권역 성장엔진과 이어진 산업(49개), ●는 시도가 스스로 고른 지역자율 산업(16개)입니다. 수도권(서울·인천·경기)은 대상이 아닙니다.'));
       var It = J65.items, ge = It.filter(function (x) { return x.k === 'ge'; }).length, au = It.length - ge;
       var fc = {}; It.forEach(function (x) { (fc[x.f] = fc[x.f] || { n: 0, s: {} }).n++; fc[x.f].s[x.s] = 1; });
@@ -3981,7 +3983,7 @@
         var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
       });
       var grid = el('div', 'charts'); body.appendChild(grid);
-      j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid);
+      j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid); poFinder(grid, 'jr65');
       document.title = '지역주력산업 65 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '지역주력산업 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
@@ -4018,6 +4020,11 @@
       if (x.jr) { var a = el('a', 'j65-go', '업종 통계'); a.href = '#analysis/theme/jr/' + x.jr + '/37'; li.appendChild(a); }
       ul.appendChild(li);
     });
+    var olds = (s === '36' ? ['24', '36'] : [s]).reduce(function (a, k) { return a.concat(poOld(k)); }, []);
+    if (olds.length) {
+      pn.appendChild(el('p', 'j65-oldh', '개편 전 지역특화(주력)산업 ' + olds.length + '개(2026.1.1. 기준)'));
+      var ol = el('ul', 'j65-old'); olds.forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'po-m o', '◆')); li.appendChild(document.createTextNode(x.n + (s === '36' ? ' (' + BY[x.s].short + ')' : ''))); ol.appendChild(li); }); pn.appendChild(ol);
+    }
     var g0 = TH.frames.filter(function (f) { return f.id === 'ge'; })[0].groups.filter(function (g) { return g.region === reg.ge; })[0];
     var acts = el('div', 'j65-acts'); pn.appendChild(acts);
     if (g0) { var a2 = el('a', 'btn ghost', reg.name + ' 성장엔진 업종 통계'); a2.href = '#analysis/theme/ge/' + g0.id + '/' + (s === '36' ? '36' : s); acts.appendChild(a2); }
@@ -4085,6 +4092,463 @@
     })();
   }
 
+  /* ───── 전국 정책 산업: 5극3특 성장엔진 25 · 지역주력산업 65(2026 개편) · 지역특화(주력)산업 41(개편 전) ───── */
+  var PO = null, po = { sid: '37', a: '37', b: '38', q: '', cq: '', reg: null, mx: null };
+  var TM_BAR = [['전국', [['jr65', '지역주력산업'], ['gex', '성장엔진'], ['pcmp', '비교·찾기']]], ['경북·식품', [['jr', '경북 주력산업'], ['food', '식품산업'], ['fchain', '식품 원물→수출']]]];
+  var PO_CAP = ['11', '23', '31'];
+  function tmBar(body, cur) {
+    var bar = el('div', 'tm-frames tm-bar2'); body.appendChild(bar);
+    TM_BAR.forEach(function (gp) {
+      var row = el('div', 'tm-brow'); bar.appendChild(row);
+      row.appendChild(el('span', 'tm-blab', gp[0]));
+      seg(row, gp[1], cur, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, gp[0] + ' 산업테마');
+    });
+  }
+  function tmHead(body, meta) {
+    var head = el('div', 'rx-title');
+    head.appendChild(el('p', 'crumb', '지역산업 분석 › 산업테마 분석'));
+    head.appendChild(el('h3', null, '산업테마 분석'));
+    head.appendChild(el('p', 'rx-meta', meta || '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
+    body.appendChild(head);
+  }
+  function poLoad() {
+    if (PO) return Promise.resolve(PO);
+    return Promise.all([thLoad(), j65Load(), get('../theme/policy.json')]).then(function (r) {
+      var d = r[2];
+      d.E = {}; d.engines.forEach(function (e) { d.E[e.id] = e; });
+      d.RS = {}; d.RN = {}; d.regions.forEach(function (g) { d.RN[g.name] = g; g.sido.forEach(function (s) { d.RS[s] = g; }); });
+      d.FN = {}; d.fields.forEach(function (f) { d.FN[f[0]] = f[1]; });
+      d.G = d.regions.map(function (g) { return { id: g.id, name: g.name, sido: g.sido }; }).concat([{ id: 'sudo', name: '수도권', sido: PO_CAP, ref: true }]);
+      PO = d; return d;
+    });
+  }
+  function poAgg(codes, sids) {
+    var o = { n: 0, e: 0, p: 0, q: 0, nx: 0 };
+    sids.forEach(function (s) { var a = thSum(codes, s); o.n += a.n; o.e += a.e; o.p += a.p; o.q += a.q; o.nx += a.nx; });
+    o.g = o.p ? (o.q / o.p - 1) * 100 : null; return o;
+  }
+  function poTot(sids) { return sids.reduce(function (t, x) { return t + (TH.tot[x] ? TH.tot[x][1] : 0); }, 0); }
+  // 엔진 하나를 7개 권역 + 수도권(참고)으로 견준다: 종사자, 전국 비중, 입지계수, 순위
+  var PO_FIT = {};
+  function poFit(e) {
+    if (PO_FIT[e.id]) return PO_FIT[e.id];
+    var nat = thSum(e.codes, '00'), tn = TH.tot['00'][1];
+    var rows = PO.G.map(function (g) { var o = poAgg(e.codes, g.sido), t = poTot(g.sido); return { g: g, o: o, sh: nat.e ? o.e / nat.e * 100 : null, lq: nat.e && t ? (o.e / t) / (nat.e / tn) : null }; });
+    var rk = rows.slice().sort(function (a, b) { return b.o.e - a.o.e; });
+    rows.forEach(function (x) { x.rank = rk.indexOf(x) + 1; });
+    var me = rows.filter(function (x) { return x.g.name === e.r; })[0];
+    return (PO_FIT[e.id] = { nat: nat, rows: rows, me: me, top: rk[0], top2: rk.filter(function (x) { return x !== me; })[0] });
+  }
+  // 시도 하나의 엔진 묶음 실력(17개 시도 순위)
+  var PO_SF = {};
+  function poSido(e, sid) {
+    var k = e.id + '|' + sid; if (PO_SF[k]) return PO_SF[k];
+    var nat = thSum(e.codes, '00');
+    var all = TH.meta.sido.map(function (s) { return { s: s, o: thSum(e.codes, s) }; }).sort(function (a, b) { return b.o.e - a.o.e; });
+    var i = all.map(function (x) { return x.s; }).indexOf(sid), o = all[i].o;
+    return (PO_SF[k] = { o: o, sh: nat.e ? o.e / nat.e * 100 : null, lq: thLq(o, sid, nat), rank: i + 1, top: all[0].s });
+  }
+  function poVerdict(lq) { return lq == null ? '–' : lq >= 1.2 ? '특화 강점' : lq >= 1 ? '평균 이상' : lq >= 0.8 ? '평균 수준' : '육성형'; }
+  function poVcls(lq) { return lq == null ? '' : lq >= 1.2 ? 'v1' : lq >= 1 ? 'v2' : lq >= 0.8 ? 'v3' : 'v4'; }
+  function poShortName(s) { return BY[s] ? BY[s].short : s; }
+  function poJ65(sid) { var al = J65.meta.alias || {}, k = al[sid] || sid; return J65.items.filter(function (x) { return x.s === k; }); }
+  function poOld(sid) { return PO.old.filter(function (x) { return x.s === sid; }); }
+  function poEng(sid) { var g = PO.RS[sid]; return g ? g.engines.map(function (i) { return PO.E[i]; }) : []; }
+  function poHash(view, a, b) { try { history.replaceState(null, '', '#analysis/theme/' + [view, a, b].filter(Boolean).join('/')); } catch (e) { /* 무시 */ } }
+  function poRe(fn, keepId) {
+    var y = window.scrollY, k0 = keepId && document.getElementById(keepId), top0 = k0 ? k0.getBoundingClientRect().top : null;
+    fn();
+    var tries = 0; (function hold() {
+      var k1 = keepId && document.getElementById(keepId);
+      if (k1 && top0 != null) window.scrollTo(0, window.scrollY + k1.getBoundingClientRect().top - top0); else window.scrollTo(0, y);
+      if (++tries < 6) requestAnimationFrame(hold);
+    })();
+  }
+  function poMk(kind) { var i = el('i', 'po-mk ' + kind); i.setAttribute('aria-hidden', 'true'); return i; }
+  function poStats(body, list) {
+    var stats = el('div', 'stats rx-stats tm-stats'); body.appendChild(stats);
+    list.forEach(function (t) { var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2); });
+  }
+
+  /* 성장엔진 25개 전국 한눈에 */
+  function renderGex(parts) {
+    st.page = 'theme'; if (ro) ro.disconnect();
+    var body = $('#rx-body'); body.textContent = '';
+    markTabs({ id: 'theme', level: -1 });
+    body.appendChild(el('p', 'note', '불러오는 중…'));
+    poLoad().then(function () {
+      if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.sid = parts[0];
+      var rg = PO.RS[po.sid]; po.reg = rg ? rg.id : (po.reg || 'daegyeong');
+      tm.f = 'gex'; poHash('gex', po.sid);
+      body.textContent = '';
+      tmHead(body);
+      tmBar(body, 'gex');
+      body.appendChild(el('p', 'tm-lead', '5극3특 7개 권역(4극 초광역권·3특 특별자치도)의 성장엔진 25개를 한 화면에서 봅니다. 업종코드는 산업통상부 공고 붙임2의 436개(고유 200개)를 그대로 썼고, 엔진마다 지정된 권역이 그 업종에서 실제로 얼마나 강한지 전국사업체조사 종사자로 견줍니다.'));
+      var fits = PO.engines.map(function (e) { return { e: e, f: poFit(e) }; });
+      var first = fits.filter(function (x) { return x.f.me.rank === 1; }).length;
+      var strong = fits.filter(function (x) { return x.f.me.lq != null && x.f.me.lq >= 1.2; }).length;
+      var multi = Object.keys(PO.codes).filter(function (c) { var rs = {}; PO.codes[c].e.forEach(function (i) { rs[PO.E[i].r] = 1; }); return Object.keys(rs).length >= 2; }).length;
+      poStats(body, [['성장엔진', '25', '개', '7개 권역 · 권역마다 3~4개'], ['업종코드', '436', '개', '고유 업종 200개 · 제11차 세세분류'],
+        ['지정 권역이 1위', String(first), '개 엔진', '수도권 포함 8개 지역 가운데 종사자 1위'], ['특화 강점(입지계수 1.2 이상)', String(strong), '개 엔진', '두 권역 이상이 함께 쓰는 업종 ' + multi + '개']]);
+      var grid = el('div', 'charts'); body.appendChild(grid);
+      gxMap(grid); gxFit(grid, fits); gxShare(grid); gxList(grid, fits); poFinder(grid, 'gex');
+      document.title = '성장엔진 25개 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+    }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '성장엔진 자료를 불러오지 못했습니다. (' + e.message + ')')); });
+  }
+  function gxMap(grid) {
+    var reg = PO.regions.filter(function (g) { return g.id === po.reg; })[0] || PO.regions[2];
+    var c = card(grid, 'gx-map', '권역별 성장엔진', '지도는 권역별 색 · 시도를 누르면 그 권역의 엔진과 지정 적합도가 나옵니다', true);
+    var two = el('div', 'tm-two'); c.appendChild(two);
+    var mb = el('div', 'map-box tm-map'); two.appendChild(mb);
+    var pn = el('div', 'j65-panel'); two.appendChild(pn);
+    get('map/kr.json').then(function (geo) {
+      drawMap(mb, { w: geo.w, h: geo.h, items: geo.sido.map(function (s2) {
+        var id = s2.id, g = PO.RS[id], cur = g && g.id === reg.id;
+        return { id: id, d: s2.d, x: s2.x, y: s2.y, label: BY[id].short + (g ? ' ' + g.engines.length : ''), cls: g ? 'j65-' + g.id : 'ch-na', current: cur,
+          aria: BY[id].name + (g ? ' · ' + g.name + ' 성장엔진 ' + g.engines.length + '개 보기' : ' (성장엔진 대상 아님)'),
+          tip: function () { return { title: BY[id].name, rows: g ? [['권역', g.name], ['성장엔진', g.engines.length + '개']] : [['성장엔진', '수도권은 대상 아님']] }; },
+          onClick: g && !cur ? function () { po.reg = g.id; po.sid = id; poRe(function () { renderGex([id]); }, 'gx-map'); } : null };
+      }) });
+    }).catch(function () { mb.textContent = '지도를 불러오지 못했습니다.'; });
+    var leg = el('div', 'legend map-legend'); c.appendChild(leg);
+    PO.regions.forEach(function (r) { var s2 = el('span'); s2.appendChild(el('i', 'j65-sw j65-' + r.id)); s2.appendChild(document.createTextNode(r.name)); leg.appendChild(s2); });
+    pn.appendChild(el('p', 'j65-kick', reg.sido.map(poShortName).join('·')));
+    pn.appendChild(el('h5', 'j65-h', reg.name + ' 성장엔진 ' + reg.engines.length + '개'));
+    var ul = el('ul', 'j65-list po-elist'); pn.appendChild(ul);
+    reg.engines.forEach(function (i) {
+      var e = PO.E[i], f = poFit(e), me = f.me;
+      var li = el('li'); li.appendChild(poMk('eng'));
+      var tx = el('div', 'j65-tx'); tx.appendChild(el('b', null, e.n));
+      tx.appendChild(el('span', 'j65-meta', PO.FN[e.f] + ' · 업종 ' + e.codes.length + '개 · 권역 종사자 ' + compact(me.o.e) + '명(전국 ' + fmt(me.sh, 1) + '%)'));
+      var v = el('span', 'po-v ' + poVcls(me.lq), '입지계수 ' + (me.lq == null ? '–' : fmt(me.lq, 2)) + ' · ' + poVerdict(me.lq) + ' · 8개 지역 중 ' + me.rank + '위');
+      tx.appendChild(v); li.appendChild(tx);
+      var a = el('a', 'j65-go', '업종 통계'); a.href = '#analysis/theme/ge/' + e.id + '/' + (reg.sido.indexOf(po.sid) >= 0 ? po.sid : reg.sido[0]); li.appendChild(a);
+      ul.appendChild(li);
+    });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '자료: ' + PO.meta.src_ge + ', 국가데이터처 「전국사업체조사」(' + TH.meta.years[TH.meta.years.length - 1] + '년, 제11차 산업분류). 서남권은 통계 기준(2024년)이라 광주·전남을 더했습니다. 입지계수는 권역의 엔진 업종 종사자 비중 ÷ 전국 비중이며, 8개 지역은 7개 권역과 수도권(서울·인천·경기, 참고)입니다.');
+  }
+  function gxFit(grid, fits) {
+    var c = card(grid, 'gx-fit', '지정 적합도: 지정된 권역은 그 엔진 업종에 강한가', '엔진마다 지정 권역의 입지계수(막대)와 8개 지역 가운데 순위 · 1위가 다른 지역이면 그 지역을 함께 적습니다', true);
+    var srt = el('div', 'po-sort'); c.appendChild(srt);
+    po.fs = po.fs || 'lq';
+    seg(srt, [['lq', '입지계수 순'], ['reg', '권역 순'], ['sh', '전국 비중 순']], po.fs, function (k) { po.fs = k; poRe(function () { renderGex([po.sid]); }, 'gx-fit'); }, '정렬');
+    var list = fits.slice();
+    if (po.fs === 'lq') list.sort(function (a, b) { return (b.f.me.lq || 0) - (a.f.me.lq || 0); });
+    else if (po.fs === 'sh') list.sort(function (a, b) { return (b.f.me.sh || 0) - (a.f.me.sh || 0); });
+    var mx = Math.max.apply(null, list.map(function (x) { return x.f.me.lq || 0; })), cap = Math.max(2, Math.ceil(mx * 2) / 2);
+    var box = el('div', 'po-fit'); c.appendChild(box);
+    var hd = el('div', 'po-fr po-fh'); ['성장엔진', '입지계수(전국 = 1.00)', '판단', '순위·1위 지역'].forEach(function (t) { hd.appendChild(el('span', null, t)); }); box.appendChild(hd);
+    list.forEach(function (x) {
+      var e = x.e, me = x.f.me, top = x.f.top;
+      var r = el('div', 'po-fr'); box.appendChild(r);
+      var nm = el('a', 'po-fn'); nm.href = '#analysis/theme/ge/' + e.id + '/' + PO.RN[e.r].sido[0]; nm.appendChild(el('i', 'j65-sw j65-' + PO.RN[e.r].id)); nm.appendChild(el('b', null, e.n)); nm.appendChild(el('small', null, e.r)); r.appendChild(nm);
+      var bw = el('div', 'po-bw'); r.appendChild(bw);
+      var bar = el('div', 'po-b ' + poVcls(me.lq)); bar.style.width = (me.lq == null ? 0 : Math.min(100, me.lq / cap * 100)) + '%'; bw.appendChild(bar);
+      var one = el('i', 'po-one'); one.style.left = (1 / cap * 100) + '%'; bw.appendChild(one);
+      bw.appendChild(el('span', 'po-bl', me.lq == null ? '–' : fmt(me.lq, 2)));
+      r.appendChild(el('span', 'po-vd ' + poVcls(me.lq), poVerdict(me.lq)));
+      r.appendChild(el('span', 'po-rk', me.rank + '위' + (me.rank > 1 ? ' · 1위 ' + top.g.name + '(' + fmt(top.sh, 1) + '%)' : ' · 전국 ' + fmt(me.sh, 1) + '%')));
+    });
+    var leg = el('div', 'legend'); c.appendChild(leg);
+    [['v1', '특화 강점 1.2 이상'], ['v2', '평균 이상 1.0~1.2'], ['v3', '평균 수준 0.8~1.0'], ['v4', '육성형 0.8 미만']].forEach(function (l) { var s2 = el('span'); s2.appendChild(el('i', 'po-sw ' + l[0])); s2.appendChild(document.createTextNode(l[1])); leg.appendChild(s2); });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    var weak = fits.filter(function (x) { return x.f.me.lq != null && x.f.me.lq < 0.8; }).map(function (x) { return x.e.n + '(' + x.e.r + ')'; });
+    src(foot, '읽는 법: 입지계수가 1보다 크면 그 권역 일자리 가운데 엔진 업종 비중이 전국 평균보다 높다는 뜻입니다. ‘육성형’은 기반이 아직 약해 새로 키우려는 엔진으로 읽을 수 있습니다' + (weak.length ? '(' + weak.join(', ') + ')' : '') + '. 종사자는 공표된 업종만 더했고(비공개 X 업종 제외), 엔진 업종에는 서비스업(연구개발·소프트웨어 등)도 들어 있습니다.');
+  }
+  function gxShare(grid) {
+    var c = card(grid, 'gx-share', '권역끼리 겹치는 업종: 협력 상대와 경쟁 상대', '두 권역의 성장엔진에 함께 든 업종 수 · 칸을 누르면 아래에 업종이 나옵니다', true);
+    var R = PO.regions, cs = {};
+    R.forEach(function (g) { var set = {}; g.engines.forEach(function (i) { PO.E[i].codes.forEach(function (k) { set[k] = 1; }); }); cs[g.id] = set; });
+    var wrap = el('div', 'rx-tbl'); c.appendChild(wrap);
+    var tb = el('table', 'mini po-mxt'), th = el('thead'), tr = el('tr'); tr.appendChild(el('th', null, ''));
+    R.forEach(function (g) { tr.appendChild(el('th', 'num', g.name)); }); th.appendChild(tr); tb.appendChild(th);
+    var bd = el('tbody'), out = el('div', 'po-shout');
+    var pair = po.mx || ['daegyeong', 'dongnam'];
+    function common(a, b) { return Object.keys(cs[a]).filter(function (k) { return cs[b][k]; }).sort(); }
+    var mxv = 0; R.forEach(function (a) { R.forEach(function (b) { if (a !== b) mxv = Math.max(mxv, common(a.id, b.id).length); }); });
+    R.forEach(function (a) {
+      var r = el('tr'); r.appendChild(el('th', null, a.name));
+      R.forEach(function (b) {
+        var td = el('td', 'num');
+        if (a === b) { td.textContent = Object.keys(cs[a.id]).length; td.className = 'num po-self'; td.title = a.name + ' 엔진 업종 수'; }
+        else {
+          var n = common(a.id, b.id).length, bt = el('button', 'po-cell', String(n)); bt.type = 'button';
+          bt.style.setProperty('--k', String(mxv ? n / mxv : 0));
+          bt.setAttribute('aria-label', a.name + '와 ' + b.name + '이 함께 쓰는 업종 ' + n + '개 보기');
+          if ((pair[0] === a.id && pair[1] === b.id)) bt.classList.add('on');
+          bt.addEventListener('click', function () { po.mx = [a.id, b.id]; poRe(function () { renderGex([po.sid]); }, 'gx-share'); });
+          td.appendChild(bt);
+        }
+        r.appendChild(td);
+      });
+      bd.appendChild(r);
+    });
+    tb.appendChild(bd); wrap.appendChild(tb);
+    var A = PO.regions.filter(function (g) { return g.id === pair[0]; })[0], B = PO.regions.filter(function (g) { return g.id === pair[1]; })[0];
+    var cm = common(A.id, B.id);
+    c.appendChild(out);
+    out.appendChild(el('h5', 'po-h5', A.name + ' ∩ ' + B.name + ' — 함께 쓰는 업종 ' + cm.length + '개'));
+    if (cm.length) {
+      var ul = el('ul', 'po-codes'); out.appendChild(ul);
+      cm.forEach(function (k) {
+        var o = PO.codes[k], li = el('li');
+        li.appendChild(el('code', null, k)); li.appendChild(el('b', null, o.n));
+        var es = o.e.map(function (i) { return PO.E[i]; }).filter(function (e) { return e.r === A.name || e.r === B.name; }).map(function (e) { return e.r + ' ' + e.n; });
+        li.appendChild(el('span', null, es.join(' · ')));
+        ul.appendChild(li);
+      });
+    } else out.appendChild(el('p', 'note', '함께 쓰는 업종이 없습니다.'));
+    // 셋 이상 권역이 함께 쓰는 업종
+    var hot = Object.keys(PO.codes).map(function (k) { var rs = {}; PO.codes[k].e.forEach(function (i) { rs[PO.E[i].r] = 1; }); return [k, Object.keys(rs)]; }).filter(function (x) { return x[1].length >= 3; }).sort(function (a, b) { return b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1); });
+    if (hot.length) {
+      out.appendChild(el('h5', 'po-h5', '세 권역 이상이 함께 고른 업종 ' + hot.length + '개 — 전국 단위 협력·분업을 먼저 짜야 할 업종'));
+      var ul2 = el('ul', 'po-codes'); out.appendChild(ul2);
+      hot.forEach(function (x) { var li = el('li'); li.appendChild(el('code', null, x[0])); li.appendChild(el('b', null, PO.codes[x[0]].n)); li.appendChild(el('span', null, x[1].length + '개 권역: ' + x[1].join('·'))); ul2.appendChild(li); });
+    }
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '대각선 칸은 그 권역 성장엔진의 고유 업종 수입니다. 같은 업종을 여러 권역이 고르면 기술·공급망 협력 상대가 되기도 하고 기업 유치·예산을 두고 겨루는 상대가 되기도 합니다.');
+  }
+  function gxList(grid, fits) {
+    var c = card(grid, 'gx-list', '성장엔진 25개 목록', '정렬·CSV 내려받기 · 엔진 이름을 누르면 업종 통계로 넘어갑니다', true);
+    var head = ['권역', '성장엔진', '분야(관리자 분류)', '업종 수', '권역 종사자(명)', '전국 비중(%)', '입지계수', '8개 지역 순위', '1위 지역', '전년 대비(%)'];
+    var rows = fits.map(function (x) { var e = x.e, me = x.f.me; return [e.r, e.n, PO.FN[e.f], e.codes.length, fmt(me.o.e), me.sh == null ? '–' : fmt(me.sh, 1), me.lq == null ? '–' : fmt(me.lq, 2), me.rank, x.f.top.g.name, me.o.g == null ? '–' : sg1(me.o.g), e]; });
+    table(c, head, rows.map(function (r) { return { cells: r.slice(0, 10), go: function () { location.hash = '#analysis/theme/ge/' + r[10].id + '/' + PO.RN[r[10].r].sido[0]; } }; }), { text: 3, page: 25 });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '5극3특_성장엔진_25_지정적합도', head, function () { return rows.map(function (r) { return r.slice(0, 10); }); });
+    src(foot, '전년 대비는 ' + TH.meta.years[TH.meta.years.length - 2] + '→' + TH.meta.years[TH.meta.years.length - 1] + '년, 두 해 모두 공표된 업종만으로 계산했습니다.');
+  }
+
+  /* 비교·찾기 */
+  function renderPcmp(parts) {
+    st.page = 'theme'; if (ro) ro.disconnect();
+    var body = $('#rx-body'); body.textContent = '';
+    markTabs({ id: 'theme', level: -1 });
+    body.appendChild(el('p', 'note', '불러오는 중…'));
+    poLoad().then(function () {
+      if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.a = parts[0];
+      if (parts[1] && BY[parts[1]] && parts[1] !== '00') po.b = parts[1];
+      tm.f = 'pcmp'; poHash('pcmp', po.a, po.b);
+      body.textContent = '';
+      tmHead(body);
+      tmBar(body, 'pcmp');
+      body.appendChild(el('p', 'tm-lead', '세 가지 지역산업 정책 — 5극3특 성장엔진(산업통상부), 지역주력산업(2026 개편)과 개편 전 지역특화(주력)산업(중소벤처기업부·중진공) — 을 같은 분야 틀에 놓고, 시도끼리 견주고, 업종코드로 거꾸로 찾습니다.'));
+      var grid = el('div', 'charts'); body.appendChild(grid);
+      pcMatrix(grid); pcTwo(grid); pcOld(grid); pcCode(grid); poFinder(grid, 'pcmp');
+      document.title = '비교·찾기 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+    }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '비교 자료를 불러오지 못했습니다. (' + e.message + ')')); });
+  }
+  var PO_COLS = ['21', '26', '38', '22', '37', '24', '36', '25', '29', '33', '34', '35', '32', '39'];
+  function pcMatrix(grid) {
+    var c = card(grid, 'pc-mx', '정책 지도: 14개 시도 × 8개 분야', '◆ 개편 전 지역특화(주력)산업 · ▲● 지역주력산업(2026 개편) · ■ 권역 성장엔진 — 칸 색이 짙을수록 세 정책이 같은 분야를 함께 가리킵니다', true);
+    var wrap = el('div', 'rx-tbl po-mxw'); c.appendChild(wrap);
+    var tb = el('table', 'mini po-pm'), th = el('thead'), tr = el('tr'); tr.appendChild(el('th', null, '분야'));
+    PO_COLS.forEach(function (s) { var h = el('th', 'po-ch j65-h-' + PO.RS[s].id, poShortName(s)); tr.appendChild(h); });
+    tr.appendChild(el('th', 'num', '세 정책 일치')); th.appendChild(tr); tb.appendChild(th);
+    var bd = el('tbody'), agree = {};
+    PO.fields.forEach(function (f) {
+      var r = el('tr'); r.appendChild(el('th', 'j65-fn', f[1])); var full = 0;
+      PO_COLS.forEach(function (s) {
+        var o = poOld(s).filter(function (x) { return x.f === f[0]; }), n = poJ65(s).filter(function (x) { return x.f === f[0]; }), g = poEng(s).filter(function (x) { return x.f === f[0]; });
+        var k = (o.length ? 1 : 0) + (n.length ? 1 : 0) + (g.length ? 1 : 0); if (k === 3) { full++; agree[s] = (agree[s] || 0) + 1; }
+        var td = el('td', 'po-pc k' + k);
+        var tip = [];
+        if (o.length) { td.appendChild(el('span', 'po-m o', '◆')); tip.push('개편 전: ' + o.map(function (x) { return x.n; }).join(', ')); }
+        if (n.length) { td.appendChild(el('span', 'po-m n', n.some(function (x) { return x.k === 'ge'; }) ? '▲' : '●')); tip.push('2026 개편: ' + n.map(function (x) { return x.n; }).join(', ')); }
+        if (g.length) { td.appendChild(el('span', 'po-m g', '■')); tip.push('성장엔진: ' + g.map(function (x) { return x.n; }).join(', ')); }
+        if (tip.length) { td.title = BY[s].name + ' · ' + f[1] + '\n' + tip.join('\n'); td.setAttribute('aria-label', td.title); }
+        r.appendChild(td);
+      });
+      r.appendChild(el('td', 'num', full + '곳'));
+      bd.appendChild(r);
+    });
+    var rs = el('tr', 'po-sum'); rs.appendChild(el('th', null, '세 정책 일치 분야'));
+    PO_COLS.forEach(function (s) { rs.appendChild(el('td', 'num', String(agree[s] || 0))); }); rs.appendChild(el('td', null, '')); bd.appendChild(rs);
+    tb.appendChild(bd); wrap.appendChild(tb);
+    var leg = el('div', 'legend'); c.appendChild(leg);
+    [['k1', '한 정책'], ['k2', '두 정책'], ['k3', '세 정책 모두']].forEach(function (l) { var s2 = el('span'); s2.appendChild(el('i', 'po-sw ' + l[0])); s2.appendChild(document.createTextNode(l[1])); leg.appendChild(s2); });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '칸에 마우스를 올리면 산업 이름이 나옵니다. 광주·전남은 개편 전에는 따로, 2026 개편 지역주력산업은 전남광주통합특별시 하나로 정해져 두 칸에 같은 목록을 표시했습니다. ' + PO.meta.field_note + ' 자료: ' + PO.meta.src_old + ', ' + J65.meta.src + ', ' + PO.meta.src_ge + '.');
+  }
+  function pcSel(box, label, cur, fn) {
+    var lb = el('label', 'po-sel'); lb.appendChild(el('span', null, label));
+    var s = el('select'); TH.meta.sido.forEach(function (x) { s.appendChild(new Option(BY[x].name, x)); }); s.value = cur;
+    s.addEventListener('change', function () { fn(s.value); }); lb.appendChild(s); box.appendChild(lb);
+  }
+  function pcTwo(grid) {
+    var c = card(grid, 'pc-two', '두 시도 나란히', '시도 두 곳을 고르면 정책 산업 목록과 성장엔진 업종 실력을 나란히 봅니다', true);
+    var ctl = el('div', 'rx-mapctl po-ctl'); c.appendChild(ctl);
+    pcSel(ctl, '왼쪽', po.a, function (v) { po.a = v; poRe(function () { renderPcmp([po.a, po.b]); }, 'pc-two'); });
+    pcSel(ctl, '오른쪽', po.b, function (v) { po.b = v; poRe(function () { renderPcmp([po.a, po.b]); }, 'pc-two'); });
+    var sw = el('button', 'btn ghost po-swap', '⇄ 바꾸기'); sw.type = 'button'; sw.addEventListener('click', function () { var t = po.a; po.a = po.b; po.b = t; poRe(function () { renderPcmp([po.a, po.b]); }, 'pc-two'); }); ctl.appendChild(sw);
+    var two = el('div', 'po-pair'); c.appendChild(two);
+    [po.a, po.b].forEach(function (s) { two.appendChild(poProfile(s, true)); });
+    // 공통 분야
+    function fset(s) { var o = {}; poOld(s).concat(poJ65(s), poEng(s)).forEach(function (x) { o[x.f] = 1; }); return o; }
+    var fa = fset(po.a), fb = fset(po.b), both = PO.fields.filter(function (f) { return fa[f[0]] && fb[f[0]]; }).map(function (f) { return f[1]; });
+    c.appendChild(el('p', 'po-both', both.length ? '두 시도가 함께 가리키는 분야: ' + both.join(', ') + ' — 공동 연구개발·공급망 연계를 먼저 검토할 만한 분야입니다.' : '두 시도가 함께 가리키는 분야가 없습니다. 서로 겹치지 않는 분업 관계로 볼 수 있습니다.'));
+    // 엔진 업종 실력 비교: 두 시도가 속한 권역 엔진을 모두
+    var es = []; [po.a, po.b].forEach(function (s) { poEng(s).forEach(function (e) { if (es.indexOf(e) < 0) es.push(e); }); });
+    if (es.length) {
+      var wrap = el('div', 'rx-tbl'); c.appendChild(wrap);
+      var tb = el('table', 'mini po-vs'), th = el('thead'), tr = el('tr');
+      ['성장엔진(권역)', BY[po.a].short + ' 종사자', '입지계수', '순위', BY[po.b].short + ' 종사자', '입지계수', '순위'].forEach(function (h, i) { tr.appendChild(el('th', i ? 'num' : null, h)); });
+      th.appendChild(tr); tb.appendChild(th); var bd = el('tbody');
+      es.forEach(function (e) {
+        var A = poSido(e, po.a), B = poSido(e, po.b), r = el('tr');
+        var nm = el('td'); var a = el('a', null, e.n); a.href = '#analysis/theme/ge/' + e.id + '/' + po.a; nm.appendChild(a); nm.appendChild(el('small', 'po-small', ' ' + e.r)); r.appendChild(nm);
+        [[A, A.o.e >= B.o.e], [B, B.o.e > A.o.e]].forEach(function (p) {
+          var X = p[0];
+          r.appendChild(el('td', 'num' + (p[1] ? ' po-win' : ''), fmt(X.o.e)));
+          r.appendChild(el('td', 'num ' + poVcls(X.lq), X.lq == null ? '–' : fmt(X.lq, 2)));
+          r.appendChild(el('td', 'num', X.rank + '위'));
+        });
+        bd.appendChild(r);
+      });
+      tb.appendChild(bd); wrap.appendChild(tb);
+    }
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '순위는 17개 시도 가운데 그 엔진 업종 종사자 순위입니다. 굵은 숫자는 두 시도 가운데 종사자가 많은 쪽입니다. 자료: 국가데이터처 「전국사업체조사」(' + TH.meta.years[TH.meta.years.length - 1] + '년).');
+  }
+  function pcOld(grid) {
+    var c = card(grid, 'pc-old', '개편 전후: 지역특화(주력)산업 41개 → 지역주력산업 65개', '시도마다 이어진 분야·새로 들어온 분야·빠진 분야', true);
+    var rowsD = [['21'], ['22'], ['24', '36'], ['25'], ['26'], ['29'], ['32'], ['33'], ['34'], ['35'], ['37'], ['38'], ['39']];
+    var head = ['시도', '개편 전(41)', '2026 개편(65)', '이어진 분야', '새 분야', '빠진 분야', '산업 수'];
+    var data = rowsD.map(function (ss) {
+      var o = [], n = poJ65(ss[0]); ss.forEach(function (s) { o = o.concat(poOld(s)); });
+      var fo = {}, fn = {}; o.forEach(function (x) { fo[x.f] = 1; }); n.forEach(function (x) { fn[x.f] = 1; });
+      var keep = PO.fields.filter(function (f) { return fo[f[0]] && fn[f[0]]; }).map(function (f) { return f[1]; });
+      var add = PO.fields.filter(function (f) { return !fo[f[0]] && fn[f[0]]; }).map(function (f) { return f[1]; });
+      var drop = PO.fields.filter(function (f) { return fo[f[0]] && !fn[f[0]]; }).map(function (f) { return f[1]; });
+      return [ss.length > 1 ? '전남·광주' : BY[ss[0]].short, o.map(function (x) { return x.n; }).join(', '), n.map(function (x) { return x.n; }).join(', '), keep.join(', ') || '–', add.join(', ') || '–', drop.join(', ') || '–', o.length + ' → ' + n.length];
+    });
+    table(c, head, data.map(function (r) { return { cells: r }; }), { text: 7, page: 13 });
+    var kept = 0, added = 0, dropped = 0; data.forEach(function (r) { if (r[3] !== '–') kept += r[3].split(', ').length; if (r[4] !== '–') added += r[4].split(', ').length; if (r[5] !== '–') dropped += r[5].split(', ').length; });
+    c.appendChild(el('p', 'po-both', '13개 시도 합계: 이어진 분야 ' + kept + '개, 새로 들어온 분야 ' + added + '개, 빠진 분야 ' + dropped + '개.'));
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '지역특화산업_개편전후_비교', head, data);
+    src(foot, '개편 전: ' + PO.meta.src_old + '. 개편 후: ' + J65.meta.src + '. 세종은 개편 전 2개, 광주·전남은 개편 전 두 시도 6개를 더해 견줬습니다. ' + PO.meta.field_note);
+  }
+  function pcCode(grid) {
+    var c = card(grid, 'pc-code', '업종코드로 찾기: 이 업종은 어느 엔진·지역에 들어 있나', '업종 이름이나 코드(제11차·제10차)를 넣으면 들어 있는 성장엔진, 제10차 연결, 시도 1위를 보여 줍니다', true);
+    var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '예: 배터리, 반도체, 28202, 26295'; q.value = po.cq; q.setAttribute('aria-label', '업종 이름이나 코드로 찾기'); tools.appendChild(q); c.appendChild(tools);
+    var head = ['코드', '업종(제11차)', '제10차 연결', '연결 유형', '들어 있는 성장엔진', '전국 종사자', '1위 시도(비중)'];
+    var all = Object.keys(PO.codes).sort().map(function (k) {
+      var o = PO.codes[k], nat = TH.est[k] && TH.est[k]['00'], top = null;
+      TH.meta.sido.forEach(function (s) { var a = TH.est[k] && TH.est[k][s]; if (a && a[1] != null && (!top || a[1] > top[1])) top = [s, a[1]]; });
+      var k10 = o.k10.map(function (x) { return x[0] + ' ' + x[1]; }).join(' / ');
+      return { k: k, s: (k + ' ' + o.n + ' ' + o.k10.map(function (x) { return x[0] + ' ' + x[1]; }).join(' ')).replace(/\s+/g, ''),
+        cells: [k, o.n + (o.sn ? ' ※' : ''), k10, o.l, o.e.map(function (i) { return PO.E[i].r + ' ' + PO.E[i].n; }).join(' · '), nat && nat[1] != null ? fmt(nat[1]) : '–', top ? BY[top[0]].short + ' ' + (nat && nat[1] ? fmt(top[1] / nat[1] * 100, 1) + '%' : '') : '–'] };
+    });
+    var cnt = el('p', 'note po-cnt'); c.appendChild(cnt);
+    var t = table(c, head, [], { text: 5, page: 20 });
+    function run() { var s = q.value.replace(/\s+/g, ''); po.cq = q.value; var L = s ? all.filter(function (x) { return x.s.indexOf(s) >= 0; }) : all; cnt.textContent = (s ? '찾은 업종 ' : '전체 업종 ') + L.length + '개'; t.fill(L); }
+    q.addEventListener('input', run); run();
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '성장엔진_업종코드_200_제10차연결', head, function () { return all.map(function (x) { return x.cells; }); });
+    src(foot, '※ 표시는 제10차와 제11차에서 번호는 같지만 업종이 다른 코드입니다(제10차 자료는 연결 번호로 찾아야 함). ' + PO.meta.link_note + ' 자료: ' + PO.meta.src_ge + ', ' + PO.meta.src_link + '. 제10차 번호·이름은 국가데이터처 제10차 세세분류 목록과 대조했습니다.');
+  }
+
+  /* 지역 한 곳의 정책 산업 카드(두 시도 비교와 지역별 찾기에서 함께 씀) */
+  function poProfile(s, compactMode) {
+    var box = el('section', 'po-prof'), g = PO.RS[s];
+    var hd = el('div', 'po-ph'); box.appendChild(hd);
+    hd.appendChild(el('h5', null, BY[s].name));
+    hd.appendChild(el('span', 'po-tag' + (g ? ' j65-sw j65-' + g.id : ''), g ? g.name : '수도권 · 정책 대상 아님'));
+    var cols = el('div', 'po-cols' + (compactMode ? ' one' : '')); box.appendChild(cols);
+    function col(title, items, mk, empty) {
+      var cl = el('div', 'po-col'); cl.appendChild(el('p', 'po-ct', title)); cols.appendChild(cl);
+      if (!items.length) { cl.appendChild(el('p', 'note', empty)); return cl; }
+      var ul = el('ul', 'po-il'); items.forEach(function (x) { var li = el('li'); li.appendChild(mk(x)); var t = el('span', null, x.n); li.appendChild(t); li.appendChild(el('small', null, PO.FN[x.f])); ul.appendChild(li); }); cl.appendChild(ul);
+      return cl;
+    }
+    var al = J65.meta.alias || {};
+    col('지역주력산업 · 2026 개편' + (al[s] || s === '36' ? '(전남광주 통합)' : ''), poJ65(s), function (x) { return j65Mk(x.k); }, '대상이 아닙니다(수도권).');
+    col('지역특화(주력)산업 · 개편 전', poOld(s), function () { return el('span', 'po-m o', '◆'); }, s === '29' ? '' : '대상이 아닙니다.');
+    var ec = col('성장엔진 · ' + (g ? g.name : '해당 없음'), poEng(s), function () { return el('span', 'po-m g', '■'); }, '5극3특 성장엔진 대상이 아닙니다.');
+    if (g) { var lis = ec.querySelectorAll('li'); poEng(s).forEach(function (e, i) { var a = el('a', 'po-elink', '통계'); a.href = '#analysis/theme/ge/' + e.id + '/' + s; if (lis[i]) lis[i].appendChild(a); }); }
+    return box;
+  }
+  function poFinder(grid, view) {
+    var c = card(grid, 'po-find', '지역별로 찾기', '시도를 누르면 그 지역의 정책 산업과 성장엔진 업종 실력이 한 장에 모입니다 · 아래 칸에서 업종도 찾아봅니다', true);
+    var chips = el('div', 'po-chips'); c.appendChild(chips);
+    var out = el('div', 'po-out'); c.appendChild(out);
+    var btns = [];
+    PO.G.forEach(function (g) {
+      var grp = el('div', 'po-cg'); grp.appendChild(el('span', 'po-cgl', g.name));
+      g.sido.forEach(function (s) {
+        var b = el('button', 'po-chip', poShortName(s)); b.type = 'button'; b.setAttribute('aria-pressed', s === po.sid ? 'true' : 'false');
+        b.addEventListener('click', function () { po.sid = s; btns.forEach(function (x) { x[1].setAttribute('aria-pressed', x[0] === s ? 'true' : 'false'); }); fill(); if (view === 'pcmp') poHash('pcmp', po.a, po.b); else if (view === 'gex') poHash('gex', s); });
+        btns.push([s, b]); grp.appendChild(b);
+      });
+      chips.appendChild(grp);
+    });
+    function fill() {
+      var s = po.sid; out.textContent = '';
+      out.appendChild(poProfile(s));
+      // 분야 흐름
+      var o = poOld(s), n = poJ65(s), es = poEng(s);
+      var fl = el('div', 'po-flow'); out.appendChild(fl); fl.appendChild(el('p', 'po-ct', '분야로 본 흐름'));
+      var fr = el('div', 'po-fchips'); fl.appendChild(fr); var any = false;
+      PO.fields.forEach(function (f) {
+        var a = o.some(function (x) { return x.f === f[0]; }), b = n.some(function (x) { return x.f === f[0]; }), e = es.some(function (x) { return x.f === f[0]; });
+        if (!a && !b && !e) return; any = true;
+        var lab = a && b ? '이어짐' : b ? '새로' : a ? '빠짐' : '엔진만';
+        var ch = el('span', 'po-fc ' + (a && b ? 'keep' : b ? 'add' : a ? 'drop' : 'eng'));
+        ch.appendChild(el('b', null, f[1])); ch.appendChild(document.createTextNode(' ' + lab + (e ? ' · 엔진 ■' : '')));
+        fr.appendChild(ch);
+      });
+      if (!any) fr.appendChild(el('span', 'note', '정책 산업이 없습니다(수도권).'));
+      // 엔진 업종 실력: 소속 권역 엔진 + 다른 권역 엔진 가운데 이 시도가 3위 안
+      var wrap = el('div', 'po-sk'); out.appendChild(wrap);
+      var mine = es.map(function (e) { return [e, poSido(e, s)]; });
+      var other = PO.engines.filter(function (e) { return es.indexOf(e) < 0; }).map(function (e) { return [e, poSido(e, s)]; }).filter(function (x) { return x[1].rank <= 3; }).sort(function (a, b) { return a[1].rank - b[1].rank || b[1].o.e - a[1].o.e; });
+      function tbl(title, list, note) {
+        var bx = el('div', 'po-skb'); wrap.appendChild(bx); bx.appendChild(el('p', 'po-ct', title));
+        if (!list.length) { bx.appendChild(el('p', 'note', note)); return; }
+        var t = el('table', 'mini'), th = el('thead'), tr = el('tr');
+        ['성장엔진', '종사자', '전국 비중', '입지계수', '17개 시도 순위'].forEach(function (h, i) { tr.appendChild(el('th', i ? 'num' : null, h)); }); th.appendChild(tr); t.appendChild(th);
+        var bd = el('tbody'); list.forEach(function (x) {
+          var e = x[0], v = x[1], r = el('tr'), nm = el('td'), a = el('a', null, e.n); a.href = '#analysis/theme/ge/' + e.id + '/' + s; nm.appendChild(a);
+          if (es.indexOf(e) < 0) nm.appendChild(el('small', 'po-small', ' ' + e.r)); r.appendChild(nm);
+          r.appendChild(el('td', 'num', fmt(v.o.e))); r.appendChild(el('td', 'num', v.sh == null ? '–' : fmt(v.sh, 1) + '%'));
+          r.appendChild(el('td', 'num ' + poVcls(v.lq), v.lq == null ? '–' : fmt(v.lq, 2))); r.appendChild(el('td', 'num', v.rank + '위' + (v.rank > 1 ? ' (1위 ' + poShortName(v.top) + ')' : '')));
+          bd.appendChild(r);
+        }); t.appendChild(bd); var w2 = el('div', 'rx-tbl'); w2.appendChild(t); bx.appendChild(w2);
+      }
+      tbl(BY[s].short + '의 권역 성장엔진 업종 실력', mine, '소속 권역 성장엔진이 없습니다.');
+      tbl('다른 권역 엔진인데 ' + BY[s].short + '이(가) 전국 3위 안에 드는 업종 묶음', other, '없습니다.');
+      // 이 지역에서 업종 찾기
+      var fx = el('div', 'po-q'); out.appendChild(fx); fx.appendChild(el('p', 'po-ct', BY[s].short + '에서 업종 찾기'));
+      var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '성장엔진 업종 200개에서 이름·코드로 찾기(예: 로봇, 축전지, 29280)'; q.value = po.q; q.setAttribute('aria-label', '이 지역에서 업종 찾기'); tools.appendChild(q); fx.appendChild(tools);
+      var res = el('div', 'po-res'); fx.appendChild(res);
+      function run() {
+        po.q = q.value; var k = q.value.replace(/\s+/g, ''); res.textContent = '';
+        if (!k) { res.appendChild(el('p', 'note', '찾을 말을 넣으면 ' + BY[s].short + '의 종사자와 17개 시도 순위가 나옵니다.')); return; }
+        var L = Object.keys(PO.codes).filter(function (c2) { var o2 = PO.codes[c2]; return (c2 + o2.n + o2.k10.map(function (x) { return x[0] + x[1]; }).join('')).replace(/\s+/g, '').indexOf(k) >= 0; }).slice(0, 30);
+        if (!L.length) { res.appendChild(el('p', 'note', '성장엔진 업종 가운데 맞는 것이 없습니다.')); return; }
+        var t = el('table', 'mini'), th = el('thead'), tr = el('tr');
+        ['코드', '업종', BY[s].short + ' 종사자', '17개 시도 순위', '들어 있는 성장엔진'].forEach(function (h, i) { tr.appendChild(el('th', i >= 2 && i <= 3 ? 'num' : null, h)); }); th.appendChild(tr); t.appendChild(th);
+        var bd = el('tbody'); L.forEach(function (c2) {
+          var o2 = PO.codes[c2], v = TH.est[c2] && TH.est[c2][s], rk = TH.meta.sido.map(function (x) { var a = TH.est[c2] && TH.est[c2][x]; return [x, a && a[1] != null ? a[1] : -1]; }).sort(function (a, b) { return b[1] - a[1]; });
+          var pos = rk.map(function (x) { return x[0]; }).indexOf(s) + 1, r = el('tr');
+          r.appendChild(el('td', null, c2)); r.appendChild(el('td', null, o2.n));
+          r.appendChild(el('td', 'num', v ? (v[1] == null ? 'X(비공개)' : fmt(v[1])) : '0'));
+          r.appendChild(el('td', 'num', v && v[1] != null ? pos + '위' : '–'));
+          r.appendChild(el('td', null, o2.e.map(function (i) { return PO.E[i].r + ' ' + PO.E[i].n; }).join(' · ')));
+          bd.appendChild(r);
+        }); t.appendChild(bd); var w2 = el('div', 'rx-tbl'); w2.appendChild(t); res.appendChild(w2);
+      }
+      q.addEventListener('input', run); run();
+      var acts = el('div', 'j65-acts'); out.appendChild(acts);
+      var a1 = el('a', 'btn ghost', BY[s].short + ' 지역통계 분석'); a1.href = '#analysis/' + s; acts.appendChild(a1);
+      var a2 = el('button', 'btn ghost', '두 시도 비교에 넣기'); a2.type = 'button'; a2.addEventListener('click', function () { po.a = s; tm.f = 'pcmp'; renderPcmp([po.a, po.b]); setTimeout(function () { var t2 = document.getElementById('pc-two'); if (t2) t2.scrollIntoView({ block: 'start' }); }, 80); }); acts.appendChild(a2);
+    }
+    fill();
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '종사자는 국가데이터처 「전국사업체조사」(' + TH.meta.years[TH.meta.years.length - 1] + '년) 세세분류 값을 엔진 업종마다 더한 값입니다(비공개 업종 제외). ‘다른 권역 엔진인데 3위 안’은 권역을 넘어선 협력·공급망 연계 후보를 찾는 데 씁니다.');
+  }
+
   /* ───── 식품 가치사슬: 원물(농축수산물) → 가공(식료품·음료 제조업) → 수출 ───── */
   var FC = null, fc = { sid: '37', ch: 'meat', ey: 'all', hs: 4, sm: 'cattle' };
   function fcLoad() { return FC ? Promise.resolve(FC) : get('../theme/foodchain.json').then(function (d) { FC = d; return d; }); }
@@ -4111,8 +4575,7 @@
       head.appendChild(el('h3', null, '산업테마 분석'));
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
       body.appendChild(head);
-      var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, [['jr65', '지역주력산업 65']].concat(TH.frames.map(function (x) { return [x.id, x.tab]; }), [['fchain', '식품 원물→수출']]), 'fchain', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      tmBar(body, 'fchain');
       body.appendChild(el('p', 'tm-lead', '농축수산물(원물)이 식료품·음료 제조(가공)를 거쳐 수출로 이어지는 흐름을 10개 품목 사슬로 묶어, 시도마다 어느 단계가 강하고 어디서 끊기는지 봅니다.'));
       var pk = el('div', 'rx-mapctl fc-pick'); body.appendChild(pk);
       var ss = el('select'); ss.setAttribute('aria-label', '시도 고르기');
