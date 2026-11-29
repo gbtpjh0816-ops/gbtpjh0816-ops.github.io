@@ -647,7 +647,7 @@
     var vals = {};
     SIDO.forEach(function (r) { var v = valAt(meas(cat, id, r[0], mm), LT); if (v != null) vals[r[0]] = { v: v, tip: tipRows(cat, id, r[0], LT).concat(mm === 'cum12' || mm === 's12y' || mm === 'sum12' ? [[mName(set, mm).replace(set.nm + ' ', ''), mFmt(set, mm)(v)]] : []) }; });
     var natV = valAt(meas(cat, id, '00', mm), LT), fm = mFmt(set, mm), dd = mD(set, mm);
-    var chipRows = C.groups.map(function (g) { return [g.opts.filter(function (o) { return setOf(cat, C.idOf(Object.assign({}, pk, (function () { var x = {}; x[g.key] = o[0]; return x; })()))); }), pk[g.key], function (v) { pk[g.key] = v; keepY(redraw); }, g.label]; }).filter(function (x) { return x[0].length > 1; });
+    var chipRows = C.groups.map(function (g) { return [(g.auto ? autoOpts(cat) : g.opts).filter(function (o) { return setOf(cat, C.idOf(Object.assign({}, pk, (function () { var x = {}; x[g.key] = o[0]; return x; })()))); }), pk[g.key], function (v) { pk[g.key] = v; keepY(redraw); }, g.label]; }).filter(function (x) { return x[0].length > 1; });
     if (C.maps.length > 1) chipRows.push([C.maps, mm, function (v) { pk.mm = v; keepY(redraw); }, '지도 값']);
     var go = function (code) { st.reg = code; keepY(redraw); };
     var allR = ['00'].concat(SIDO.map(function (r) { return r[0]; })).concat(set.r['19'] ? ['19'] : []);
@@ -688,7 +688,7 @@
       }
     }
     // 4-3. 유형·분류 비교(같은 지역)
-    if (C.types) C.types.forEach(function (ty) {
+    (C.typesOf ? C.typesOf(pk) : C.types || []).forEach(function (ty) {
       var opts = ty.opts.filter(function (o) { return setOf(cat, o[0]) && ser(cat, o[0], R0); });
       if (opts.length < 2) return;
       var tm = ty.m || 'raw', s0 = setOf(cat, opts[0][0]);
@@ -842,8 +842,46 @@
     reportBtn(body, nm + ' 부동산 경기지표(' + (newest ? ymL(newest) : '') + '까지 공표분)', hd._read, '국가통계포털·한국은행 경제통계시스템', [{ h: '주요 지표 비교', head: head, widths: head.map(function (x, i) { return i ? 1.5 : 3.4; }), rows: rows.map(function (r) { return r.cells; }) }]);
   }
 
+  /* ── 분야 화면 설정 ── */
+  var HT = [['all', '주택종합'], ['apt', '아파트'], ['rh', '연립다세대'], ['dt', '단독주택']];
+  var TAB = {
+    price: { cat: 'price', title: '주택 가격 동향', eyebrow: '주택 가격 · 한국부동산원 전국주택가격동향조사', sgg: true,
+      desc: '매매·전세·월세 가격지수를 바로 전 달·1년 전과 비교한 변동률입니다. 칸 아래 숫자는 전국 변동률과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
+      groups: [{ key: 'deal', label: '거래', opts: [['sale', '매매'], ['jeon', '전세'], ['rent', '월세']] }, { key: 'type', label: '주택 유형', opts: HT }],
+      def: { deal: 'sale', type: 'apt', mm: 'm1' }, idOf: function (pk) { return pk.deal + '_' + pk.type; },
+      maps: [['m1', '전월 대비'], ['y1', '1년 전 대비']],
+      typesOf: function (pk) {
+        var dn = { sale: '매매', jeon: '전세', rent: '월세' }[pk.deal], tn = HT.filter(function (x) { return x[0] === pk.type; })[0][1];
+        return [{ title: '주택 유형별 ' + dn + '가격지수', sub: '같은 지역의 주택 유형별 ' + dn + '가격지수입니다.', opts: HT.map(function (x) { return [pk.deal + '_' + x[0], x[1]]; }) },
+          { title: tn + ' 매매·전세·월세 가격지수', sub: '같은 지역·주택 유형의 매매·전세·월세 가격지수입니다. 기준 시점(=100)이 같아 오른 폭을 견줄 수 있습니다.', opts: [['sale', '매매'], ['jeon', '전세'], ['rent', '월세']].map(function (x) { return [x[0] + '_' + pk.type, x[1]]; }) }];
+      } },
+    land: { cat: 'land', title: '지가 동향', eyebrow: '지가 · 한국부동산원 지가변동률조사', sgg: true,
+      desc: '시도별 월간 지가변동률과 최근 12개월 누적 변동률입니다. 칸 아래 숫자는 전국과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
+      groups: [{ key: 'v', label: '지표', opts: [['chg', '지가변동률'], ['idx', '지가지수']] }], def: { v: 'chg', mm: 'raw' }, idOf: function (pk) { return pk.v; },
+      maps: [['raw', '이번 달'], ['cum12', '최근 12개월 누적']], barRaw: true, rankM: 'cum12', types: [] },
+    deal: { cat: 'deal', title: '부동산 거래 동향', eyebrow: '거래 · 한국부동산원 부동산거래현황', sgg: true,
+      desc: '시도별 거래량을 1년 전 같은 달과, 최근 12개월 합계를 그 전 12개월과 비교한 증감률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
+      groups: [{ key: 'v', label: '거래', auto: true }], def: { v: 'h_all', mm: 'y1' }, idOf: function (pk) { return pk.v; },
+      maps: [['y1', '1년 전 같은 달 대비'], ['s12y', '최근 12개월 합계']], types: [] },
+    supply: { cat: 'supply', title: '미분양·주택공급 동향', eyebrow: '공급 · 국토교통부 미분양주택현황·주택건설실적', sgg: true,
+      desc: '시도별 미분양 주택과 주택건설 실적(인허가·착공·분양·준공)을 1년 전과 비교한 증감률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
+      groups: [{ key: 'v', label: '지표', auto: true }], def: { v: 'unsold', mm: 'y1' }, idOf: function (pk) { return pk.v; },
+      maps: [['y1', '1년 전 대비']], types: [] },
+    commercial: { cat: 'commercial', title: '상업용 부동산 임대 동향', eyebrow: '상업용 부동산 · 한국부동산원 상업용부동산 임대동향조사(분기)', sgg: true,
+      desc: '오피스·중대형 상가·소규모 상가·집합 상가의 시도별 공실률·임대가격지수·투자수익률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
+      groups: [{ key: 'v', label: '지표', opts: [['vac', '공실률'], ['ridx', '임대가격지수'], ['ret', '투자수익률'], ['rent', '임대료']] }, { key: 'b', label: '건물 유형', opts: [['off', '오피스'], ['mid', '중대형 상가'], ['small', '소규모 상가'], ['agg', '집합 상가']] }],
+      def: { v: 'vac', b: 'off', mm: 'raw' }, idOf: function (pk) { return pk.v + '_' + pk.b; }, maps: [['raw', '최근 분기']], types: [] },
+    finance: { cat: 'finance', title: '부동산 금융·심리', eyebrow: '금융·심리 · 국토연구원·한국주택금융공사·한국은행', sgg: false,
+      desc: '시도별 부동산시장 소비심리지수(100보다 크면 가격 상승·거래 증가 응답이 많음)와 주택구입부담지수입니다. 칸 아래 숫자는 전국과의 차이입니다. 금리·대출·주택가격전망은 전국 통계입니다.',
+      groups: [{ key: 'v', label: '지표', auto: true }], def: { v: 'csi_h', mm: 'raw' }, idOf: function (pk) { return pk.v; }, maps: [['raw', '최근 값']], types: [] }
+  };
+  function autoOpts(cat) { // 계열 목록으로 고르기 단추(설정에 단추가 없는 분야)
+    var c = CAT[cat]; if (!c) return [];
+    return Object.keys(c.sets).filter(function (k) { return !c.sets[k].hide; }).map(function (k) { return [k, c.sets[k].short || c.sets[k].nm]; });
+  }
+
   /* ── 틀 ─────────────────────────────────── */
-  var TABS =[['', '한눈에'], ['price', '주택 가격'], ['land', '지가'], ['deal', '거래량'], ['supply', '미분양·주택공급'], ['commercial', '상업용 부동산'], ['finance', '금융·심리']];
+  var TABS = [['', '한눈에'], ['price', '주택 가격'], ['land', '지가'], ['deal', '거래량'], ['supply', '미분양·주택공급'], ['commercial', '상업용 부동산'], ['finance', '금융·심리']];
   var NEED = { '': ['price', 'land', 'deal', 'supply', 'commercial', 'finance'], price: ['price'], land: ['land'], deal: ['deal'], supply: ['supply'], commercial: ['commercial'], finance: ['finance'] };
   var SGGCAT = {}; // 분야별 시군구 파일이 있는지(분야 파일의 meta.sgg)
   function show(param) {
