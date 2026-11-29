@@ -745,12 +745,22 @@ def main():
         old = json.loads((D / "summary.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
+    try:
+        oldg = json.loads((GEO / "index.json").read_text(encoding="utf-8")) if ONLY else {}
+    except (OSError, ValueError):
+        oldg = {}
     for t in TYPES:
-        if ONLY and t not in ONLY:
+        if ONLY and t not in ONLY:  # 이번에 묶지 않는 유형은 지난 집계를 그대로 둔다
             if old.get("types", {}).get(t):
                 summ["types"][t] = old["types"][t]
                 if t in (old.get("cmp") or {}):
                     summ["cmp"][t] = old["cmp"][t]
+            if t in (oldg.get("types") or {}):
+                gidx["types"][t] = oldg["types"][t]
+                for code, g in (oldg.get("sgg") or {}).items():
+                    if code in gidx["sgg"] and t in (g.get("files") or {}):
+                        gidx["sgg"][code]["files"][t] = g["files"][t]
+                        gidx["sgg"][code]["n"][t] = (g.get("n") or {}).get(t)
             continue
         nm, kind = TYPES[t][:2]
         done_set, months = index_cov(t)
