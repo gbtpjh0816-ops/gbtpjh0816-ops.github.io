@@ -39,7 +39,8 @@
   function ticks(lo, hi, n) {
     var raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / mag;
     var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag, out = [];
-    for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(8));
+    if (!(step > 0) || !isFinite(step) || !isFinite(lo)) return [0];
+    for (var v = Math.ceil(lo / step) * step; out.length < 60; v += step) { out.push(+v.toFixed(8)); if (v >= hi - 1e-9) break; } // 맨 위 눈금은 가장 큰 값 이상(선·막대가 그림 위로 넘치지 않게)
     return out;
   }
   function svgIn(box, w, h, aria) { return S('svg', { viewBox: '0 0 ' + w + ' ' + h, role: 'img', 'aria-label': aria || '' }, box); }
@@ -483,9 +484,10 @@
     var pts = rows.filter(function (r) { return r[ci] != null; }), L = [];
     if (pts.length < 2) return L;
     var a = pts[0], b = pts[pts.length - 1], n = b[0] - a[0], cagr = (Math.pow(b[ci] / a[ci], 1 / n) - 1) * 100;
-    L.push(jo(name, '은', '는') + ' ' + a[0] + '년 ' + fmt(a[ci], d) + u + '에서 ' + b[0] + '년 **' + (a[ci] > 0 ? RO(fmt(b[ci], d) + u + '**') + ' ' + bae(b[ci] / a[ci]) + '(연평균 ' + fmt(Math.abs(cagr), 1) + '% ' + (cagr >= 0 ? '증가' : '감소') + ')' : fmt(b[ci], d) + u + '**'));
+    var rr = a[ci] > 0 ? b[ci] / a[ci] : null; // 배수는 1.5배 이상·3분의 2 이하로 크게 바뀐 때만 적는다(1.0배 같은 표현 피하기)
+    L.push(jo(name, '은', '는') + ' ' + a[0] + '년 ' + fmt(a[ci], d) + u + '에서 ' + b[0] + '년 **' + (b[ci] === a[ci] ? RO(fmt(b[ci], d) + u + '**') + ' 같음' : rr ? RO(fmt(b[ci], d) + u + '**') + ' ' + (rr >= 1.5 || rr <= 2 / 3 ? bae(rr) + '(연평균 ' + fmt(Math.abs(cagr), 1) + '% ' + (cagr >= 0 ? '증가' : '감소') + ')' : fmt(Math.abs(b[ci] - a[ci]), d) + u + ' ' + (b[ci] > a[ci] ? '증가' : '감소') + '(연평균 ' + fmt(Math.abs(cagr), 1) + '%)') : fmt(b[ci], d) + u + '**'));
     var p = pts[pts.length - 2];
-    if (p[0] === b[0] - 1 && p[ci]) L.push('최근 1년(' + p[0] + '→' + b[0] + '년) ' + fmt(Math.abs((b[ci] / p[ci] - 1) * 100), 1) + '% ' + (b[ci] >= p[ci] ? '증가' : '감소') + '(' + sg(b[ci] - p[ci], d) + u + ')');
+    if (p[0] === b[0] - 1 && p[ci]) L.push('최근 1년(' + p[0] + '→' + b[0] + '년) ' + (b[ci] === p[ci] ? '변화 없음' : fmt(Math.abs((b[ci] / p[ci] - 1) * 100), 1) + '% ' + (b[ci] >= p[ci] ? '증가' : '감소') + '(' + sg(b[ci] - p[ci], d) + u + ')'));
     var best = null; for (var i = 1; i < pts.length; i++) { if (pts[i][0] !== pts[i - 1][0] + 1) continue; var g = pts[i][ci] - pts[i - 1][ci]; if (!best || g > best.g) best = { y: pts[i][0], g: g }; }
     if (best && best.g > 0) L.push('한 해 사이 가장 많이 늘어난 해는 ' + best.y + '년(' + sg(best.g, d) + u + ')');
     var mx = pts.reduce(function (m, r) { return r[ci] > m[ci] ? r : m; }, pts[0]);
