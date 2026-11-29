@@ -2115,3 +2115,26 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 @media (max-width: 560px) { .sanhak .ec-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .sanhak .ec-tab { padding: 9px 6px; } .sanhak .ec-tab:last-child:nth-child(odd) { grid-column: 1 / -1; } } /* 화면 일곱 개가 휴대전화에서도 다 보이게 두 칸씩(마지막 하나는 한 줄) */
 .ms-grid a[href="#sanhak/uni"]:last-child:nth-child(odd) { grid-column: 1 / -1; } /* 휴대폰 전체 메뉴: 산학연 바로 가기 일곱째 칸은 한 줄을 다 쓴다 */
 .sanhak .chart text.sh-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+/* ── 메뉴 입체감 강화: 분석 메뉴 단추를 평소에도 도드라진 판으로 올리고, 앱 설치·매뉴얼은 윗줄로 옮긴다 ── */
+.nav-row:not(.main) .nav-pair { display: inline-flex; gap: 6px; margin-left: 6px; }
+.nav-row:not(.main) a.nav-app, .nav-row:not(.main) a.nav-man { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px 4px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 999px; background: var(--surface); color: var(--accent); font-size: 0.86rem; font-weight: 600; box-shadow: inset 0 1px 0 var(--nav-hl), var(--nav-raise); }
+.nav-row:not(.main) a.nav-app svg, .nav-row:not(.main) a.nav-man svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nav-row:not(.main) a.nav-app:hover, .nav-row:not(.main) a.nav-man:hover { background: var(--accent-soft); }
+.nav-row:not(.main) a.nav-app[aria-current="page"], .nav-row:not(.main) a.nav-man[aria-current="page"] { background: var(--nav-act); color: var(--nav-act-ink); border-color: transparent; box-shadow: var(--nav-act-sh); }
+@media (max-width: 720px) { .site-head .nav:not(.nav-main) .nav-pair { display: none; } }
+@media (display-mode: standalone) { .nav-row:not(.main) a.nav-app { display: none; } }
+@media (min-width: 721px) {
+  .site-head .nav-main .nav-row.main { padding: 6px; gap: 6px; border-radius: 18px; box-shadow: inset 0 1px 0 var(--nav-hl), inset 0 -1px 0 color-mix(in srgb, var(--line) 70%, transparent), var(--nav-drop); }
+  .site-head .nav-main .nav-row.main > a:not(.nav-smart), .site-head .nav-main .nav-grp-btn { background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 90%, var(--bg)) 100%); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); box-shadow: inset 0 1px 0 var(--nav-hl), var(--nav-raise); }
+  .site-head .nav-main .nav-row.main > a:not(.nav-smart):hover, .site-head .nav-main .nav-grp-btn:hover, .site-head .nav-main .nav-grp.open .nav-grp-btn { background: var(--surface); box-shadow: inset 0 1px 0 var(--nav-hl), var(--nav-drop); transform: translateY(-2px); }
+  .site-head .nav-main .nav-row.main > a:not(.nav-smart)[aria-current="page"], .site-head .nav-main .nav-grp-btn[aria-current="page"], .site-head .nav-main .nav-grp.open .nav-grp-btn[aria-current="page"] { background: var(--nav-act); color: var(--nav-act-ink); border-color: transparent; box-shadow: var(--nav-act-sh); }
+  .site-head .nav-main .nav-row.main a.nav-smart { border: 1px solid color-mix(in srgb, var(--ochre) 30%, transparent); }
+  .site-head .nav-main .nav-row.main a.nav-smart:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--nav-hl), var(--nav-drop); }
+  .site-head .nav-main .nav-row.main > a:active, .site-head .nav-main .nav-grp-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18); }
+  .nav-row.main a.nav-ic svg, .nav-grp-btn .nav-i { opacity: 1; color: var(--accent); filter: drop-shadow(0 1px 0 var(--nav-hl)); }
+  .nav-row.main > a[aria-current="page"] svg, .nav-grp-btn[aria-current="page"] .nav-i { color: inherit; filter: none; }
+  .nav-sub { border-radius: 18px; box-shadow: inset 0 1px 0 var(--nav-hl), var(--shadow-lift), 0 24px 48px -24px rgba(0, 0, 0, 0.35); }
+  .nav-row.main .nav-sub a { border: 1px solid transparent; }
+  .nav-row.main .nav-sub a:hover { border-color: color-mix(in srgb, var(--line) 85%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .site-head .nav-main .nav-row.main > a, .site-head .nav-main .nav-grp-btn, .nav-row.main .nav-sub a { transition: none; } }
