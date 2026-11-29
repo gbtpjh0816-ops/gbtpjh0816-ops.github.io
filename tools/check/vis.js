@@ -41,7 +41,9 @@ function audit() {
     let fg = rgba(isSvg ? cs.fill : cs.color); if (!fg[3]) continue;
     const op = opac(el); fg = [fg[0], fg[1], fg[2], fg[3] * op];
     // 글자 아래 겹친 요소들을 아래부터 합성
-    const stack = document.elementsFromPoint(x, y); const i0 = stack.indexOf(el); const below = (i0 >= 0 ? stack.slice(i0) : stack);
+    const stack = document.elementsFromPoint(x, y); const i0 = stack.indexOf(el);
+    if (i0 < 0) continue; // 다른 요소(떠 있는 아래 메뉴·고정 머리 등)에 가려진 글자는 이 자리에서 재지 않는다
+    const below = stack.slice(i0);
     let bg = page.slice(), unknown = false;
     for (let k = below.length - 1; k >= 0; k--) {
       const e = below[k]; if (e === document.documentElement || e === document.body) continue;

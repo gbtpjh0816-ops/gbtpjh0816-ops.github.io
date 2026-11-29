@@ -1415,7 +1415,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-mh { background: var(--bg); font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .fc-mh span:nth-child(2) { color: color-mix(in srgb, var(--g-3) 55%, var(--ink)); }
 .fc-mh span:nth-child(3) { color: color-mix(in srgb, var(--g-1) 70%, var(--ink)); }
-.fc-mh span:nth-child(4) { color: color-mix(in srgb, var(--g-2) 70%, var(--ink)); }
+.fc-mh span:nth-child(4) { color: color-mix(in srgb, var(--g-2) 60%, var(--ink)); }
 .fc-row { border-top: 1px solid var(--line); color: inherit; text-decoration: none; position: relative; transition: background 0.15s; }
 .fc-row:hover { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
 .fc-row.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
@@ -1587,7 +1587,7 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .po-pc.k2, .po-sw.k2 { background: color-mix(in srgb, var(--g-1) 24%, transparent); }
 .po-pc.k3, .po-sw.k3 { background: color-mix(in srgb, var(--g-1) 42%, transparent); }
 .po-m { font-size: 0.8em; }
-.po-pc .po-m { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin: 0 1px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); letter-spacing: 0; line-height: 1; } .po-m.o { color: color-mix(in srgb, var(--g-7) 85%, var(--ink)); } .po-m.n { color: var(--g-2); } .po-m.g { color: var(--g-1); }
+.po-pc .po-m { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin: 0 1px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); letter-spacing: 0; line-height: 1; } .po-m.o { color: color-mix(in srgb, var(--g-7) 85%, var(--ink)); } .po-m.n { color: color-mix(in srgb, var(--g-2) 78%, var(--ink)); } .po-m.g { color: var(--g-1); }
 .po-sum td, .po-sum th { font-weight: 700; border-top: 1px solid var(--ink); }
 .po-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .po-sel { display: grid; gap: 3px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
