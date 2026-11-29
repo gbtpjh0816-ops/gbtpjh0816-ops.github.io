@@ -412,7 +412,8 @@
     byAddr(addr, function () { byAddr(alt, function () { byKw(addr, function () { byKw(alt, function () { done(null); }); }); }); });
     $('#src').textContent = '주소: 넘겨받은 공개 자료의 주소 · 지도·로드뷰 © Kakao';
   }
-  fetch('data.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+  Promise.all([fetch('data.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }), window.KAKAO_SDK || Promise.resolve()]).then(function (a) {
+    var d = a[0];
     D = d;
     if (!window.kakao || !kakao.maps) { loading('카카오 지도를 불러오지 못했습니다'); return; }
     kakao.maps.load(init);
