@@ -653,9 +653,24 @@
           function (e) { bt.lastChild.nodeValue = t0; bt.disabled = false; var a = el('a', null, '압축 파일로 받기'); a.href = f.path; a.setAttribute('download', ''); act.appendChild(a); console.warn(e); });
       });
       act.appendChild(bt);
+      var yd = null;
+      if (f.parts && f.parts.length > 1) { // 연도별 파일(부동산 실거래가): 전체가 크면 필요한 해만 받는다
+        yd = el('details', 'sf-years'); var ys = el('summary', null, '연도별로 받기(' + f.parts.length + '개)'), yg = el('div', 'sf-years-g');
+        yd.appendChild(ys);
+        f.parts.forEach(function (path) {
+          var y = (path.match(/(\d{4})\.csv\.gz$/) || [])[1] || path, yb = el('button', 'sf-y', y); yb.type = 'button'; yb.setAttribute('aria-label', f.stat + ' ' + y + '년 원자료 CSV 내려받기');
+          yb.addEventListener('click', function () {
+            yb.disabled = true;
+            rawText(path).then(function (t) { saveFile(new Blob([t], { type: 'text/csv;charset=utf-8' }), f.name + '_' + y + '.csv'); yb.disabled = false; }, function (e) { yb.disabled = false; console.warn(e); });
+          });
+          yg.appendChild(yb);
+        });
+        yd.appendChild(yg);
+      }
       if (f.url) { var a1 = el('a'); a1.href = f.url; a1.target = '_blank'; a1.rel = 'noopener'; a1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; a1.appendChild(document.createTextNode('원 사이트')); a1.title = f.org + ' 누리집에서 이 통계 보기(새 창)'; act.appendChild(a1); }
       if (f.page && f.page_name) { var a2 = el('a'); a2.href = f.page; a2.appendChild(document.createTextNode(f.page_name + ' 화면 →')); act.appendChild(a2); }
       c.appendChild(act);
+      if (yd) c.appendChild(yd);
       return c;
     }
     function draw() {
