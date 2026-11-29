@@ -191,7 +191,8 @@ RT_BAND = {"60㎡ 이하": "~60", "60~85㎡": "60~85", "85~102㎡": "85~102", "1
 # (화면, 유형 칩, 시군구 코드): 기본 화면 말고 더 볼 유형·지역
 RT_JOBS = [("realty/apt", "분양권 전매", None), ("realty/rent", "연립다세대", None), ("realty/rent", "단독/다가구", None),
            ("realty/rent", "오피스텔", None), ("realty/house", "단독/다가구", None), ("realty/etc", "상업업무용", None),
-           ("realty/etc", "공장·창고 등", None), ("realty/apt", None, "27290"), ("realty/land", None, "47190"), ("realty/rent", None, "27260")]
+           ("realty/etc", "공장·창고 등", None), ("realty/apt", None, "27290"), ("realty/land", None, "47190"), ("realty/rent", None, "27260"),
+           ("realty/apt", None, "47940"), ("realty/rent", None, "47940")]  # 울릉군: 거래가 드문 곳(거래 없는 달·같은 건수 달)
 _RTF = {}
 
 
@@ -292,16 +293,35 @@ def check_realty(line, ctx, errs):
         u, uy = at("u", ym), at("u", ym_add(ym, -12))
         if u is None or q(u, ud) != num(m.group(1)) or (m.group(2) and (uy is None or q(uy, ud) != num(m.group(2)) or not pct_ok(m.group(3), m.group(4), u, uy, "상승"))):
             return bad("%s ㎡당 중위 가격: 문장 %s, 자료 %s / 1년 전 %s" % (ym, m.group(0), u, uy))
-    m = re.match(r"고른 기간\((\d{4})년 (\d{1,2})월~(\d{4})년 (\d{1,2})월\) 월 거래가 가장 많았던 달은 (\d{4})년 (\d{1,2})월\(([\d,]+)건\), "
-                 r"가장 적었던 달은 (\d{4})년 (\d{1,2})월\(([\d,]+)건\)", line)
+    m = re.match(r"고른 기간\((\d{4})년 (\d{1,2})월~(\d{4})년 (\d{1,2})월\) 월 거래가 가장 많았던 달은 (\d{4})년 (\d{1,2})월(?: 등 (\d+)개월\(각 |\()([\d,]+)건\), "
+                 r"(?:가장 적었던 달은 (\d{4})년 (\d{1,2})월(?: 등 (\d+)개월\(각 |\()([\d,]+)건\)|거래가 없었던 달은 (\d+)개월)", line)
     if m:
         hit = True
         a, b = t_of(m.group(1), m.group(2)), t_of(m.group(3), m.group(4))
         w = [(ym_add(a, k), at("n", ym_add(a, k))) for k in range(mi(b) - mi(a) + 1)]
-        mx = max(w, key=lambda x: x[1])  # 같은 값이면 앞 달(화면과 같음)
+        vals = [x[1] for x in w]
+        mx = max(w, key=lambda x: x[1])  # 같은 값이면 앞 달(화면과 같음), 같은 건수인 달 수도 맞춰 봄
         mn = min(w, key=lambda x: x[1])
-        if (mx[0], mx[1], mn[0], mn[1]) != (t_of(m.group(5), m.group(6)), num(m.group(7)), t_of(m.group(8), m.group(9)), num(m.group(10))):
-            return bad("기간 최다·최소 달: 자료 최다 %s 최소 %s" % (mx, mn))
+        if (mx[0], vals.count(mx[1]), mx[1]) != (t_of(m.group(5), m.group(6)), int(m.group(7) or 1), num(m.group(8))):
+            return bad("기간 최다 달: 자료 %s(같은 건수 %d개월)" % (mx, vals.count(mx[1])))
+        if m.group(13):
+            if mn[1] != 0 or vals.count(0) != int(m.group(13)):
+                return bad("거래 없던 달 수: 문장 %s개월, 자료 %d개월" % (m.group(13), vals.count(0)))
+        elif mn[1] == 0 or (mn[0], vals.count(mn[1]), mn[1]) != (t_of(m.group(9), m.group(10)), int(m.group(11) or 1), num(m.group(12))):
+            return bad("기간 최소 달: 자료 %s(같은 건수 %d개월)" % (mn, vals.count(mn[1])))
+    m = re.match(r"고른 기간\((\d{4})년 (\d{1,2})월~(\d{4})년 (\d{1,2})월\) 월세 비중이 가장 높았던 달은 (\d{4})년 (\d{1,2})월(?: 등 (\d+)개월\(각 |\()([\d.]+)%\)", line)
+    if m and rent:
+        hit = True
+        a, b = t_of(m.group(1), m.group(2)), t_of(m.group(3), m.group(4))
+        w = []
+        for k in range(mi(b) - mi(a) + 1):
+            t2 = ym_add(a, k)
+            nj, nw = at("nj", t2) or 0, at("nw", t2) or 0
+            if nj + nw:
+                w.append((t2, q(nw / (nj + nw) * 100, 1)))
+        top = max(w, key=lambda x: x[1]) if w else None
+        if not top or (top[0], sum(1 for x in w if x[1] == top[1]), top[1]) != (t_of(m.group(5), m.group(6)), int(m.group(7) or 1), num(m.group(8))):
+            return bad("월세 비중 최고 달: 자료 %s" % (top,))
     m = re.match(r"연간 (?:㎡당 중위 가격|전세 ㎡당 중위 보증금)은 (\d{4})년 ([\d,.]+)만 원에서 (\d{4})년 ([\d,.]+)만 원으로 (?:([\d.]+)% (상승|하락)|같은 수준)"
                  r"(?:\(이 기간 최고 (\d{4})년 ([\d,.]+)만 원\))?", line)
     if m:

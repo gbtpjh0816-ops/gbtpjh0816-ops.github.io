@@ -346,9 +346,11 @@
       L.push(c2 ? RO(s2) + ' 1년 전(' + fmt(uy, ud) + '만 원) 대비 ' + c2 : s2 + (F.p[i] != null ? ', 중위 거래금액은 ' + man(F.p[i]) : ''));
     }
     // 고른 기간(신고 기간이 끝난 달까지) 월 거래 최다·최소
-    var b = Math.min(w[1], i), mx = -1, mn = Infinity, ix = -1, im = -1, cnt = 0;
+    var b = Math.min(w[1], i), mx = -1, mn = Infinity, ix = -1, im = -1, cnt = 0, kx = 0, km = 0;
     for (var k = w[0]; k <= b; k++) { cnt++; if (F.n[k] > mx) { mx = F.n[k]; ix = k; } if (F.n[k] < mn) { mn = F.n[k]; im = k; } }
-    if (cnt >= 6) L.push('고른 기간(' + ym(ts[w[0]]) + '~' + ym(ts[b]) + ') 월 거래가 가장 많았던 달은 ' + ym(ts[ix]) + '(' + fmt(mx) + '건), 가장 적었던 달은 ' + ym(ts[im]) + '(' + fmt(mn) + '건)');
+    for (k = w[0]; k <= b; k++) { if (F.n[k] === mx) kx++; if (F.n[k] === mn) km++; }
+    var tie = function (k1, kk, v) { return kk === 1 ? ym(ts[k1]) + '(' + fmt(v) + '건)' : ym(ts[k1]) + ' 등 ' + kk + '개월(각 ' + fmt(v) + '건)'; }; // 같은 건수인 달이 여럿이면 첫 달과 달 수
+    if (cnt >= 6 && mx > 0) L.push('고른 기간(' + ym(ts[w[0]]) + '~' + ym(ts[b]) + ') 월 거래가 가장 많았던 달은 ' + tie(ix, kx, mx) + (mn > 0 ? ', 가장 적었던 달은 ' + tie(im, km, mn) : ', 거래가 없었던 달은 ' + km + '개월'));
     // 연간 ㎡당 중위 가격: 고른 기간의 첫해와 마지막 완결 연도
     var yrs = fullYears(F, ts[w[0]], ts[b]);
     if (yrs.length >= 2) {
@@ -574,7 +576,7 @@
     var cc = card(cards, '32개 시군구 비교', '최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래를 모아 낸 값입니다. 변화는 그 앞 12개월(' + ym(c.prev[0]) + '~' + ym(c.prev[1]) + ')과 비교했습니다. 고른 시군구는 진하게, 점선은 대구·경북 전체입니다. 막대를 누르면 그 시군구로 바뀝니다.', true);
     chips(cc, M.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.cmp[t] = v; var y = window.scrollY; show(cur); window.scrollTo(0, y); }, '비교 지표');
     // 가운데 값·변화율을 낸 거래 수(전세 값은 전세, 월세 값은 월세). 10건이 안 되면 막대 이름 옆에 건수를 적는다
-    var few = { u: 0, p: 0, uc: 0, uj: 0, rw: 3 }[m[0]], cntOf = function (x) { return few == null || !x ? null : x.l[few] || 0; };
+    var few = { u: 0, p: 0, uc: 0, nc: 0, uj: 0, rw: 3 }[m[0]], cntOf = function (x) { return few == null || !x ? null : x.l[few] || 0; };
     var rows = SUM.sgg.map(function (s) { var x = c.rows[s.code], v = x ? m[2](x) : null, k = cntOf(x); return { code: s.code, name: full(s.code), label: full(s.code) + (k != null && k < 10 ? ' (' + fmt(k) + '건)' : ''), k: k, v: v, hi: s.code === code, x: x, tip: k != null ? [[rent ? (few === 3 ? '월세' : '전세') : '거래', fmt(k) + '건']] : null }; })
       .filter(function (x) { return x.v != null && isFinite(x.v) && (m[4] !== 'price' || x.v > 0); }).sort(function (a, b) { return b.v - a.v || (a.code < b.code ? -1 : 1); });
     rows.forEach(function (x) { x.on = function () { st.sgg = x.code; show(cur); var tp = $('.rt-bar-top'); if (tp) tp.scrollIntoView({ block: 'start' }); }; });
@@ -694,9 +696,10 @@
       var w0 = ws[di], w1 = di >= 12 ? ws[di - 12] : null;
       if (w0 != null) s += ', 월세 비중 ' + fmt(w0, 1) + '%' + (w1 != null ? '(1년 전 ' + fmt(w1, 1) + '%보다 ' + (r(w0, 1) === r(w1, 1) ? '변화 없음' : fmt(Math.abs(r(w0, 1) - r(w1, 1)), 1) + '%p ' + (w0 > w1 ? '높음' : '낮음')) + ')' : '');
       L.push(s);
-      var e = Math.min(b, di), mx = -1, ix = -1, cn = 0;
+      var e = Math.min(b, di), mx = -1, ix = -1, cn = 0, kx = 0;
       for (var k = a; k <= e; k++) { if (ws[k] == null) continue; cn++; if (r(ws[k], 1) > mx) { mx = r(ws[k], 1); ix = k; } }
-      if (cn >= 6) L.push('고른 기간(' + ym(ts[a]) + '~' + ym(ts[e]) + ') 월세 비중이 가장 높았던 달은 ' + ym(ts[ix]) + '(' + fmt(mx, 1) + '%)');
+      for (k = a; k <= e; k++) if (ws[k] != null && r(ws[k], 1) === mx) kx++;
+      if (cn >= 6) L.push('고른 기간(' + ym(ts[a]) + '~' + ym(ts[e]) + ') 월세 비중이 가장 높았던 달은 ' + ym(ts[ix]) + (kx > 1 ? ' 등 ' + kx + '개월(각 ' + fmt(mx, 1) + '%)' : '(' + fmt(mx, 1) + '%)'));
       var rc = cmpRank(t, 'nw', F.code), cmp = SUM.cmp[t];
       if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') 전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + (tot ? fmt(row.l[3] / tot * 100, 1) : '–') + '%)'); }
     }
