@@ -790,7 +790,11 @@
       Lr.push(who + ' 연구소기업 ' + fmt(t) + '곳의 등록연도는 ' + top3.map(function (x) { return x.y + '년 ' + fmt(x.v) + '곳'; }).join(', ') + ' 순으로 많음');
       var s20 = sum(tt.filter(function (x) { return +x.y >= 2020; }).map(function (x) { return x.v; }));
       Lr.push('2020년 이후 등록 ' + fmt(s20) + '곳(' + fmt(pc(s20, t), 1) + '%), 2019년 이전 ' + fmt(t - s20) + '곳');
-      if (!ZZ) { var fk = YY.filter(function (x, i) { return sK[i] > 0; })[0]; if (fk) Lr.push('강소특구 연구소기업은 ' + fk + '년 등록 기업부터 있음, ' + y1 + '년 등록은 ' + fmt(sG[sG.length - 1] + sK[sK.length - 1]) + '곳(' + dt(S0.date) + '까지)'); }
+      if (!ZZ) {
+        var fk = YY.filter(function (x, i) { return sK[i] > 0; })[0], md = (+S0.date.slice(5, 7)) + '월 ' + (+S0.date.slice(8, 10)) + '일';
+        if (fk) Lr.push('현행특구가 강소특구인 기업 가운데 가장 이른 등록연도는 ' + fk + '년(' + fmt(sK[YY.indexOf(fk)]) + '곳)');
+        Lr.push(y1 + '년 등록은 ' + fmt(sG[sG.length - 1] + sK[sK.length - 1]) + '곳(' + (+S0.date.slice(0, 4) === y1 ? md : dt(S0.date)) + '까지)');
+      }
       read(c2, Lr);
     })();
 
@@ -895,7 +899,7 @@
       var srt = cats.map(function (y, i) { return { y: y, v: vals[i] }; }).sort(function (a, c) { return c.v - a.v || (a.y < c.y ? 1 : -1); });
       Lr.push(who + ' 입주기업 ' + fmt(t) + '곳의 ' + w5 + '연도는 ' + srt.slice(0, 3).map(function (x) { return x.y + '년 ' + fmt(x.v) + '곳(' + fmt(pc(x.v, t), 1) + '%)'; }).join(', ') + ' 순');
       var r3 = sum(cats.filter(function (y) { return +y >= cutHi - 2; }).map(function (y) { return src5[y] ? yv(y) : 0; }));
-      Lr.push((cutHi - 2) + '~' + cutHi + '년 ' + w5 + ' 기업이 ' + fmt(r3) + '곳(' + fmt(pc(r3, t), 1) + '%, ' + cutHi + '년은 ' + dt(S0.date) + '까지)');
+      Lr.push((cutHi - 2) + '~' + cutHi + '년 ' + w5 + ' 기업이 ' + fmt(r3) + '곳(' + fmt(pc(r3, t), 1) + '%, ' + cutHi + '년은 ' + (+S0.date.slice(5, 7)) + '월 ' + (+S0.date.slice(8, 10)) + '일까지)');
       if (note5) Lr.push('그래프 밖 연도: ' + note5);
       read(c5, Lr);
     })();
