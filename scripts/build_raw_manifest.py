@@ -447,6 +447,16 @@ def _date(rel, *keys):
     return str(d)[:10] if d else None
 
 
+def poi_names():
+    """생활 인프라 분류 이름(data/poi/index.json 순서). 자료가 아직 없으면 받을 분류의 대표 이름."""
+    try:
+        cats = json.loads((ROOT / "data" / "poi" / "index.json").read_text(encoding="utf-8")).get("cats") or {}
+        names = [c["name"] for c in cats.values() if c.get("n")]
+    except (OSError, ValueError, KeyError):
+        names = []
+    return ", ".join(names) if names else "역, 버스정류장, 학교, 병의원, 약국, 음식점, 카페, 편의점, 공원 등"
+
+
 def updates():
     """자료 출처 화면의 '갱신 주기' 표: 무엇을, 언제 다시 받는지와 마지막으로 반영한 날."""
     sanhak = _date("data/raw/place/log_sanhak.json", "finished") if _date("data/raw/place/log_sanhak.json", "ok") else None
@@ -463,7 +473,7 @@ def updates():
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
         {"what": "대학·산학협력: 대학알리미 학교 목록·지역별 공시 통계·산학협력 학교별 공시(한국대학교육협의회, 공공데이터포털 오픈API)", "how": A, "cycle": "매월 4일(학교별 값은 아직 받지 않은 이전 공시연도부터 하루 호출 한도 안에서 채우고, 남는 한도로 가장 최근 공시연도를 다시 받음)", "last": _date("data/raw/place/log_uni.json", "finished") if _date("data/raw/place/log_uni.json", "ok") else None},
         {"what": "부동산 실거래가 12종(국토교통부)", "how": A, "cycle": "매주 월요일" + ("" if rt else " · 첫 자료는 국토교통부 서버에 인증키가 반영되는 대로 매시 확인해 받기 시작"), "last": rt},
-        {"what": "생활 인프라 위치: 지하철·철도역·버스정류장·공항, 학교·대학교·학원, 병의원·약국, 음식점·카페·편의점·슈퍼마켓·대형마트·전통시장, 도서관·공원·주차장·박물관 등(공공데이터포털 파일·표준데이터)", "how": A,
+        {"what": "생활 인프라 위치: %s(공공데이터포털 파일·표준데이터)" % poi_names(), "how": A,
          "cycle": "매월 7일(원자료는 기관마다 분기·반기·수시로 바뀜)", "last": _date("data/poi/index.json", "built")},
         {"what": "국민연금 가입 사업장 업종·지역·법인 목록(국민연금공단)", "how": A, "cycle": "매월 26일·6일(공단이 달마다 20일 무렵 앞달 자료 공개)", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
         {"what": "상장기업 본사 소재지(금융감독원 전자공시 기업개황)", "how": M, "cycle": "수시 반영", "last": "2026년 11월 자료"},
