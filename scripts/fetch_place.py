@@ -1508,7 +1508,78 @@ def job_uni_check():
     LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
 
 
+POI_PROBE_Q = ["전국도시철도역사정보표준데이터", "철도역 위치", "역사 정보 한국철도공사", "국가철도공단 역", "전국 버스정류장 위치정보", "공항 위치", "여객자동차터미널",
+               "버스터미널", "전국초중등학교위치표준데이터", "유치원 위치", "유치원 현황", "어린이집 표준데이터", "어린이집 위치", "대학교 위치", "대학 주소 좌표",
+               "상가(상권)정보", "대규모점포", "전국전통시장표준데이터", "전국 병의원 및 약국 현황", "약국 위치", "관공서 위치", "행정기관 청사", "주민센터 위치",
+               "전국도서관표준데이터", "전국도시공원정보표준데이터", "전국주차장정보표준데이터", "공공체육시설", "전국체육시설", "박물관미술관정보표준데이터",
+               "문화시설 위치", "은행 점포", "금융회사 점포", "경찰서 위치", "소방서 위치", "우체국 위치", "공공시설개방정보표준데이터", "법정동코드"]
+POI_PROBE_IDS = ["15013205", "15067528", "15021148", "15083033", "15051059", "15013109", "15012890", "15012896", "15052837", "15017323", "15063424"]
+
+
+def job_poi_probe():
+    """생활 인프라(지도 위치 자료) 후보 찾기: 공공데이터포털 검색 결과, 자료 화면의 내려받기 단서, 표준데이터 오픈API 이용 가능 여부."""
+    out = {"search": {}, "pages": {}, "std_api": {}, "other": {}}
+    ids = list(POI_PROBE_IDS)
+    for q in POI_PROBE_Q:
+        try:
+            t = http("https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%s&operator=AND&perPage=20" % urllib.parse.quote(q), tries=2, timeout=60)
+            hits = []
+            for m in re.finditer(r'href="/data/(\d+)/(fileData|standard|openapi|linkedData)\.do[^"]*"[^>]*>(.*?)</a>', t, re.S):
+                nm = re.sub(r"<[^>]+>|\s+", " ", m.group(3)).strip()
+                if nm and [m.group(1), m.group(2)] not in [h[:2] for h in hits]:
+                    hits.append([m.group(1), m.group(2), nm[:120]])
+            out["search"][q] = hits[:20]
+            ids += [h[0] for h in hits[:6] if h[1] in ("fileData", "standard")]
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.5)
+    seen = set()
+    for pid in ids:
+        if pid in seen or len(seen) >= 120:
+            continue
+        seen.add(pid)
+        rec = {}
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=2, timeout=60)
+            except Exception as e:  # noqa: BLE001
+                rec[kind] = {"error": safe(e)}
+                continue
+            title = re.search(r"<title>(.*?)</title>", t, re.S)
+            body = re.sub(r"\s+", " ", t)
+            lines = sorted(set(re.findall(r".{0,160}(?:uddi:[0-9a-f-]+|fileDownload|FileDown|fileDown|DataDown|dataDown|tn_pubr_[a-z_]+|atchFileId|수정일|등록일|업데이트 주기|제공형태|파일명|데이터명).{0,200}", body)))
+            rec[kind] = {"title": title.group(1).strip()[:200] if title else None, "len": len(t), "uddi": sorted(set(re.findall(r"uddi:[0-9a-f-]+(?:_\d+)?", t))),
+                         "std_api": sorted(set(re.findall(r"tn_pubr_[a-z_]+", t))), "hints": [safe(x) for x in lines[:60]]}
+            if kind == "fileData" and rec[kind]["uddi"]:
+                break
+        try:
+            x = http("https://www.data.go.kr/dcat/metadata/%s" % pid, tries=2, timeout=60)
+            rec["dcat"] = safe(re.sub(r"\s+", " ", x)[:3000])
+        except Exception as e:  # noqa: BLE001
+            rec["dcat"] = {"error": safe(e)}
+        out["pages"][pid] = rec
+        time.sleep(0.4)
+    apis = sorted({a for r in out["pages"].values() for k in ("fileData", "standard") for a in ((r.get(k) or {}).get("std_api") or [])} |
+                  {"tn_pubr_public_elesch_mskul_lc_api", "tn_pubr_public_lbrry_api", "tn_pubr_public_cty_park_info_api", "tn_pubr_prkplce_info_api",
+                   "tn_pubr_public_trdit_mrkt_api", "tn_pubr_public_museum_artgr_info_api"})
+    for a in apis:
+        u = "https://api.data.go.kr/openapi/%s?serviceKey=%s&pageNo=1&numOfRows=2&type=json" % (a, urllib.parse.quote(KEY, safe=""))
+        try:
+            out["std_api"][a] = safe(http(u, tries=1, timeout=60)[:1500])
+        except Exception as e:  # noqa: BLE001
+            out["std_api"][a] = {"error": safe(e)}
+    for lab, u in (("localdata", "https://www.localdata.go.kr/devcenter/dataDown.do?menuNo=20001"), ("hira_file", "https://www.data.go.kr/data/15051059/fileData.do")):
+        try:
+            t = http(u, tries=1, timeout=60)
+            out["other"][lab] = {"len": len(t), "hints": sorted(set(re.findall(r".{0,120}(?:\.zip|\.csv|fileDown|dataDown|uddi:[0-9a-f-]+).{0,160}", re.sub(r"\s+", " ", t))))[:60]}
+        except Exception as e:  # noqa: BLE001
+            out["other"][lab] = {"error": safe(e)}
+    json.dump(out, open(OUT / "poi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["poi_probe"].update(pages=len(out["pages"]), std_api={k: (v[:80] if isinstance(v, str) else v) for k, v in out["std_api"].items()})
+
+
 RUN = {
+    "poi_probe": job_poi_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
