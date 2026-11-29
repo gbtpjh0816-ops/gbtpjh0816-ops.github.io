@@ -19,6 +19,7 @@ import html
 import io
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -532,7 +533,12 @@ def build_regional():
 
 
 if (UD / 'schools.csv.gz').exists():
-    dump(build_alimi(), OUT / 'uni.json')
+    # 대학알리미 원자료 모양이 바뀌어 묶기에 실패해도 다른 산학연 자료(월간 작업의 인구·식품 자료와 함께 올라감)는 막지 않는다:
+    # 지난 uni.json을 그대로 두고 작업 기록에 경고를 남긴다
+    try:
+        dump(build_alimi(), OUT / 'uni.json')
+    except Exception as e:  # noqa: BLE001
+        print('::warning::대학알리미 묶기 실패, 지난 data/sanhak/uni.json 유지: %r' % (e,), file=sys.stderr)
 
 
 # ── 점검: 합계가 원자료 행 수와 같은지 ──
