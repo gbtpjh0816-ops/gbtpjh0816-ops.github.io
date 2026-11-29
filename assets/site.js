@@ -1,9 +1,9 @@
-/* 행정학박사 박종혁의 지역산업·공간정보 스마트 분석 — 화면 전환, 그래프, 계산기 */
+/* 박종혁의 지역산업·공간정보 스마트 분석 — 화면 전환, 그래프, 계산기 */
 (function () {
   'use strict';
 
   var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
-  var SITE = '행정학박사 박종혁의 지역산업·공간정보 스마트 분석';
+  var SITE = '박종혁의 지역산업·공간정보 스마트 분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
 
@@ -595,7 +595,7 @@
         setT('받는 중… 0/' + m.files.length);
         jszip().then(function (JSZip) {
           var z = new JSZip(), done = 0, d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-          var readme = ['행정학박사 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) 원자료', '받은 날: ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' · 목록 기준일 ' + m.built, ''];
+          var readme = ['박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) 원자료', '받은 날: ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' · 목록 기준일 ' + m.built, ''];
           return m.files.reduce(function (p, f) {
             return p.then(function () { return rawText(f.path); }).then(function (t) {
               z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + m.files.length);
@@ -742,7 +742,7 @@
       shareBtn.hidden = false;
       shareBtn.textContent = os === 'desktop' ? '휴대폰으로 보내기' : '링크 보내기';
       shareBtn.addEventListener('click', function () {
-        navigator.share({ title: '행정학박사 박종혁의 지역산업·공간정보 스마트 분석', text: '전국·시도·시군구 지역산업 통계를 입체 지도로 봅니다.', url: SITE_URL }).catch(function () {});
+        navigator.share({ title: '박종혁의 지역산업·공간정보 스마트 분석', text: '전국·시도·시군구 지역산업 통계를 입체 지도로 봅니다.', url: SITE_URL }).catch(function () {});
       });
     }
     if (copyBtn) copyBtn.addEventListener('click', function () {

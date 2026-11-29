@@ -1,7 +1,7 @@
 {
   "packageId": "kr.gbstatistics.app",
   "host": "gbstatistics.kr",
-  "name": "행정학박사 박종혁의 지역산업·공간정보 스마트 분석",
+  "name": "박종혁의 지역산업·공간정보 스마트 분석",
   "launcherName": "지역산업통계",
   "display": "standalone",
   "themeColor": "#1D5674",
