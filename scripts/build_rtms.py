@@ -193,6 +193,31 @@ def asof_of(t):
     return date.fromisoformat(best) if best else None
 
 
+FIRST = {"apt_silv": "200706", "apt_rent": "201101", "rh_rent": "201101", "sh_rent": "201101", "offi_rent": "201101"}  # 그 밖은 200601(fetch_rtms.py 와 같음)
+
+
+def progress(t, cov):
+    """받기 진행: 받기 시작 달(API가 내주는 가장 이른 달)부터 마지막으로 받은 달까지 32개 시군구×달 가운데 마친 수."""
+    if not cov:
+        return None
+    first = FIRST.get(t, "200601")
+    try:
+        pf = (json.loads((D / "probe.json").read_text(encoding="utf-8")).get("types") or {}).get(t, {}).get("first")
+        if pf:
+            first = min(first, pf)
+    except (OSError, ValueError):
+        pass
+    last = max(v[1] for v in cov.values())
+    n_all = len(SGG) * (mi(last) - mi(first) + 1)
+    p = RAW / t / "_index.csv"
+    done = set()
+    with open(p, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if first <= r["DEAL_YMD"] <= last:
+                done.add((ALIAS.get(r["LAWD_CD"], r["LAWD_CD"]), r["DEAL_YMD"]))
+    return {"first": first, "last": last, "done": len(done), "all": n_all, "from": min(v[0] for v in cov.values())}
+
+
 def coverage(t):
     """받기를 마친 시군구×달: 시군구별 (첫 달, 마지막 달, 마친 달 수)."""
     p = RAW / t / "_index.csv"
@@ -371,7 +396,7 @@ def main():
         cov = coverage(t)
         meta = {"name": TYPES[t][0], "kind": TYPES[t][1], "area": TYPES[t][3], "rows": info["rows"], "used": len(deals),
                 "cancel": info["cancel"], "share": info["share"], "bad": info["bad"], "fields": info["fields"],
-                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}}
+                "asof": asof.isoformat() if asof else None, "cov": {c: v for c, v in sorted(cov.items())}, "got": progress(t, cov)}
         if agg:
             meta.update(t0=agg["t0"], t1=agg["t1"], done=agg["done"], keys=agg["keys"])
             summ["tot"][t] = agg["tot"]
