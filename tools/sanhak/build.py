@@ -302,35 +302,39 @@ D['nst'] = {'cols': h, 'rows': [[x[0]] + [n_of(c) for c in x[1:]] for x in rows]
 h, rows = rows_of('uni_tenant')
 D['uni'] = {'cols': h, 'rows': [[int(x[0]), x[1]] + [n_of(c) for c in x[2:]] for x in rows]}
 
-# ═════════ 8. 대학알리미(한국대학교육협의회 오픈API, scripts/fetch_place.py 'uni') ═════════
+# ═════════ 8. 대학알리미(한국대학교육협의회 오픈API, scripts/fetch_place.py 'uni') → data/sanhak/uni.json ═════════
+# 대학 화면에서만 읽는 따로 된 파일이다. 학교 이름은 기관 이름이라 그대로 싣는다(사람 이름·연락처는 원자료에 없음).
 UD = ROOT / 'data/raw/place/uni'
 ZN = dict(TO_K)
 ZN.update({'서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천', '광주광역시': '광주', '대전광역시': '대전', '울산광역시': '울산',
            '세종특별자치시': '세종', '경기도': '경기', '강원특별자치도': '강원', '충청북도': '충북', '충청남도': '충남', '전북특별자치도': '전북', '전라남도': '전남',
            '경상북도': '경북', '경상남도': '경남', '제주특별자치도': '제주', '제주도': '제주', '전라북도': '전북', '강원도': '강원'})
-# 산학협력(학교별) 항목: (키, 화면 이름, 단위, 기능, 원자료 칸(여럿이면 더함))
+COOP_OP = {  # 산학협력(학교별) 기능 → 원자료 이름(공공데이터포털 명세)
+    'getStdnStupSuptCstt': '학생의 창업 및 창업지원 현황', 'getTcherStupSuptCstt': '교원의 창업 및 창업지원 현황', 'getStupEdcSuptCstt': '창업교육 지원 현황',
+    'getGrndsPrcOperCstt': '현장실습 운영 현황', 'getCsptDsgnOperCstt': '캡스톤디자인 운영 현황', 'getCntrctmjrInstOperCstt': '계약학과 설치·운영 현황',
+    'getOrdmthEdcCrseInstOper': '주문식 교육과정 설치·운영 현황'}
+# 화면 항목: (키, 화면 이름, 단위, 기능, 더할 원자료 칸, 원자료 칸 이름)
 COOP_M = [
-    ('stu_n', '학생 창업자', '명', 'getStdnStupSuptCstt', ['indctVal2']),
-    ('stu_firm', '학생 창업기업(교내·교외)', '곳', 'getStdnStupSuptCstt', ['indctVal3', 'indctVal4']),
-    ('stu_emp', '학생 창업기업 고용', '명', 'getStdnStupSuptCstt', ['indctVal5']),
-    ('stu_sales', '학생 창업기업 매출액', '원', 'getStdnStupSuptCstt', ['indctVal6']),
-    ('tch_n', '교원 창업자', '명', 'getTcherStupSuptCstt', ['indctVal2']),
-    ('tch_firm', '교원 창업기업(교내·교외)', '곳', 'getTcherStupSuptCstt', ['indctVal3', 'indctVal4']),
-    ('tch_sales', '교원 창업기업 매출액', '원', 'getTcherStupSuptCstt', ['indctVal6']),
-    ('edu_take', '창업강좌 이수자', '명', 'getStupEdcSuptCstt', ['indctVal3', 'indctVal5', 'indctVal7', 'indctVal9']),
-    ('club', '창업동아리', '개', 'getStupEdcSuptCstt', ['indctVal10']),
-    ('club_n', '창업동아리 참여', '명', 'getStupEdcSuptCstt', ['indctVal11']),
-    ('field', '현장실습 이수학생', '명', 'getGrndsPrcOperCstt', ['indctVal9']),
-    ('capstone', '캡스톤디자인 이수학생', '명', 'getCsptDsgnOperCstt', ['indctVal9']),
-    ('contract', '계약학과 재학생', '명', 'getCntrctmjrInstOperCstt', ['indctVal11']),
-    ('order', '주문식교육과정 참여학생', '명', 'getOrdmthEdcCrseInstOper', ['indctVal8']),
+    ('stu_firm', '학생 창업기업', '곳', 'getStdnStupSuptCstt', ['indctVal3', 'indctVal4'], '교내창업기업수 + 교외창업기업수'),
+    ('stu_n', '학생 창업자', '명', 'getStdnStupSuptCstt', ['indctVal2'], '창업자수'),
+    ('stu_emp', '학생 창업기업 고용', '명', 'getStdnStupSuptCstt', ['indctVal5'], '창업기업고용인원수'),
+    ('stu_sales', '학생 창업기업 매출액', '백만 원', 'getStdnStupSuptCstt', ['indctVal6'], '창업기업매출액(원)'),
+    ('tch_firm', '교원 창업기업', '곳', 'getTcherStupSuptCstt', ['indctVal3', 'indctVal4'], '교내창업기업수 + 교외창업기업수'),
+    ('tch_n', '교원 창업자', '명', 'getTcherStupSuptCstt', ['indctVal2'], '창업자수'),
+    ('tch_emp', '교원 창업기업 고용', '명', 'getTcherStupSuptCstt', ['indctVal5'], '창업기업고용인원수'),
+    ('edu_take', '창업강좌 이수자', '명', 'getStupEdcSuptCstt', ['indctVal3', 'indctVal5', 'indctVal7', 'indctVal9'], '교양·전공 이론형·실습형 과목 이수자수 합계'),
+    ('club', '창업동아리', '개', 'getStupEdcSuptCstt', ['indctVal10'], '창업동아리수'),
+    ('club_n', '창업동아리 참여', '명', 'getStupEdcSuptCstt', ['indctVal11'], '창업동아리참여인원수'),
+    ('field', '현장실습 이수학생', '명', 'getGrndsPrcOperCstt', ['indctVal9'], '이수학생수(학과·학기별 합계)'),
+    ('capstone', '캡스톤디자인 이수학생', '명', 'getCsptDsgnOperCstt', ['indctVal9'], '해당학과이수학생수(교과목별 합계)'),
+    ('contract', '계약학과 재학생', '명', 'getCntrctmjrInstOperCstt', ['indctVal11'], '재학생수(계약학과별 합계)'),
+    ('order', '주문식 교육과정 참여학생', '명', 'getOrdmthEdcCrseInstOper', ['indctVal8'], '참여학생수(과정별 합계)'),
 ]
 
 
 def urows(name):
-    t = gzip.open(UD / (name + '.csv.gz'), 'rt', encoding='utf-8').read()
-    r = list(csv.DictReader(io.StringIO(t)))
-    return [{k: (v or '').strip() for k, v in x.items()} for x in r]
+    with gzip.open(UD / (name + '.csv.gz'), 'rt', encoding='utf-8') as f:
+        return [{k: (v or '').strip() for k, v in x.items()} for x in csv.DictReader(f)]
 
 
 def fnum(s):
@@ -341,58 +345,74 @@ def fnum(s):
         return None
 
 
+def r2(v):
+    v = round(v, 2)
+    return int(v) if v == int(v) else v
+
+
 def build_alimi():
     lg = json.load(open(ROOT / 'data/raw/place/log_uni.json', encoding='utf-8'))
-    A = {'fetched': (lg.get('finished') or '')[:10]}
+    lgj = (lg.get('jobs') or {}).get('uni', lg)
+    A = {'fetched': (lg.get('finished') or '')[:10], 'src': {'org': '한국대학교육협의회', 'stat': '대학알리미 대학공시', 'url': 'https://www.data.go.kr/data/15158626/openapi.do'}}
     S = urows('schools')
     yrs = sorted({x['요청 공시연도'] for x in S})
-    sk = {}       # (연도, 학교아이디) → 시도
-    nb = {}       # 연도 → 시도 → 학교종류 → 수
-    kinds = Counter()
-    bad = Counter()
+    sk, nb, bad = {}, {}, Counter()
     for x in S:
         y, k = x['요청 공시연도'], ZN.get(x.get('znNm', ''))
         if not k:
             bad[x.get('znNm', '')] += 1
             continue
         sk[(y, x['schlId'])] = k
-        kd = x.get('schlKndNm') or x.get('schlDivNm') or '기타'
-        kinds[kd] += 1
+        kd = x.get('schlDivNm') or '기타'
         nb.setdefault(y, {}).setdefault(k, Counter())[kd] += 1
+    kinds = Counter()
+    for y, v in nb.items():
+        for c in v.values():
+            kinds.update(c)
     A['years'] = yrs
-    A['kinds'] = [k for k, _ in kinds.most_common()]
+    A['kinds'] = [k for k, _ in sorted(kinds.items(), key=lambda x: (-x[1], x[0]))]
     A['n'] = {y: {k: dict(sorted(c.items())) for k, c in sorted(v.items())} for y, v in sorted(nb.items())}
-    A['zn_unmatched'] = dict(bad)
-    ly = yrs[-1]
-    A['list'] = sorted([[x['schlId'], x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), ZN.get(x.get('znNm', ''), ''), x.get('schlKndNm') or x.get('schlDivNm', ''), x.get('estbDivNm', '')]
-                        for x in S if x['요청 공시연도'] == ly], key=lambda r: (r[3], r[1], r[2]))
+    A['zn_unmatched'] = dict(sorted(bad.items()))
     # 산학협력: 학교별 값을 연도·시도로 더한다
-    co = {'m': [], 'years': []}
-    cache = {}
-    for key, nm, u, op, cols in COOP_M:
-        if op not in cache:
-            p = UD / ('coop_' + op + '.csv.gz')
-            cache[op] = urows('coop_' + op) if p.exists() else []
-        by, sch = {}, {}
+    cache = {op: (urows('coop_' + op) if (UD / ('coop_' + op + '.csv.gz')).exists() else []) for op in COOP_OP}
+    cy = sorted({x['요청 공시연도'] for op in cache for x in cache[op]})
+    sch = {}  # 연도 → 학교아이디 → [항목 값]
+    A['coop'] = {'years': cy, 'ops': COOP_OP, 'm': []}
+    for mi, (key, nm, u, op, cols, raw) in enumerate(COOP_M):
+        by, nat = {}, {}
         for x in cache[op]:
             y, sid = x['요청 공시연도'], x['요청 학교아이디'] or x.get('schlId', '')
             k = sk.get((y, sid))
             v = sum(fnum(x.get(c)) or 0 for c in cols)
+            if key.endswith('_sales'):
+                v = v / 1e6
             if not k:
                 continue
             by.setdefault(y, Counter())[k] += v
-            sch.setdefault(y, Counter())[sid] += v
-        co['m'].append({'k': key, 'nm': nm, 'u': u, 'op': op, 'by': {y: {k: round(v, 2) for k, v in sorted(c.items())} for y, c in sorted(by.items())},
-                        'sch': {y: {s: round(v, 2) for s, v in sorted(c.items()) if v} for y, c in sorted(sch.items())}})
-        co['years'] = sorted(set(co['years']) | set(by))
-    A['coop'] = co
-    A['coop_have'] = lg.get('coop_years', {})
+            nat[y] = nat.get(y, 0) + v
+            sch.setdefault(y, {}).setdefault(sid, [0] * len(COOP_M))[mi] += v
+        A['coop']['m'].append({'k': key, 'nm': nm, 'u': u, 'op': op, 'raw': raw,
+                               'by': {y: {k: r2(v) for k, v in sorted(c.items())} for y, c in sorted(by.items())},
+                               'nat': {y: r2(v) for y, v in sorted(nat.items())}})
+    names = {(x['요청 공시연도'], x['schlId']): [x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')] for x in S}
+    A['coop']['sch'] = {y: sorted([[sid] + names.get((y, sid), ['', '', '', '']) + [sk.get((y, sid), '')] + [r2(v) for v in vals] for sid, vals in d.items()],
+                                  key=lambda r: (K.index(r[5]) if r[5] in K else 99, r[1], r[2])) for y, d in sorted(sch.items())}
+    A['coop']['have'] = lgj.get('coop_years', {})
+    # 최근 연도 학교 목록(본교·분교 포함)
+    ly = yrs[-1] if yrs else ''
+    A['list'] = sorted([[x['schlId'], x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), ZN.get(x.get('znNm', ''), ''), x.get('schlDivNm', ''), x.get('estbDivNm', '')]
+                        for x in S if x['요청 공시연도'] == ly and ZN.get(x.get('znNm', ''))], key=lambda r: (K.index(r[3]), r[1], r[2]))
+    A['reg'] = build_regional()
     return A
 
 
-UD = ROOT / 'data/raw/place/uni'
+def build_regional():
+    return []
+
+
 if (UD / 'schools.csv.gz').exists():
-    D['alimi'] = build_alimi()
+    dump(build_alimi(), OUT / 'uni.json')
+
 
 # ── 점검: 합계가 원자료 행 수와 같은지 ──
 assert V['n'] == INFO['venture']['rows'] == sum(V['by'][k]['n'] for k in K)
