@@ -793,13 +793,13 @@ def b_large():
     head, rows = rows_of("large")
     if not head:
         return []
-    ni = find(head, r"^사업장명$", r"사업장명")
-    si = find(head, r"^업태구분명$", r"업태구분", r"점포구분")
-    st = find(head, r"^영업상태명$", r"영업상태명")
-    ra, ja = find(head, r"도로명전체주소", r"도로명주소"), find(head, r"소재지전체주소", r"지번주소")
+    ni = find(head, r"^사업장명$", r"사업장명", r"^bplcnm$")
+    si = find(head, r"^업태구분명$", r"업태구분", r"점포구분", r"^uptaenm$")
+    st = find(head, r"^영업상태명$", r"영업상태명", r"^trdstatenm$")
+    ra, ja = find(head, r"도로명전체주소", r"도로명주소", r"^rdnwhladdr$"), find(head, r"소재지전체주소", r"지번주소", r"^sitewhladdr$")
     la, lo = find(head, r"^위도$"), find(head, r"^경도$")
-    ai = find(head, r"^매장면적$", r"매장면적")
-    di = find(head, r"데이터갱신일자", r"최종수정시점")
+    ai = find(head, r"^매장면적$", r"매장면적", r"^(totarea|sitearea)$")
+    di = find(head, r"데이터갱신일자", r"최종수정시점", r"^(updatedt|lastmodts)$")
     out, best = [], ""
     for r in rows:
         r = r + [""] * (len(head) - len(r))
@@ -1000,6 +1000,12 @@ def write(pts, stores, scnt, how, check):
                      "n": sum(sggs[s].get(cat, 0) for s in sggs)}
         if cat in CATNOTE:
             cats[cat]["note"] = CATNOTE[cat]
+        if cat == "bus":   # 원자료에 정류장이 거의 없는 시군구(음식점 수의 5% 미만): 지도에서 '없음'으로 읽지 않게 적어 둔다
+            food = Counter(p.sgg for p in bycat.get("food") or [])
+            gaps = {g: sggs[g].get("bus", 0) for g in sorted(food) if food[g] >= 100 and sggs[g].get("bus", 0) < food[g] * 0.05}
+            if gaps:
+                cats[cat]["gaps"] = gaps
+                cats[cat]["note"] = "원자료에 정류장이 거의 없는 시군구: " + "·".join(LAWD.full(g) for g in gaps)
         if mode == "sgg" and cat in STRIP:
             cats[cat]["addr"] = "short"   # 주소 앞의 시도·시군구 이름을 뺌(sgg.<코드>.n 을 앞에 붙이면 전체 주소)
     # 시군구 중심(상가 점의 가운데값, 없으면 모든 점)과 범위
@@ -1102,8 +1108,8 @@ def readme(cats, stat):
          "부동산 지도(land/)의 시설 겹쳐 보기와 '주변' 탭이 읽는 자료입니다. 공공데이터포털의 파일·표준데이터만 씁니다(카카오·네이버 검색 결과는 저장하지 않음).",
          "`tools/poi/build.py`가 `data/raw/place/poi/`(GitHub 작업에서 받은 원자료)로 만들고, `.github/workflows/poi.yml`이 매월 다시 받아 올립니다.", "",
          "## 파일", "",
-         "- `index.json` — `{\"built\": 시각, \"cats\": {분류: {name, group, src, portal, asof, files, n, addr?, note?}}, \"sgg\": {시군구코드: {n, c, b, 분류: 개수}}}`",
-         "  - `group`: 교통·교육·생활·의료·공공 / `files`: `all`(전국 한 파일) 또는 `sgg`(시군구별 파일) / `n`: 전국 점 수 / `note`: 자료 범위에 대한 짧은 설명(있는 분류만)",
+         "- `index.json` — `{\"built\": 시각, \"cats\": {분류: {name, group, src, portal, asof, files, n, addr?, note?, gaps?}}, \"sgg\": {시군구코드: {n, c, b, 분류: 개수}}}`",
+         "  - `group`: 교통·교육·생활·의료·공공 / `files`: `all`(전국 한 파일) 또는 `sgg`(시군구별 파일) / `n`: 전국 점 수 / `note`: 자료 범위에 대한 짧은 설명(있는 분류만) / `gaps`: 원자료에 점이 거의 없는 시군구와 그 점 수(버스정류장)",
          "  - `sgg` 의 열쇠는 법정동코드 앞 5자리(실거래가 LAWD_CD 와 같음, 일반구가 있는 시는 구 단위). `n` 시도·시군구 이름, `c` 중심점 [위도, 경도](상가 점의 가운데값), `b` 범위 [남, 서, 북, 동]",
          "- `<분류>/all.json` 또는 `<분류>/<시군구코드>.json` — `{\"cat\", \"cols\", \"rows\"}`. `rows` 는 `cols` 순서의 배열, 위도·경도는 WGS84 소수 다섯째 자리",
          "  - 기본 열 `name, lat, lng, sub(구분), addr(주소)`. 버스정류장은 `name, lat, lng` 만",
@@ -1120,7 +1126,7 @@ def readme(cats, stat):
           "- 주소의 시군구와 좌표가 10km 넘게 어긋나면 좌표가 있는 쪽 시군구로 옮깁니다. 우리나라 밖 좌표는 뺍니다.",
           "- 지하철·도시철도역: 전국도시철도역사정보표준데이터(국가철도공단이 전국 도시철도 운영기관 자료를 모아 레일포털에 올리는 파일). 노선마다 따로 있는 같은 이름의 역을 1km 안끼리 하나로 묶고 노선을 ·로 잇습니다(좌표는 노선별 좌표의 평균).",
           "- 대형마트·백화점: 행정안전부 「생활_대규모점포」(지방자치단체 대규모점포 인허가 자료를 전국으로 모은 것)에서 영업 중인 곳만. 원자료 좌표(보정계수 없는 Bessel 중부원점TM, EPSG:5174)를 받을 때 WGS84 위도·경도로 바꿉니다(pyproj, 7변수 좌표 변환).",
-          "- 초·중·고등학교: 운영상태가 '운영'인 학교만. 버스정류장: 이름·자리(약 10m)가 같은 중복은 하나만.",
+          "- 초·중·고등학교: 운영상태가 '운영'인 학교만. 버스정류장: 이름·자리(약 10m)가 같은 중복은 하나만. 원자료에 정류장이 거의 없는 시군구(정류장 수가 음식점 수의 5% 미만)는 `index.json` 의 `cats.bus.gaps` 에 적습니다(지도에서 '주변에 없음'으로 읽지 않게).",
           "- 상가(상권)정보 업종(상권업종 대·중·소분류) → 분류: 음식 중 비알코올(카페) → 카페, 음식 중 주점 → 주점, 그 밖의 음식 → 음식점, 소분류 편의점 → 편의점, 슈퍼마켓 → 슈퍼마켓, "
           "입시·교과·외국어·음악·미술·컴퓨터·태권도/무술·전문자격/고시·기타 기술/직업 훈련·운전 학원 → 학원, 헬스장·수영장·골프 연습장·테니스장·탁구장·볼링장·종합 스포츠시설·스쿼시/라켓볼장·기타 스포츠시설·요가/필라테스 → 체육시설. "
           "약국·병원·의원은 건강보험심사평가원 자료를 씁니다.",

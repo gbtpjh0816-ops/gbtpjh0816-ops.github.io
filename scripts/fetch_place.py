@@ -1868,6 +1868,100 @@ def job_poi_large():
                                                      "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
 
 
+LARGE_API = "https://apis.data.go.kr/1741000/large_scale_retail_stores"
+
+
+def _items_of(j):
+    """공공데이터포털 오픈API JSON 응답 → (항목 목록, 전체 건수)."""
+    def walk(o):
+        if isinstance(o, dict):
+            for k in ("item", "items", "row", "rows", "data", "list"):
+                v = o.get(k)
+                if isinstance(v, list) and (not v or isinstance(v[0], dict)):
+                    return v
+            for v in o.values():
+                r = walk(v)
+                if r is not None:
+                    return r
+        return None
+    def total(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if re.sub(r"[_\s]", "", k).lower() in ("totalcount", "totcnt", "listtotalcount"):
+                    try:
+                        return int(v)
+                    except (TypeError, ValueError):
+                        pass
+                t = total(v)
+                if t is not None:
+                    return t
+        return None
+    return walk(j) or [], total(j)
+
+
+def job_poi_large_api():
+    """행정안전부 「생활_대규모점포 조회서비스」(오픈API 15154948, 자동승인): 인증키에 활용신청이 되어 있을 때만 받힌다.
+    좌표(EPSG:5174)는 WGS84 위도·경도 열로 더한다."""
+    errs, items, used = {}, [], None
+    for op in ("/info", "/getInfo", ""):
+        u = LARGE_API + op
+        try:
+            t = http("%s?serviceKey=%s&pageNo=1&numOfRows=100&returnType=json&type=json" % (u, urllib.parse.quote(KEY, safe="")), tries=2, timeout=90)
+            j = json.loads(t)
+        except Exception as e:  # noqa: BLE001
+            errs[u] = safe(e)[:200]
+            continue
+        its, tot = _items_of(j)
+        if not its:
+            errs[u] = "항목 없음: " + safe(json.dumps(j, ensure_ascii=False)[:300])
+            continue
+        used, items = u, list(its)
+        page = 1
+        while tot and len(items) < tot and page < 200:
+            page += 1
+            j = json.loads(http("%s?serviceKey=%s&pageNo=%d&numOfRows=100&returnType=json&type=json" % (u, urllib.parse.quote(KEY, safe=""), page), tries=3, timeout=90))
+            its, _t = _items_of(j)
+            if not its:
+                break
+            items += its
+            time.sleep(0.2)
+        break
+    LOG["jobs"]["poi_large_api"].update(errors=errs, used=used, rows=len(items))
+    if not items:
+        raise RuntimeError("받지 못함: %s" % json.dumps(errs, ensure_ascii=False)[:600])
+    head = sorted({k for it in items for k in it})
+    nk = {re.sub(r"[_\s]", "", k).lower(): k for k in head}
+    xk = next((nk[k] for k in ("x", "crdinfox", "xcrd", "좌표정보x", "좌표정보xepsg5174") if k in nk), None)
+    yk = next((nk[k] for k in ("y", "crdinfoy", "ycrd", "좌표정보y", "좌표정보yepsg5174") if k in nk), None)
+    tr = _tm5174() if xk and yk else None
+    rows = []
+    for it in items:
+        r = ["" if it.get(k) is None else str(it.get(k)) for k in head]
+        la = lo = ""
+        if tr:
+            try:
+                lo, la = tr.transform(float(str(it[xk]).replace(",", "")), float(str(it[yk]).replace(",", "")))
+                la, lo = "%.6f" % la, "%.6f" % lo
+            except (KeyError, ValueError, TypeError):
+                pass
+        rows.append(r + [la, lo])
+    poi_save("large", head + ["위도", "경도"], rows, {"pk": "15154948", "kind": "openapi", "file": "행정안전부_생활_대규모점포 조회서비스", "via": used,
+                                                      "crs": "EPSG:5174 → WGS84(pyproj, towgs84 7변수)" if tr else "좌표 변환 못함",
+                                                      "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
+
+
+def _first(*fns):
+    """앞의 방법이 실패하면 다음 방법(모두 실패하면 마지막 오류)."""
+    errs = []
+    for f in fns:
+        LOG["jobs"].setdefault(f.__name__.replace("job_", ""), {})
+        try:
+            return f()
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s: %s" % (f.__name__, safe(e)[:300]))
+    raise RuntimeError(" / ".join(errs))
+
+
 def job_poi_api_probe():
     """오픈API 자료 화면(POI_API_PAGES='번호 …')의 요청주소를 찾아 인증키로 한 쪽만 불러 본다(활용신청 여부 확인용, 목록만)."""
     out = {}
@@ -2092,7 +2186,7 @@ RUN = {
     "poi_hira": job_poi_hira,
     "poi_stores": job_poi_stores,
     "poi_subway": job_poi_subway,
-    "poi_large": job_poi_large,
+    "poi_large": lambda: _first(job_poi_large_api, job_poi_large),
     "poi_api_probe": job_poi_api_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
