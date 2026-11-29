@@ -1180,7 +1180,48 @@
     reportBtn(body, nm + ' 대학 산학협력 현황(' + ly + '년 공시)', USR0(), lines, USR0(),
       [{ h: '17개 시도 대학 산학협력 실적(' + ly + '년 공시)', head: ['시도', '공시 학교', mSF.nm, mTF.nm, mFD.nm, mCT.nm], widths: [1.2, 1.3, 1.6, 1.6, 1.8, 1.8], rows: KK().map(function (k) { return [k, fmt(nSch(k, sy)), fmt(mv(mSF, ly, k)), fmt(mv(mTF, ly, k)), fmt(mv(mFD, ly, k)), fmt(mv(mCT, ly, k))]; }).concat([['전국', fmt(natSch(sy)), fmt(mv(mSF, ly)), fmt(mv(mTF, ly)), fmt(mv(mFD, ly)), fmt(mv(mCT, ly))]]), src: USR0() }]);
   }
-  function regionalCards(cards, k0) { }
+  /* 지역별 공시 통계: 대학알리미가 계산해 공개한 시도 값(학교구분마다 최근 공시연도 2~3개)을 그대로 보여 준다 */
+  function uU(u) { return (u || '').replace(/^천원$/, '천 원').replace(/^백만원$/, '백만 원'); }
+  function regionalCards(cards, k0) {
+    var R = UA.reg && UA.reg.m || [];
+    if (!R.length) return;
+    var nm = k0, ops = [], seen = {};
+    R.forEach(function (e) { if (!seen[e.op]) { seen[e.op] = 1; ops.push(e); } });
+    if (!seen[st.ui]) st.ui = ops[0].op;
+    var divs = R.filter(function (e) { return e.op === st.ui; });
+    var e = divs.filter(function (x) { return x.div === st.ud; })[0] || divs.filter(function (x) { return x.divNm === '대학'; })[0] || divs[0]; st.ud = e.div;
+    var ys = e.years, yl = ys[ys.length - 1], il = ys.length - 1, u = uU(e.u);
+    var all = []; Object.keys(e.v).forEach(function (k) { e.v[k].forEach(function (v) { if (v != null) all.push(Math.abs(v)); }); });
+    var mx = Math.max.apply(null, all), dd = mx >= 1000 ? 0 : Math.min(2, Math.max.apply(null, all.map(function (v) { var s = String(v); return s.indexOf('.') >= 0 ? s.split('.')[1].length : 0; })));
+    function f(v) { return v == null ? '–' : fmt(v, dd) + u; }
+    var c = card(cards, '대학 교육·연구 여건(지역별 공시 통계)', '대학알리미가 학교구분·지역별로 계산해 공개한 값을 그대로 보여 줍니다. 공시연도 ' + ys.join('·') + '년. 점선은 전국 값입니다.', true);
+    var ct = el('div', 'sh-ctl'); c.appendChild(ct);
+    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지표 고르기');
+    var grp = {}; ops.forEach(function (x) { if (!grp[x.sname]) { grp[x.sname] = el('optgroup'); grp[x.sname].label = x.sname; sel.appendChild(grp[x.sname]); } var o = el('option', null, x.nm + (x.u ? '(' + uU(x.u) + ')' : '')); o.value = x.op; if (x.op === st.ui) o.selected = true; grp[x.sname].appendChild(o); });
+    sel.addEventListener('change', function () { st.ui = sel.value; redraw(); });
+    ct.appendChild(sel);
+    if (divs.length > 1) chips(ct, divs.map(function (x) { return [x.div, x.divNm]; }), e.div, function (v) { st.ud = v; redraw(); }, '학교구분');
+    var nat = e.v['전국'] ? e.v['전국'][il] : null;
+    var rows = KK().filter(function (k) { return e.v[k] && e.v[k][il] != null; }).map(function (k) { var a = e.v[k], n = e.n[k] || []; return { label: k, v: a[il], hi: k === k0, tip: ys.map(function (y, i) { return [y + '년 공시', f(a[i]) + (n[i] != null ? ' · ' + fmt(n[i]) + '곳' : '')]; }) }; }).sort(function (a, b) { return b.v - a.v; });
+    hbars(chartBox(c), rows, { fmt: f, ref: nat != null ? { v: nat, label: '전국' } : null, name: e.nm, aria: '시도별 ' + e.nm });
+    var hd = ['지역'].concat(ys.map(function (y) { return y + '년(' + (u || '값') + ')'; }), ys.map(function (y) { return y + '년 학교 수'; }));
+    tableView(c, hd, ['전국', '수도권', '비수도권'].concat(KK()).filter(function (k) { return e.v[k]; }).map(function (k) { return [k].concat(e.v[k].map(function (v) { return v == null ? '–' : fmt(v, dd); }), ys.map(function (y, i) { var n = e.n[k]; return n && n[i] != null ? fmt(n[i]) : '–'; })); }));
+    csv(c, '대학알리미_지역별_공시통계_전체', ['영역', '지표', '단위', '지표아이디', '원자료 기능', '학교구분', '지역', '공시연도', '값', '학교 수'], function () {
+      var out = []; R.forEach(function (x) { Object.keys(x.v).forEach(function (k) { x.years.forEach(function (y, i) { if (x.v[k][i] == null) return; out.push([x.sname, x.nm, x.u, x.id, x.fn, x.divNm, k, y, x.v[k][i], x.n[k] && x.n[k][i] != null ? x.n[k][i] : '']); }); }); }); return out;
+    });
+    src(c, USR('「' + e.fn + '」 지역별 통계(' + e.divNm + '), 지표 이름·단위는 원자료 주요지표 코드표(지표아이디 ' + e.id + ')'));
+    URP(c);
+    (function () {
+      var Lr = window.GBR ? GBR.rank({ items: rows.map(function (r) { return { name: r.label, v: r.v }; }), focus: k0, unit: u, d: dd, kind: u === '%' ? 'rate' : 'amount', what: yl + '년 공시 ' + e.divNm + ' ' + e.nm, ref: nat != null ? { name: '전국', v: nat } : null }) : [];
+      var a = e.v[k0];
+      if (a && il > 0 && a[il] != null && a[il - 1] != null) {
+        var g = Math.round((a[il] - a[il - 1]) * Math.pow(10, dd)) / Math.pow(10, dd);
+        Lr.push(nm + ' 값은 ' + ys[il - 1] + '년 ' + f(a[il - 1]) + '에서 ' + yl + '년 ' + RO(f(a[il])) + (g === 0 ? ' 같음' : ' ' + fmt(Math.abs(g), dd) + (u === '%' ? '%p' : u) + ' ' + (g > 0 ? '높아짐' : '낮아짐')));
+      }
+      if (e.v['수도권'] && e.v['비수도권'] && e.v['수도권'][il] != null && e.v['비수도권'][il] != null) Lr.push('수도권 ' + f(e.v['수도권'][il]) + ', 비수도권 ' + f(e.v['비수도권'][il]));
+      read(c, Lr);
+    })();
+  }
 
   /* ── 틀 ─────────────────────────────────── */
   var TABS = [['', '산학연 한눈에'], ['lab', '연구소기업'], ['venture', '벤처기업'], ['innobiz', '혁신형 중소기업'], ['bi', '창업보육 입주기업'], ['rnd', '연구개발특구·출연연'], ['uni', '대학·산학협력']];

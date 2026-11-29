@@ -412,8 +412,69 @@ def build_alimi():
     return A
 
 
+REG_SVC = [('faculty', '교원·연구'), ('finance', '재정'), ('edu', '교육여건')]
+REG_OP = {  # 지역별 통계 기능 → 명세(swagger)의 기능 이름. 지표 이름·단위는 원자료 '주요지표 코드표'(지표아이디)를 먼저 쓴다
+    'getRegionalGypsyScholarFacultyLectureChargeRatio': '비전임교원 강의담당비율', 'getRegionalForeignFullTimeFacultyCrntSt': '외국인 전임교원 현황',
+    'getRegionalFullTimeFacultyForPersonBookTranslatedBook': '전임교원 1인당 저역서', 'getRegionalFullTimeFacultyForPersonStudentNumberEnrolledStudent': '전임교원 1인당 학생수(재학생)',
+    'getRegionalFullTimeFacultyForPersonStudentNumberFixedNumber': '전임교원 1인당 학생수(편제정원기준)', 'getRegionalLectureChargeRatio': '전임교원 강의담당비율',
+    'getRegionalFullTimeFacultyInsideOfSchoolForPersonResearchGrant': '전임교원 교내 1인당 연구비', 'getRegionalFullTimeFacultyOutsideOfSchoolForPersonResearchGrant': '전임교원 교외 1인당 연구비',
+    'getRegionalFullTimeFacultyResearchCrntSt': '전임교원 연구 실적 현황', 'getRegionalFullTimeFacultyEnsureCrntSt': '전임교원 확보 현황',
+    'getRegionalEducationalExpensesReductionCrntSt': '학생 1인당 교육비 환원 현황', 'getRegionalTuitionCrntSt': '등록금 현황', 'getRegionalScholarshipBenefitCrntSt': '장학금 수혜 현황',
+    'getRegionalEducationExpensesLoanCrntSt': '학자금 대출 현황', 'getRegionalEducationExpensesLoanUseStudentRatioTuition': '학자금대출 이용학생비율(등록금(학비))',
+    'getRegionalSchoolGroundsAndBdsEnsureRate': '교지·교사 확보율', 'getRegionalDormitoryAcceptanceCrntSt': '기숙사 수용 현황', 'getRegionalLibraryBudgetCrntSt': '도서관예산 현황',
+    'getRegionalBasicPropertiesForProfitBurdenRate': '수익용 기본재산 부담률', 'getRegionalBasicPropertiesForprofitCrntSt': '수익용기본재산 확보 현황',
+    'getRegionalStudentForPersonDataPurchasePrice': '학생 1인당 자료 구입비'}
+
+
 def build_regional():
-    return []
+    """지역별 공시 통계(학교구분마다 최근 공시연도 2~3개): 대학알리미가 계산해 공개한 지역 값을 그대로 싣는다(평균·비율을 다시 계산하지 않음).
+    응답 모양이 두 가지다. ① znNm·indctFirst/Second/ThirdSvyYr·Val·SchlCnt  ② fieldVal7(지역)·fieldType4~6(연도)·fieldVal4~6(값)·fieldVal1~3(학교 수)."""
+    codes = urows('codes') if (UD / 'codes.csv.gz').exists() else []
+    KI = {}
+    for x in codes:
+        if x.get('코드 구분') == '주요지표' and x.get('cdid') and x['cdid'] not in KI:
+            KI[x['cdid']] = (x.get('cdnm', ''), x.get('rmk', ''))
+    DIV = {x['cdid']: x['cdnm'] for x in codes if x.get('코드 구분') == '학교종류' and x.get('cdid')}
+    out, dropped, seen = [], [], {}
+    for svc, sname in REG_SVC:
+        if not (UD / ('regional_' + svc + '.csv.gz')).exists():
+            continue
+        g = {}
+        for x in urows('regional_' + svc):
+            op, dv = x['기능'], x['요청 학교구분 코드']
+            if x.get('indctFirstSvyYr') or x.get('znNm'):
+                zn = x.get('znNm', '')
+                trip = [(x.get('indct%sSvyYr' % o, ''), x.get('indct%sVal' % o, ''), x.get('indct%sSchlCnt' % o, '')) for o in ('First', 'Second', 'Third')]
+            else:
+                zn = x.get('fieldVal7', '')
+                trip = [(x.get('fieldType%d' % (i + 4), ''), x.get('fieldVal%d' % (i + 4), ''), x.get('fieldVal%d' % (i + 1), '')) for i in range(3)]
+            k = '전국' if zn == '전체' else zn if zn in ('수도권', '비수도권') else ZN.get(zn)
+            if not k:
+                continue
+            e = g.setdefault((op, dv), {'id': x.get('indctId', ''), 'v': {}, 'n': {}})
+            for y, v, n in trip:
+                if re.fullmatch(r'\d{4}', y or '') and fnum(v) is not None:
+                    e['v'].setdefault(k, {})[y] = fnum(v)
+                    if fnum(n) is not None:
+                        e['n'].setdefault(k, {})[y] = int(fnum(n))
+        for op in REG_OP:
+            for dv in sorted({d for (o, d) in g if o == op}):
+                e = g[(op, dv)]
+                ys = sorted({y for k in e['v'] for y in e['v'][k]})
+                vals = [e['v'].get(k, {}).get(y) for k in K for y in ys]
+                if not ys or not any(vals):
+                    dropped.append([op, dv, '값이 모두 0이거나 없음'])
+                    continue
+                sig = (dv, tuple(ys), tuple(vals))
+                if sig in seen:  # 다른 기능과 값이 모두 같으면(원자료 오류로 보임) 뒤의 것은 싣지 않는다
+                    dropped.append([op, dv, '값이 %s와 모두 같음' % seen[sig]])
+                    continue
+                seen[sig] = op
+                nm, u = KI.get(e['id'], ('', ''))
+                out.append({'svc': svc, 'sname': sname, 'op': op, 'fn': REG_OP[op], 'id': e['id'], 'nm': nm or REG_OP[op], 'u': u, 'div': dv, 'divNm': DIV.get(dv, dv), 'years': ys,
+                            'v': {k: [e['v'].get(k, {}).get(y) for y in ys] for k in ['전국', '수도권', '비수도권'] + K if k in e['v']},
+                            'n': {k: [e['n'].get(k, {}).get(y) for y in ys] for k in ['전국'] + K if k in e['n']}})
+    return {'m': out, 'dropped': dropped}
 
 
 if (UD / 'schools.csv.gz').exists():
