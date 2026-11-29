@@ -2113,4 +2113,5 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .sanhak table.mini th.num { font-family: inherit; } /* 숫자 칸 머리글은 한글이라 본문 글꼴로(숫자는 그대로 고정폭) */
 .sh-pair { align-items: start; }
 @media (max-width: 560px) { .sanhak .ec-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .sanhak .ec-tab { padding: 9px 6px; } .sanhak .ec-tab:last-child:nth-child(odd) { grid-column: 1 / -1; } } /* 화면 일곱 개가 휴대전화에서도 다 보이게 두 칸씩(마지막 하나는 한 줄) */
+.ms-grid a[href="#sanhak/uni"]:last-child:nth-child(odd) { grid-column: 1 / -1; } /* 휴대폰 전체 메뉴: 산학연 바로 가기 일곱째 칸은 한 줄을 다 쓴다 */
 .sanhak .chart text.sh-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
