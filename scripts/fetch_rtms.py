@@ -30,6 +30,7 @@ KST = timezone(timedelta(hours=9))
 NOW = datetime.now(KST)
 UA = {"User-Agent": "Mozilla/5.0 (gbstatistics.kr public data fetch)"}
 BASE = "https://apis.data.go.kr/1613000/"
+FATAL = ("결과코드 20", "결과코드 22", "결과코드 30", "결과코드 31", "결과코드 32", "SERVICE_KEY", "LIMITED", "ACCESS_DENIED")
 
 # 유형 코드 → (이름, 서비스 경로)
 TYPES = {
@@ -144,6 +145,7 @@ def main():
         new, calls, err = [], 0, None
         fields = set(head[2:]) if head else set()
         got = []
+        fatal = False
         for c in SGG:
             for ym in months:
                 page = 1
@@ -152,6 +154,9 @@ def main():
                         items, total = call(path, c, ym, page)
                     except Exception as e:  # noqa: BLE001
                         err = "%s %s %s" % (c, ym, str(e)[:160]); items, total = None, 0
+                        # 인증키 미등록·사용 거부·호출 한도 초과는 더 불러도 소용없으니 이 유형을 멈춘다
+                        if any(k in str(e) for k in FATAL):
+                            fatal = True
                     calls += 1
                     if items is None:
                         break
@@ -161,9 +166,9 @@ def main():
                     if page * 1000 >= total or not items:
                         break
                     page += 1
-                if fatal(err):
+                if fatal:
                     break
-            if fatal(err):
+            if fatal:
                 break
         if not got and not keep:
             log["types"][t] = {"name": nm, "calls": calls, "rows": 0, "error": err}
