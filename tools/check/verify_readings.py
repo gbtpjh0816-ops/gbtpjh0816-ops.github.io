@@ -185,16 +185,20 @@ def nums_in(text):
     return [num(x) for x in re.findall(r"[−+\-]?\d[\d,]*(?:\.\d+)?", text)]
 
 
-def find_row(rows, label):
+UNIT_WORDS = re.compile(r"[\d,.\s%+−\-·]|명|개|곳|억|만|원|달러|호|위|배|조|천|백|년|월|p|㎡|t|kg")
+
+
+def find_rows(rows, label):
+    """같은 이름으로 시작하는 줄을 모두(카드 안에 같은 지역이 여러 지표 막대로 나올 수 있음)."""
     names = {label} | SHORT.get(label, set())
+    out = []
     for r in rows:
         if not r:
             continue
-        c0 = r[0].replace("★ ", "")
-        for nm in names:
-            if c0 == nm or c0.startswith(nm + " (") or c0.startswith(nm + "(") or (len(nm) >= 3 and c0.startswith(nm)):
-                return r
-    return None
+        c0 = r[0].replace("★ ", "").strip()
+        if any(c0 == nm or c0.startswith(nm + " (") or c0.startswith(nm + "(") for nm in names):
+            out.append(r)
+    return out
 
 
 def check_rows(line, rows):
@@ -202,13 +206,17 @@ def check_rows(line, rows):
     ok, bad = 0, []
     for label, inside in re.findall(r"([가-힣A-Za-z·\s]{2,30}?)\(([^()]*\d[^()]*)\)", line):
         label = label.strip().split(" ")[-1] if len(label.strip().split(" ")[-1]) >= 2 else label.strip()
-        row = find_row(rows, label)
-        if not row:
+        if UNIT_WORDS.sub("", inside).strip():  # 괄호 안이 값이 아니라 설명(예: 입지계수 1.25 이상)이면 건너뜀
             continue
+        rs = find_rows(rows, label)
+        if not rs:
+            continue
+        row = rs[0]
         have = set()
-        for c in row[1:]:
-            for x in nums_in(c):
-                have.add(x)
+        for rr in rs:
+            for c in rr[1:]:
+                for x in nums_in(c):
+                    have.add(x)
         want = nums_in(inside)
         if not want:
             continue
