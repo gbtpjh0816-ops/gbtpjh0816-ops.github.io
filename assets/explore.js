@@ -1591,29 +1591,53 @@
     });
     (m.overlay || []).forEach(function (d) { S('path', { d: d, 'class': 'm-line' }, over); });
     m.items.filter(function (it) { return it.current; }).forEach(function (it) { S('path', { d: it.d, 'class': 'm-side up' }, labs); S('path', { d: it.d, 'class': 'm-face ' + it.cls + ' up on cur' }, labs); });
-    // 이름표: 화면 크기에 맞춰 글자 크기를 정하고, 너무 작은 지역은 이름을 숨긴다(휴대폰은 조금 크게)
-    var narrow = (box.clientWidth || 500) < 560, px = narrow ? 12.5 : 11.5;
+    // 이름표: 화면 크기에 맞춰 글자 크기를 정한다(휴대폰은 조금 크게).
+    // 지역 안에 들어가면 안에, 작은 지역(서울·대전·광주·울산·세종 등)은 바깥 빈 곳에 이름표를 달고 가는 선으로 잇는다.
+    // 다른 이름표와 겹치는 자리는 쓰지 않는다. 지역이 아주 많은 지도(시군구 전국)는 바깥 이름표 없이 들어가는 곳만 쓴다.
+    var narrow = (box.clientWidth || 500) < 560, px = narrow ? 13 : 12;
     var k2 = m.w / (box.clientWidth || 500), fs = px * k2, placed = [];
-    // 칠한 색이 진하면 흰 글자, 옅으면 검은 글자로(테마와 상관없이 글자가 바탕에 묻히지 않게)
-    var lumCache = {};
-    function darkFill(el2) {
-      var f = getComputedStyle(el2).fill || '', k = f;
-      if (lumCache[k] != null) return lumCache[k];
-      var mm = f.match(/\d+(\.\d+)?/g), L = 1;
-      if (mm && mm.length >= 3) { var c = mm.slice(0, 3).map(function (x) { x = +x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
-      return (lumCache[k] = L < 0.28);
-    }
+    var few = m.items.filter(function (it) { return it.x != null && !it.nolabel; }).length <= 40;
+    var lead = S('g', { 'class': 'm-leads' }, labs);
+    function darkFill(el2) { return needWhite(getComputedStyle(el2).fill); }
+    function hit(rc) { return placed.some(function (p) { return !(rc[2] < p[0] || rc[0] > p[2] || rc[3] < p[1] || rc[1] > p[3]); }); }
+    var pad = 3 * k2;
     nodes.map(function (n) { var bb = n[0].getBBox(); return { n: n, bb: bb, a: bb.width * bb.height }; })
       .sort(function (p, q) { return (q.n[1].current ? 1e12 : q.a) - (p.n[1].current ? 1e12 : p.a); })
       .forEach(function (o) {
         var it = o.n[1]; if (it.x == null || it.nolabel) return;
-        var tw = V.tw(it.label, px, 600) * k2, y = it.y + (it.current ? -14 : 0);
-        if (!it.current && (o.bb.width < tw * 0.62 || o.bb.height < fs * 0.9)) return;
-        var rc = [it.x - tw / 2 - 3 * k2, y - fs * 0.66, it.x + tw / 2 + 3 * k2, y + fs * 0.72]; // 글자가 그려지는 실제 높이(기준선 y + 0.35em 위아래)를 덮는다
-        if (!it.current && placed.some(function (p) { return !(rc[2] < p[0] || rc[0] > p[2] || rc[3] < p[1] || rc[1] > p[3]); })) return;
-        placed.push(rc);
-        var t = T(labs, it.x, y + fs * 0.35, it.label, 'm-lab' + (it.current ? ' cur' : '') + (darkFill(o.n[0]) ? ' on-dark' : ' on-light'), 'middle');
-        t.setAttribute('font-size', fs.toFixed(1));
+        var cls = 'm-lab' + (it.current ? ' cur' : '');
+        var t = T(labs, it.x, 0, it.label, cls, 'middle'); t.setAttribute('font-size', fs.toFixed(1));
+        var tw = 0; try { tw = t.getComputedTextLength(); } catch (e) { tw = 0; } if (!tw) tw = V.tw(it.label, px, 700) * k2;
+        var hh = fs * 1.15, y0 = it.y + (it.current ? -14 : 0);
+        var rcAt = function (cx, cy) { return [cx - tw / 2 - pad, cy - hh / 2 - pad * 0.5, cx + tw / 2 + pad, cy + hh / 2 + pad * 0.5]; };
+        var inside = o.bb.width >= tw * 0.9 && o.bb.height >= hh * 1.05;
+        var rc = rcAt(it.x, y0);
+        if ((inside || it.current) && !hit(rc)) { // 지역 안
+          placed.push(rc); t.setAttribute('y', (y0 + fs * 0.35).toFixed(1));
+          t.setAttribute('class', cls + (darkFill(o.n[0]) ? ' on-dark' : ' on-light')); return;
+        }
+        if (!few) { t.remove(); return; }
+        // 바깥 이름표: 가까운 자리부터 8방향 × 3거리로 찾아 첫 빈자리에
+        var best = null, dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+        for (var r = 0; r < 4 && !best; r++) {
+          var dist = (r + 1) * hh * 1.1;
+          for (var d = 0; d < dirs.length; d++) {
+            var cx = it.x + dirs[d][0] * (dist + (dirs[d][0] ? tw / 2 : 0)), cy = y0 + dirs[d][1] * dist;
+            var q = rcAt(cx, cy);
+            if (q[0] < 0 || q[2] > m.w || q[1] < 0 || q[3] > H) continue;
+            if (!hit(q)) { best = [cx, cy, q]; break; }
+          }
+        }
+        if (!best) { t.remove(); return; }
+        placed.push(best[2]);
+        // 잇는 선(지역 가운데 점 → 이름표 가장자리)과 이름표 바탕(어느 색 위에서도 읽히게)
+        var ex = Math.max(best[2][0], Math.min(it.x, best[2][2])), ey = Math.max(best[2][1], Math.min(y0, best[2][3]));
+        S('line', { x1: it.x, y1: y0, x2: ex, y2: ey, 'class': 'm-lead' }, lead);
+        S('circle', { cx: it.x, cy: y0, r: (2.2 * k2).toFixed(2), 'class': 'm-dot' }, lead);
+        var bgR = S('rect', { x: best[2][0], y: best[2][1], width: best[2][2] - best[2][0], height: best[2][3] - best[2][1], rx: (4 * k2).toFixed(1), 'class': 'm-chip' }, labs);
+        labs.insertBefore(bgR, t);
+        t.setAttribute('x', best[0].toFixed(1)); t.setAttribute('y', (best[1] + fs * 0.35).toFixed(1));
+        t.setAttribute('class', cls + ' on-chip');
       });
   }
 
@@ -2712,6 +2736,26 @@
     }
     return null;
   }
+  // CSS 색(rgb()·color(srgb 0~1)·기타)을 상대 휘도(0~1)로. color-mix로 만든 색은 color(srgb …) 꼴이라 0~1 값을 그대로 읽어야 한다
+  var LUM = {}, lumCv = null;
+  function cssLum(f) {
+    f = String(f || ''); if (LUM[f] != null) return LUM[f];
+    var c = null, m;
+    if ((m = f.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/))) c = [+m[1] / 255, +m[2] / 255, +m[3] / 255];
+    else if ((m = f.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/))) c = [+m[1], +m[2], +m[3]];
+    else {
+      try { // 그 밖의 표기는 1점 그림으로 바꿔 읽는다
+        lumCv = lumCv || document.createElement('canvas'); lumCv.width = lumCv.height = 1;
+        var cx = lumCv.getContext('2d', { willReadFrequently: true }); cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = f; cx.fillRect(0, 0, 1, 1);
+        var d = cx.getImageData(0, 0, 1, 1).data; c = [d[0] / 255, d[1] / 255, d[2] / 255];
+      } catch (e) { c = null; }
+    }
+    var L = 1;
+    if (c) { c = c.map(function (x) { return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+    return (LUM[f] = L);
+  }
+  // 바탕색에 흰 글자와 짙은 글자 중 대비가 더 큰 쪽(대비 1.05/(L+0.05) 대 (L+0.05)/0.058이 같아지는 곳 ≈ 0.19)
+  function needWhite(f) { return cssLum(f) < 0.19; }
   function ipName(r) { return r.id === '00' ? '전국' : fullName(r); }
   // 보고서 본문용 짧은 이름: 첫 문장과 제목·근거표에는 정식 이름을 쓰고, 그 뒤 문장에서는 짧게 쓴다
   var IP_SHORT = {
@@ -3529,7 +3573,7 @@
           var gN = S('g', { 'class': 'tm-c', tabindex: '0', role: 'button', 'aria-label': o.name + ' ' + fmt(o.e1) + '명' }, svg);
           var rc = S('rect', { x: r.x + 0.5, y: r.y + 0.5, width: Math.max(0, r.w - 1), height: Math.max(0, r.h - 1), 'class': 'ch-' + tmCls(o) + (kst.sel === o.c ? ' tm-on' : '') }, gN);
           if (r.w > 50 && r.h > 18) {
-            var tone = lum(rc) < 0.3 ? ' tm-dk' : ' tm-lt';
+            var tone = lum(rc) < 0.19 ? ' tm-dk' : ' tm-lt';
             var maxCh = Math.floor((r.w - 10) / 12.5), nm = o.name.length > maxCh ? o.name.slice(0, Math.max(1, maxCh - 1)) + '…' : o.name;
             T(gN, r.x + 5, r.y + 16, nm, 'tm-t' + tone);
             if (r.h > 36 && r.w > 64) T(gN, r.x + 5, r.y + 31, fmt(o.e1) + '명' + (o.lq != null ? ' · ' + fmt(o.lq, 2) : ''), 'tm-v' + tone);
@@ -3548,7 +3592,7 @@
         }
         var draw = function () { box._draw(); };
         var LC = {};
-        function lum(rc) { var f = getComputedStyle(rc).fill || ''; if (LC[f] != null) return LC[f]; var mm = f.match(/\d+(\.\d+)?/g), L = 1; if (mm && mm.length >= 3) { var c = mm.slice(0, 3).map(function (x) { x = +x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; } return (LC[f] = L); }
+        function lum(rc) { return cssLum(getComputedStyle(rc).fill); }
         squarify(groups, 0, 0, W, H).forEach(function (gr) {
           var g = gr.it, r = gr;
           if (!g.g) { squarify(g.kids.map(function (o) { return { v: o.e1, o: o }; }), r.x, r.y, r.w, r.h).forEach(function (q) { cell(q.it.o, q, null); }); return; }

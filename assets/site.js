@@ -59,6 +59,35 @@
     if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
+  /* 큰 숫자 칸 맞춤: 종사자·사업체처럼 자릿수가 많은 값이 좁은 칸(휴대폰·글자 크게)에서 넘치지 않게 글자를 칸에 맞춰 줄인다 */
+  var FIT_SEL = '.stat .v, .kpi .v, .stat-v, .po-num, .j65-num';
+  function fitNums(root) {
+    $$(FIT_SEL, root || document).forEach(function (v) {
+      if (!v.offsetParent) return;
+      v.style.fontSize = '';
+      var cs = getComputedStyle(v), size = parseFloat(cs.fontSize), min = Math.max(12, size * 0.55), guard = 0;
+      var box = v.clientWidth || (v.parentNode && v.parentNode.clientWidth) || 0; if (!box) return;
+      while (v.scrollWidth > v.clientWidth + 1 && size > min && guard++ < 20) { size = Math.max(min, size * 0.93); v.style.fontSize = size.toFixed(1) + 'px'; }
+    });
+  }
+  window.gbFit = fitNums;
+  (function () {
+    var t = null, run = function () { clearTimeout(t); t = setTimeout(function () { fitNums(); }, 120); };
+    var main = document.querySelector('main') || document.body;
+    if (window.MutationObserver) new MutationObserver(run).observe(main, { childList: true, subtree: true });
+    window.addEventListener('resize', run); window.addEventListener('gbthemechange', run); window.addEventListener('load', run);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  })();
+  /* 펼침 메뉴·휴대폰 바로 가기의 하위 화면(예: 산업테마 › 성장엔진)도 지금 화면이면 표시 */
+  function markSub() {
+    var h = location.hash || '';
+    $$('.nav-sub a:not([data-fam]), .ms-chips a').forEach(function (a) {
+      var u = a.getAttribute('href') || '';
+      var on = u.charAt(0) === '#' && (h === u || h.indexOf(u + '/') === 0);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', markSub); markSub();
   /* 머리글 높이(메뉴 줄 수에 따라 바뀜)를 고정 요소 위치에 반영 */
   (function () {
     var head = document.querySelector('.site-head');
@@ -113,6 +142,50 @@
     });
     window.addEventListener('hashchange', function () { if (!sheet.hidden) { last = null; set(false); } });
     window.matchMedia('(min-width: 721px)').addEventListener('change', function (m) { if (m.matches && !sheet.hidden) set(false); });
+  })();
+  /* 보기 설정(화면 밝기·글자 크기): 머리글 단추로 여닫는 작은 판. 바꾸면 지금 화면을 같은 위치에서 다시 그린다 */
+  (function () {
+    var box = document.getElementById('disp'); if (!box) return;
+    var btns = $$('[data-disp]'), last = null;
+    function mark() {
+      var th = window.gbTheme ? window.gbTheme.get() : 'auto', fs = window.gbFont ? window.gbFont.get() : 'm';
+      $$('.disp-seg[data-set="theme"] button', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === th ? 'true' : 'false'); });
+      $$('.disp-seg[data-set="fs"] button', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === fs ? 'true' : 'false'); });
+    }
+    function place(btn) {
+      var r = btn.getBoundingClientRect(), w = Math.min(320, innerWidth - 24);
+      box.style.width = w + 'px';
+      box.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px';
+      box.style.top = (r.bottom + 8) + 'px';
+    }
+    function set(open, btn) {
+      box.hidden = !open;
+      btns.forEach(function (b) { b.setAttribute('aria-expanded', open && b === btn ? 'true' : 'false'); });
+      if (open) { last = btn; mark(); place(btn); var f = $('.disp-seg button[aria-pressed="true"]', box); if (f) f.focus(); }
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); set(box.hidden || last !== b, b); }); });
+    $$('.disp-seg button', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.parentNode.getAttribute('data-set'), v = b.getAttribute('data-v');
+        if (kind === 'theme' && window.gbTheme) window.gbTheme.set(v); else if (kind === 'fs' && window.gbFont) window.gbFont.set(v);
+        mark();
+      });
+    });
+    document.addEventListener('click', function (e) { if (!box.hidden && !box.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { set(false); if (last) last.focus(); } });
+    window.addEventListener('resize', function () { if (!box.hidden && last) place(last); });
+    window.addEventListener('hashchange', function () { if (!box.hidden) set(false); });
+    // 색·글자 크기에 맞춰 그림(지도 이름표 색, 그래프 글자 배치)을 다시 그린다
+    var t = null;
+    window.addEventListener('gbthemechange', function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        var y = window.scrollY, c = current();
+        if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
+        else if (c.view === 'indicators' && window.GBI) window.GBI.show(c.param || '');
+        setTimeout(function () { window.scrollTo(0, y); }, 400);
+      }, 60);
+    });
   })();
   /* 지역통계 분석 펼침 메뉴: 단추를 누르면 열고 닫는다. 메뉴를 고르거나 바깥을 누르거나 Esc를 누르면 닫는다 */
   (function () {

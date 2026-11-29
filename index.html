@@ -36,6 +36,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=20261129c4">
+<script src="assets/theme.js?v=20261129c4"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,6 +49,10 @@
   <symbol id="i-formula" viewBox="0 0 24 24"><path d="M17 4H7l6 8-6 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><circle cx="8.5" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 7a5 5 0 0 1 0 10z" fill="currentColor"/><path d="M15 16.5l2.6-9 2.6 9M15.9 13.6h3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11.2A6.5 6.5 0 0 1 12 3.3a6.5 6.5 0 0 1 6.5 6.5C18.5 14.9 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
@@ -62,6 +67,7 @@
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="#home"><b>박종혁의</b><span>지역산업 스마트 통계분석</span></a>
+    <button type="button" class="m-disp-btn" data-disp aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="보기 설정: 화면 밝기와 글자 크기"><svg aria-hidden="true"><use href="#i-view"/></svg></button>
     <button type="button" class="m-menu-btn" data-msheet aria-haspopup="dialog" aria-controls="msheet" aria-label="전체 메뉴 열기"><svg aria-hidden="true"><use href="#i-grid"/></svg></button>
     <nav class="nav" aria-label="주요 메뉴">
       <div class="nav-row">
@@ -71,14 +77,15 @@
         <a href="#books">연구보고서·저서</a>
         <a href="#guide">사용 안내</a>
         <a href="#sources">자료 출처</a>
+        <button type="button" class="disp-btn" data-disp aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="보기 설정: 화면 밝기와 글자 크기"><svg aria-hidden="true"><use href="#i-view"/></svg><span>보기 설정</span></button>
       </div>
     </nav>
     <nav class="nav nav-main" aria-label="분석 메뉴">
       <div class="nav-row main">
-        <a href="#indicators">주요 경제지표 소개</a>
+        <a href="#indicators" class="nav-ic"><svg aria-hidden="true"><use href="#i-formula"/></svg>주요 경제지표 소개</a>
         <a href="#analysis/smart" data-fam="smart" class="nav-smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석</a>
         <div class="nav-grp">
-          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" aria-expanded="false" aria-controls="nav-sub-region">지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="nav-grp-btn" data-fam="00 37 22 daegyeong 5g3t ksic vs-sido vs-sgg" aria-expanded="false" aria-controls="nav-sub-region"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>지역통계 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="nav-sub two" id="nav-sub-region">
             <div class="nav-col">
               <p class="nav-col-t">지역별 분석</p>
@@ -96,12 +103,43 @@
             </div>
           </div>
         </div>
-        <a href="#analysis/theme" data-fam="theme">산업테마 분석</a>
-        <a href="#analysis/pop" data-fam="pop">인구·지역소멸</a>
-        <a href="place/" class="nav-place">입지·산업단지</a>
+        <div class="nav-grp">
+          <button type="button" class="nav-grp-btn" data-fam="theme" aria-expanded="false" aria-controls="nav-sub-theme"><svg class="nav-i" aria-hidden="true"><use href="#i-layers"/></svg>산업테마 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub two" id="nav-sub-theme">
+            <div class="nav-col">
+              <p class="nav-col-t">전국 정책 산업</p>
+              <a href="#analysis/theme/jr65"><b>지역주력산업</b><span>비수도권 13개 시도 65개(2026년 개편)</span></a>
+              <a href="#analysis/theme/gex"><b>5극3특 성장엔진</b><span>권역별 25개 엔진과 업종 집적도</span></a>
+              <a href="#analysis/theme/pcmp"><b>비교·찾기</b><span>두 시도 나란히, 업종코드로 정책 찾기</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">경북·식품</p>
+              <a href="#analysis/theme/jr"><b>경북 주력산업</b><span>도 주력산업의 업종 구성과 시군 분포</span></a>
+              <a href="#analysis/theme/food"><b>식품산업</b><span>식품 제조·외식 등 시도·시군 비교</span></a>
+              <a href="#analysis/theme/fchain"><b>식품 원물→가공→수출</b><span>농축수산물에서 수출까지 가치사슬</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="#analysis/pop" data-fam="pop" class="nav-ic"><svg aria-hidden="true"><use href="#i-user"/></svg>인구·지역소멸</a>
+        <a href="place/" class="nav-place nav-ic"><svg aria-hidden="true"><use href="#i-pin"/></svg>입지·산업단지</a>
         <span class="nav-pair"><a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a><a href="#manual" class="nav-man" title="사용 매뉴얼 내려받기(PDF)"><svg aria-hidden="true"><use href="#i-doc"/></svg>매뉴얼</a></span>
       </div>
     </nav>
+  </div>
+  <div class="disp" id="disp" role="dialog" aria-label="보기 설정" hidden>
+    <p class="disp-t">화면 밝기</p>
+    <div class="disp-seg" role="group" aria-label="화면 밝기" data-set="theme">
+      <button type="button" data-v="auto"><svg aria-hidden="true"><use href="#i-auto"/></svg>자동</button>
+      <button type="button" data-v="light"><svg aria-hidden="true"><use href="#i-sun"/></svg>밝게</button>
+      <button type="button" data-v="dark"><svg aria-hidden="true"><use href="#i-moon"/></svg>어둡게</button>
+    </div>
+    <p class="disp-t">글자 크기</p>
+    <div class="disp-seg" role="group" aria-label="글자 크기" data-set="fs">
+      <button type="button" data-v="m"><span class="fz1">가</span>보통</button>
+      <button type="button" data-v="l"><span class="fz2">가</span>크게</button>
+      <button type="button" data-v="xl"><span class="fz3">가</span>아주 크게</button>
+    </div>
+    <p class="disp-n">자동은 기기 설정(밝은·어두운 화면)을 따릅니다. 선택은 이 기기에 저장됩니다.</p>
   </div>
 </header>
 
@@ -987,6 +1025,7 @@
       <p class="ms-sec">산업·업종 분석</p>
       <div class="ms-grid">
         <a href="#analysis/theme" data-fam="theme"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>산업테마 분석</b><span>주력산업·성장엔진·식품</span></a>
+        <div class="ms-chips" aria-label="산업테마 바로 가기"><a href="#analysis/theme/jr65">지역주력산업</a><a href="#analysis/theme/gex">성장엔진</a><a href="#analysis/theme/pcmp">비교·찾기</a><a href="#analysis/theme/jr">경북 주력산업</a><a href="#analysis/theme/food">식품산업</a><a href="#analysis/theme/fchain">식품 원물→수출</a></div>
         <a href="#analysis/ksic" data-fam="ksic"><svg aria-hidden="true"><use href="#i-tree"/></svg><b>산업분류별 분석</b><span>대분류~세세분류</span></a>
         <a href="#analysis/vs-sido" data-fam="vs-sido"><svg aria-hidden="true"><use href="#i-compare"/></svg><b>광역 비교분석</b><span>시도·권역 나란히</span></a>
         <a href="#analysis/vs-sgg" data-fam="vs-sgg"><svg aria-hidden="true"><use href="#i-compare"/></svg><b>시군 비교분석</b><span>시군구 나란히</span></a>
