@@ -20,7 +20,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 부동산 실거래가 작업은 매시 '인증키가 반영됐나'만 묻고 끝나는 경우가 많다. 그때는 자료가 바뀌지 않았으므로 검증을 건너뛴다
+  # (매시 검증 기록이 쌓이지 않게). 실제로 자료를 받아 집계(build)까지 마친 경우에만 검증한다.
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=1
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${{ github.event.workflow_run.name }}" = "부동산 실거래가 갱신" ]; then
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/jobs" -q '[.jobs[] | select(.name=="build" and .conclusion=="success")] | length' || echo 1)
+            [ "$n" = "0" ] && go=0
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"; echo "검증 진행: $go"
   verify:
+    needs: gate
+    if: needs.gate.outputs.go == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
