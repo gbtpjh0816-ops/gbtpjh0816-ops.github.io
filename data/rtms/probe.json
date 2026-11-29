@@ -1,5 +1,5 @@
 {
- "run": "2026-11-29T20:30:50.137698+09:00",
+ "run": "2026-11-29T20:45:52.023662+09:00",
  "key_form": null,
  "types": {
   "apt": {
@@ -14,6 +14,10 @@
   "http 주소": "결과코드 04 HTTP 에러",
   "기본 머리글": "결과코드 04 HTTP 에러",
   "안내서 예시(11110·201512)": "결과코드 04 HTTP 에러",
-  "10줄": "결과코드 04 HTTP 에러"
+  "10줄": "결과코드 04 HTTP 에러",
+  "가짜 키": "결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <ret | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
+  "아파트 매매(상세 아님)": "결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <ret | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
+  "공장·창고 매매": "결과코드 04 HTTP 에러 | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
+  "같은 키로 관세청": "HTTP 200 <?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><response><header><resultCode>00</resultCode><resultMsg>정상서비스.</resultMsg></header><body><items"
  }
 }
