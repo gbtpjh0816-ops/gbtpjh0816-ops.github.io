@@ -1191,6 +1191,116 @@ def job_gb_table_price_hist():
                                             units=units, items=sorted({r[2] for r in rows}), regions=sorted({r[3] for r in rows}), by_month=by)
 
 
+def job_rtms_codes():
+    """실거래가 조회 지역 코드표(data/rtms/sgg_codes.json)를 받은 법정동 파일로 만든다(scripts/rtms_codes.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rtms_codes  # noqa: E402
+    p = OUT / "lawd.csv.gz"
+    if not p.exists():
+        LOG["jobs"].setdefault("lawd", {})
+        job_lawd()
+    out = rtms_codes.build(p, "공공데이터포털 15063424(국토교통부_전국 법정동)")
+    rtms_codes.OUT.parent.mkdir(parents=True, exist_ok=True)
+    rtms_codes.OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    leaves = [c for c, x in out["sgg"].items() if x["leaf"]]
+    LOG["jobs"]["rtms_codes"].update(sido=len(out["sido"]), sgg=len(out["sgg"]), leaves=len(leaves), old=len(out["old"]),
+                                     new2026=sorted(c for c, x in out["sgg"].items() if x["created"] >= "20260101")[:80])
+
+
+def job_onbid(mode):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_onbid  # noqa: E402
+    r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
+    LOG["jobs"]["onbid_" + mode if mode != "run" else "onbid"].update(result=r)
+
+
+# ── 한국부동산원 아파트 매매가격지수(국가통계포털): 표 찾기 ──
+HPI_PROBE = ["아파트 매매가격지수", "아파트 매매 가격지수 시군구", "주택가격동향조사 아파트 매매가격지수", "매매가격지수 아파트 지역별", "주간 아파트 매매가격지수", "월간 아파트 매매가격지수"]
+
+
+def job_hpi_probe():
+    out = {"search": {}, "tables": {}}
+    cand = {}
+    for q in HPI_PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=80" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            rows = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE", "MT_ATITLE") if k in r} for r in d] if isinstance(d, list) else d
+            out["search"][q] = rows
+            for r in rows if isinstance(rows, list) else []:
+                nm = r.get("TBL_NM") or ""
+                if "매매" in nm and "지수" in nm and ("아파트" in nm or "주택" in nm):
+                    cand.setdefault((r.get("ORG_ID"), r["TBL_ID"]), nm)
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.6)
+    for (org, tbl), nm in list(cand.items())[:30]:
+        rec = {"org": org, "name": nm}
+        try:
+            mt = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=ITM&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            objs = {}
+            for x in mt if isinstance(mt, list) else []:
+                o = objs.setdefault(x.get("OBJ_ID"), {"OBJ_NM": x.get("OBJ_NM"), "items": []})
+                o["items"].append([x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")])
+            rec["objs"] = {k: {"OBJ_NM": v["OBJ_NM"], "n": len(v["items"]), "items": v["items"][:400]} for k, v in objs.items()}
+        except Exception as e:  # noqa: BLE001
+            rec["itm_error"] = safe(e)
+        for typ in ("PRD",):
+            try:
+                rec[typ] = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=%s&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (typ, urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            except Exception as e:  # noqa: BLE001
+                rec[typ + "_error"] = safe(e)
+        out["tables"][tbl] = rec
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "hpi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["hpi_probe"]["tables"] = {k: {"name": v.get("name"), "org": v.get("org"), "objs": {o: (x["OBJ_NM"], x["n"]) for o, x in (v.get("objs") or {}).items()}, "prd": v.get("PRD")} for k, v in out["tables"].items()}
+
+
+# 한국부동산원 전국주택가격동향조사 매매가격지수(월간): 표마다 전체 기간·전체 지역·전체 항목을 받아 data/raw/place/kosis_hpi_<표>.csv.gz
+HPI_TABLES = [("408", "DT_30404_A012", "유형별 매매가격지수(월간, 2021.6=100 — 표 A)"), ("408", "DT_30404_B012", "유형별 매매가격지수(표 B)"),
+              ("408", "DT_30404_C012", "유형별 매매가격지수(표 C)"), ("408", "DT_40803_N0001", "유형별 매매가격지수(2003~2025 계열)"),
+              ("101", "DT_1YL20163E", "아파트매매가격지수(시도/시/군/구, 지역통계)")]
+HPI_COLS = ["PRD_DE", "PRD_SE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT", "C1", "C1_NM", "C2", "C2_NM", "C3", "C3_NM"]
+
+
+def job_hpi():
+    done = {}
+    for org, tbl, desc in HPI_TABLES:
+        try:
+            mt = kosis_meta(org, tbl, "ITM")
+            objs = []
+            for x in mt:
+                if x.get("OBJ_ID") != "ITEM" and x.get("OBJ_ID") not in objs:
+                    objs.append(x["OBJ_ID"])
+            codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
+            prd = kosis_meta(org, tbl, "PRD")
+            m = [x for x in prd if x.get("PRD_SE") == "월"]
+            if not m:
+                done[tbl] = {"desc": desc, "skip": "월 자료 없음", "prd": prd}
+                continue
+            a, b = m[0]["STRT_PRD_DE"].replace(".", ""), m[0]["END_PRD_DE"].replace(".", "")
+            order = ["ALL"] * len(objs)
+            rows, y = [], int(a[:4])
+            while y <= int(b[:4]):
+                for r in kosis_range_split(org, tbl, "M", max(a, "%d01" % y), min(b, "%d12" % (y + 4)), order, codes):
+                    rows.append([str(r.get(c, "") or "") for c in HPI_COLS])
+                y += 5
+            rows.sort(key=lambda r: (r[6], r[8], r[10], r[2], r[0]))
+            with gz_wt(OUT / ("kosis_hpi_%s.csv.gz" % tbl)) as f:
+                w = csv.writer(f)
+                w.writerow(HPI_COLS)
+                w.writerows(rows)
+            items = [[x.get("OBJ_ID"), x.get("OBJ_NM"), x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")] for x in mt]
+            json.dump({"org": org, "tbl": tbl, "desc": desc, "range": [a, b], "items": items}, open(OUT / ("kosis_hpi_%s_meta.json" % tbl), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+            prds = sorted({r[0] for r in rows})
+            done[tbl] = {"desc": desc, "rows": len(rows), "first": prds[0] if prds else None, "last": prds[-1] if prds else None,
+                         "objs": [(o, len(c)) for o, c in zip(objs, codes)], "range": [a, b]}
+        except Exception as e:  # noqa: BLE001
+            done[tbl] = {"desc": desc, "error": safe(e)}
+        print(" ", tbl, json.dumps(done[tbl], ensure_ascii=False)[:300], flush=True)
+    LOG["jobs"]["hpi"]["tables"] = done
+
+
 UNI_API = [  # 대학알리미 오픈API(한국대학교육협의회, 공공데이터포털 게이트웨이 '_GW'): (저장 이름, 자료 번호)
     ("uni_basic", "15158963"), ("uni_faculty", "15158678"), ("uni_finance", "15158680"), ("uni_edu", "15158679"), ("uni_coop", "15158626"),
 ]
@@ -1509,6 +1619,12 @@ def job_uni_check():
 
 
 RUN = {
+    "hpi": job_hpi,
+    "rtms_codes": job_rtms_codes,
+    "onbid_probe": lambda: job_onbid("probe"),
+    "onbid_files": lambda: job_onbid("files"),
+    "onbid": lambda: job_onbid("run"),
+    "hpi_probe": job_hpi_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,

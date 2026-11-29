@@ -154,7 +154,7 @@
           <div class="nav-sub two" id="nav-sub-space">
             <div class="nav-col">
               <p class="nav-col-t">부동산 실거래 · 국토교통부</p>
-              <a href="#realty/apt"><b>아파트 매매</b><span>대구·경북 32개 시군구 거래량·㎡당 가격</span></a>
+              <a href="#realty/apt"><b>아파트 매매</b><span>전국 시군구 거래량·㎡당 가격</span></a>
               <a href="#realty/rent"><b>전월세</b><span>아파트·연립·단독·오피스텔 전세와 월세</span></a>
               <a href="#realty/house"><b>연립·단독 주택</b><span>연립다세대·단독다가구 매매</span></a>
             </div>
@@ -162,6 +162,7 @@
               <p class="nav-col-t">토지·비주거 · 국토교통부</p>
               <a href="#realty/land"><b>토지</b><span>지목·용도지역별 ㎡당 가격</span></a>
               <a href="#realty/etc"><b>오피스텔·상업·공장</b><span>오피스텔, 상업업무용, 공장·창고 매매</span></a>
+              <a href="#realty/auction"><b>공매(온비드)</b><span>압류재산 낙찰가율·진행 중인 공매 물건</span></a>
               <p class="nav-col-t">입지 · 지도</p>
               <a href="land/"><b>부동산 지도</b><span>실거래가·거래 이력·필지 정보를 지도에서</span></a>
               <a href="place/"><b>입지·산업단지</b><span>카카오 지도·로드뷰로 산업단지·공장 보기</span></a>
@@ -362,7 +363,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>부동산 실거래 분석<small id="realty-title">아파트 매매</small></h2>
-        <p>국토교통부가 공개하는 부동산 실거래가 신고 자료를 대구·경북 32개 시군구별로 매주 받아, 계약한 달 기준 거래 건수와 중위 가격을 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
+        <p>국토교통부가 공개하는 부동산 실거래가 신고 자료를 전국 시군구별로 받아 계약한 달 기준 거래 건수와 중위 가격을 보여 주고, 한국자산관리공사 온비드의 공매 통계와 진행 중인 공매 물건을 함께 정리합니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
       </div>
       <div id="realty-root" class="econ realty" aria-live="polite"><p class="note">실거래가 자료를 불러오는 중입니다.</p></div>
     </div>
@@ -1104,10 +1105,15 @@
             <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(공공데이터포털)</td><td>2026년 10월 자료(2026.11.23. 공개) · 행정동 단위</td><td>읍면동 지도, 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
             <tr><td>금융감독원</td><td>전자공시시스템(DART) 오픈API 기업개황</td><td>2026년 11월 조회 · 상장기업 2,770곳</td><td>상장기업 업종·본사 소재지</td></tr>
             <tr><td>한국산업단지공단</td><td>전국등록공장현황(공공데이터포털)</td><td>2024년 12월 31일 기준 · 등록공장 217,048곳 · 산업단지 1,101곳</td><td>시군구·산업단지별 공장 수, 산업단지 화면</td></tr>
+            <tr><td>국토교통부</td><td>부동산 실거래가 12종(공공데이터포털 오픈API)<br><small>아파트 매매·전월세·분양권, 연립다세대·단독다가구 매매·전월세, 오피스텔 매매·전월세, 토지, 상업업무용, 공장·창고 등</small></td><td>매매 2006년 1월~, 전월세 2011년 1월~ · 전국 시군구 · 거래 한 건 단위<br><small>가장 최근 달부터 거꾸로 받는 중. 원자료(전체)는 GitHub Release 자산으로 내려받기</small></td><td>부동산 실거래 분석, 부동산 지도</td></tr>
+            <tr><td>한국자산관리공사</td><td>온비드 지역별 압류재산 통계(월)·지역별 통계분석·용도별 통계분석(연)·월별 입찰참가자 현황(공공데이터포털 파일데이터)</td><td>압류재산 시도별 2024년 1월~ · 지역·용도별 2013년~<br><small>공표값 그대로(낙찰가율은 낙찰 물건마다의 낙찰가율 평균)</small></td><td>공매(온비드)</td></tr>
+            <tr><td>한국자산관리공사</td><td>차세대 온비드 오픈API 14종 가운데 부동산 물건목록·물건상세(주소)·물건 입찰결과목록·지역별·용도별 입찰 통계</td><td>진행 중인 전국 부동산 공매 물건, 달마다 입찰 결과(최근 달부터 거꾸로 이어 받기), 입찰 통계 2005년~</td><td>공매(온비드), 부동산 지도</td></tr>
+            <tr><td>한국부동산원</td><td>전국주택가격동향조사 유형별 매매가격지수(아파트, 월간, 국가통계포털)</td><td>2003년 11월~ · 전국·시도·시군구 243개 지역<br><small>2021년 5월 이전은 예전 계열을 겹치는 달 비율로 지금 기준(2026.6=100)에 이음</small></td><td>부동산 지도의 참고가</td></tr>
             <tr><td>국가데이터처 SGIS</td><td>행정동 경계(공공누리 제1유형)<br><small>vuski/admdongkor 가공, CC BY 4.0</small></td><td>2025년 12월 경계 · 시도·시군구·읍면동</td><td>입체 지도</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="src-note">법원경매(대법원 법원경매정보)는 오픈API나 파일데이터로 공개되지 않고, 누리집 자료를 자동으로 모으는 것은 이용 조건상 하지 않아 넣지 않았습니다.</p>
       <h3 class="src-sub">자동 갱신 현황</h3>
       <p class="src-note">새 통계가 나오면 아래 주기마다 자동으로 다시 받아 화면을 새로 묶습니다. 새 자료가 없으면 그대로 두고, 받은 자료가 지난번보다 크게 줄면(기관 서버 오류 등) 지난 자료를 그대로 둡니다.</p>
       <div class="table-wrap"><table class="src-table" id="src-cycle"><thead><tr><th>자료</th><th>방식</th><th>다시 받는 때</th><th>마지막 반영</th></tr></thead><tbody><tr><td colspan="4">불러오는 중…</td></tr></tbody></table></div>
@@ -1196,10 +1202,10 @@
       </div>
       <p class="ms-sec">공간정보 분석</p>
       <div class="ms-grid">
-        <a href="#realty/apt" data-views="realty"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 실거래</b><span>대구·경북 32개 시군구</span></a>
+        <a href="#realty/apt" data-views="realty"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 실거래</b><span>전국 시군구·공매</span></a>
         <a href="place/"><svg aria-hidden="true"><use href="#i-pin"/></svg><b>입지·산업단지</b><span>카카오 지도·로드뷰</span></a>
         <a href="land/" style="grid-column: 1 / -1"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 지도</b><span>지도에서 실거래가·거래 이력·필지 정보·주변 생활시설</span></a>
-        <div class="ms-chips" aria-label="부동산 실거래 바로 가기"><a href="#realty/apt">아파트 매매</a><a href="#realty/rent">전월세</a><a href="#realty/house">연립·단독</a><a href="#realty/land">토지</a><a href="#realty/etc">오피스텔·상업·공장</a></div>
+        <div class="ms-chips" aria-label="부동산 실거래 바로 가기"><a href="#realty/apt">아파트 매매</a><a href="#realty/rent">전월세</a><a href="#realty/house">연립·단독</a><a href="#realty/land">토지</a><a href="#realty/etc">오피스텔·상업·공장</a><a href="#realty/auction">공매(온비드)</a></div>
       </div>
       <p class="ms-sec">경제지표·동향</p>
       <div class="ms-grid">
@@ -1231,5 +1237,6 @@
 <script src="assets/econ.js?v=20261130a3" defer></script>
 <script src="assets/realty.js?v=20261130a3" defer></script>
 <script src="assets/sanhak.js?v=20261130a3" defer></script>
+<script src="assets/auction.js?v=20261130a3" defer></script>
 </body>
 </html>

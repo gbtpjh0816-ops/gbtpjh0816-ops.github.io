@@ -656,6 +656,18 @@
       var mt = el('p', 'sf-meta'); hl(mt, f.scope); mt.appendChild(document.createTextNode(' · ')); var pb = el('b', null, f.period || '–'); mt.appendChild(pb); mt.appendChild(document.createTextNode(' · ' + fmt(f.rows) + '행')); c.appendChild(mt);
       if (f.lic) c.appendChild(el('p', 'sf-lic', '이용 조건: ' + f.lic));
       var act = el('div', 'sf-act');
+      if (f.links && f.links.length) { // 큰 원자료(부동산 실거래가 전국): GitHub Release 자산을 연도별로 바로 받는다
+        var rl = el('a', 'btn primary raw-dl'); rl.href = f.release; rl.target = '_blank'; rl.rel = 'noopener';
+        rl.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; rl.appendChild(document.createTextNode('연도별 CSV(압축) · 모두 ' + mb(f.bytes))); act.appendChild(rl);
+        var ld = el('details', 'sf-years'), lsm = el('summary', null, '연도별로 받기(' + f.links.length + '개, 압축 파일)'), lg = el('div', 'sf-years-g');
+        ld.appendChild(lsm);
+        f.links.forEach(function (x) { var a = el('a', 'sf-y', x[0]); a.href = x[1]; a.setAttribute('download', ''); a.title = x[0] + ' · ' + mb(x[2]); lg.appendChild(a); });
+        ld.appendChild(lg);
+        if (f.url) { var u1 = el('a'); u1.href = f.url; u1.target = '_blank'; u1.rel = 'noopener'; u1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; u1.appendChild(document.createTextNode('원 사이트')); act.appendChild(u1); }
+        if (f.page && f.page_name) { var u2 = el('a'); u2.href = f.page; u2.appendChild(document.createTextNode(f.page_name + ' 화면 →')); act.appendChild(u2); }
+        c.appendChild(act); c.appendChild(ld);
+        return c;
+      }
       var bt = el('button', 'btn primary raw-dl'); bt.type = 'button'; bt.setAttribute('aria-label', f.stat + ' 원자료 CSV 내려받기');
       bt.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; bt.appendChild(document.createTextNode('CSV · ' + mb(f.bytes)));
       bt.addEventListener('click', function () {
