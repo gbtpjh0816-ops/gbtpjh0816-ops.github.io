@@ -1884,7 +1884,8 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .ec-tile[class*="pr-"] .ec-tile-d { color: var(--ink); opacity: 0.78; }
 .ec-pr-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
 .ec-pr-lg i { display: inline-block; width: 20px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
-.ec-pr-lg span:first-child { margin-right: 4px; } .ec-pr-lg span:last-child { margin-left: 4px; }
+.ec-pr-lg span:first-child { margin-right: 4px; } .ec-pr-lg i + span { margin-left: 4px; }
+.ec-pr-lg .ec-pr-lg-n { flex-basis: 100%; margin: 2px 0 0; }
 .ec-item-ctl { display: grid; gap: 10px; margin: 2px 0 14px; }
 .ec-item-find { position: relative; max-width: 440px; }
 .ec-item-find input { width: 100%; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }

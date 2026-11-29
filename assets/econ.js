@@ -1130,7 +1130,8 @@
     var lg = el('div', 'ec-pr-lg');
     lg.appendChild(el('span', null, '전국보다 낮음'));
     ['pr-b3', 'pr-b2', 'pr-b1', 'pr-0', 'pr-a1', 'pr-a2', 'pr-a3'].forEach(function (k) { lg.appendChild(el('i', k)); });
-    lg.appendChild(el('span', null, '높음 · 가장 큰 차이 ' + fmt(gm, 1) + '%p'));
+    lg.appendChild(el('span', null, '높음'));
+    lg.appendChild(el('span', 'ec-pr-lg-n', '가장 진한 색은 전국과 ' + fmt(gm, 1) + '%p 차이'));
     ht.appendChild(lg);
     hero.appendChild(ht);
     var map = el('div', 'ec-tiles'); map.setAttribute('role', 'list');
