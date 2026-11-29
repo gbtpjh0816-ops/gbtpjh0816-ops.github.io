@@ -64,7 +64,7 @@ def gz_wt(path):
 
 # ── 국가통계포털 ──
 def kosis_json(url):
-    d = json.loads(http(url))
+    d = json.loads(http(url, tries=3, timeout=90))
     if isinstance(d, dict) and d.get("err"):
         raise RuntimeError("KOSIS err %s %s" % (d.get("err"), d.get("errMsg")))
     return d
@@ -73,7 +73,7 @@ def kosis_json(url):
 def k_search(word, n=80):
     u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&sort=RANK&startCount=1&resultCount=%d" % (
         urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(word), n)
-    d = json.loads(http(u))
+    d = json.loads(http(u, tries=2, timeout=60))
     time.sleep(0.5)
     if not isinstance(d, list):
         return d
