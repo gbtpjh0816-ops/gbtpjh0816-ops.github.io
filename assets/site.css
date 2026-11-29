@@ -1969,3 +1969,10 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .cb-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .cb-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
 .cb-track i.neg { background: color-mix(in srgb, #C0392B 75%, var(--accent)); }
+
+/* 지역 지도 '원으로 규모 보기' */
+.m-bub .bub-c { fill: color-mix(in srgb, var(--bub, #E39A2D) 84%, transparent); stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.m-bub .bub-c.cur { stroke: var(--ink); stroke-width: 2.5; }
+.m-bub-t .bub-t { font-size: 15px; font-weight: 800; fill: #3B2306; paint-order: stroke; stroke: rgba(255, 255, 255, 0.92); stroke-width: 4px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.rx-bubbtn { margin-left: 4px; }
+.legend .bub-leg i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, #D98A1C 62%, transparent); border: 1px solid #fff; }

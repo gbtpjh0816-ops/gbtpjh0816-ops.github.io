@@ -1565,6 +1565,19 @@
     });
     return out;
   }
+  // 지도 위에 규모 원(넓이가 값에 비례)과 값 글자를 얹는다. 원은 눌림을 막지 않아 지역 누르기·풍선 도움말은 그대로 쓴다.
+  function mapBubbles(box, w, h, items) {
+    var svg = box.querySelector('svg.map3d'); if (!svg) return;
+    var ok = items.filter(function (i) { return i.v > 0; }); if (!ok.length) return;
+    var mx = Math.max.apply(null, ok.map(function (i) { return i.v; })), R = Math.min(w, h) * 0.085;
+    var g = S('g', { 'class': 'm-bub' }); svg.insertBefore(g, svg.querySelector('.m-labs'));
+    ok.sort(function (a, b) { return b.v - a.v; }).forEach(function (i) {
+      var r = Math.max(2.5, R * Math.sqrt(i.v / mx));
+      S('circle', { cx: i.x, cy: i.y, r: r, 'class': 'bub-c' + (i.cur ? ' cur' : '') }, g);
+    });
+    var lg = S('g', { 'class': 'm-bub-t' }); svg.appendChild(lg);
+    ok.forEach(function (i) { var r = R * Math.sqrt(i.v / mx); if (r >= 9) T(lg, i.x, i.y + 19, i.t, 'bub-t', 'middle'); });
+  }
   function mapCard(body, r) {
     if (r.id === '29' || r.parent === '29') return; // 세종은 시군구가 없다
     var lvl0 = r.level === 0, grp = isGroup(r);
@@ -1608,6 +1621,9 @@
     var lab0 = el('label', 'rx-sel short'); lab0.appendChild(el('span', null, '분류')); lab0.appendChild(lsel); ctl.appendChild(lab0);
     var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '업종')); lab.appendChild(sel); ctl.appendChild(lab);
     seg(ctl, [['lq', '입지계수'], ['size', D.series[m.si]], ['growth', st.span + '년 증가율']].filter(function (o) { return !(o[0] === 'lq' && m.node === '0'); }), mm, function (k) { st.mm = k; rerender('rx-map'); }, '지도 색 기준');
+    // 원 겹쳐 보기: 지역마다 고른 업종의 규모(사업체·종사자 등)만큼 원을 얹는다(색 기준은 그대로)
+    var bubW = el('div', 'rx-seg rx-bubbtn'), bubB = el('button', null, st.bub ? '● 원으로 규모 보기' : '○ 원으로 규모 보기'); bubB.type = 'button'; bubB.setAttribute('aria-pressed', st.bub ? 'true' : 'false');
+    bubB.addEventListener('click', function () { st.bub = !st.bub; rerender('rx-map'); }); bubW.appendChild(bubB); ctl.appendChild(bubW);
     var yrsDs = IDX.years[m.ds], last = mapYi(m, yrsDs);
     var cap = el('p', 'sub', (mm === 'lq' ? '입지계수(' + refName(m.ds) + ' = 1.0)' : mm === 'size' ? D.series[m.si] + '(' + D.unit[m.si] + ')' : '종사자 연평균 증가율(' + yrsDs[w0(yrsDs)] + '~' + yrsDs[last] + '년)') + ' · ' + kname(m.node, m.ds) + ' · ' + D.org + ' 「' + D.name + '」 ' + yrsDs[last] + '년 · 지역을 누르면 그 지역 분석으로 넘어갑니다');
     wrap.appendChild(cap);
@@ -1661,6 +1677,10 @@
           return { id: s2.id, d: s2.d, x: s2.x, y: s2.y, label: name, cls: 'ch-' + cls(o), aria: BY[s2.id].name + ' 분석으로 이동',
             tip: function () { return { title: BY[s2.id].name, rows: tipRows(o) }; }, onClick: function () { go(s2.id); } };
         }) });
+        if (st.bub) {
+          mapBubbles(lbox, geo.w, geo.h, geo.grp.map(function (g) { var o = vg[g.id]; return { x: g.x, y: g.y, v: o && o.x, t: o && o.x != null ? compact(o.x) : '' }; }));
+          mapBubbles(rbox, geo.w, geo.h, geo.sido.map(function (s2) { var o = vals[s2.id]; return { x: s2.x, y: s2.y, v: o && o.x, t: o && o.x != null ? compact(o.x) : '' }; }));
+        }
         var gl = el('div', 'legend'); geo.grp.forEach(function (g) { var s = el('span'); s.appendChild(el('i', 'g' + GCOL[g.id])); s.appendChild(document.createTextNode(BY[g.id] ? (isGroup(BY[g.id]) ? BY[g.id].name : BY[g.id].short) : g.id)); gl.appendChild(s); });
         left.appendChild(gl);
       } else {
@@ -1670,7 +1690,9 @@
           return { id: it.id, d: it.d, x: it.x, y: it.y, label: nm, cls: 'ch-' + cls(o), current: mine, aria: fullName(BY[it.id]) + ' 분석으로 이동',
             tip: function () { return { title: fullName(BY[it.id]), rows: tipRows(o) }; }, onClick: mine ? null : function () { go(it.id); } };
         }) });
+        if (st.bub) mapBubbles(mb, geo.w, geo.h, geo.items.filter(function (it) { return BY[it.id]; }).map(function (it) { var o = vals[it.id]; return { x: it.x, y: it.y, v: o && o.x, cur: it.id === st.rid, t: o && o.x != null ? compact(o.x) : '' }; }));
       }
+      if (st.bub) { var bl = el('span', 'bub-leg'); bl.appendChild(el('i')); bl.appendChild(document.createTextNode('원 넓이 = ' + kname(m.node, m.ds) + ' ' + D.series[m.si] + '(' + D.unit[m.si] + ', ' + yrsDs[yrsDs.length - 1] + '년)')); leg.appendChild(bl); }
       (function () { // 지도에 칠한 업종의 지역별 값 내려받기(모든 항목, 종사자는 연도별)
         var ids = Object.keys(cmp).filter(function (id) { return BY[id] && id !== '00' && cmp[id] && cmp[id][m.node]; }).sort();
         if (!ids.length) return;
