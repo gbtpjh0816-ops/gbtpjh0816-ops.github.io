@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129d9';
+  var VER = '20261129e1';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -68,8 +68,9 @@
     var mEnd = Math.max.apply(null, list.map(function (s) { return mi(s.t[s.t.length - 1]); }));
     var mFirst = Math.min.apply(null, list.map(function (s) { return mi(s.t[0]); }));
     var mStart = o.range > 0 ? mEnd - o.range + 1 : mFirst;
+    var mLast = mEnd;
     if (o.y0 != null) { mStart = Math.max(mFirst, o.y0 * 12); mEnd = Math.min(mEnd, o.y1 * 12 + 11); }
-    if (mEnd <= mStart) { box.appendChild(el('p', 'note', '고른 기간에는 이 자료가 없습니다.')); return; }
+    if (mEnd < mStart) { box.appendChild(el('p', 'note ec-none', '고른 기간(' + o.y0 + (o.y1 !== o.y0 ? '~' + o.y1 : '') + '년)에는 이 그래프 자료가 없습니다. 이 자료는 ' + ym(tOf(mFirst)) + '부터 ' + ym(tOf(mLast)) + '까지 있습니다.')); return; }
     var cut = list.map(function (s) {
       var t = [], v = [];
       s.t.forEach(function (x, i) { var m = mi(x); if (m >= mStart && m <= mEnd && s.v[i] != null && isFinite(s.v[i])) { t.push(m); v.push(s.v[i]); } });
@@ -91,7 +92,7 @@
     function Y(v) { return top + (hi - v) / (hi - lo) * (h - top - bot); }
     tks.forEach(function (t) { var y = Y(t); S('line', { x1: x0, x2: x1, y1: y, y2: y, 'class': 'grid' }, svg); T(svg, x0 - 6, y + 4, fmt(t, o.tdy == null ? (Math.abs(hi - lo) < 10 ? 1 : 0) : o.tdy), '', 'end'); });
     // 가로 눈금: 기간이 길면 해마다, 짧으면 반년마다
-    var stepM = span > 480 ? 120 : span > 240 ? 60 : span > 120 ? 24 : span > 36 ? 12 : 6, lastX = -1e9;
+    var stepM = span > 480 ? 120 : span > 240 ? 60 : span > 120 ? 24 : span > 36 ? 12 : span > 18 ? 6 : 3, lastX = -1e9;
     for (var m = mStart; m <= mEnd; m++) {
       if (m % stepM !== 0) continue;
       var x = X(m), lab = stepM >= 12 ? String(Math.floor(m / 12)) : ymS(tOf(m)), lwd = tw(lab, 12);
@@ -274,18 +275,22 @@
     return all.map(function (t) { return [ym(t)].concat(list.map(function (s) { var v = at(s, t); return v == null ? '–' : fmt(v, td) + (u || ''); })); });
   }
   function P(o) { o.range = st.range; o.y0 = st.y0; o.y1 = st.y1; return o; }
-  function spanYears() { // 받은 자료 가운데 가장 이른 해와 마지막 해
+  function spanYears(list) { // 이 화면 그래프 자료 가운데 가장 이른 해와 마지막 해(물가 계산기용 1965년 자료는 빼고)
     var a = 9999, b = 0;
-    Object.keys(D.nat).forEach(function (k) { var s = D.nat[k]; if (s.t.length) { a = Math.min(a, +s.t[0].slice(0, 4)); b = Math.max(b, +s.t[s.t.length - 1].slice(0, 4)); } });
-    return [a, b];
+    (list || Object.keys(D.nat).filter(function (k) { return k !== 'cpi_all'; }).map(function (k) { return D.nat[k]; })).forEach(function (s) {
+      if (s && s.t && s.t.length) { a = Math.min(a, +s.t[0].slice(0, 4)); b = Math.max(b, +s.t[s.t.length - 1].slice(0, 4)); }
+    });
+    return a > b ? [2015, new Date().getFullYear()] : [a, b];
   }
-  function rangeBar(parent, redraw) {
+  function rangeBar(parent, redraw, yy) {
     var g = chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '가장 긴 기간']], st.y0 == null ? st.range : -1, function (v) { st.range = v; st.y0 = st.y1 = null; redraw(); }, '기간');
-    var yy = spanYears(), w = el('span', 'ec-yr'), s0 = el('select', 'ec-sel'), s1 = el('select', 'ec-sel');
+    yy = (yy || spanYears()).slice();
+    if (st.y0 != null) { yy[0] = Math.min(yy[0], st.y0); yy[1] = Math.max(yy[1], st.y1); } // 다른 화면에서 고른 연도도 목록에 남긴다
+    var w = el('span', 'ec-yr'), s0 = el('select', 'ec-sel'), s1 = el('select', 'ec-sel');
     s0.setAttribute('aria-label', '시작 연도'); s1.setAttribute('aria-label', '끝 연도');
     for (var y = yy[0]; y <= yy[1]; y++) { var o0 = el('option', null, y + '년'); o0.value = y; s0.appendChild(o0); var o1 = el('option', null, y + '년'); o1.value = y; s1.appendChild(o1); }
     s0.value = st.y0 != null ? st.y0 : Math.max(yy[0], yy[1] - Math.round((st.range || (yy[1] - yy[0] + 1) * 12) / 12) + 1); s1.value = st.y1 != null ? st.y1 : yy[1];
-    function on() { var a = +s0.value, b = +s1.value; if (a > b) { var t = a; a = b; b = t; } st.y0 = a; st.y1 = b; redraw(); }
+    function on(e) { var a = +s0.value, b = +s1.value; if (a > b) { if (e && e.target === s1) a = b; else b = a; } st.y0 = a; st.y1 = b; redraw(); }
     s0.addEventListener('change', on); s1.addEventListener('change', on);
     w.appendChild(el('span', 'ec-yr-l', '직접 고르기')); w.appendChild(s0); w.appendChild(el('span', 'ec-yr-t', '~')); w.appendChild(s1);
     parent.appendChild(w);
@@ -590,7 +595,7 @@
     if (un) { var u = last(un), u12 = at(un, tOf(mi(u.t) - 12)); kpi(grid, { label: '미분양 주택', when: ym(u.t), value: fmt(u.v, 0), unit: '호', dir: u12 == null ? 0 : u.v - u12, delta: u12 == null ? '–' : '1년 전보다 ' + sg(u.v - u12, 0) + '호', s: un, cls: 'a', src: '국토교통부 집계' }); }
     body.appendChild(grid);
 
-    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }); body.appendChild(pb);
+    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }, spanYears([R('hh_loan', R0), R('hh_loan', '전국'), R(st.dq, R0), R(st.dq, '전국')])); body.appendChild(pb);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
     var nm = FULL[R0] || R0;
     // 연체율 추이(지역 vs 전국)
