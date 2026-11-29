@@ -1770,6 +1770,24 @@ POI_PROBE_Q = ["도시철도 역사 정보", "철도역 위치", "한국철도�
                "우체국 위치", "경찰서 위치", "소방서 위치", "공공시설개방", "평생학습관", "보건소"]
 
 
+def job_poi_pages():
+    """자료 화면에서 내려받기 단추 둘레 글(파일 번호가 화면에 없는 자료의 받는 길 찾기). POI_PAGES='번호 번호 …'"""
+    out = {}
+    for pid in os.environ.get("POI_PAGES", "").split():
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=1, timeout=60)
+            except Exception as e:  # noqa: BLE001
+                out["%s/%s" % (pid, kind)] = safe(e)[:200]
+                continue
+            body = re.sub(r"\s+", " ", t)
+            snips = [body[max(0, m.start() - 300): m.start() + 500] for m in re.finditer(r"다운로드|download|Down\(|fileDown|localdata|atchFileId|href=\"https?://[^\"]+\.(?:zip|csv|xlsx)", body, re.I)][:25]
+            out["%s/%s" % (pid, kind)] = {"title": portal_meta(t).get("_title"), "uddi": sorted(set(UDDI.findall(t))), "snips": [safe(s) for s in snips],
+                                          "urls": sorted(set(u for u in re.findall(r"https?://[^\s\"'<>]+", t) if re.search(r"down|file|localdata|\.zip|\.csv", u, re.I)))[:40]}
+            print("PAGE", pid, kind, out["%s/%s" % (pid, kind)]["title"], len(snips), flush=True)
+    json.dump(out, open(OUT / "poi_pages.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
 def job_poi_probe():
     """후보 찾기: 공공데이터포털 검색 결과, 자료 화면의 파일 번호·설명 표, 표준데이터 오픈API 이용 가능 여부(목록만, 화면에는 쓰지 않음)."""
     t0 = time.time()
@@ -1832,6 +1850,7 @@ def job_poi_probe():
 
 RUN = {
     "poi_probe": job_poi_probe,
+    "poi_pages": job_poi_pages,
     "poi_lawd": lambda: _poi_one("lawd", "15063424"),
     "poi_std": job_poi_std,
     "poi_busstop": lambda: _poi_one("busstop", "15067528"),
