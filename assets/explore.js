@@ -2466,7 +2466,7 @@
       var L = [], Y = PP.meta.years || [], last = o.pop[o.pop.length - 1], nm = r.level === 0 ? '전국' : fullName(r);
       L.push(Y[Y.length - 1] + '년 말 주민등록인구 ' + pv(last, 0, '명') + ', 5년 ' + psg(o.g5) + '%·10년 ' + psg(o.g10) + '%');
       if (o.idx != null) L.push('지방소멸위험지수 ' + fmt(o.idx, 2) + '(' + pGrade(o) + '), 20~39세 여성 ' + pv(o.f2039, 0, '명') + ' ÷ 65세 이상 ' + pv(o.p65, 0, '명'));
-      if (o.old != null && r.id !== '00') { var go = Math.round((o.old - N.old) * 10) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '(전국 ' + pv(N.old, 1, '%') + '보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음')) + ')'); }
+      if (o.old != null && r.id !== '00') { var go = Math.round((Math.round(o.old * 10) - Math.round(N.old * 10))) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '(전국 ' + pv(N.old, 1, '%') + '보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음')) + ')'); }
       var t2 = []; if (o.tfr != null) t2.push('합계출산율 ' + pv(o.tfr, 3, '명')); if (o.youth != null && r.id !== '00') t2.push('청년 순이동률 ' + psg(o.youth) + '%'); if (o.mfgG != null) t2.push('제조업 종사자 2020→2024년 ' + psg(o.mfgG) + '%');
       if (t2.length) L.push(t2.join(', '));
       if (o.des || o.crisis) L.push('정부 지정: ' + [o.des ? pDes(o) : null].concat((o.crisis || []).map(function (x) { return x[1]; })).filter(Boolean).join(', '));
@@ -2479,6 +2479,7 @@
     if (!reg) return Promise.resolve(null);
     return GBE.brief(reg).then(function (b) {
       if (!b || !b.lines.length) return null;
+      if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
       if (r.level === 1) b.h = b.h.replace(/^\S+/, r.name);
       if (r.level === 2) { b.h = b.h.replace(/^\S+/, BY[r.parent].name) + ' — ' + r.name + ' 소속 시도 기준'; b.lines.unshift('한국은행 지역 통계는 시도 단위로만 공표되어 ' + BY[r.parent].name + '의 값을 씀'); }
       return b;
@@ -5583,7 +5584,7 @@
         L.push(J(fullName(r), '은', '는') + ' 주민등록인구 ' + ys[ys.length - 1][0] + '년 말 **' + pv(last, 0, '명') + '**, ' + f0[0] + '년(' + pv(f0[1], 0, '명') + ')보다 ' + psg((last / f0[1] - 1) * 100) + '%' + (mxp[0] === ys[ys.length - 1][0] ? ', 자료 기간 중 가장 많음' : mxp[0] === f0[0] ? ', 자료 첫해가 가장 많았음' : ', 가장 많았던 해는 ' + mxp[0] + '년(' + pv(mxp[1], 0, '명') + ')'));
       }
       if (o.idx != null) L.push('소멸위험지수 ' + fmt(o.idx, 2) + '(' + pGrade(o) + '): 20~39세 여성 ' + pv(o.f2039, 0, '명') + ', 65세 이상 ' + pv(o.p65, 0, '명'));
-      if (o.old != null && N.old != null) { var go = Math.round((o.old - N.old) * 10) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '로 전국(' + pv(N.old, 1, '%') + ')보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음'))); }
+      if (o.old != null && N.old != null) { var go = Math.round((Math.round(o.old * 10) - Math.round(N.old * 10))) / 10; L.push('고령인구 비율 ' + pv(o.old, 1, '%') + '로 전국(' + pv(N.old, 1, '%') + ')보다 ' + (go === 0 ? '같음' : fmt(Math.abs(go), 1) + '%p ' + (go > 0 ? '높음' : '낮음'))); }
       var t2 = [];
       if (o.tfr != null) t2.push('합계출산율 ' + pv(o.tfr, 3, '명'));
       if (o.youth != null) t2.push('청년 순이동률 ' + psg(o.youth) + '%');

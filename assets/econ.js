@@ -953,7 +953,7 @@
       if (lh) { var nv = at(hn, lh.t); L.push(ym(lh.t) + ' 예금은행 가계대출 잔액은 1년 전보다 ' + sg(lh.v, 1) + '%' + (nv != null ? '(전국 ' + sg(nv, 1) + '%)' : '')); }
       [['dq_hh', '가계대출'], ['dq_sme', '중소기업대출']].forEach(function (k) {
         var a = R(k[0], reg), n = R(k[0], '전국'), la = last(a); if (!la) return; var nv2 = at(n, la.t);
-        L.push(ym(la.t) + ' ' + k[1] + ' 연체율 ' + fmt(la.v, 2) + '%' + (nv2 != null ? ', 전국(' + fmt(nv2, 2) + '%)보다 ' + (Math.round((la.v - nv2) * 100) === 0 ? '같음' : fmt(Math.abs(la.v - nv2), 2) + '%p ' + (la.v > nv2 ? '높음' : '낮음')) : ''));
+        L.push(ym(la.t) + ' ' + k[1] + ' 연체율 ' + fmt(la.v, 2) + '%' + (nv2 != null ? ', 전국(' + fmt(nv2, 2) + '%)보다 ' + (Math.round(la.v * 100) === Math.round(nv2 * 100) ? '같음' : fmt(Math.abs(Math.round(la.v * 100) - Math.round(nv2 * 100)) / 100, 2) + '%p ' + (la.v > nv2 ? '높음' : '낮음')) : ''));
       });
       // 3. 땅값·미분양
       var ld = R('land', reg), l12 = sum12(ld), un = R('unsold', reg), lu = last(un);
