@@ -366,6 +366,7 @@
   /* ── 화면: 매매 ─────────────────────────── */
   function heroTrade(body, F, t, nm) {
     var ts = months(F), i = ts.indexOf(F.done), ud = TY[t].ud, c = SUM.cmp[t], row = c && c.rows[F.code];
+    var prevIn = c && mi(c.prev[0]) >= mi(SUM.types[t].t0); // 앞 12개월이 받은 기간 안인지(받는 중이면 아닐 수 있음)
     var hero = el('section', 'ec-hero rt-hero');
     var ht = el('div', 'ec-hero-t');
     ht.appendChild(el('p', 'ec-eyebrow', nm + ' · ' + ym(F.done) + ' 기준(신고 기간이 끝난 달)'));
@@ -373,7 +374,7 @@
     var L = [];
     if (i >= 0) {
       L.push(ym(F.done) + ' 거래 ' + fmt(F.n[i]) + '건' + (F.u[i] != null ? ', ㎡당 중위 가격 ' + fmt(F.u[i], ud) + '만 원' : '') + (F.p[i] != null ? ', 중위 거래금액 ' + man(F.p[i]) : '') + '입니다.');
-      if (row && row.l[0]) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래는 ' + fmt(row.l[0]) + '건' + (row.q[0] ? '으로 ' + than('그 앞 12개월(' + fmt(row.q[0]) + '건)', row.l[0], row.q[0], '많습니다', '적습니다', function (x) { return fmt(x) + '건'; }) : '입니다(그 앞 12개월에는 거래가 없었습니다).'));
+      if (row && row.l[0]) L.push('최근 12개월(' + ym(c.win[0]) + '~' + ym(c.win[1]) + ') 거래는 ' + fmt(row.l[0]) + '건' + (row.q[0] ? '으로 ' + than('그 앞 12개월(' + fmt(row.q[0]) + '건)', row.l[0], row.q[0], '많습니다', '적습니다', function (x) { return fmt(x) + '건'; }) : prevIn ? '입니다(그 앞 12개월에는 거래가 없었습니다).' : '입니다.'));
       if (row && row.l[2] != null && row.q[2]) L.push('같은 기간 ㎡당 중위 가격은 ' + fmt(row.l[2], ud) + '만 원으로 ' + than('그 앞 12개월(' + fmt(row.q[2], ud) + '만 원)', row.l[2], row.q[2], '높습니다', '낮습니다'));
     }
     var ul = el('ul', 'ec-sum'); L.forEach(function (x) { ul.appendChild(el('li', null, nb(x))); }); ht.appendChild(ul);
@@ -388,11 +389,11 @@
     }
     if (i >= 0) {
       var py = i >= 12 ? F.n[i - 12] : null, uy = i >= 12 ? F.u[i - 12] : null, pp = i >= 12 ? F.p[i - 12] : null, k0 = Math.max(0, i - 35);
-      kpi({ label: '월 거래', when: ym(F.done), value: fmt(F.n[i]), unit: '건', dir: py == null ? 0 : F.n[i] - py, delta: py == null ? '1년 전 자료 없음' : '1년 전 ' + fmt(py) + '건 · ' + sgp(pct(F.n[i], py), 1) + '%', s: F.n.slice(k0, i + 1) });
+      kpi({ label: '월 거래', when: ym(F.done), value: fmt(F.n[i]), unit: '건', dir: py == null ? 0 : F.n[i] - py, delta: py == null ? '1년 전 자료 없음' : '1년 전 ' + fmt(py) + '건' + (py ? ' · ' + sgp(pct(F.n[i], py), 1) + '%' : ''), s: F.n.slice(k0, i + 1) });
       kpi({ label: '㎡당 중위 가격', when: ym(F.done), value: fmt(F.u[i], ud), unit: '만 원', dir: uy == null || F.u[i] == null ? 0 : F.u[i] - uy, delta: uy == null || F.u[i] == null ? '1년 전 자료 없음' : '1년 전 ' + fmt(uy, ud) + '만 원 · ' + sgp(pct(F.u[i], uy), 1) + '%', s: F.u.slice(k0, i + 1) });
       var pv = F.p[i] == null ? null : man(F.p[i]).replace(/ 원$/, ''), pu = pv && /만$/.test(pv) ? '만 원' : '원'; // '3억 5,919' + '만 원'(좁은 화면에서도 한 줄)
       kpi({ label: '중위 거래금액', when: ym(F.done), value: pv == null ? '–' : pv.replace(/만$/, ''), unit: pv == null ? '' : pu, dir: pp == null || F.p[i] == null ? 0 : F.p[i] - pp, delta: pp == null || F.p[i] == null ? '1년 전 자료 없음' : '1년 전 ' + man(pp).replace(/ /g, '\u00a0'), s: F.p.slice(k0, i + 1) }); // 금액은 한 줄로
-      if (row) kpi({ label: '최근 12개월 거래', when: ym(c.win[0]).slice(2) + '~' + ym(c.win[1]).slice(2), value: fmt(row.l[0]), unit: '건', dir: row.q[0] ? row.l[0] - row.q[0] : 0, delta: row.q[0] ? '앞 12개월 ' + fmt(row.q[0]) + '건 · ' + sgp(pct(row.l[0], row.q[0]), 1) + '%' : '앞 12개월 자료 없음' });
+      if (row) kpi({ label: '최근 12개월 거래', when: ym(c.win[0]).slice(2) + '~' + ym(c.win[1]).slice(2), value: fmt(row.l[0]), unit: '건', dir: row.q[0] ? row.l[0] - row.q[0] : 0, delta: row.q[0] ? '앞 12개월 ' + fmt(row.q[0]) + '건 · ' + sgp(pct(row.l[0], row.q[0]), 1) + '%' : prevIn ? '앞 12개월 거래 없음' : '앞 12개월 자료 없음' });
     }
     hero.appendChild(grid);
     body.appendChild(hero);
