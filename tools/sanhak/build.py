@@ -1,0 +1,405 @@
+"""산학연 정보 화면 자료 만들기 → data/sanhak/
+
+실행: python3 tools/sanhak/build.py
+입력
+- data/raw/place/sanhak/*.csv.gz   공공데이터포털 파일데이터(scripts/fetch_place.py 'sanhak' 작업). 대표자·사업자번호 칸은 받을 때 지웠고,
+                                   이름에 법인 표기가 없는 기업(개인사업자)은 이름·주소를 비워 두었다(법인여부 'N'). 수는 모두 센다.
+- data/raw/place/log_sanhak.json   파일 이름(기준일)·행 수
+- data/region/index.json           17개 시도·시군구 이름과 코드
+- data/region/r/<시도>.json         전국사업체조사(2024년) 사업체 수: 비율(1천 개 사업체당)의 분모
+- data/region/ksic.json            제11차 한국표준산업분류 이름(벤처기업 업종명 → 업종코드)
+출력
+- data/sanhak/sanhak.json          시도·시군구·업종·연도별 집계(화면이 그래프·표·CSV를 만든다)
+- data/sanhak/list/<종류>-<시도>.json  법인 명단(벤처·혁신형 중소기업·창업보육 입주기업), list/labco.json(연구소기업)
+같은 원자료면 같은 파일이 나온다(정렬 고정, 만든 날 대신 원자료를 받은 날을 적는다).
+"""
+import csv
+import gzip
+import html
+import io
+import json
+import re
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT / 'data/raw/place/sanhak'
+OUT = ROOT / 'data/sanhak'
+LST = OUT / 'list'
+OUT.mkdir(parents=True, exist_ok=True)
+LST.mkdir(parents=True, exist_ok=True)
+
+IDX = json.load(open(ROOT / 'data/region/index.json', encoding='utf-8'))
+SIDO = [r for r in IDX['regions'] if r['level'] == 1 and r.get('short') and r.get('group') is not True]
+assert len(SIDO) == 17, len(SIDO)
+K = [r['short'] for r in SIDO]                     # 화면 순서(행정 코드 순)
+ID = {r['short']: r['id'] for r in SIDO}
+FULL = {r['short']: r['name'] for r in SIDO}
+TO_K = {r['name']: r['short'] for r in SIDO}
+TO_K.update({r['short']: r['short'] for r in SIDO})
+TO_K.update({'강원도': '강원', '전라북도': '전북'})  # 특별자치도 출범 전 표기
+JG = '전남광주'                                      # 2026년 7월 출범한 전남광주통합특별시(광주·전남을 나눌 수 없는 자료에서만 쓴다)
+TO_K['전남광주통합특별시'] = JG
+SGG = {}
+for r in IDX['regions']:
+    if r['level'] == 2:
+        SGG[(next(x['short'] for x in SIDO if x['id'] == r['parent']), r['name'])] = r['id']
+SGG_NAME = {v: k[1] for k, v in SGG.items()}
+SGG_RENAME = {('인천', '남구'): '미추홀구'}          # 2018년 7월 이름 바뀜
+
+LOG = json.load(open(ROOT / 'data/raw/place/log_sanhak.json', encoding='utf-8'))
+INFO = LOG['info']
+
+
+def base_date(name):
+    m = re.search(r'_(\d{4})(\d{2})(\d{2})\s*$', INFO[name]['file'])
+    return '%s-%s-%s' % m.groups() if m else ''
+
+
+def rows_of(name):
+    t = gzip.open(RAW / (name + '.csv.gz'), 'rt', encoding='utf-8-sig').read()
+    r = list(csv.reader(io.StringIO(t)))
+    head = [h.strip() for h in r[0]]
+    return head, [[c.strip() for c in x] for x in r[1:]]
+
+
+def n_of(s):
+    s = (s or '').replace(',', '').replace('　', '').strip()
+    if not s:
+        return None
+    return int(s) if re.fullmatch(r'-?\d+', s) else float(s)
+
+
+def dump(obj, path):
+    path.write_text(json.dumps(obj, ensure_ascii=False, separators=(',', ':'), sort_keys=False), encoding='utf-8')
+
+
+def dump_list(path, cols, rows, cat=()):
+    """명단 파일: 같은 값이 많은 칸(유형·업종·시군구 등)은 칸별 값 목록의 번호로 줄여 담는다(화면이 되돌려 읽는다). 첫 칸(연번)은 숫자."""
+    ci = [cols.index(c) for c in cat]
+    dic = {i: sorted({r[i] for r in rows}) for i in ci}
+    pos = {i: {v: n for n, v in enumerate(dic[i])} for i in ci}
+    out = []
+    for r in rows:
+        o = list(r)
+        o[0] = int(o[0])
+        for i in ci:
+            o[i] = pos[i][r[i]]
+        out.append(o)
+    dump({'cols': cols, 'dict': {str(i): dic[i] for i in ci}, 'rows': out}, path)
+
+
+def cnt(c):
+    """Counter → 많은 순(같으면 이름순) 짝 목록."""
+    return [[k, v] for k, v in sorted(c.items(), key=lambda x: (-x[1], x[0]))]
+
+
+SRC = {  # 화면의 '자료:' 줄과 보고서 출처
+    'labco': ('연구개발특구진흥재단', '연구소기업 운영현황', '15089826'),
+    'venture': ('중소벤처기업부', '벤처기업명단', '15084581'),
+    'innobiz': ('중소벤처기업부', '혁신형중소기업 현황', '3033893'),
+    'bi_tenant': ('중소벤처기업부', '창업보육센터 입주기업현황', '15122804'),
+    'innopolis': ('과학기술정보통신부', '연구개발특구 통계조사 총괄표', '15120924'),
+    'nst_staff': ('국가과학기술연구회', '소관 25개 출연(연) 인력 정보', '15045195'),
+    'uni_tenant': ('한국연구재단', '대학산학협력활동실태조사 대학 내 입주기업 현황', '15153409'),
+}
+meta = {'fetched': (LOG.get('finished') or '')[:10], 'src': {}}
+for k, (org, stat, pid) in SRC.items():
+    meta['src'][k] = {'org': org, 'stat': stat, 'date': base_date(k), 'rows': INFO[k]['rows'], 'blanked': INFO[k].get('personal_blanked', 0),
+                      'url': 'https://www.data.go.kr/data/%s/fileData.do' % pid}
+
+# ── 분모: 전국사업체조사(등록기반) 사업체 수 ──
+EST = {}
+for k in K:
+    r = json.load(open(ROOT / 'data/region/r' / (ID[k] + '.json'), encoding='utf-8'))
+    EST[k] = r['est']['0'][0][-1]
+    ey = r['years']['est'][-1]
+r0 = json.load(open(ROOT / 'data/region/r/00.json', encoding='utf-8'))
+EST['전국'] = r0['est']['0'][0][-1]
+EST[JG] = EST['광주'] + EST['전남']
+assert sum(EST[k] for k in K) == EST['전국'], (sum(EST[k] for k in K), EST['전국'])
+meta['est'] = {'year': ey, 'stat': '국가데이터처 「전국사업체조사」(등록기반, 국가통계포털)', 'n': EST}
+
+# ── 업종코드: 벤처기업 업종명(제11차) → 한국표준산업분류 코드(이름이 한 곳에만 맞을 때) ──
+KS = json.load(open(ROOT / 'data/region/ksic.json', encoding='utf-8'))
+zz = lambda s: re.sub(r'[\s,·ㆍ.()\-]', '', html.unescape(s or ''))
+BYNAME = defaultdict(set)
+for code, nm in KS.items():
+    if code != '0':
+        BYNAME[(len(code), zz(nm))].add(code)
+
+
+def ksic_of(nm):
+    for ln in (6, 5, 4, 3):  # 세세분류부터
+        s = BYNAME.get((ln, zz(nm)))
+        if s and len(s) == 1:
+            return next(iter(s))
+    return ''
+
+
+D = {'meta': meta, 'regions': [{'k': k, 'id': ID[k], 'name': FULL[k]} for k in K]}
+
+# ═════════ 1. 벤처기업 ═════════
+h, rows = rows_of('venture')
+ix = {c: h.index(c) for c in h}
+V = {'n': len(rows), 'corp': 0, 'by': {k: {'n': 0, 'corp': 0, 'type': Counter(), 'gb': Counter(), 'nr': Counter()} for k in K}}
+types, gbs, nrs = Counter(), Counter(), Counter()
+ind = defaultdict(Counter)
+sgg = Counter()
+start = defaultdict(Counter)   # 'YYYY-MM' → (지역, 신규/재확인) 수
+lists = defaultdict(list)
+not3 = 0
+for x in rows:
+    k = TO_K[x[ix['지역']]]
+    b = V['by'][k]
+    corp = x[ix['법인여부']] == 'Y'
+    b['n'] += 1; b['corp'] += corp; V['corp'] += corp
+    b['type'][x[ix['벤처확인유형']]] += 1; types[x[ix['벤처확인유형']]] += 1
+    b['gb'][x[ix['업종분류(기보)']]] += 1; gbs[x[ix['업종분류(기보)']]] += 1
+    b['nr'][x[ix['신규_재확인']]] += 1; nrs[x[ix['신규_재확인']]] += 1
+    ind[x[ix['업종명(11차)']]][k] += 1
+    s0, e0 = x[ix['벤처유효시작일']], x[ix['벤처유효종료일']]
+    start[s0[:7]][(k, x[ix['신규_재확인']])] += 1
+    y, m, dd = int(s0[:4]), int(s0[5:7]), int(s0[8:10])
+    if date(y + 3, m, dd) - timedelta(days=1) != date(int(e0[:4]), int(e0[5:7]), int(e0[8:10])):
+        not3 += 1
+    a = x[ix['주소']]
+    sg = ''
+    if a:
+        p = a.split(' ', 1)
+        nm = p[1].strip() if len(p) > 1 else ''
+        if k == '세종':
+            sid = '29'
+        else:
+            nm = SGG_RENAME.get((k, nm), nm)
+            sid = SGG.get((k, nm))
+        assert sid, (k, a)
+        sgg[sid] += 1
+        sg = '세종특별자치시' if sid == '29' else SGG_NAME[sid]
+    if corp:
+        lists[k].append([x[ix['연번']], x[ix['업체명']], x[ix['벤처확인유형']], sg, x[ix['업종분류(기보)']], x[ix['업종명(11차)']], x[ix['주생산품']], s0, e0, x[ix['신규_재확인']]])
+for k in K:
+    b = V['by'][k]
+    for f in ('type', 'gb', 'nr'):
+        b[f] = dict(sorted(b[f].items()))
+V['types'] = cnt(types); V['gb'] = cnt(gbs); V['nr'] = cnt(nrs)
+V['valid3'] = {'not3': not3}
+codes = {}
+V['ind'] = []
+for nm, c in sorted(ind.items(), key=lambda x: (-sum(x[1].values()), x[0])):
+    code = ksic_of(nm)
+    codes[nm] = code
+    V['ind'].append({'nm': nm, 'c': code, 'n': sum(c.values()), 'r': {k: c[k] for k in K if c[k]}})
+used = set()
+for it in V['ind']:
+    if it['c']:
+        used.add(it['c'][0]); used.add(it['c'][:3])
+V['ks'] = {c: KS[c] for c in sorted(used)}
+V['unmatched'] = sum(it['n'] for it in V['ind'] if not it['c'])
+V['sgg'] = [[sid, ('세종' if sid == '29' else next(kk for kk in K if ID[kk] == sid[:2])), '세종특별자치시' if sid == '29' else SGG_NAME[sid], n]
+            for sid, n in sorted(sgg.items(), key=lambda x: (-x[1], x[0]))]
+V['sgg_n'] = sum(sgg.values())
+V['start'] = {ym: {'신규': {k: c[(k, '신규')] for k in K if c[(k, '신규')]}, '재확인': {k: c[(k, '재확인')] for k in K if c[(k, '재확인')]}} for ym, c in sorted(start.items())}
+D['venture'] = V
+VCOLS = ['연번', '업체명', '벤처확인유형', '시군구', '업종분류(기보)', '업종명(11차)', '주생산품', '벤처유효시작일', '벤처유효종료일', '신규_재확인']
+for k in K:
+    dump_list(LST / ('venture-%s.json' % ID[k]), VCOLS, lists[k], ('벤처확인유형', '시군구', '업종분류(기보)', '업종명(11차)', '신규_재확인'))
+
+# ═════════ 2. 혁신형 중소기업 ═════════
+h, rows = rows_of('innobiz')
+ix = {c: h.index(c) for c in h}
+I = {'n': len(rows), 'corp': 0, 'by': {k: {'n': 0, 'corp': 0} for k in K}}
+iind = defaultdict(Counter); iend = defaultdict(Counter)
+lists = defaultdict(list)
+for x in rows:
+    k = TO_K[x[ix['지역']]]
+    corp = x[ix['법인여부']] == 'Y'
+    I['by'][k]['n'] += 1; I['by'][k]['corp'] += corp; I['corp'] += corp
+    iind[x[ix['관련업종']]][k] += 1
+    iend[x[ix['확인서유효기간종료일']][:7]][k] += 1
+    if corp:
+        lists[k].append([x[ix['연번']], x[ix['업체명']], x[ix['관련업종']], x[ix['확인서유효기간종료일']]])
+I['ind'] = [{'nm': nm, 'n': sum(c.values()), 'r': {k: c[k] for k in K if c[k]}} for nm, c in sorted(iind.items(), key=lambda x: (-sum(x[1].values()), x[0]))]
+I['end'] = {ym: {k: c[k] for k in K if c[k]} for ym, c in sorted(iend.items())}
+D['innobiz'] = I
+for k in K:
+    dump_list(LST / ('innobiz-%s.json' % ID[k]), ['연번', '업체명', '관련업종', '확인서유효기간종료일'], lists[k], ('관련업종',))
+
+# ═════════ 3. 창업보육센터 입주기업 ═════════
+h, rows = rows_of('bi_tenant')
+ix = {c: h.index(c) for c in h}
+KB = [k for k in K if k not in ('광주', '전남')]
+KB.insert(K.index('광주'), JG)  # 광주 자리에 전남광주(통합)
+B = {'n': len(rows), 'corp': 0, 'keys': KB, 'by': {k: {'n': 0, 'corp': 0, 'form': Counter()} for k in KB}}
+bind = defaultdict(Counter); cen = defaultdict(lambda: [0, 0]); fnd = defaultdict(Counter); mov = defaultdict(Counter)
+lists = defaultdict(list)
+for x in rows:
+    k = TO_K[x[ix['소재지']]]
+    assert k in B['by'], k
+    corp = x[ix['법인여부']] == 'Y'
+    b = B['by'][k]
+    b['n'] += 1; b['corp'] += corp; B['corp'] += corp
+    b['form'][x[ix['기업형태']]] += 1
+    bind[x[ix['업종']]][k] += 1
+    c = cen[(k, x[ix['센터명']], x[ix['기관명']])]; c[0] += 1; c[1] += corp
+    fnd[x[ix['창업일']][:4]][k] += 1
+    mov[x[ix['입주일']][:4]][k] += 1
+    if corp:
+        lists[k].append([x[ix['구분']], x[ix['기업명']], x[ix['센터명']], x[ix['기관명']], x[ix['창업일']], x[ix['입주일']], x[ix['기업형태']], x[ix['업종']], x[ix['주생산품']]])
+for k in KB:
+    B['by'][k]['form'] = dict(sorted(B['by'][k]['form'].items()))
+B['forms'] = cnt(Counter({f: sum(B['by'][k]['form'].get(f, 0) for k in KB) for f in {f for k in KB for f in B['by'][k]['form']}}))
+B['ind'] = [{'nm': nm, 'n': sum(c.values()), 'r': {k: c[k] for k in KB if c[k]}} for nm, c in sorted(bind.items(), key=lambda x: (-sum(x[1].values()), x[0]))]
+B['centers'] = [[k, c, o, v[0], v[1]] for (k, c, o), v in sorted(cen.items(), key=lambda x: (-x[1][0], x[0][1], x[0][0]))]
+B['found'] = {y: {k: c[k] for k in KB if c[k]} for y, c in sorted(fnd.items())}
+B['movein'] = {y: {k: c[k] for k in KB if c[k]} for y, c in sorted(mov.items())}
+D['bi'] = B
+BID = {k: (ID[k] if k != JG else '24-36') for k in KB}
+B['ids'] = BID
+for k in KB:
+    dump_list(LST / ('bi-%s.json' % BID[k]), ['구분', '기업명', '센터명', '기관명', '창업일', '입주일', '기업형태', '업종', '주생산품'], lists[k], ('센터명', '기관명', '기업형태', '업종'))
+
+# ═════════ 4. 연구소기업 ═════════
+h, rows = rows_of('labco')
+ix = {c: h.index(c) for c in h}
+ZONE_SIDO = {  # 특구가 걸친 시도(연구개발특구진흥재단·과학기술정보통신부 지정 고시). 광역특구 두 곳은 이웃 도에 일부 구역이 있다
+    '대덕': ['대전'], '광주': ['광주', '전남'], '대구': ['대구', '경북'], '부산': ['부산'], '전북': ['전북'], '강원': ['강원'],
+    '강소(구미)': ['경북'], '강소(포항)': ['경북'], '강소(인천)': ['인천'], '강소(홍릉)': ['서울'], '강소(천안아산)': ['충남'], '강소(진주)': ['경남'],
+    '강소(나주)': ['전남'], '강소(울주)': ['울산'], '강소(김해)': ['경남'], '강소(안산)': ['경기'], '강소(군산)': ['전북'], '강소(창원)': ['경남'], '강소(청주)': ['충북'],
+}
+ZONE_NOTE = {'광주': '광주광역시와 전남 장성군 일원', '대구': '대구광역시와 경북 경산시 일원'}
+L = {'n': len(rows), 'corp': 0}
+zc = defaultdict(lambda: {'n': 0, 'corp': 0, 'y': Counter()})
+yrs = defaultdict(Counter)
+lst = []
+for x in rows:
+    z = x[ix['현행특구']]
+    assert z in ZONE_SIDO, z
+    kind = '강소' if x[ix['강소특구여부']] == '강소' else '광역'
+    assert (kind == '강소') == z.startswith('강소'), (z, kind)
+    y = x[ix['등록연도']]
+    corp = x[ix['법인여부']] == 'Y'
+    zc[z]['n'] += 1; zc[z]['corp'] += corp; zc[z]['y'][y] += 1; L['corp'] += corp
+    yrs[y][kind] += 1
+    if corp:
+        lst.append([x[ix['구분']], x[ix['기업명']], y, z, '강소특구' if kind == '강소' else '연구개발특구'])
+L['zones'] = [{'z': z, 'kind': '강소' if z.startswith('강소') else '광역', 'sido': ZONE_SIDO[z], 'note': ZONE_NOTE.get(z, ''), 'n': v['n'], 'corp': v['corp'],
+               'y': dict(sorted(v['y'].items()))} for z, v in sorted(zc.items(), key=lambda x: (-x[1]['n'], x[0]))]
+L['years'] = {y: {'광역': c['광역'], '강소': c['강소']} for y, c in sorted(yrs.items())}
+D['labco'] = L
+dump_list(LST / 'labco.json', ['구분', '기업명', '등록연도', '현행특구', '특구 종류'], lst, ('등록연도', '현행특구', '특구 종류'))
+
+# ═════════ 5. 연구개발특구 통계 총괄표 ═════════
+h, rows = rows_of('innopolis')
+D['innopolis'] = {'cols': h, 'rows': [[int(x[0])] + [n_of(c) for c in x[1:]] for x in rows]}
+
+# ═════════ 6. 출연연 인력 ═════════
+h, rows = rows_of('nst_staff')
+D['nst'] = {'cols': h, 'rows': [[x[0]] + [n_of(c) for c in x[1:]] for x in rows]}
+
+# ═════════ 7. 대학 내 입주기업 ═════════
+h, rows = rows_of('uni_tenant')
+D['uni'] = {'cols': h, 'rows': [[int(x[0]), x[1]] + [n_of(c) for c in x[2:]] for x in rows]}
+
+# ═════════ 8. 대학알리미(한국대학교육협의회 오픈API, scripts/fetch_place.py 'uni') ═════════
+UD = ROOT / 'data/raw/place/uni'
+ZN = dict(TO_K)
+ZN.update({'서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천', '광주광역시': '광주', '대전광역시': '대전', '울산광역시': '울산',
+           '세종특별자치시': '세종', '경기도': '경기', '강원특별자치도': '강원', '충청북도': '충북', '충청남도': '충남', '전북특별자치도': '전북', '전라남도': '전남',
+           '경상북도': '경북', '경상남도': '경남', '제주특별자치도': '제주', '제주도': '제주', '전라북도': '전북', '강원도': '강원'})
+# 산학협력(학교별) 항목: (키, 화면 이름, 단위, 기능, 원자료 칸(여럿이면 더함))
+COOP_M = [
+    ('stu_n', '학생 창업자', '명', 'getStdnStupSuptCstt', ['indctVal2']),
+    ('stu_firm', '학생 창업기업(교내·교외)', '곳', 'getStdnStupSuptCstt', ['indctVal3', 'indctVal4']),
+    ('stu_emp', '학생 창업기업 고용', '명', 'getStdnStupSuptCstt', ['indctVal5']),
+    ('stu_sales', '학생 창업기업 매출액', '원', 'getStdnStupSuptCstt', ['indctVal6']),
+    ('tch_n', '교원 창업자', '명', 'getTcherStupSuptCstt', ['indctVal2']),
+    ('tch_firm', '교원 창업기업(교내·교외)', '곳', 'getTcherStupSuptCstt', ['indctVal3', 'indctVal4']),
+    ('tch_sales', '교원 창업기업 매출액', '원', 'getTcherStupSuptCstt', ['indctVal6']),
+    ('edu_take', '창업강좌 이수자', '명', 'getStupEdcSuptCstt', ['indctVal3', 'indctVal5', 'indctVal7', 'indctVal9']),
+    ('club', '창업동아리', '개', 'getStupEdcSuptCstt', ['indctVal10']),
+    ('club_n', '창업동아리 참여', '명', 'getStupEdcSuptCstt', ['indctVal11']),
+    ('field', '현장실습 이수학생', '명', 'getGrndsPrcOperCstt', ['indctVal9']),
+    ('capstone', '캡스톤디자인 이수학생', '명', 'getCsptDsgnOperCstt', ['indctVal9']),
+    ('contract', '계약학과 재학생', '명', 'getCntrctmjrInstOperCstt', ['indctVal11']),
+    ('order', '주문식교육과정 참여학생', '명', 'getOrdmthEdcCrseInstOper', ['indctVal8']),
+]
+
+
+def urows(name):
+    t = gzip.open(UD / (name + '.csv.gz'), 'rt', encoding='utf-8').read()
+    r = list(csv.DictReader(io.StringIO(t)))
+    return [{k: (v or '').strip() for k, v in x.items()} for x in r]
+
+
+def fnum(s):
+    s = (s or '').replace(',', '').strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def build_alimi():
+    lg = json.load(open(ROOT / 'data/raw/place/log_uni.json', encoding='utf-8'))
+    A = {'fetched': (lg.get('finished') or '')[:10]}
+    S = urows('schools')
+    yrs = sorted({x['요청 공시연도'] for x in S})
+    sk = {}       # (연도, 학교아이디) → 시도
+    nb = {}       # 연도 → 시도 → 학교종류 → 수
+    kinds = Counter()
+    bad = Counter()
+    for x in S:
+        y, k = x['요청 공시연도'], ZN.get(x.get('znNm', ''))
+        if not k:
+            bad[x.get('znNm', '')] += 1
+            continue
+        sk[(y, x['schlId'])] = k
+        kd = x.get('schlKndNm') or x.get('schlDivNm') or '기타'
+        kinds[kd] += 1
+        nb.setdefault(y, {}).setdefault(k, Counter())[kd] += 1
+    A['years'] = yrs
+    A['kinds'] = [k for k, _ in kinds.most_common()]
+    A['n'] = {y: {k: dict(sorted(c.items())) for k, c in sorted(v.items())} for y, v in sorted(nb.items())}
+    A['zn_unmatched'] = dict(bad)
+    ly = yrs[-1]
+    A['list'] = sorted([[x['schlId'], x.get('schlKrnNm', ''), x.get('clgcpDivNm', ''), ZN.get(x.get('znNm', ''), ''), x.get('schlKndNm') or x.get('schlDivNm', ''), x.get('estbDivNm', '')]
+                        for x in S if x['요청 공시연도'] == ly], key=lambda r: (r[3], r[1], r[2]))
+    # 산학협력: 학교별 값을 연도·시도로 더한다
+    co = {'m': [], 'years': []}
+    cache = {}
+    for key, nm, u, op, cols in COOP_M:
+        if op not in cache:
+            p = UD / ('coop_' + op + '.csv.gz')
+            cache[op] = urows('coop_' + op) if p.exists() else []
+        by, sch = {}, {}
+        for x in cache[op]:
+            y, sid = x['요청 공시연도'], x['요청 학교아이디'] or x.get('schlId', '')
+            k = sk.get((y, sid))
+            v = sum(fnum(x.get(c)) or 0 for c in cols)
+            if not k:
+                continue
+            by.setdefault(y, Counter())[k] += v
+            sch.setdefault(y, Counter())[sid] += v
+        co['m'].append({'k': key, 'nm': nm, 'u': u, 'op': op, 'by': {y: {k: round(v, 2) for k, v in sorted(c.items())} for y, c in sorted(by.items())},
+                        'sch': {y: {s: round(v, 2) for s, v in sorted(c.items()) if v} for y, c in sorted(sch.items())}})
+        co['years'] = sorted(set(co['years']) | set(by))
+    A['coop'] = co
+    A['coop_have'] = lg.get('coop_years', {})
+    return A
+
+
+UD = ROOT / 'data/raw/place/uni'
+if (UD / 'schools.csv.gz').exists():
+    D['alimi'] = build_alimi()
+
+# ── 점검: 합계가 원자료 행 수와 같은지 ──
+assert V['n'] == INFO['venture']['rows'] == sum(V['by'][k]['n'] for k in K)
+assert V['corp'] + INFO['venture']['personal_blanked'] == V['n']
+assert V['sgg_n'] == V['corp'], (V['sgg_n'], V['corp'])  # 시군구는 주소가 남아 있는 법인만
+assert I['n'] == INFO['innobiz']['rows'] == sum(I['by'][k]['n'] for k in K)
+assert B['n'] == INFO['bi_tenant']['rows'] == sum(B['by'][k]['n'] for k in KB)
+assert L['n'] == INFO['labco']['rows'] == sum(z['n'] for z in L['zones'])
+dump(D, OUT / 'sanhak.json')
+print('sanhak.json: 벤처 %d · 혁신형 %d · 창업보육 %d · 연구소기업 %d · 특구 총괄 %d년 · 출연연 %d곳' % (V['n'], I['n'], B['n'], L['n'], len(D['innopolis']['rows']), len(D['nst']['rows'])))

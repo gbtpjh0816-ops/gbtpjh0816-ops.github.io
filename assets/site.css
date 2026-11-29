@@ -2083,3 +2083,34 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
   .rt-pick .ec-sel { flex: 1; }
   .rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ───────── 산학연 정보 분석(assets/sanhak.js): 경제지표 화면의 카드·단추 모양을 그대로 쓰고 아래만 더한다 ───────── */
+.nav-sub.three { width: 780px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 721px) and (max-width: 1000px) { .nav-sub.three { width: min(780px, calc(100vw - 32px)); } }
+.nav-sub::after { margin-left: calc(-1 * var(--sub-dx, 0px)); } /* site.js가 메뉴를 옆으로 민 만큼 화살표는 되돌린다 */
+.sh-reg { flex-wrap: wrap; gap: 8px 10px; }
+.sh-reg-n { font-size: 0.8rem; color: var(--muted); }
+.sh-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sh-ctl .ec-sel { max-width: 100%; }
+.sh-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sh-find input { flex: 1 1 240px; min-width: 0; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.sh-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sh-find .ec-sel { flex: 0 1 auto; max-width: 100%; }
+.sh-n { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sh-list .rx-tbl { max-height: 640px; overflow: auto; }
+.sh-list .rx-tbl table.mini td:first-child { min-width: 9em; }
+.sh-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-more .tbl-more { flex: 1 1 140px; width: auto; margin-top: 0; }
+.sanhak .ec-kpi-v { font-size: 1.55rem; }
+.sanhak .chart-card .card-top .csv { margin-left: auto; }
+.sanhak .legend i { flex: none; }
+@media (max-width: 560px) { .sanhak .ec-kpi-v { font-size: 1.3rem; } }
+.sanhak .ec-kpi-v.sh-txt { font-size: 1.12rem; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; padding: 4px 0 2px; }
+.sh-pair .ec-fx-i { padding-bottom: 10px; }
+.sanhak table.sh-src-t { min-width: 0; }
+.sanhak table.sh-src-t td, .sanhak table.sh-src-t th { white-space: nowrap; }
+.sanhak table.sh-src-t td:first-child { white-space: normal; min-width: 13em; }
+.sanhak table.mini th.num { font-family: inherit; } /* 숫자 칸 머리글은 한글이라 본문 글꼴로(숫자는 그대로 고정폭) */
+.sh-pair { align-items: start; }
+@media (max-width: 560px) { .sanhak .ec-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .sanhak .ec-tab { padding: 9px 6px; } } /* 화면 여섯 개가 휴대전화에서도 다 보이게 두 칸씩 */
+.sanhak .chart text.sh-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
