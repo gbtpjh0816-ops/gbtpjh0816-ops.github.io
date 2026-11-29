@@ -1941,3 +1941,8 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
   .sfind { padding: 16px; }
   .sfind-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 카카오톡 공유 단추(보고서 저장 띠 옆) */
+.btn.kshare { display: inline-flex; align-items: center; gap: 6px; }
+.btn.kshare svg { width: 17px; height: 17px; flex-shrink: 0; }
+.kshare-url { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; width: min(560px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 0.9rem; }

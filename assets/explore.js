@@ -619,6 +619,7 @@
     var lb = el('a', 'rx-smart'), lbi = S('svg', { 'aria-hidden': 'true' }, lb); S('use', { href: '#i-spark' }, lbi); lb.appendChild(document.createTextNode('스마트 분석으로 보고서 만들기')); lb.href = '#analysis/smart/' + encodeURIComponent('r:' + r.id + ';k:' + (st.node || '0') + (st.y0 ? ';y0:' + st.y0 : '') + (st.y1 ? ';y1:' + st.y1 : '') + ';p:size,trend,lq,ss,prod,kids,dist,trade,econ,pop'); lk.appendChild(lb);
     var lr = el('button', 'btn primary rx-rep', '이 화면 전체를 보고서로 저장(한글, 그래프 포함)'); lr.type = 'button'; lk.appendChild(lr);
     lr.addEventListener('click', function () { busy(lr, regionReport(r)); });
+    if (window.GBShare) lk.appendChild(GBShare.button('rx-kshare'));
     body.appendChild(lk);
     if (kids.length) {
       var chips = el('div', 'chips');
@@ -5902,7 +5903,7 @@
     bar.appendChild(el('p', null, '이 화면의 그래프와 그래프 읽기(해설)를 한글 보고서(.hwpx) 한 파일로 저장합니다. 그래프는 문서용 흰 바탕으로 들어가고, 고른 기간·지역이 그대로 반영됩니다.'));
     var bt = el('button', 'btn primary rx-rep', label || '이 화면을 보고서로 저장(한글)'); bt.type = 'button';
     bt.addEventListener('click', function () { busy(bt, Promise.resolve().then(make)).catch(function (e) { alertNote(bt, e); }); });
-    bar.appendChild(bt); parent.appendChild(bar); return bar;
+    bar.appendChild(bt); if (window.GBShare) bar.appendChild(GBShare.button()); parent.appendChild(bar); return bar;
   }
 
   // 분석 화면(산업테마·인구·5극3특·비교·업종·산업단지) 맨 아래 '이 화면을 보고서로 저장' 띠: 화면을 다시 그려도 늘 맨 끝에 하나

@@ -13,7 +13,7 @@
    "name": "경상북도사업체조사_시군",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/search/search.do?query=%EA%B2%BD%EC%83%81%EB%B6%81%EB%8F%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%82%B0%EC%97%85%EC%86%8C%EB%B6%84%EB%A5%98%EB%B3%84%20%EC%8B%9C%EA%B5%B0%EB%B3%84",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -30,7 +30,7 @@
    "name": "사업체노동실태현황_시군구",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=118&tblId=DT_118N_SAUPN78",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -47,7 +47,7 @@
    "name": "사업체노동실태현황_시군구_2004_2016",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/search/search.do?query=%EC%82%AC%EC%97%85%EC%B2%B4%EB%85%B8%EB%8F%99%EC%8B%A4%ED%83%9C%ED%98%84%ED%99%A9%20%EC%8B%9C%EA%B5%B0%EA%B5%AC%20%EC%82%B0%EC%97%85%EB%B3%84",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -64,7 +64,7 @@
    "name": "광업제조업조사_시군구",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1101",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "제조업 생산"
@@ -81,7 +81,7 @@
    "name": "광업제조업조사_시군구_2007_2020",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1001",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "제조업 생산"
@@ -98,7 +98,7 @@
    "name": "전국사업체조사_시도_등록기반",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1K52F01",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -115,7 +115,7 @@
    "name": "전국사업체조사_시도_조사기반",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/search/search.do?query=%EC%A0%84%EA%B5%AD%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%8B%9C%EB%8F%84%20%EC%82%B0%EC%97%85%20%EC%82%AC%EC%97%85%EC%B2%B4%EA%B5%AC%EB%B6%84%EB%B3%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%88%98%20%EC%A2%85%EC%82%AC%EC%9E%90%EC%88%98",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -132,7 +132,7 @@
    "name": "전국사업체조사_전국경기경북경남_조사기반",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/search/search.do?query=%EC%A0%84%EA%B5%AD%EC%82%AC%EC%97%85%EC%B2%B4%EC%A1%B0%EC%82%AC%20%EC%8B%9C%EB%8F%84%20%EC%82%B0%EC%97%85%20%EC%82%AC%EC%97%85%EC%B2%B4%EA%B5%AC%EB%B6%84%EB%B3%84%20%EC%82%AC%EC%97%85%EC%B2%B4%EC%88%98%20%EC%A2%85%EC%82%AC%EC%9E%90%EC%88%98",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "사업체·종사자"
@@ -149,7 +149,7 @@
    "name": "한국표준산업분류_11차_코드",
    "grp": "산업·사업체",
    "lic": "출처 표시 후 자유 이용(국가통계포털 통계정보 활용약관)",
-   "url": "",
+   "url": "https://kosis.kr/search/search.do?query=%ED%95%9C%EA%B5%AD%ED%91%9C%EC%A4%80%EC%82%B0%EC%97%85%EB%B6%84%EB%A5%98%20%EC%A0%9C11%EC%B0%A8",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "산업분류"
@@ -240,6 +240,57 @@
    "sub": "종사자(등록기반)"
   },
   {
+   "path": "data/raw/nps/nps_corp_list.csv.gz",
+   "org": "국민연금공단",
+   "stat": "국민연금 가입 사업장 내역(법인 목록)",
+   "scope": "전국 · 가입자 10명 이상 법인 · 회사명·업종·가입자·신규·상실·가입 연도(개인사업장은 싣지 않음)",
+   "period": "2026년 10월 자료",
+   "rows": 169754,
+   "cols": 10,
+   "bytes": 3369955,
+   "name": "국민연금_가입법인_목록",
+   "grp": "산업·사업체",
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15083277/fileData.do",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "국민연금 가입 사업장"
+  },
+  {
+   "path": "data/raw/nps/nps_region.csv.gz",
+   "org": "국민연금공단",
+   "stat": "국민연금 가입 사업장 내역(지역 합계)",
+   "scope": "전국·17개 시도·시군구 · 사업장수·법인 사업장수·가입자수·이달 신규·이달 상실",
+   "period": "2026년 10월 자료",
+   "rows": 248,
+   "cols": 8,
+   "bytes": 5042,
+   "name": "국민연금_가입사업장_지역합계",
+   "grp": "산업·사업체",
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15083277/fileData.do",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "국민연금 가입 사업장"
+  },
+  {
+   "path": "data/raw/nps/nps_region_industry.csv.gz",
+   "org": "국민연금공단",
+   "stat": "국민연금 가입 사업장 내역(지역별 업종)",
+   "scope": "전국·17개 시도·시군구 · 원자료 업종명(업종 보정 반영) · 가입자 많은 40개 업종의 사업장수·가입자수",
+   "period": "2026년 10월 자료",
+   "rows": 9920,
+   "cols": 7,
+   "bytes": 109224,
+   "name": "국민연금_가입사업장_지역별업종",
+   "grp": "산업·사업체",
+   "lic": "공공데이터포털 이용허락범위 제한 없음",
+   "url": "https://www.data.go.kr/data/15083277/fileData.do",
+   "page": "#analysis/00",
+   "page_name": "지역통계 분석",
+   "sub": "국민연금 가입 사업장"
+  },
+  {
    "path": "data/dart/listed.csv",
    "org": "금융감독원",
    "stat": "전자공시시스템(DART) 상장기업 개황",
@@ -251,7 +302,7 @@
    "name": "상장기업_개황",
    "grp": "산업·사업체",
    "lic": "출처 표시(금융감독원 전자공시시스템)",
-   "url": "",
+   "url": "https://opendart.fss.or.kr/",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "기업"
@@ -574,7 +625,7 @@
    "name": "전국등록공장현황",
    "grp": "입지·산업단지",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
-   "url": "",
+   "url": "https://www.data.go.kr/data/15105482/fileData.do",
    "page": "place/",
    "page_name": "입지·산업단지",
    "sub": "등록공장"
@@ -591,7 +642,7 @@
    "name": "산업단지현황통계",
    "grp": "입지·산업단지",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
-   "url": "",
+   "url": "https://www.data.go.kr/data/15085874/fileData.do",
    "page": "place/",
    "page_name": "입지·산업단지",
    "sub": "산업단지"
@@ -608,7 +659,7 @@
    "name": "관세청_시도별_수출입",
    "grp": "무역",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
-   "url": "",
+   "url": "https://www.data.go.kr/data/15101641/openapi.do",
    "page": "#analysis/00",
    "page_name": "지역통계 분석",
    "sub": "수출입"
@@ -625,7 +676,7 @@
    "name": "한국은행_경제통계",
    "grp": "물가·금융·경기",
    "lic": "출처 표시 후 자유 이용(한국은행 저작권보호방침, 가공 시 그 사실 표시)",
-   "url": "",
+   "url": "https://ecos.bok.or.kr/",
    "page": "#econ",
    "page_name": "경제지표·동향",
    "sub": "경제통계"

@@ -53,6 +53,20 @@ INFO.update({
     "data/ecos/econ_long.csv.gz": ("한국은행", "경제통계시스템(ECOS) 물가·금리·환율·수출입·경기심리·지역 금융", "전국 월별·시도 월별·시도 연간 · 받은 값 그대로(한 줄에 값 하나)", "한국은행_경제통계"),
 })
 FIXED.update({"data/raw/kicox_complex.csv.gz": "분기별", "data/ecos/econ_long.csv.gz": "2015년~(지표마다 다름)"})
+# 국민연금 가입 사업장(사이트에 반영한 달 기준): 지역 합계, 지역별 업종(가입자 상위 40개), 가입자 10명 이상 법인 전국 목록
+NPS_FILES = {
+    "data/raw/nps/nps_region.csv.gz": ("국민연금공단", "국민연금 가입 사업장 내역(지역 합계)", "전국·17개 시도·시군구 · 사업장수·법인 사업장수·가입자수·이달 신규·이달 상실", "국민연금_가입사업장_지역합계"),
+    "data/raw/nps/nps_region_industry.csv.gz": ("국민연금공단", "국민연금 가입 사업장 내역(지역별 업종)", "전국·17개 시도·시군구 · 원자료 업종명(업종 보정 반영) · 가입자 많은 40개 업종의 사업장수·가입자수", "국민연금_가입사업장_지역별업종"),
+    "data/raw/nps/nps_corp_list.csv.gz": ("국민연금공단", "국민연금 가입 사업장 내역(법인 목록)", "전국 · 가입자 10명 이상 법인 · 회사명·업종·가입자·신규·상실·가입 연도(개인사업장은 싣지 않음)", "국민연금_가입법인_목록"),
+}
+INFO.update(NPS_FILES)
+try:
+    _ym = json.loads((ROOT / "data" / "nps" / "summary.json").read_text(encoding="utf-8"))["meta"]["ym"]
+    FIXED.update({k: "%s년 %d월 자료" % (_ym[:4], int(_ym[5:7])) for k in NPS_FILES})
+except (OSError, ValueError, KeyError):
+    pass
+for _k in NPS_FILES:
+    GROUP[_k] = ("산업·사업체", LIC_PORTAL)
 # 국가통계포털에서 받은 표(data/raw/place/kosis_*.csv.gz)는 받기 기록(log_*.json)의 설명으로 자동 등록
 KOSIS_GROUP = [("인구", "인구·지역"), ("이동", "인구·지역"), ("출생", "인구·지역"), ("고령", "인구·지역"), ("청년", "인구·지역"), ("노인", "인구·지역"),
                ("주택", "인구·지역"), ("빈집", "인구·지역"), ("재정", "인구·지역"), ("의사", "인구·지역"), ("의료", "인구·지역"), ("생활인구", "인구·지역"),
@@ -106,6 +120,8 @@ URLS = {
     "data/raw/kicox_complex.csv.gz": portal("15085874"),
     "data/ecos/econ_long.csv.gz": "https://ecos.bok.or.kr/",
     "data/raw/place/nps_closed.csv.gz": portal("15083277"),
+    "data/raw/nps/nps_region.csv.gz": portal("15083277"), "data/raw/nps/nps_region_industry.csv.gz": portal("15083277"),
+    "data/raw/nps/nps_corp_list.csv.gz": portal("15083277"),
     "data/raw/place/nps_decline.csv.gz": portal("15083277"),
 }
 PAGE = {"산업·사업체": "#analysis/00", "고용": "#analysis/pop", "인구·지역": "#analysis/pop", "입지·산업단지": "place/",
@@ -115,6 +131,7 @@ PAGE_NAME = {"#analysis/00": "지역통계 분석", "#analysis/pop": "인구·�
 
 
 SUB_RULES = [  # (큰 분류, 세부 분류, 이름·범위에 들어 있는 말) — 위에서부터 먼저 맞는 것
+    ("산업·사업체", "국민연금 가입 사업장", ["국민연금"]),
     ("산업·사업체", "지역 경제", ["지역내총생산"]),
     ("고용", "고용·실업", ["경제활동인구", "고용률", "실업률"]),
     ("농림수산·식품", "농가", ["농가"]),
@@ -217,7 +234,7 @@ RTMS = {  # 유형: (공공데이터포털 자료 이름, 자료 번호, 내려�
     "nrg": ("상업업무용 부동산 매매 실거래가 자료", "15126463", "국토교통부_상업업무용매매_실거래가_대구경북"),
     "indu": ("공장 및 창고 등 부동산 매매 실거래가 자료", "15126470", "국토교통부_공장창고매매_실거래가_대구경북"),
 }
-URLS = {t: "https://www.data.go.kr/data/%s/openapi.do" % v[1] for t, v in RTMS.items()}
+RTMS_URLS = {t: "https://www.data.go.kr/data/%s/openapi.do" % v[1] for t, v in RTMS.items()}
 
 
 def rtms_files():
@@ -240,7 +257,7 @@ def rtms_files():
                     "scope": "대구·경북 32개 시군구 · 거래 한 건이 한 줄 · 받은 항목 그대로(계약 연월·조회 지역 코드 앞에 붙임, 해제 거래 포함)",
                     "period": per + " 계약분" if per else "", "rows": e["rows"], "cols": e.get("cols", 0),
                     "bytes": sum((ROOT / p).stat().st_size for p in parts), "name": name, "grp": "부동산", "lic": LIC_PORTAL,
-                    "url": URLS[t], "big": True})
+                    "url": RTMS_URLS[t], "big": True})
     return out
 
 
@@ -265,6 +282,41 @@ def ecos_export():
     w.writerows(rows)
     with io.TextIOWrapper(gzip.GzipFile(ROOT / "data" / "ecos" / "econ_long.csv.gz", "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:  # mtime=0: 내용이 같으면 같은 파일
         f.write(buf.getvalue())
+
+
+def nps_export():
+    """국민연금 가입 사업장 요약(data/nps)을 내려받기용 표로 푼다. 법인만 싣고 개인사업장 이름은 원래부터 없다."""
+    src = ROOT / "data" / "nps" / "summary.json"
+    if not src.exists():
+        return
+    d = json.loads(src.read_text(encoding="utf-8"))
+    ym = (d.get("meta") or {}).get("ym", "")
+    out = ROOT / "data" / "raw" / "nps"; out.mkdir(parents=True, exist_ok=True)
+    def split(k):
+        return ("전국", "") if k == "전국" else tuple((k.split("|") + [""])[:2])
+    def write(name, head, rows):
+        buf = io.StringIO(); w = csv.writer(buf); w.writerow(head); w.writerows(rows)
+        with io.TextIOWrapper(gzip.GzipFile(out / name, "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:
+            f.write(buf.getvalue())
+    R = d.get("regions") or {}
+    keys = sorted(R, key=lambda k: (k != "전국", split(k)[0], split(k)[1]))
+    write("nps_region.csv.gz", ["기준월", "시도", "시군구", "사업장수", "법인 사업장수", "가입자수", "이달 신규 가입자", "이달 자격 상실자"],
+          [[ym, *split(k), R[k]["n"], R[k]["corp"], R[k]["emp"], R[k]["new"], R[k]["lost"]] for k in keys])
+    rows = []
+    for k in keys:
+        for i, (iname, emp, n) in enumerate(R[k].get("ind") or []):
+            rows.append([ym, *split(k), i + 1, " ".join(iname.split()), n, emp])
+    write("nps_region_industry.csv.gz", ["기준월", "시도", "시군구", "가입자 순위", "업종(원자료 업종명, 보정 반영)", "사업장수", "가입자수"], rows)
+    idx = json.loads((ROOT / "data" / "nps" / "companies-index.json").read_text(encoding="utf-8"))
+    rows = []
+    for key, fn in sorted(idx.items()):
+        sido, sgg = (key.split("|") + [""])[:2]
+        p = ROOT / "data" / "nps" / "companies" / fn
+        if not p.exists():
+            continue
+        for x in json.loads(p.read_text(encoding="utf-8")):
+            rows.append([ym, sido, sgg, x[0], x[1], x[2], x[3], x[4], x[5], x[6] if len(x) > 6 else ""])
+    write("nps_corp_list.csv.gz", ["기준월", "시도", "시군구", "회사명", "업종(보정 반영)", "가입자수", "이달 신규", "이달 상실", "가입 연도", "원자료 업종(보정한 경우)"], rows)
 
 
 def open_text(p):
@@ -321,6 +373,7 @@ def updates():
 
 def main():
     ecos_export()
+    nps_export()
     kosis_auto()
     files = []
     for rel, (org, stat, scope, name) in INFO.items():
