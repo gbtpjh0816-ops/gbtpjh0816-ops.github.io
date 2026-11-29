@@ -4160,6 +4160,22 @@
       row.appendChild(el('span', 'cmp-v', mm === 'lq' ? fmt(x, 2) : mm === 'growth' ? sg1(x) : fmt(x)));
       lb.appendChild(row);
     });
+    (function () { // 그래프 읽기: 규모·특화·증감을 한꺼번에(지도 색 기준과 관계없이)
+      var L = [], E = rows.filter(function (r) { return r.o.e > 0; }), tot = E.reduce(function (t, r) { return t + r.o.e; }, 0);
+      if (E.length < 3) return;
+      var bySize = E.slice().sort(function (a, b) { return b.o.e - a.o.e; }), t3 = bySize.slice(0, 3);
+      L.push(yl + '년 ' + gName + ' 종사자는 전국 ' + fmt(tot) + '명이며 상위 시도는 ' + t3.map(function (r) { return BY[r.id].short + '(' + fmt(r.o.e) + '명, ' + fmt(r.o.e / tot * 100, 1) + '%)'; }).join(', ') + ', 세 곳이 ' + fmt(t3.reduce(function (t, r) { return t + r.o.e; }, 0) / tot * 100, 1) + '%');
+      var lqS = E.filter(function (r) { return r.lq != null; }).sort(function (a, b) { return b.lq - a.lq; });
+      if (lqS.length) L.push('특화도(입지계수)가 높은 시도는 ' + lqS.slice(0, 3).map(function (r) { return BY[r.id].short + '(' + fmt(r.lq, 2) + ')'; }).join(', ') + ', 1.0 이상인 시도는 ' + lqS.filter(function (r) { return r.lq >= 1; }).length + '곳');
+      var gS = E.filter(function (r) { return r.o.g != null; }).sort(function (a, b) { return b.o.g - a.o.g; });
+      if (gS.length >= 3) L.push(Y[Y.length - 2] + '→' + yl + '년 종사자 증감률은 ' + J(BY[gS[0].id].short + '(' + sg1(gS[0].o.g) + '%)', '이', '가') + ' 가장 높고 ' + J(BY[gS[gS.length - 1].id].short + '(' + sg1(gS[gS.length - 1].o.g) + '%)', '이', '가') + ' 가장 낮음');
+      var me = vals[tm.sid];
+      if (me && me.o.e) {
+        var rk = bySize.indexOf(me) + 1, rl = lqS.indexOf(me) + 1;
+        L.push(J(BY[tm.sid].name, '은', '는') + ' 종사자 **' + fmt(me.o.e) + '명**(전국 ' + rk + '위, ' + fmt(me.o.e / tot * 100, 1) + '%)' + (me.lq != null ? ', 입지계수 ' + fmt(me.lq, 2) + '(' + rl + '위)' : '') + (me.o.g != null ? ', 1년 증감률 ' + sg1(me.o.g) + '%' : ''));
+      }
+      readBox(c, L, { before: leg.nextSibling });
+    })();
     var head = ['시도', '사업체(개)', '종사자(명)', '전국 대비(%)', '입지계수', '종사자 증감률(%)', '비공개 업종(개)'];
     var tb = rows.slice().sort(function (a, b) { return b.o.e - a.o.e; });
     table(c, head, tb.map(function (r) { return { cells: [BY[r.id].name, fmt(r.o.n), fmt(r.o.e), r.sh == null ? '–' : fmt(r.sh, 1), r.lq == null ? '–' : fmt(r.lq, 2), r.o.g == null ? '–' : sg1(r.o.g), r.o.nx ? String(r.o.nx) : '–'], on: r.id === tm.sid, go: function () { pick(r.id); } }; }), { page: 17 });
@@ -4185,6 +4201,19 @@
         tip: { title: r.nm + ' (' + r.c + ')', rows: [['종사자', fmt(r.e) + '명'], ['사업체', r.n == null ? '–' : fmt(r.n) + '개'], ['전국 대비', r.sh == null ? '–' : fmt(r.sh, 1) + '%'], ['입지계수', r.lq == null ? '–' : fmt(r.lq, 2)], ['시도 순위', r.rk ? r.rk + '위' : '–']] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: compact, valFmt: fmt, aria: sname + ' ' + gName + ' 세세분류 업종 종사자' }); });
       legend(c, [['a', '전국보다 특화(입지계수 1.0 이상)'], ['m', '그 밖']]);
       if (g.anchor) c.lastChild.appendChild(el('span', 'tm-star', '★ 주력산업 앵커 업종'));
+      (function () {
+        var L = [], E = rows.filter(function (r) { return r.e > 0; }), tot = E.reduce(function (t, r) { return t + r.e; }, 0);
+        if (!E.length || !tot) return;
+        var t3 = E.slice(0, 3);
+        L.push(yl + '년 ' + sname + ' ' + gName + ' 종사자 ' + fmt(tot) + '명 가운데 상위 업종은 ' + t3.map(function (r) { return r.nm + '(' + fmt(r.e) + '명, ' + fmt(r.e / tot * 100, 1) + '%)'; }).join(', '));
+        var spc = E.filter(function (r) { return r.lq != null && r.lq >= 1; }), big = E.filter(function (r) { return r.e / tot >= 0.01 && r.lq != null; }).sort(function (a, b) { return b.lq - a.lq; });
+        if (sid !== '00') L.push('업종 ' + E.length + '개 가운데 전국보다 특화된(입지계수 1.0 이상) 업종은 ' + spc.length + '개' + (big.length ? ', 묶음 안 비중 1% 이상 중 특화도가 가장 높은 것은 ' + big[0].nm + '(' + fmt(big[0].lq, 2) + ')' : ''));
+        var no1 = E.filter(function (r) { return r.rk === 1; });
+        if (sid !== '00' && no1.length) L.push('17개 시도 가운데 종사자 1위인 업종: ' + no1.slice(0, 4).map(function (r) { return r.nm; }).join(', ') + (no1.length > 4 ? ' 등 ' + no1.length + '개' : ''));
+        var gg = E.filter(function (r) { return r.g != null && r.e / tot >= 0.01; }).sort(function (a, b) { return b.g - a.g; });
+        if (gg.length >= 3) L.push('1년 증감률은 ' + J(gg[0].nm + '(' + sg1(gg[0].g) + '%)', '이', '가') + ' 가장 높고 ' + J(gg[gg.length - 1].nm + '(' + sg1(gg[gg.length - 1].g) + '%)', '이', '가') + ' 가장 낮음(묶음 안 비중 1% 이상)');
+        readBox(c, L);
+      })();
     }
     var kc = !!(g.anchor || g.ai);
     var head = ['코드', '업종명'].concat(kc ? ['구분'] : [], ['사업체(개)', '종사자(명)', '전국 종사자(명)', '전국 대비(%)', '입지계수', '시도 순위', '증감률(%)']);
@@ -4233,6 +4262,15 @@
         row.appendChild(el('span', 'cmp-v', fmt(r.e))); lb.appendChild(row);
       });
       if (!rows.length) bb.appendChild(el('p', 'note', '이 범위에는 해당 업종으로 신고한 가입자 10명 이상 법인이 없습니다.'));
+      if (rows.length >= 2 && tot) (function () {
+        var L = [], firmsN = rows.reduce(function (t, r) { return t + r.n; }, 0), nm = function (id) { return whole ? BY[id].name + '(' + BY[BY[id].parent].short + ')' : BY[id].name; };
+        var t3 = rows.slice(0, 3), s3 = t3.reduce(function (t, r) { return t + r.e; }, 0);
+        L.push((whole ? '전국' : sname) + ' ' + gName + ' 법인(가입자 10명 이상) ' + fmt(firmsN) + '곳에 가입자 ' + fmt(tot) + '명, 시군구 ' + rows.length + '곳에 분포');
+        L.push('가입자 상위 시군구는 ' + t3.map(function (r) { return nm(r.id) + '(' + fmt(r.e) + '명, ' + fmt(r.e / tot * 100, 1) + '%)'; }).join(', ') + (rows.length > 3 ? ', 세 곳이 ' + fmt(s3 / tot * 100, 1) + '%' : ''));
+        var big = N.firms.filter(function (x) { return inScope(x[1]); }).slice().sort(function (p2, q2) { return q2[3] - p2[3]; })[0];
+        if (big && tot) L.push('가입자가 가장 많은 법인은 ' + big[0] + '(' + (BY[big[1]] ? BY[big[1]].name : '') + ', ' + fmt(big[3]) + '명)으로 ' + (whole ? '전국' : sname) + ' 가입자의 ' + fmt(big[3] / tot * 100, 1) + '%');
+        readBox(c, L, { before: fbox });
+      })();
       // 법인 목록
       var fl2 = N.firms.filter(function (x) { return tm.pick ? x[1] === tm.pick : inScope(x[1]); });
       fbox.appendChild(el('h5', 'tm-h5', (tm.pick ? fullName(BY[tm.pick]) : whole ? '전국' : sname) + ' 주요 법인 ' + fmt(fl2.length) + '곳' + (tm.pick ? '' : ' (가입자 많은 순)')));
@@ -5009,6 +5047,20 @@
       row.appendChild(cell(r.r, 'raw')); row.appendChild(cell(r.p, 'proc')); row.appendChild(cell(r.e, 'exp'));
       tb.appendChild(row);
     });
+    (function () {
+      var L = [], sid = rows.filter(function (r) { return r.id !== '00'; }), top = function (k) { return sid.filter(function (r) { return r[k] != null; }).sort(function (a, b) { return b[k] - a[k]; }).slice(0, 3); };
+      var f1 = function (r, k) { return (BY[r.id].short || BY[r.id].name) + '(' + fmt(r[k], 1) + '%)'; };
+      var tp = top('p'), tr = top('r'), te = top('e');
+      if (tp.length) L.push(ch.name + ' 가공(종사자) 전국 대비 비중 상위는 ' + tp.map(function (r) { return f1(r, 'p'); }).join(', '));
+      if (tr.length) L.push('원물' + (rawNm ? '(' + rawNm + ')' : '') + ' 생산 비중 상위는 ' + tr.map(function (r) { return f1(r, 'r'); }).join(', '));
+      if (te.length) L.push(EY[yl] + '년 수출 비중 상위는 ' + te.map(function (r) { return f1(r, 'e'); }).join(', '));
+      var me = rows.filter(function (r) { return r.id === fc.sid; })[0];
+      if (me && fc.sid !== '00') {
+        var parts = [['원물', me.r], ['가공', me.p], ['수출', me.e]].filter(function (x) { return x[1] != null; });
+        if (parts.length) L.push(J(BY[fc.sid].name, '은', '는') + ' 전국 대비 ' + parts.map(function (x) { return x[0] + ' **' + fmt(x[1], 1) + '%**'; }).join(', ') + (me.r != null && me.p != null && Math.round(me.r * 10) !== Math.round(me.p * 10) ? ', 원물 비중이 가공 비중보다 ' + (me.r > me.p ? '높음' : '낮음') : ''));
+      }
+      readBox(c, L);
+    })();
     var foot = el('div', 'rx-foot'); c.appendChild(foot);
     csvButton(foot, '식품가치사슬_' + ch.name + '_시도비교', ['시도', '원물 전국 대비(%)', '가공 종사자 전국 대비(%)', '가공 출하액 전국 대비(%)', '수출 전국 대비(%)'], function () { return rows.map(function (r) { return [BY[r.id].name, r.r, r.p, r.v, r.e]; }); });
     src(foot, '각 값은 그 시도가 전국에서 차지하는 비중입니다. 원물이 ‘–’인 사슬은 시도별 생산 통계가 없는 품목(유지·차·장류·음료·사료 원료 등)입니다. 자료는 위 표와 같습니다.');
@@ -5226,6 +5278,30 @@
     var key = function (k) { return m === PM.grade ? R[k].idx : m === PM.des ? null : m.v(R[k]); };
     var desc = m.rev; // 고령·빈집은 높을수록 나쁨
     var rows = sc.filter(function (k) { return key(k) != null; }).sort(function (a, b) { return desc ? key(b) - key(a) : key(a) - key(b); });
+    (function () { // 그래프 읽기
+      var L = [], scopeNm = pp.scope === '00' ? '전국' : BY[pp.scope].name, nm = function (k) { return pp.scope === '00' ? BY[BY[k].parent].short + ' ' + BY[k].name : BY[k].name; };
+      var fv = function (x) { return m === PM.grade ? fmt(x, 2) : m.sg ? psg(x) + (m.u || '') : pv(x, m.d2 == null ? 1 : m.d2, m.u || ''); };
+      var me = pp.sel && R[pp.sel] && inScope(pp.sel) ? pp.sel : null;
+      if (m === PM.des) {
+        var a1 = 0, a2 = 0; sc.forEach(function (k) { var d = R[k].des; if (!d) return; if (d.charAt(0) === '감') a1++; else a2++; });
+        L.push(scopeNm + ' 시군구 ' + sc.length + '곳 가운데 인구감소지역 **' + a1 + '곳**, 인구감소관심지역 ' + a2 + '곳(행정안전부 지정)');
+        if (me) L.push(fullName(BY[me]) + ': ' + (R[me].des ? pDes(R[me]) : '지정 없음'));
+      } else if (rows.length >= 3) {
+        if (m === PM.grade) {
+          var cnt = [0, 0, 0, 0, 0]; sc.forEach(function (k) { var g = R[k].grade; if (g) cnt[g - 1]++; });
+          L.push(scopeNm + ' 시군구 ' + sc.length + '곳: ' + PGR.map(function (g, i) { return g[0] + ' ' + cnt[i] + '곳'; }).join(', '));
+          L.push('소멸위험지수가 가장 낮은 곳은 ' + rows.slice(0, 3).map(function (k) { return nm(k) + '(' + fv(key(k)) + ')'; }).join(', '));
+        } else {
+          L.push(m.t + (desc ? '이 높은' : '이 낮은').replace(/^이/, J(m.t, '이', '가').slice(m.t.length)) + ' 곳은 ' + rows.slice(0, 3).map(function (k) { return nm(k) + '(' + fv(key(k)) + ')'; }).join(', '));
+          L.push('반대로 ' + (desc ? '낮은' : '높은') + ' 곳은 ' + rows.slice(-3).reverse().map(function (k) { return nm(k) + '(' + fv(key(k)) + ')'; }).join(', '));
+          var vs = rows.map(key).slice().sort(function (a, b) { return a - b; }), med = vs.length % 2 ? vs[(vs.length - 1) / 2] : (vs[vs.length / 2 - 1] + vs[vs.length / 2]) / 2;
+          var neg = m.sg ? rows.filter(function (k) { return key(k) < 0; }).length : null;
+          L.push(scopeNm + ' ' + rows.length + '곳의 가운데값(중앙값)은 ' + fv(med) + (neg != null ? ', 마이너스인 곳이 ' + neg + '곳(' + fmt(neg / rows.length * 100, 0) + '%)' : ''));
+        }
+        if (me && key(me) != null) { var k2 = rows.indexOf(me) + 1; L.push(J(fullName(BY[me]), '은', '는') + ' **' + fv(key(me)) + '**로 ' + scopeNm + ' ' + rows.length + '곳 가운데 ' + (m === PM.grade ? '낮은' : desc ? '높은' : '낮은') + ' 쪽에서 ' + k2 + '번째' + (m === PM.grade ? '(' + pGrade(R[me]) + ')' : '')); }
+      }
+      readBox(c, L);
+    })();
     if (m === PM.des) {
       bb.appendChild(el('p', 'cmp-t', (pp.scope === '00' ? '전국' : BY[pp.scope].name) + ' 지정 현황'));
       var cnt = {}; sc.forEach(function (k) { var d = R[k].des; if (d) cnt[d] = (cnt[d] || 0) + 1; });
@@ -5286,6 +5362,15 @@
     var lg = el('div', 'legend'); PGR.forEach(function (g) { var s2 = el('span'); s2.appendChild(el('i', 'ch-' + g[2])); s2.appendChild(document.createTextNode(g[0])); lg.appendChild(s2); });
     var rr = el('span'); rr.appendChild(el('i', 'pp-ring')); rr.appendChild(document.createTextNode('위기 선제대응지역')); lg.appendChild(rr); lg.appendChild(el('span', 'tm-star', '원 크기 = 인구')); c.appendChild(lg);
     var worst = pts.filter(function (q) { return q.x < 0 && q.y < 0; }).sort(function (a, b) { return (a.x / 5 + a.y / 10) - (b.x / 5 + b.y / 10); });
+    (function () {
+      var Q = [0, 0, 0, 0], nmv = pp.ax === 'mfgG' ? '제조업' : '전체'; pts.forEach(function (q) { Q[(q.x >= 0 ? 1 : 0) + (q.y >= 0 ? 2 : 0)]++; });
+      var L = ['시군구 ' + pts.length + '곳 가운데 인구와 ' + nmv + ' 종사자가 함께 줄어든 복합위기 지역은 **' + Q[0] + '곳**, 함께 늘어난 곳은 ' + Q[3] + '곳',
+        '인구는 줄었지만 ' + nmv + ' 종사자가 늘어난 곳 ' + Q[2] + '곳, 인구는 늘었지만 ' + nmv + ' 종사자가 줄어든 곳 ' + Q[1] + '곳'];
+      if (worst.length) L.push('감소 폭이 큰 곳은 ' + worst.slice(0, 3).map(function (q) { return fullName(BY[q.id]) + '(인구 ' + psg(q.x) + '%, 종사자 ' + psg(q.y) + '%)'; }).join(', '));
+      var me = pts.filter(function (q) { return q.id === pp.sel; })[0];
+      if (me) L.push(J(fullName(BY[me.id]), '은', '는') + ' 인구 ' + psg(me.x) + '%, ' + nmv + ' 종사자 ' + psg(me.y) + '%로 ' + (me.x < 0 && me.y < 0 ? '복합위기' : me.x < 0 ? '인구 감소·일자리 증가' : me.y < 0 ? '인구 증가·일자리 감소' : '성장') + ' 구역');
+      readBox(c, L);
+    })();
     c.appendChild(el('h5', 'tm-h5', '복합위기 시군구 ' + fmt(worst.length) + '곳(인구 감소 폭 ÷ 5 + 종사자 감소 폭 ÷ 10 이 큰 순)'));
     var head = ['시군구', '인구 5년 증감(%)', (pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감(%)', '소멸위험지수', '등급', '지정', '위기지역'];
     table(c, head, worst.map(function (q) { return { cells: [fullName(BY[q.id]), psg(q.x), psg(q.y), pv(q.o.idx, 2), pGrade(q.o), pDes(q.o), q.o.crisis ? q.o.crisis.map(function (x) { return x[1]; }).join(', ') : '–'], on: q.id === pp.sel, go: function () { pSet(q.id); popRe('pp-detail'); } }; }), { text: 1, page: 10 });

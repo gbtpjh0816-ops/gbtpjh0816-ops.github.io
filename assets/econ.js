@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261129e3';
+  var VER = '20261129e4';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -460,8 +460,10 @@
     hero.appendChild(ht);
     var grid = el('div', 'ec-kpis');
     if (lc) { var p = cy.v[cy.v.length - 2]; kpi(grid, { label: '소비자물가 상승률', when: ym(lc.t), value: fmt(lc.v, 1), unit: '%', dir: lc.v - p, delta: '전월 ' + fmt(p, 1) + '% → ' + sg(lc.v - p, 1) + '%p', s: cy, cls: 'a', src: '1년 전 같은 달 대비' }); }
+    var ppy0 = yoy(N('ppi')), lp = last(ppy0); if (lp && ppy0.v.length > 1) { var pp0 = ppy0.v[ppy0.v.length - 2]; kpi(grid, { label: '생산자물가 상승률', when: ym(lp.t), value: fmt(lp.v, 1), unit: '%', dir: lp.v - pp0, delta: '전월 ' + fmt(pp0, 1) + '% → ' + sg(lp.v - pp0, 1) + '%p', s: ppy0, cls: 'b', src: '1년 전 같은 달 대비' }); }
     if (lr) kpi(grid, { label: '한국은행 기준금리', when: ym(lr.t), value: fmt(lr.v, 2), unit: '%', dir: rate12 == null ? 0 : lr.v - rate12, delta: rate12 == null ? '–' : '1년 전 ' + fmt(rate12, 2) + '% → ' + sg(lr.v - rate12, 2) + '%p', s: rate, cls: 'b', src: '연 이자율' });
     if (lf) { var f12 = at(fx, tOf(mi(lf.t) - 12)); kpi(grid, { label: '원/달러 환율', when: ym(lf.t) + ' 평균', value: fmt(lf.v, 1), unit: '원', dir: f12 ? lf.v - f12 : 0, delta: f12 ? '1년 전보다 ' + sg((lf.v / f12 - 1) * 100, 1) + '%' : '–', s: fx, cls: 'b', src: '매매기준율 월평균' }); }
+    [['kospi', '코스피', 'b'], ['kosdaq', '코스닥', 'a']].forEach(function (f) { var x = N(f[0]); if (!x || x.t.length < 2) return; var l = last(x), pm = x.v[x.v.length - 2], p12 = at(x, tOf(mi(l.t) - 12)); kpi(grid, { label: f[1] + ' 지수', when: ym(l.t) + ' 말', value: fmt(l.v, 2), unit: '', dir: l.v - pm, delta: '전월 대비 ' + sg((l.v / pm - 1) * 100, 1) + '%' + (p12 ? ' · 1년 ' + sg((l.v / p12 - 1) * 100, 1) + '%' : ''), s: x, cls: f[2], src: '월말 종가(한국거래소)' }); });
     if (le && ly) kpi(grid, { label: '수출', when: ym(le.t), value: fmt(le.v / 100000, 0), unit: '억 달러', dir: ly.v, delta: '1년 전보다 ' + sg(ly.v, 1) + '%', s: ex, cls: 'a', src: '통관 기준' });
     if (ls) { var e12 = at(esi, tOf(mi(ls.t) - 12)); kpi(grid, { label: '경제심리지수', when: ym(ls.t), value: fmt(ls.v, 1), unit: '', dir: e12 == null ? 0 : ls.v - e12, delta: '기준 100 · 1년 전 ' + fmt(e12, 1), s: esi, cls: 'b', src: '기업·소비자 심리 종합(순환변동치)' }); }
     if (lcc) { var c12 = at(cc, tOf(mi(lcc.t) - 12)); kpi(grid, { label: '소비자심리지수', when: ym(lcc.t), value: fmt(lcc.v, 1), unit: '', dir: c12 == null ? 0 : lcc.v - c12, delta: '기준 100 · 1년 전 ' + fmt(c12, 1), s: cc, cls: 'a', src: '100보다 크면 낙관' }); }
