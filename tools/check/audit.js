@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
 const D = __dirname + '/';
 const G = encodeURIComponent('r:37,37050;k:@;g:C30310,C30320,C30332,C28202,C26121;gn:첨단모빌리티;p:size,trend,lq,ss,prod,kids,dist,trade');
 const ROUTES = (process.env.ROUTES || ['home', 'greeting', 'about', 'books', 'guide', 'sources', 'manual', 'app', 'privacy', 'indicators', 'indicators/lq', 'indicators/diff',
-  'analysis/00', 'analysis/37', 'analysis/22', 'analysis/37050', 'analysis/37100', 'analysis/11110', 'analysis/5g3t', 'analysis/daegyeong', 'analysis/vs-sido', 'analysis/vs-sgg', 'analysis/theme', 'analysis/theme/food/food-gb/37', 'analysis/pop', 'analysis/pop/37570',
+  'analysis/00', 'analysis/37', 'analysis/22', 'analysis/37050', 'analysis/37100', 'analysis/11110', 'analysis/5g3t', 'analysis/daegyeong', 'analysis/vs-sido', 'analysis/vs-sgg', 'analysis/theme', 'analysis/theme/food/food-gb/37', 'analysis/pop', 'analysis/pop/37570', 'analysis/theme/fchain/37/meat',
   'analysis/ksic/37', 'analysis/ksic/00/6/C', 'analysis/ksic/37050/4/C', 'analysis/cx/0', 'analysis/smart', 'analysis/smart/' + encodeURIComponent('구미 자동차'), 'analysis/smart/' + G].join('|')).split('|');
 const WIDTHS = (process.env.WIDTHS || '1440,1280,1024,820,390,360').split(',').map(Number);
 const DARK = process.env.DARK === '1';

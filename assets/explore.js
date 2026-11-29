@@ -3679,6 +3679,7 @@
     try { history.replaceState(null, '', h); } catch (e) { /* 주소만 못 바꿀 뿐 */ }
   }
   function renderTheme(parts) {
+    if (parts[0] === 'fchain') { renderFoodChain(parts.slice(1)); return; }
     st.page = 'theme';
     if (ro) ro.disconnect();
     var body = $('#rx-body'); body.textContent = '';
@@ -3703,7 +3704,7 @@
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다. 시도 값은 국가데이터처 전국사업체조사, 시군구 값은 국민연금 가입 법인 기준입니다.'));
       body.appendChild(head);
       var bar = el('div', 'tm-frames'); body.appendChild(bar);
-      seg(bar, F.map(function (x) { return [x.id, x.tab]; }), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      seg(bar, F.map(function (x) { return [x.id, x.tab]; }).concat([['fchain', '식품 원물→수출']]), f.id, function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
       var lead = el('p', 'tm-lead', f.lead); body.appendChild(lead);
       // 테마 고르기
       var pickBox = el('section', 'tm-pick'); body.appendChild(pickBox);
@@ -3923,6 +3924,257 @@
     // 다시 그린 뒤에도 보던 자리를 지킨다
     var tries = 0; (function hold() {
       var k1 = kid && document.getElementById(kid);
+      if (k1 && top0 != null) window.scrollTo(0, window.scrollY + k1.getBoundingClientRect().top - top0); else window.scrollTo(0, y);
+      if (++tries < 6) requestAnimationFrame(hold);
+    })();
+  }
+
+  /* ───── 식품 가치사슬: 원물(농축수산물) → 가공(식료품·음료 제조업) → 수출 ───── */
+  var FC = null, fc = { sid: '37', ch: 'meat', ey: 'all', hs: 4, sm: 'cattle' };
+  function fcLoad() { return FC ? Promise.resolve(FC) : get('../theme/foodchain.json').then(function (d) { FC = d; return d; }); }
+  function fcWon(v) { return v == null ? '–' : v >= 1e6 ? fmt(v / 1e6, 2) + '조원' : v >= 100 ? fmt(v / 100) + '억원' : fmt(v) + '백만원'; }
+  function fcUsd(v) { return v == null ? '–' : v >= 1e6 ? fmt(v / 1e6, 2) + '억 달러' : v >= 1000 ? fmt(v / 1000, 1) + '백만 달러' : fmt(v) + '천 달러'; }
+  function fcRk(sh, rk) { return (sh == null ? '' : '전국 ' + fmt(sh, 1) + '%') + (rk ? ' · ' + rk + '위' : ''); }
+  function fcG(a, b) { return a && b != null ? (b / a - 1) * 100 : null; }
+  function fcExpSum(o, y) { var t = 0; Object.keys(o.exp).forEach(function (k) { var v = o.exp[k].s[y]; if (v) t += v; }); return t; }
+  function fcHash() { try { history.replaceState(null, '', '#analysis/theme/fchain/' + fc.sid + '/' + fc.ch); } catch (e) { /* 무시 */ } }
+  function renderFoodChain(parts) {
+    st.page = 'theme';
+    if (ro) ro.disconnect();
+    var body = $('#rx-body'); body.textContent = '';
+    markTabs({ id: 'theme', level: -1 });
+    body.appendChild(el('p', 'note', '불러오는 중…'));
+    Promise.all([thLoad(), fcLoad()]).then(function () {
+      var M = FC.meta;
+      if (parts[0] && M.sido.indexOf(parts[0]) >= 0) fc.sid = parts[0];
+      if (parts[1] && FC.chains.some(function (c) { return c.id === parts[1]; })) fc.ch = parts[1];
+      tm.f = 'fchain'; fcHash();
+      body.textContent = '';
+      var head = el('div', 'rx-title');
+      head.appendChild(el('p', 'crumb', '지역산업 분석 › 산업테마 분석'));
+      head.appendChild(el('h3', null, '산업테마 분석'));
+      head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
+      body.appendChild(head);
+      var bar = el('div', 'tm-frames'); body.appendChild(bar);
+      seg(bar, TH.frames.map(function (x) { return [x.id, x.tab]; }).concat([['fchain', '식품 원물→수출']]), 'fchain', function (k) { tm.f = k; tm.g = null; tm.sub = -1; tm.pick = null; renderTheme([k]); }, '분류 체계');
+      body.appendChild(el('p', 'tm-lead', '농축수산물(원물)이 식료품·음료 제조(가공)를 거쳐 수출로 이어지는 흐름을 10개 품목 사슬로 묶어, 시도마다 어느 단계가 강하고 어디서 끊기는지 봅니다.'));
+      var pk = el('div', 'rx-mapctl fc-pick'); body.appendChild(pk);
+      var ss = el('select'); ss.setAttribute('aria-label', '시도 고르기');
+      M.sido.forEach(function (s) { ss.appendChild(new Option(BY[s].name, s)); }); ss.value = fc.sid;
+      ss.addEventListener('change', function () { fc.sid = ss.value; fcRe(); });
+      var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '시도')); lab.appendChild(ss); pk.appendChild(lab);
+      seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { fc.sid = k; fcRe(); }, '자주 보는 시도');
+      fcBody(body);
+      document.title = '식품 가치사슬 · 산업테마 분석 · 박종혁의 지역산업 스마트 통계분석';
+    }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '식품 가치사슬 자료를 불러오지 못했습니다. (' + e.message + ')')); });
+  }
+  function fcBody(body) {
+    var M = FC.meta, s = fc.sid, o = FC.sido[s], N = FC.sido['00'], sname = BY[s].name, EY = M.ey, yl = EY.length - 1, py = M.py[M.py.length - 1];
+    var CH = FC.chains.filter(function (c) { return c.id !== 'etc'; });
+    // 핵심 수치
+    var eAll = 0, eN = 0, pAll = 0, pN = 0;
+    CH.forEach(function (c) { eAll += o.proc[c.id].e || 0; eN += N.proc[c.id].e || 0; pAll += o.proc[c.id].pv || 0; pN += N.proc[c.id].pv || 0; });
+    var x1 = fcExpSum(o, yl), x0 = fcExpSum(o, 0), xN = fcExpSum(N, yl);
+    function rank(f) { var v = f(s); return M.sido.filter(function (q) { return f(q) > v; }).length + 1; }
+    var stats = el('div', 'stats rx-stats tm-stats'); body.appendChild(stats);
+    var A = o.agr || {};
+    [['농림어업 부가가치', A.grdpA == null ? '–' : fcWon(A.grdpA), '', A.grdpA == null ? '' : (A.gy + '년 · 전국의 ' + fmt(A.grdpA / N.agr.grdpA * 100, 1) + '% · ' + rank(function (q) { return FC.sido[q].agr.grdpA || 0; }) + '위')],
+     ['식료품·음료 제조업 종사자', fmt(eAll), '명', TH.meta.years[TH.meta.years.length - 1] + '년 · 전국의 ' + fmt(eAll / eN * 100, 1) + '% · ' + rank(function (q) { var t = 0; CH.forEach(function (c) { t += FC.sido[q].proc[c.id].e || 0; }); return t; }) + '위'],
+     ['식료품·음료 출하액', fcWon(pAll), '', py + '년(10명 이상) · 전국의 ' + fmt(pAll / pN * 100, 1) + '% · ' + rank(function (q) { var t = 0; CH.forEach(function (c) { t += FC.sido[q].proc[c.id].pv || 0; }); return t; }) + '위'],
+     ['농림축수산·식품 수출', fcUsd(x1), '', EY[yl] + '년 · 전국의 ' + fmt(x1 / xN * 100, 1) + '% · ' + EY[0] + '년 대비 ' + (x0 ? sg1(fcG(x0, x1)) + '%' : '–')]].forEach(function (t) {
+      var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
+    });
+    var grid = el('div', 'charts'); body.appendChild(grid);
+    fcMatrix(grid, CH);
+    fcCompare(grid, CH);
+    fcExport(grid);
+    fcSgg(grid);
+    var nx = el('div', 'tm-next'); body.appendChild(nx);
+    var a1 = el('a', 'btn ghost', sname + ' 식품산업 세세분류 업종 보기'); a1.href = '#analysis/theme/food/food-all/' + s; nx.appendChild(a1);
+    var a2 = el('a', 'btn ghost', sname + ' 지역통계 분석'); a2.href = '#analysis/' + s; nx.appendChild(a2);
+  }
+  function fcRawTxt(k, v, unit) { return fmt(v) + (unit === '백만원' ? '' : unit); }
+  function fcMatrix(grid, CH) {
+    var M = FC.meta, s = fc.sid, o = FC.sido[s], sname = BY[s].name, EY = M.ey, yl = EY.length - 1;
+    var c = card(grid, 'fc-mx', '원물 → 가공 → 수출 한눈에: ' + sname, '사슬마다 세 단계의 규모와 전국 대비 비중·17개 시도 순위 · 줄을 누르면 아래 시도 비교와 수출 그래프가 그 사슬로 바뀝니다', true);
+    var mx = el('div', 'fc-mx'); c.appendChild(mx);
+    var hd = el('div', 'fc-mh'); ['품목 사슬', '원물(생산)', '가공(식료품·음료 제조)', '수출(HS 01~24장)'].forEach(function (t) { hd.appendChild(el('span', null, t)); }); mx.appendChild(hd);
+    var maxSh = 1;
+    CH.forEach(function (ch) {
+      (o.raw[ch.id] || []).forEach(function (r) { if (r[3] != null) maxSh = Math.max(maxSh, r[3]); });
+      var p = o.proc[ch.id], e = o.exp[ch.id]; maxSh = Math.max(maxSh, p.she || 0, p.shv || 0, e.sh || 0);
+    });
+    function line(cell, k, v, sh, rk) {
+      var d = el('div', 'fc-l');
+      d.appendChild(el('span', 'fc-k', k));
+      d.appendChild(el('b', null, v));
+      var m = el('span', 'fc-sh' + (rk && rk <= 3 ? ' top' : ''), fcRk(sh, rk)); d.appendChild(m);
+      var t = el('i', 'fc-bar'); var f2 = el('i'); f2.style.width = (sh == null ? 0 : Math.min(100, sh / maxSh * 100)) + '%'; t.appendChild(f2); d.appendChild(t);
+      cell.appendChild(d);
+    }
+    var notes = [];
+    CH.forEach(function (ch) {
+      var p = o.proc[ch.id], e = o.exp[ch.id], raws = o.raw[ch.id] || [];
+      var row = el('a', 'fc-row' + (ch.id === fc.ch ? ' on' : '')); row.href = '#analysis/theme/fchain/' + s + '/' + ch.id;
+      row.setAttribute('aria-current', ch.id === fc.ch ? 'true' : 'false');
+      row.addEventListener('click', function (ev) { ev.preventDefault(); fc.ch = ch.id; fcRe('fc-mx'); });
+      var nm = el('div', 'fc-nm'); nm.appendChild(el('b', null, ch.name)); nm.appendChild(el('small', null, ch.desc)); row.appendChild(nm);
+      var c1 = el('div', 'fc-cell'); c1.setAttribute('data-h', '원물');
+      if (raws.length) raws.forEach(function (r) { var mm = M.raw[r[0]]; line(c1, mm[0] + (r[2] ? ' ' + String(r[2]).replace(/^(\d{4})(\d{2})$/, '$1.$2') : ''), mm[1] === '백만원' ? fcWon(r[1]) : fcRawTxt(r[0], r[1], mm[1]), r[3], r[4]); });
+      else c1.appendChild(el('span', 'fc-na', '시도별 생산 통계 없음'));
+      row.appendChild(c1);
+      var c2 = el('div', 'fc-cell'); c2.setAttribute('data-h', '가공');
+      line(c2, '종사자', fmt(p.e) + '명', p.she, p.rke);
+      if (p.pv != null) line(c2, '출하액' + (p.pvE ? '(추정)' : ''), fcWon(p.pv), p.shv, p.rkv);
+      row.appendChild(c2);
+      var c3 = el('div', 'fc-cell'); c3.setAttribute('data-h', '수출');
+      var g = fcG(e.s[0], e.s[yl]);
+      line(c3, EY[yl] + '년', fcUsd(e.s[yl]), e.sh, e.rk);
+      c3.appendChild(el('span', 'fc-g' + (g == null ? '' : g >= 0 ? ' up' : ' down'), EY[0] + '년 대비 ' + (g == null ? '–' : sg1(g) + '%')));
+      row.appendChild(c3);
+      mx.appendChild(row);
+      // 단계 사이 끊김 읽기
+      var rs = raws.length ? raws[0][3] : null, ps = p.she, es = e.sh, nt = [];
+      if (rs != null && ps != null && rs >= 5 && rs >= ps * 2) nt.push('원물은 전국의 ' + fmt(rs, 1) + '%인데 가공 종사자는 ' + fmt(ps, 1) + '%라, 생산한 원물이 지역 밖에서 가공되는 몫이 클 것으로 보입니다.');
+      else if (rs != null && ps != null && ps >= 5 && ps >= rs * 2) nt.push('가공 종사자는 전국의 ' + fmt(ps, 1) + '%로 원물(' + fmt(rs, 1) + '%)보다 커, 다른 지역 원물을 들여와 가공하는 몫이 큰 구조로 보입니다.');
+      if (ps != null && es != null && ps >= 5 && es < ps * 0.5) nt.push('가공 종사자(전국의 ' + fmt(ps, 1) + '%)에 비해 수출은 ' + fmt(es, 1) + '%에 그쳐 내수 중심입니다.');
+      else if (ps != null && es != null && es >= 5 && es >= ps * 1.8) nt.push('수출이 전국의 ' + fmt(es, 1) + '%로 가공 종사자(' + fmt(ps, 1) + '%)보다 커 수출 비중이 높은 사슬입니다.');
+      if (nt.length) notes.push([ch.name, nt.join(' ')]);
+    });
+    var other = o.exp.etc;
+    if (other) c.appendChild(el('p', 'note fc-etc', '사슬 밖 수출(화훼·담배 등): ' + fcUsd(other.s[yl]) + ' · 수출액은 아래 그래프 합계에 들어 있습니다.'));
+    if (notes.length) {
+      var nb = el('div', 'fc-notes'); nb.appendChild(el('h5', 'tm-h5', '단계 사이 연결 읽기'));
+      var ul = el('ul'); notes.slice(0, 6).forEach(function (n) { var li = el('li'); li.appendChild(el('b', null, n[0])); li.appendChild(document.createTextNode(' — ' + n[1])); ul.appendChild(li); });
+      nb.appendChild(ul); nb.appendChild(el('p', 'note', '원물·가공·수출 비중이 두 배 넘게 벌어진 사슬만 골랐습니다. 원물 비중은 각 사슬의 첫째 원물 지표 기준이며, 가공은 원료를 지역 밖에서도 들여오므로 비중 차이는 연결의 정도를 가늠하는 참고값입니다.'));
+      c.appendChild(nb);
+    }
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '식품가치사슬_' + sname, ['사슬', '원물 지표', '원물 값', '원물 전국 대비(%)', '원물 순위', '가공 종사자(명)', '종사자 전국 대비(%)', '종사자 순위', '출하액(백만원)', '출하액 전국 대비(%)', '출하액 순위'].concat(EY.map(function (y) { return '수출 ' + y + '(천 달러)'; }), ['수출 전국 대비(%)', '수출 순위']), function () {
+      return CH.map(function (ch) { var p = o.proc[ch.id], e = o.exp[ch.id], r = (o.raw[ch.id] || [])[0];
+        return [ch.name, r ? M.raw[r[0]][0] + '(' + M.raw[r[0]][1] + ')' : '', r ? r[1] : '', r ? r[3] : '', r ? r[4] : '', p.e, p.she, p.rke, p.pv, p.shv, p.rkv].concat(e.s, [e.sh, e.rk]); });
+    });
+    src(foot, '자료: 원물 — 국가데이터처 「농작물생산조사」(과실·채소·논벼·특용작물 생산량, 기타작물 재배면적), 「가축동향조사」(한육우·젖소·돼지·닭, ' + String(M.rawY.cattle || '').replace(/^(\d{4})(\d{2})$/, '$1년 $2월') + '), 「어업생산동향조사」(' + (M.rawY.fish || '') + '년, 원양어업 제외), 해양수산부 「수산물가공업 통계」(' + (M.seaY || '') + '년 수산가공품 생산액). 가공 — 국가데이터처 「전국사업체조사」 ' + TH.meta.years[TH.meta.years.length - 1] + '년 종사자(1명 이상 모든 사업체), 「광업·제조업조사」 ' + M.py[M.py.length - 1] + '년 출하액(10명 이상, 시도는 소분류까지 공표되어 여러 사슬에 걸친 104 유지·낙농, 108 기타 식품은 종사자 비중으로 나눈 추정값). 수출 — 관세청 「시도별 품목별 수출입실적」 ' + (M.expSrc === 'hs4' ? 'HS 4단위' : 'HS 2단위') + '를 사슬에 맞춤(수출지는 제조 사업장 소재지 기준). 사슬 구분(산업분류 제11차 세세분류 ↔ HS 품목)은 관리자 정의(2026. 11.)이며 표 아래 CSV에 함께 담았습니다.');
+  }
+  function fcCompare(grid, CH) {
+    var M = FC.meta, ch = FC.chains.filter(function (x) { return x.id === fc.ch; })[0] || CH[0], EY = M.ey, yl = EY.length - 1;
+    var c = card(grid, 'fc-cmp', '시도 비교: ' + ch.name, '17개 시도의 원물·가공·수출 전국 대비 비중(%) · 가공 종사자 비중 순 · 시도 이름을 누르면 그 시도로 바뀝니다', true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    seg(ctl, CH.map(function (x) { return [x.id, x.name]; }), ch.id, function (k) { fc.ch = k; fcRe('fc-cmp'); }, '품목 사슬');
+    var rows = M.sido.map(function (q) { var o = FC.sido[q], r = (o.raw[ch.id] || [])[0]; return { id: q, r: r ? r[3] : null, p: o.proc[ch.id].she, v: o.proc[ch.id].shv, e: o.exp[ch.id].sh }; })
+      .sort(function (a, b) { return (b.p || 0) - (a.p || 0); });
+    var mx = 1; rows.forEach(function (r) { mx = Math.max(mx, r.r || 0, r.p || 0, r.e || 0); });
+    var rawNm = (FC.sido['00'].raw[ch.id] || [])[0] ? M.raw[FC.sido['00'].raw[ch.id][0][0]][0] : null;
+    var tb = el('div', 'fc-cmpt'); c.appendChild(tb);
+    var hd = el('div', 'fc-ch'); ['시도', '원물' + (rawNm ? '(' + rawNm + ')' : ''), '가공(종사자)', '수출(' + EY[yl] + '년)'].forEach(function (t) { hd.appendChild(el('span', null, t)); }); tb.appendChild(hd);
+    function cell(v, cls) { var d = el('span', 'fc-cc ' + cls); var t = el('i', 'fc-bar'); var f2 = el('i'); f2.style.width = (v == null ? 0 : Math.min(100, v / mx * 100)) + '%'; t.appendChild(f2); d.appendChild(t); d.appendChild(el('b', null, v == null ? '–' : fmt(v, 1))); return d; }
+    rows.forEach(function (r) {
+      var row = el('div', 'fc-cr' + (r.id === fc.sid ? ' on' : ''));
+      var b = el('button', 'fc-sn'); b.type = 'button'; b.appendChild(el('span', 'fc-full', BY[r.id].name)); b.appendChild(el('span', 'fc-short', BY[r.id].short || BY[r.id].name)); b.setAttribute('aria-label', BY[r.id].name + ' 고르기'); b.addEventListener('click', function () { fc.sid = r.id; fcRe('fc-cmp'); }); row.appendChild(b);
+      row.appendChild(cell(r.r, 'raw')); row.appendChild(cell(r.p, 'proc')); row.appendChild(cell(r.e, 'exp'));
+      tb.appendChild(row);
+    });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '식품가치사슬_' + ch.name + '_시도비교', ['시도', '원물 전국 대비(%)', '가공 종사자 전국 대비(%)', '가공 출하액 전국 대비(%)', '수출 전국 대비(%)'], function () { return rows.map(function (r) { return [BY[r.id].name, r.r, r.p, r.v, r.e]; }); });
+    src(foot, '각 값은 그 시도가 전국에서 차지하는 비중입니다. 원물이 ‘–’인 사슬은 시도별 생산 통계가 없는 품목(유지·차·장류·음료·사료 원료 등)입니다. 자료는 위 표와 같습니다.');
+  }
+  function fcExport(grid) {
+    var M = FC.meta, s = fc.sid, o = FC.sido[s], sname = BY[s].name, EY = M.ey, yl = EY.length - 1;
+    var ch = FC.chains.filter(function (x) { return x.id === fc.ch; })[0];
+    var c = card(grid, 'fc-exp', '수출 추이와 품목: ' + sname, '관세청 수출(천 달러 → 백만 달러) · 막대는 ' + (fc.ey === 'all' ? '농림축수산·식품 전체' : ch.name + ' 사슬') + ', 표는 HS ' + (fc.hs === 6 ? '6' : '4') + '단위 품목', true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    seg(ctl, [['all', '전체'], ['ch', ch.name]], fc.ey, function (k) { fc.ey = k; fcRe('fc-exp'); }, '그래프 범위');
+    if (o.hs6) seg(ctl, [[4, 'HS 4단위'], [6, 'HS 6단위']], fc.hs, function (k) { fc.hs = k; fcRe('fc-exp'); }, '품목 단위');
+    var ser = EY.map(function (y, i) { return fc.ey === 'all' ? fcExpSum(o, i) : o.exp[fc.ch].s[i]; });
+    var box = el('div', 'chart fc-col'); c.appendChild(box);
+    function draw() {
+      V.fresh(box); var W = box.clientWidth; if (!W) return;
+      var H = 210, L = 58, Rr = 10, Tp = 26, B = 24, mxv = Math.max.apply(null, ser.map(function (v) { return v || 0; })) || 1;
+      var ax = axis(mxv, 4), tk = ax.ticks, top = ax.max, bw = (W - L - Rr) / EY.length;
+      function Yv(v) { return Tp + (1 - v / top) * (H - Tp - B); }
+      var svg = V.S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': sname + ' 수출 추이' });
+      V.T(svg, L, 14, '수출액(백만 달러)', 'ink');
+      tk.forEach(function (v) { V.S('line', { x1: L, x2: W - Rr, y1: Yv(v), y2: Yv(v), 'class': 'grid' }, svg); V.T(svg, L - 6, Yv(v) + 4, fmt(v / 1000), '', 'end'); });
+      EY.forEach(function (y, i) {
+        var v = ser[i] || 0, x = L + i * bw + bw * 0.2, w = bw * 0.6, g = V.S('g', {}, svg);
+        V.S('rect', { x: x, y: Yv(v), width: w, height: Math.max(1, Yv(0) - Yv(v)), rx: 3, 'class': i === EY.length - 1 ? 'fc-c1' : 'fc-c0' }, g);
+        V.T(g, x + w / 2, H - 6, String(y), '', 'middle');
+        if (bw > 46) V.T(g, x + w / 2, Yv(v) - 5, fmt(v / 1000, v < 10000 ? 1 : 0), 'fc-cv', 'middle');
+        V.S('rect', { x: L + i * bw, y: Tp, width: bw, height: H - Tp - B, 'class': 'hit' }, g);
+        var pv = i ? ser[i - 1] : null;
+        V.bindTip(box, g, { title: y + '년', rows: [['수출', fcUsd(v)], ['전년 대비', pv ? sg1(fcG(pv, v)) + '%' : '–']] });
+      });
+      box.appendChild(svg);
+    }
+    box._draw = draw; requestAnimationFrame(function () { box._w = box.clientWidth; draw(); }); if (ro) ro.observe(box);
+    var hs6 = fc.hs === 6 && o.hs6;
+    var lst = hs6 ? o.hs6.l : (o.hs4 || []), ys = hs6 ? o.hs6.y : EY, names = hs6 ? M.hs6n : M.hs4n;
+    if (fc.ey === 'ch') lst = lst.filter(function (x) { return x[1] === fc.ch; });
+    var chn = {}; FC.chains.forEach(function (x) { chn[x.id] = x.name; });
+    var y0 = ys[0], y1 = ys[ys.length - 1];
+    var natH = {}; (FC.sido['00'].hs4 || []).forEach(function (x) { natH[x[0]] = x[x.length - 1]; });
+    var head = [hs6 ? 'HS 6단위' : 'HS 4단위', '품목', '사슬', y0 + '년(천 달러)', y1 + '년(천 달러)', '증감률(%)'].concat(hs6 ? [] : ['전국 대비(%)']);
+    if (lst.length) {
+      c.appendChild(el('h5', 'tm-h5', sname + ' 수출 상위 품목' + (fc.ey === 'ch' ? ' · ' + ch.name : '')));
+      table(c, head, lst.map(function (x) { var a = x[2], b = x[x.length - 1], g = fcG(a, b);
+        return { cells: [x[0], names[x[0]] || '', chn[x[1]] || '', a == null ? '–' : fmt(a), b == null ? '–' : fmt(b), g == null ? '–' : sg1(g)].concat(hs6 ? [] : [natH[x[0]] ? fmt(b / natH[x[0]] * 100, 1) : '–']) }; }), { text: 3, page: 15 });
+    } else c.appendChild(el('p', 'note', M.expSrc === 'hs4' ? '이 범위의 수출 품목이 없습니다.' : '품목(HS 4단위) 자료를 받는 중입니다. 다음 갱신 때 표가 나옵니다.'));
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '식품가치사슬_' + sname + '_수출품목_HS' + (hs6 ? 6 : 4), [head[0], '품목', '사슬'].concat(ys.map(function (y) { return y + '년(천 달러)'; })), function () { return lst.map(function (x) { return [x[0], names[x[0]] || '', chn[x[1]] || ''].concat(x.slice(2)); }); });
+    src(foot, '자료: 관세청 「시도별 품목별 수출입실적」(' + EY[0] + '~' + EY[yl] + '년). 수출 지역은 제조 사업장(또는 화주) 소재지 기준이라 항만·공항이 있는 곳과 다를 수 있습니다. HS 6단위는 경북·대구만 ' + (o.hs6 ? o.hs6.y.join('·') : '') + '년을 받았습니다. 품목 이름은 관세청 품목명을 줄여 적었습니다.');
+  }
+  function fcSgg(grid) {
+    var M = FC.meta, s = fc.sid, sname = BY[s].name;
+    if (s === '29') return;
+    var MS = [['cattle', '한육우', '마리', '가축동향조사 ' + String(M.rawY.cattle || '').replace(/^(\d{4})(\d{2})$/, '$1년 $2월')], ['dairycow', '젖소', '마리', '가축동향조사'], ['rice', '논벼 생산량', '톤', '농작물생산조사 ' + (M.rawY.rice || '') + '년'],
+      ['farm', '농가', '가구', '농림어업조사'], ['seaproc', '수산가공품 생산액', '백만원', '수산물가공업 통계 ' + (M.seaY || '') + '년'], ['fe', '식료품 제조업 종사자', '명', '광업·제조업조사 ' + (M.sggY || '') + '년(10명 이상)'],
+      ['fs', '식료품 제조업 출하액', '백만원', '광업·제조업조사 ' + (M.sggY || '') + '년'], ['be', '음료 제조업 종사자', '명', '광업·제조업조사 ' + (M.sggY || '') + '년'], ['nps', '식품 제조 법인 가입자', '명', '국민연금 ' + (M.npsYm || '')]];
+    var m = MS.filter(function (x) { return x[0] === fc.sm; })[0] || MS[0];
+    var c = card(grid, 'fc-sgg', '시군구 지도: ' + sname + ' ' + m[1], '원물(가축·논벼·농가·수산가공)과 가공(식료품·음료 제조업)을 시군구별로 · ' + m[3], true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    var ms = el('select'); ms.setAttribute('aria-label', '시군구 지도 지표');
+    MS.forEach(function (x) { ms.appendChild(new Option(x[1], x[0])); }); ms.value = m[0];
+    ms.addEventListener('change', function () { fc.sm = ms.value; fcRe('fc-sgg'); });
+    var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '지표')); lab.appendChild(ms); ctl.appendChild(lab);
+    var two = el('div', 'tm-two'); c.appendChild(two);
+    var mb = el('div', 'map-box tm-map'); two.appendChild(mb);
+    var bb = el('div', 'tm-bars'); two.appendChild(bb);
+    var leg = el('div', 'legend map-legend'); c.appendChild(leg);
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    function val(id) { var d = FC.sgg[id]; return d && d[m[0]] != null ? d[m[0]] : null; }
+    function vtxt(v) { return v == null ? '–' : m[2] === '백만원' ? fcWon(v) : fmt(v) + m[2]; }
+    get('map/' + s + '.json').then(function (geo) {
+      var its = geo.items.filter(function (it) { return BY[it.id]; });
+      var vs = its.map(function (it) { return val(it.id); }).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
+      var qs = [0.2, 0.4, 0.6, 0.8].map(function (q) { return vs.length ? vs[Math.min(vs.length - 1, Math.floor(q * vs.length))] : 0; });
+      var tot = vs.reduce(function (t, x) { return t + x; }, 0);
+      ['하위 20%', '', '', '', '상위 20%'].forEach(function (t, i) { var s2 = el('span'); s2.appendChild(el('i', 'ch-s' + (i + 1))); if (t) s2.appendChild(document.createTextNode(t)); leg.appendChild(s2); });
+      var na = el('span'); na.appendChild(el('i', 'ch-na')); na.appendChild(document.createTextNode('없음·비공개')); leg.appendChild(na);
+      drawMap(mb, { w: geo.w, h: geo.h, inset: geo.inset, items: its.map(function (it) {
+        var v = val(it.id);
+        return { id: it.id, d: it.d, x: it.x, y: it.y, label: BY[it.id].name, cls: 'ch-' + (v > 0 ? 's' + (binOf(v, qs) + 1) : 'na'), aria: fullName(BY[it.id]) + ' ' + m[1] + ' ' + vtxt(v),
+          tip: function () { var d = FC.sgg[it.id] || {}; return { title: fullName(BY[it.id]), rows: [[m[1], vtxt(v)], [sname + ' 대비', v && tot ? fmt(v / tot * 100, 1) + '%' : '–']].concat(m[0] !== 'cattle' && d.cattle ? [['한육우', fmt(d.cattle) + '마리']] : [], m[0] !== 'fe' && d.fe ? [['식료품 제조업 종사자', fmt(d.fe) + '명']] : []) }; },
+          onClick: function () { location.hash = '#analysis/' + it.id; } };
+      }) });
+      var rows = its.map(function (it) { return { id: it.id, v: val(it.id) }; }).filter(function (r) { return r.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+      var top = rows.slice(0, 12), mxv = top.length ? top[0].v : 1;
+      bb.appendChild(el('p', 'cmp-t', m[1] + ' 상위 ' + top.length + '곳(' + m[2] + ')'));
+      var lb = el('div', 'cmp-bars'); bb.appendChild(lb);
+      top.forEach(function (r) {
+        var row = el('div', 'cmp-bar'); row.appendChild(el('span', 'cmp-n', BY[r.id].name));
+        var tr = el('span', 'cmp-track'), fl = el('span', 'cmp-fill tm-fill'); fl.style.width = (r.v / mxv * 100) + '%'; tr.appendChild(fl); row.appendChild(tr);
+        row.appendChild(el('span', 'cmp-v', m[2] === '백만원' ? fmt(r.v / 100) + '억' : fmt(r.v))); lb.appendChild(row);
+      });
+      if (!rows.length) bb.appendChild(el('p', 'note', '이 시도에는 이 지표 값이 없습니다.'));
+      csvButton(foot, '식품가치사슬_' + sname + '_시군구', ['시군구코드', '시군구'].concat(MS.map(function (x) { return x[1] + '(' + x[2] + ')'; })), function () { return its.map(function (it) { var d = FC.sgg[it.id] || {}; return [it.id, fullName(BY[it.id])].concat(MS.map(function (x) { return d[x[0]] == null ? '' : d[x[0]]; })); }); });
+      src(foot, '자료: 국가데이터처 「가축동향조사」·「농작물생산조사」·「농림어업조사」·「광업·제조업조사」(시군구는 중분류까지 공표, 10명 이상), 해양수산부 「수산물가공업 통계」, 국민연금공단 「국민연금 가입 사업장 내역」(식품 제조업 법인, 가입자 10명 이상). 군 단위 코드가 다른 표는 이름으로 맞췄고, 비공개 값은 ‘없음·비공개’로 칠했습니다. 시군구를 누르면 그 지역 분석으로 갑니다.');
+    }).catch(function () { mb.textContent = '지도를 불러오지 못했습니다.'; });
+  }
+  function fcRe(keepId) {
+    var y = window.scrollY, k0 = keepId && document.getElementById(keepId), top0 = k0 ? k0.getBoundingClientRect().top : null;
+    renderFoodChain([fc.sid, fc.ch]);
+    var tries = 0; (function hold() {
+      var k1 = keepId && document.getElementById(keepId);
       if (k1 && top0 != null) window.scrollTo(0, window.scrollY + k1.getBoundingClientRect().top - top0); else window.scrollTo(0, y);
       if (++tries < 6) requestAnimationFrame(hold);
     })();

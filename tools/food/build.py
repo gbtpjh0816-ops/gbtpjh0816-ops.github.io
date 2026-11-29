@@ -90,28 +90,59 @@ def est_sum(codes, s):
     return e, n, nx
 
 
-# ───────── 가공: 생산액·부가가치(광업제조업조사, 10명 이상) ─────────
-MM = defaultdict(lambda: defaultdict(dict))  # [sid][code][(item, year)] = 값
-for r in rows('DT_1FS1104_Y'):
-    if r['ITM_ID'] not in ('T07', 'T08', 'T10'):
+# ───────── 가공: 출하액·부가가치(광업제조업조사, 10명 이상) ─────────
+# 시도는 소분류(3자리)까지만 공표된다. 한 소분류가 여러 사슬에 걸치면(104 유지·낙농, 108 기타식품) 전국사업체조사 종사자 비중으로 나눈다.
+MM = defaultdict(lambda: defaultdict(dict))  # [sid][k3][(항목, 연도)] = 값
+for r in csv.DictReader(gzip.open(ROOT / 'data/raw/mmc_sigungu_2020_2024.csv.gz', 'rt', encoding='utf-8')):
+    c, k = r['지역코드'], r['산업코드']
+    if not (c == '00' or (len(c) == 2 and c in BY)) or len(k) != 4 or not k.startswith(('C10', 'C11')) or r['항목'] not in ('출하액', '부가가치'):
         continue
-    s = '00' if r['C1'] == '00' else (r['C1'] if r['C1'] in BY else None)
-    if not s:
-        continue
-    MM[s][r['C2']][(r['ITM_ID'], r['PRD_DE'])] = num(r['DT'])
+    MM[c][k[1:]][(r['항목'], r['연도'])] = num(r['값'])
 MM_Y = sorted({y for s in MM for c in MM[s] for (_, y) in MM[s][c]})
+K3 = defaultdict(list)  # 소분류 → [(사슬, 세세분류 코드들)]
+for c in CHAINS:
+    by3 = defaultdict(list)
+    for k in c['ksic']:
+        by3[k[:3]].append(k)
+    for k3, ks in by3.items():
+        K3[k3].append((c['id'], ks))
+MIXED = {k3 for k3, v in K3.items() if len(v) > 1 or sum(len(x[1]) for x in v) < len([k for k in TH['est'] if k.startswith(k3) and len(k) == 5])}
 
 
-def mm_sum(codes, s, item, y):
-    tot, miss = 0, 0
-    for c in codes:
-        v = MM[s].get('C' + c, {}).get((item, y))
-        if v is None:
-            if MM[s].get('C' + c):
-                miss += 1
+def k3_share(k3, ch, s):
+    """소분류 k3 안에서 사슬 ch가 차지하는 종사자 비중(시도 값이 비공개면 전국 비중)."""
+    parts = dict(K3[k3])
+    if ch not in parts:
+        return 0
+    allk = [k for k in TH['est'] if k.startswith(k3) and len(k) == 5]
+    for sid_ in (s, '00'):
+        tot = sum((TH['est'][k].get(sid_) or [0, None])[1] or 0 for k in allk)
+        miss = any(TH['est'][k].get(sid_) and TH['est'][k][sid_][1] is None and TH['est'][k][sid_][0] for k in allk)
+        if tot and not miss:
+            return sum((TH['est'][k].get(sid_) or [0, None])[1] or 0 for k in parts[ch]) / tot
+    return None
+
+
+def mm_sum(ch, s, item, y):
+    """사슬 ch의 출하액(또는 부가가치). (합계, 추정 포함 여부, 비공개 소분류 수)"""
+    tot, est, miss = 0, False, 0
+    for k3, v in K3.items():
+        if ch not in dict(v):
             continue
-        tot += v
-    return tot, miss
+        x = MM[s].get(k3, {}).get((item, y))
+        if x is None:
+            miss += 1
+            continue
+        if k3 in MIXED:
+            sh = k3_share(k3, ch, s)
+            if sh is None:
+                miss += 1
+                continue
+            tot += x * sh
+            est = True
+        else:
+            tot += x
+    return tot, est, miss
 
 
 # ───────── 원물 ─────────
@@ -195,6 +226,27 @@ if gin:
     its = [(r['ITM_ID'], r['ITM_NM']) for r in gin if '인삼' in r['ITM_NM']]
     if its:
         RAW_M['ginseng'] = ('인삼 재배면적', 'ha', 'health', latest('DT_1ET0016_Y', its[0][0]))
+pig = latest('DT_1EO311_Q', 'T02', lambda r: r['C2'] == '00')
+if pig:
+    RAW_M['pig'] = ('돼지', '마리', 'meat', pig)
+broiler = latest('DT_1EO071_Q', 'T04', lambda r: r['C2'] == '00')
+if broiler:
+    RAW_M['broiler'] = ('육용계', '마리', 'meat', broiler)
+layer = latest('DT_1EO071_Q', 'T02', lambda r: r['C2'] == '00')
+if layer:
+    RAW_M['layer'] = ('산란계', '마리', 'dairy', layer)
+# 어업생산동향(연근해·양식·내수면, 원양 제외): 시도는 C2, 이름으로 맞춤(세종 코드가 27)
+fish = {}
+for r in rows('DT_1EW0001_Y'):
+    if r['ITM_ID'] != 'T01' or r['C1'] != '0' or r['C3'] != '0':
+        continue
+    c2 = r['C2']
+    s_ = '00' if c2 == '10' else next((x for x in SIDO if z(BY[x]['name']) == z(r['C2_NM'])), None)
+    v = num(r['DT'])
+    if s_ and v is not None and (s_ not in fish or r['PRD_DE'] > fish[s_][0]):
+        fish[s_] = (r['PRD_DE'], v)
+if fish:
+    RAW_M['fish'] = ('어업 생산량(원양 제외)', '톤', 'sea', fish)
 farm = latest('DT_1EA1011_Y', 'T00')
 # 수산가공품(해양수산부): 지역 코드가 자체 체계라 시도는 이름으로
 SEA = {}
@@ -300,8 +352,7 @@ def share_rank(vals, s):
 
 PY = MM_Y[-1] if MM_Y else None
 proc_e = {c['id']: {s: est_sum(c['ksic'], s)[0] for s in SIDO + ['00']} for c in CHAINS}
-proc_v = {c['id']: {s: mm_sum(c['ksic'], s, 'T07', PY)[0] for s in SIDO + ['00']} for c in CHAINS} if PY else {}
-proc_a = {c['id']: {s: mm_sum(c['ksic'], s, 'T08', PY)[0] for s in SIDO + ['00']} for c in CHAINS} if PY else {}
+proc_v = {c['id']: {s: mm_sum(c['id'], s, '출하액', PY)[0] for s in SIDO + ['00']} for c in CHAINS} if PY else {}
 ey1 = EY[-1] if EY else None
 exp_v = {c: {s: EXP[s][c].get(ey1, 0) for s in SIDO + ['00']} for c in CID + ['etc']}
 
@@ -323,12 +374,11 @@ for s in SIDO + ['00']:
         sh_e, rk_e = share_rank(proc_e[i], s)
         p = {'e': e, 'n': n, 'nx': nx, 'she': sh_e, 'rke': rk_e}
         if PY:
-            pv, miss = mm_sum(c['ksic'], s, 'T07', PY)
-            va, _ = mm_sum(c['ksic'], s, 'T08', PY)
-            rm, _ = mm_sum(c['ksic'], s, 'T10', PY)
+            pv, est, miss = mm_sum(i, s, '출하액', PY)
+            va, _, _ = mm_sum(i, s, '부가가치', PY)
             sh_v, rk_v = share_rank(proc_v[i], s)
-            p.update({'pv': r1(pv), 'va': r1(va), 'rm': r1(rm), 'pvx': miss, 'shv': sh_v, 'rkv': rk_v,
-                      'pvS': [r1(mm_sum(c['ksic'], s, 'T07', y)[0]) for y in MM_Y]})
+            p.update({'pv': r1(pv), 'va': r1(va), 'pvE': est, 'pvx': miss, 'shv': sh_v, 'rkv': rk_v,
+                      'pvS': [r1(mm_sum(i, s, '출하액', y)[0]) for y in MM_Y]})
         o['proc'][i] = p
     for i in CID + ['etc']:
         ser = [r1(EXP[s][i].get(y, 0)) for y in EY]
