@@ -193,30 +193,55 @@
   (function () {
     var box = document.getElementById('disp'); if (!box) return;
     var btns = $$('[data-disp]'), last = null;
+    var FS = ['m', 'l', 'xl'], FSN = ['보통', '크게', '아주 크게'];
+    var rng = $('#disp-fs', box), outp = $('.disp-fsv', box), ticks = $$('.disp-ticks button', box), ths = $$('.disp-th button', box);
     function mark() {
-      var th = window.gbTheme ? window.gbTheme.get() : 'auto', fs = window.gbFont ? window.gbFont.get() : 'm';
-      $$('.disp-seg[data-set="theme"] button', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === th ? 'true' : 'false'); });
-      $$('.disp-seg[data-set="fs"] button', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === fs ? 'true' : 'false'); });
+      var th = window.gbTheme ? window.gbTheme.get() : 'auto', fs = window.gbFont ? window.gbFont.get() : 'm', i = Math.max(0, FS.indexOf(fs));
+      ths.forEach(function (b) { var on = b.getAttribute('data-v') === th; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+      if (rng) { rng.value = i; rng.style.setProperty('--p', (i * 50) + '%'); rng.setAttribute('aria-valuetext', FSN[i]); }
+      if (outp) outp.textContent = FSN[i];
+      ticks.forEach(function (t, k) { t.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     }
     function place(btn) {
-      var r = btn.getBoundingClientRect(), w = Math.min(320, innerWidth - 24);
+      var r = btn.getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
       box.style.width = w + 'px';
       box.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px';
       box.style.top = (r.bottom + 8) + 'px';
+      box.style.maxHeight = Math.max(240, innerHeight - r.bottom - 20) + 'px'; box.style.overflowY = 'auto';
     }
     function set(open, btn) {
       box.hidden = !open;
       btns.forEach(function (b) { b.setAttribute('aria-expanded', open && b === btn ? 'true' : 'false'); });
-      if (open) { last = btn; mark(); place(btn); var f = $('.disp-seg button[aria-pressed="true"]', box); if (f) f.focus(); }
+      if (open) { last = btn; mark(); place(btn); var f = $('.disp-th button[aria-checked="true"]', box); if (f) f.focus(); }
     }
     btns.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); set(box.hidden || last !== b, b); }); });
-    $$('.disp-seg button', box).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var kind = b.parentNode.getAttribute('data-set'), v = b.getAttribute('data-v');
-        if (kind === 'theme' && window.gbTheme) window.gbTheme.set(v); else if (kind === 'fs' && window.gbFont) window.gbFont.set(v);
-        mark();
+    // 화면 밝기: 누른 카드 자리에서 새 색이 원으로 퍼진다(지원 브라우저). 움직임 줄이기 설정이면 바로 바꾼다
+    function theme(v, from) {
+      if (!window.gbTheme || window.gbTheme.get() === v) { mark(); return; }
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
+      if (document.startViewTransition && !calm && from) {
+        var r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        var tr = document.startViewTransition(function () { window.gbTheme.set(v); mark(); });
+        tr.ready.then(function () {
+          root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 560, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' });
+        }).catch(function () { /* 효과만 생략 */ });
+        return;
+      }
+      if (!calm) { root.classList.add('th-fade'); setTimeout(function () { root.classList.remove('th-fade'); }, 420); }
+      window.gbTheme.set(v); mark();
+    }
+    ths.forEach(function (b, k) {
+      b.addEventListener('click', function () { theme(b.getAttribute('data-v'), b); });
+      b.addEventListener('keydown', function (e) { // 방향키로 옮겨 고르기(라디오 묶음)
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return;
+        e.preventDefault(); var n = ths[(k + d + ths.length) % ths.length]; n.focus(); theme(n.getAttribute('data-v'), n);
       });
     });
+    function font(i) { i = Math.max(0, Math.min(2, i | 0)); if (window.gbFont && window.gbFont.get() !== FS[i]) window.gbFont.set(FS[i]); mark(); if (!box.hidden && last) place(last); }
+    if (rng) { rng.addEventListener('input', function () { font(+rng.value); }); }
+    ticks.forEach(function (t, k) { t.addEventListener('click', function () { font(k); if (rng) rng.focus(); }); });
+    var x = $('.disp-x', box); if (x) x.addEventListener('click', function () { set(false); if (last) last.focus(); });
     document.addEventListener('click', function (e) { if (!box.hidden && !box.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { set(false); if (last) last.focus(); } });
     window.addEventListener('resize', function () { if (!box.hidden && last) place(last); });
