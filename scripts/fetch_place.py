@@ -16,6 +16,7 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_pop     국가통계포털 인구·지역소멸 핵심 통계표 받기(KOSIS_TABLES 목록)
   kosis_pop2    국가통계포털 고용률·제조업 종사자·재정자립도 등 지역 지표 받기(KOSIS_TABLES2 목록)
   nps_closed    국민연금 가입 사업장 내역(파일)에서 최근 2년 탈퇴(폐업 등)·가입자 감소 법인 사업장 뽑기
+  food_probe    식품 원물(농축수산물 생산)·수출(관세청 시군구·품목) 통계표와 오픈API 찾기(목록·응답 견본만)
   ge_notice     산업통상부 5극3특 권역별 성장엔진 산업 공고(제2026-690호) 첨부(산업 정의·KSIC 코드표)
 """
 import csv
@@ -554,6 +555,48 @@ def job_ge_notice():
     LOG["jobs"]["ge_notice"].update(page=GE_PAGE, files=got)
 
 
+FOOD_PROBE = ["농작물생산조사 시도별 생산량", "과실 생산량 시도", "채소 생산량 시도별", "식량작물 생산량 시군", "미곡 생산량 시군구", "논벼 생산량 시군",
+              "가축동향 시도별 사육가구 마릿수", "가축동향 시군구", "한육우 사육 마릿수 시군구", "어업생산동향 시도별 어업별 품종별", "어업생산 시군구",
+              "농림어업총조사 시군구 농가", "경지면적 시군구", "농가인구 시군구", "어가인구 시군구", "농업총생산액", "농축산물 생산액 시도",
+              "지역내총생산 경제활동별 시도", "농림어업 총부가가치 시도", "식품산업 원료 사용", "식품 생산실적", "농식품 수출", "수산물 가공", "인삼 생산"]
+
+
+def job_food_probe():
+    out = {"kosis": {}, "customs": {}}
+    for q in FOOD_PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=60" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            out["kosis"][q] = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE") if k in r} for r in d] if isinstance(d, list) else d
+        except Exception as e:  # noqa: BLE001
+            out["kosis"][q] = {"error": safe(e)}
+        time.sleep(0.6)
+    base = "https://apis.data.go.kr/1220000/"
+    tries = [
+        ("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "202501", "endYymm": "202512", "sidoCd": "47", "hsSgn": "20"}),
+        ("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "202501", "endYymm": "202512", "sidoCd": "47", "hsSgn": "2008"}),
+        ("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "202501", "endYymm": "202512", "sidoCd": "47", "hsSgn": "1902300000"}),
+        ("sigunguperprlstperacrs/getSigunguperprlstperacrsList", {"strtYymm": "202501", "endYymm": "202512"}),
+        ("sigunguperprlstperacrs/getSigunguperprlstperacrsList", {"strtYymm": "202501", "endYymm": "202512", "sggCd": "47190"}),
+        ("sigunguperprlstperacrs/getSigunguperprlstperacrsList", {"strtYymm": "202501", "endYymm": "202512", "sigunguCd": "47190"}),
+        ("sigunguperprlstperacrs/getSigunguperprlstperacrsList", {"strtYymm": "202501", "endYymm": "202512", "sidoCd": "47", "sigunguCd": "190"}),
+        ("sigunguperprlstperacrs/getSigunguperprlstperacrs", {"strtYymm": "202501", "endYymm": "202512"}),
+        ("sigunguperprlstperacrs/getSigunguPerPrlstPerAcrsList", {"strtYymm": "202501", "endYymm": "202512"}),
+    ]
+    for path, prm in tries:
+        lab = path + "?" + "&".join("%s=%s" % kv for kv in prm.items())
+        q = urllib.parse.urlencode({"serviceKey": KEY, **prm})
+        try:
+            t = http(base + path + "?" + q, tries=2, timeout=90)
+            n = t.count("<item>")
+            out["customs"][lab] = {"items": n, "head": safe(t[:1500]) if n == 0 else None, "sample": [safe(x[:600]) for x in re.findall(r"<item>.*?</item>", t, re.S)[:4]]}
+        except Exception as e:  # noqa: BLE001
+            out["customs"][lab] = {"error": safe(e)}
+        time.sleep(1)
+    json.dump(out, open(OUT / "food_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["food_probe"]["found"] = {"kosis": {k: (len(v) if isinstance(v, list) else v) for k, v in out["kosis"].items()}, "customs": {k: v.get("items", v.get("error")) for k, v in out["customs"].items()}}
+
+
 RUN = {
     "ge_notice": job_ge_notice,
     "lawd": job_lawd,
@@ -571,6 +614,7 @@ RUN = {
     "kosis_pop2": lambda: job_kosis_pop(KOSIS_TABLES2, "kosis_pop2"),
     "kosis_pop3": lambda: job_kosis_pop([("101", "DT_1B04006", "M", "202512", "행정구역(시군구)별·1세별 주민등록인구(2025년 12월, 옛 행정구역 기준 지도와 맞춤)")], "kosis_pop3"),
     "nps_closed": job_nps_closed,
+    "food_probe": job_food_probe,
 }
 
 
