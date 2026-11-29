@@ -1188,7 +1188,77 @@ def job_gb_table_price_hist():
                                             units=units, items=sorted({r[2] for r in rows}), regions=sorted({r[3] for r in rows}), by_month=by)
 
 
+def job_rtms_codes():
+    """실거래가 조회 지역 코드표(data/rtms/sgg_codes.json)를 받은 법정동 파일로 만든다(scripts/rtms_codes.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rtms_codes  # noqa: E402
+    p = OUT / "lawd.csv.gz"
+    if not p.exists():
+        LOG["jobs"].setdefault("lawd", {})
+        job_lawd()
+    out = rtms_codes.build(p, "공공데이터포털 15063424(국토교통부_전국 법정동)")
+    rtms_codes.OUT.parent.mkdir(parents=True, exist_ok=True)
+    rtms_codes.OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    leaves = [c for c, x in out["sgg"].items() if x["leaf"]]
+    LOG["jobs"]["rtms_codes"].update(sido=len(out["sido"]), sgg=len(out["sgg"]), leaves=len(leaves), old=len(out["old"]),
+                                     new2026=sorted(c for c, x in out["sgg"].items() if x["created"] >= "20260101")[:80])
+
+
+def job_onbid(mode):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_onbid  # noqa: E402
+    r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
+    LOG["jobs"]["onbid_" + mode if mode != "run" else "onbid"].update(result=r)
+
+
+# ── 한국부동산원 아파트 매매가격지수(국가통계포털): 표 찾기 ──
+HPI_PROBE = ["아파트 매매가격지수", "아파트 매매 가격지수 시군구", "주택가격동향조사 아파트 매매가격지수", "매매가격지수 아파트 지역별", "주간 아파트 매매가격지수", "월간 아파트 매매가격지수"]
+
+
+def job_hpi_probe():
+    out = {"search": {}, "tables": {}}
+    cand = {}
+    for q in HPI_PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=80" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            rows = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE", "MT_ATITLE") if k in r} for r in d] if isinstance(d, list) else d
+            out["search"][q] = rows
+            for r in rows if isinstance(rows, list) else []:
+                nm = r.get("TBL_NM") or ""
+                if "매매" in nm and "지수" in nm and ("아파트" in nm or "주택" in nm):
+                    cand.setdefault((r.get("ORG_ID"), r["TBL_ID"]), nm)
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.6)
+    for (org, tbl), nm in list(cand.items())[:30]:
+        rec = {"org": org, "name": nm}
+        try:
+            mt = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=ITM&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            objs = {}
+            for x in mt if isinstance(mt, list) else []:
+                o = objs.setdefault(x.get("OBJ_ID"), {"OBJ_NM": x.get("OBJ_NM"), "items": []})
+                o["items"].append([x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")])
+            rec["objs"] = {k: {"OBJ_NM": v["OBJ_NM"], "n": len(v["items"]), "items": v["items"][:400]} for k, v in objs.items()}
+        except Exception as e:  # noqa: BLE001
+            rec["itm_error"] = safe(e)
+        for typ in ("PRD",):
+            try:
+                rec[typ] = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=%s&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (typ, urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            except Exception as e:  # noqa: BLE001
+                rec[typ + "_error"] = safe(e)
+        out["tables"][tbl] = rec
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "hpi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["hpi_probe"]["tables"] = {k: {"name": v.get("name"), "org": v.get("org"), "objs": {o: (x["OBJ_NM"], x["n"]) for o, x in (v.get("objs") or {}).items()}, "prd": v.get("PRD")} for k, v in out["tables"].items()}
+
+
 RUN = {
+    "rtms_codes": job_rtms_codes,
+    "onbid_probe": lambda: job_onbid("probe"),
+    "onbid_files": lambda: job_onbid("files"),
+    "onbid": lambda: job_onbid("run"),
+    "hpi_probe": job_hpi_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
