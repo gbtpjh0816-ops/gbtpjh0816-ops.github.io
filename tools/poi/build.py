@@ -397,8 +397,7 @@ def b_subway():
             lat = round(sum(x[0][0] for x in g) / len(g), 5)
             lng = round(sum(x[0][1] for x in g) / len(g), 5)
             addr = next((x[2] for x in g if x[2]), "")
-            out.append(P("subway", nm, (lat, lng), "·".join(lines), addr, {"line": "·".join(lines)}))
-    EXTCOLS["subway"] = ["line"]
+            out.append(P("subway", nm, (lat, lng), "·".join(lines), addr))
     return out
 
 
@@ -641,15 +640,24 @@ def rows_for(cat, ps, mode):
     out = []
     for p in ps:
         r = [p.name, p.lat, p.lng, p.sub, short_addr(p.addr, p.sgg) if (mode == "sgg" and cat in STRIP) else p.addr] + [p.ext.get(k, "") for k in EXTCOLS.get(cat, [])]
-        out.append(r[:len(cols)])
-    out.sort(key=lambda r: (r[0], r[1], r[2], str(r[3:])))
-    # 이름·좌표·구분이 모두 같은 줄(원자료 중복)은 하나만
-    uniq = []
-    for r in out:
-        if uniq and uniq[-1][:4] == r[:4]:
+        r = r[:len(cols)]
+        if mode == "all":
+            r.append(p.sgg)
+        out.append(r)
+    out.sort(key=lambda r: (r[0], r[1], r[2], json.dumps(r[3:], ensure_ascii=False)))
+    return cols + (["sgg"] if mode == "all" else []), out
+
+
+def dedupe(ps):
+    """이름·좌표·구분이 모두 같은 점(원자료 중복)은 하나만."""
+    seen, out = set(), []
+    for p in sorted(ps, key=lambda p: (p.name, p.lat, p.lng, p.sub, p.addr, p.sgg)):
+        k = (p.name, p.lat, p.lng, p.sub)
+        if k in seen:
             continue
-        uniq.append(r)
-    return cols, uniq
+        seen.add(k)
+        out.append(p)
+    return out
 
 
 STRIP = {"food", "cafe", "conv", "academy", "mart"}   # 시군구별 파일에서는 주소 앞의 시도·시군구 이름을 뺀다(README)
@@ -670,11 +678,12 @@ def write(pts, stores, scnt, how, check):
         srcmap.setdefault(cat, []).append(src)
     files, cats, sggs = {}, {}, defaultdict(dict)
     for cat, name, grp in CATS:
-        ps = bycat.get(cat)
+        ps = dedupe(bycat.get(cat) or [])
         if not ps:
             continue
+        bycat[cat] = ps
         si = src_info(srcmap.get(cat, [])) or ("", "", "")
-        asof = max([ASOF.get(s, "") for s in srcmap.get(cat, [])] + [si[2]]) if si[2] or any(ASOF.get(s) for s in srcmap.get(cat, [])) else ""
+        asof = max([ASOF.get(s, "") for s in srcmap.get(cat, [])] + [""]) or si[2]   # 자료 안의 기준일(표준데이터 데이터기준일자 등)이 먼저, 없으면 파일 이름·화면 수정일
         cols, allrows = rows_for(cat, ps, "all")
         mode = "all" if len(dump(allrows)) <= ALL_LIMIT else "sgg"
         if mode == "all":
@@ -792,7 +801,7 @@ def readme(cats, stat):
          "- `<분류>/all.json` 또는 `<분류>/<시군구코드>.json` — `{\"cat\", \"cols\", \"rows\"}`. `rows` 는 `cols` 순서의 배열, 위도·경도는 WGS84 소수 다섯째 자리",
          "  - 기본 열 `name, lat, lng, sub(구분), addr(주소)`. 버스정류장은 `name, lat, lng` 만",
          "  - 음식점·카페·편의점·대형마트·슈퍼마켓·학원의 시군구별 파일은 주소 앞의 시도·시군구 이름을 뺐습니다(`index.json` 의 `sgg.<코드>.n` 을 앞에 붙이면 전체 주소)",
-         "  - 덧붙인 열: 지하철·도시철도역 `line`(노선, 환승역은 ·로 이음), 학교 `level`(초·중·고·특수·각종)·`est`(설립형태), 병원·의원 `docs`(의사 수), 주차장 `kind`(노상·노외·부설)·`lots`(주차구획 수)",
+         "  - `sub`: 지하철·도시철도역은 노선(환승역은 ·로 이음), 학교는 학교급, 병원·의원은 종별, 상가는 업종 소분류. 전국 한 파일(`all.json`)에는 끝에 `sgg`(시군구코드) 열을 붙임\n  - 덧붙인 열: 학교 `level`(초·중·고·특수·각종)·`est`(설립형태), 병원·의원 `docs`(의사 수), 주차장 `kind`(노상·노외·부설)·`lots`(주차구획 수)",
          "- `../raw/poi/<분류>.csv.gz` — 같은 점을 표로(자료 출처 화면의 원자료 내려받기, 시군구 이름 포함)", "",
          "## 분류와 원자료", "", "| 분류 | 이름 | 묶음 | 점 수 | 파일 | 기준일 | 원자료 |", "|---|---|---|---:|---|---|---|"]
     for k, c in cats.items():
@@ -877,8 +886,10 @@ def run_check():
             d = json.loads(p.read_text(encoding="utf-8"))
             c = {k: i for i, k in enumerate(d["cols"])}
             hits += [r for r in d["rows"] if r[c["name"]] == nm or r[c["name"]].replace(" ", "") == nm]
-        sg = [g for g, v in idx["sgg"].items() if v.get(cat)] if ci["files"] == "all" else None
-        found.append({"cat": cat, "name": nm, "want_sgg": want, "hits": hits[:3]})
+        ok = bool(hits) and (want is None or ci["files"] == "sgg" or any(h[-1] == want for h in hits))
+        found.append({"cat": cat, "name": nm, "want_sgg": want, "ok": ok, "hits": hits[:3]})
+        if cat in idx["cats"] and not ok:
+            warn.append("이름 있는 곳 확인 안 됨: %s %s" % (cat, nm))
     out = {"errors": errs[:200], "warn": warn, "total_mb": round(total / 1048576, 2), "files": len(files), "max": [str(big.relative_to(OUT)), round(big.stat().st_size / 1048576, 2)],
            "stat": st, "spots": found}
     (OUT / "check.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
