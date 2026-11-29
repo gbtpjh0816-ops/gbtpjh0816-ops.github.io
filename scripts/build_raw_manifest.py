@@ -329,6 +329,34 @@ def rtms_files():
     return out
 
 
+def poi_files():
+    """생활 인프라 위치 자료(data/poi/index.json, tools/poi/build.py) → 분류마다 한 줄(data/raw/poi/<분류>.csv.gz)."""
+    try:
+        idx = json.loads((ROOT / "data" / "poi" / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for cat, c in (idx.get("cats") or {}).items():
+        rel = "data/raw/poi/%s.csv.gz" % cat
+        p = ROOT / rel
+        if not p.exists() or not c.get("n"):
+            continue
+        src = c.get("src") or ""
+        org = src.split(", ", 1)[0] if ", " in src else ""
+        stat = src.split(", ", 1)[1] if ", " in src else src
+        stat = stat.replace("(공공데이터포털)", "").strip()
+        with open_text(p) as f:
+            head = next(csv.reader(f), [])
+        n_sgg = sum(1 for v in (idx.get("sgg") or {}).values() if v.get(cat))
+        ext = [h for h in head if h not in ("이름", "위도", "경도", "구분", "주소", "시군구코드", "시도", "시군구")]
+        out.append({"path": rel, "org": org or "공공데이터포털", "stat": "%s 위치(%s)" % (c["name"], stat), "grp": "생활 인프라", "lic": LIC_PORTAL,
+                    "scope": "전국 %d개 시군구 · %s %s곳 · 이름·위도·경도(WGS84)·구분·주소%s·시군구코드" % (n_sgg, c["name"], format(c["n"], ","), ("·" + "·".join(ext)) if ext else ""),
+                    "period": ("%s 기준" % c["asof"]) if c.get("asof") else "", "rows": c["n"], "cols": len(head), "bytes": p.stat().st_size,
+                    "name": "생활인프라_" + c["name"].replace("·", "_").replace(" ", ""), "url": c.get("portal") or "", "sub": c.get("group") or "기타",
+                    "page": "land/", "page_name": "부동산 지도"})
+    return out
+
+
 def ecos_export():
     """한국은행 자료(econ.json)를 한 줄에 값 하나인 표로 풀어 내려받기용으로 만든다(값은 받은 그대로)."""
     src = ROOT / "data" / "ecos" / "econ.json"
@@ -419,6 +447,16 @@ def _date(rel, *keys):
     return str(d)[:10] if d else None
 
 
+def poi_names():
+    """생활 인프라 분류 이름(data/poi/index.json 순서). 자료가 아직 없으면 받을 분류의 대표 이름."""
+    try:
+        cats = json.loads((ROOT / "data" / "poi" / "index.json").read_text(encoding="utf-8")).get("cats") or {}
+        names = [c["name"] for c in cats.values() if c.get("n")]
+    except (OSError, ValueError, KeyError):
+        names = []
+    return ", ".join(names) if names else "역, 버스정류장, 학교, 병의원, 약국, 음식점, 카페, 편의점, 공원 등"
+
+
 def updates():
     """자료 출처 화면의 '갱신 주기' 표: 무엇을, 언제 다시 받는지와 마지막으로 반영한 날."""
     sanhak = _date("data/raw/place/log_sanhak.json", "finished") if _date("data/raw/place/log_sanhak.json", "ok") else None
@@ -435,6 +473,8 @@ def updates():
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
         {"what": "대학·산학협력: 대학알리미 학교 목록·지역별 공시 통계·산학협력 학교별 공시(한국대학교육협의회, 공공데이터포털 오픈API)", "how": A, "cycle": "매월 4일(학교별 값은 아직 받지 않은 이전 공시연도부터 하루 호출 한도 안에서 채우고, 남는 한도로 가장 최근 공시연도를 다시 받음)", "last": _date("data/raw/place/log_uni.json", "finished") if _date("data/raw/place/log_uni.json", "ok") else None},
         {"what": "부동산 실거래가 12종(국토교통부)", "how": A, "cycle": "매주 월요일" + ("" if rt else " · 첫 자료는 국토교통부 서버에 인증키가 반영되는 대로 매시 확인해 받기 시작"), "last": rt},
+        {"what": "생활 인프라 위치: %s(공공데이터포털 파일·표준데이터)" % poi_names(), "how": A,
+         "cycle": "매월 7일(원자료는 기관마다 분기·반기·수시로 바뀜)", "last": _date("data/poi/index.json", "built")},
         {"what": "국민연금 가입 사업장 업종·지역·법인 목록(국민연금공단)", "how": A, "cycle": "매월 26일·6일(공단이 달마다 20일 무렵 앞달 자료 공개)", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
         {"what": "상장기업 본사 소재지(금융감독원 전자공시 기업개황)", "how": M, "cycle": "수시 반영", "last": "2026년 11월 자료"},
         {"what": "전국 등록공장 현황(한국산업단지공단)", "how": M, "cycle": "공단이 해마다 내는 파일을 확인해 반영", "last": "2024년 12월 31일 기준"},
@@ -459,7 +499,8 @@ def main():
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic,
                       "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})
     files.extend(rtms_files())
-    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
+    files.extend(poi_files())
+    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "생활 인프라", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}
     try:  # 내용이 같으면 날짜만 바뀐 파일을 다시 쓰지 않는다(자동 갱신 때 쓸데없는 커밋이 생기지 않게)
