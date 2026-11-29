@@ -339,6 +339,19 @@ def probe():
                         dg[lab] = "정상 %d건" % tot
                     except ApiError as e:
                         dg[lab] = str(e)[:160]
+                # 원인 가르기: 키 문제면 가짜 키와 같은 답, 서비스 문제면 다른 서비스는 정상, 같은 키로 관세청은 되는지
+                for lab, pth, kq in (("가짜 키", path, "INVALIDKEYTEST0000"), ("아파트 매매(상세 아님)", "RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade", forms[0]),
+                                     ("공장·창고 매매", "RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade", forms[0])):
+                    try:
+                        it, tot = call(pth, "47290", "202410", rows=5, keyq=kq, tries=1)
+                        dg[lab] = "정상 %d건" % tot
+                    except ApiError as e:
+                        dg[lab] = str(e)[:160] + " | " + hide(LAST_BODY[0][:160].decode("utf-8", "replace")).replace("\n", " ")
+                try:
+                    st_, x = http("https://apis.data.go.kr/1220000/sidoitemtrade/getSidoitemtradeList?serviceKey=%s&strtYymm=202401&endYymm=202401&sidoCd=47&numOfRows=1&pageNo=1" % forms[0], tries=1)
+                    dg["같은 키로 관세청"] = "HTTP %s %s" % (st_, hide(x[:160].decode("utf-8", "replace")).replace("\n", " "))
+                except ApiError as e:
+                    dg["같은 키로 관세청"] = str(e)[:160]
                 out["diag"] = dg
                 print("진단", dg)
             out["types"][t] = rec
