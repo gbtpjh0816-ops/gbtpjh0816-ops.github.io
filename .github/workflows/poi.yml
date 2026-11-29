@@ -1,0 +1,62 @@
+name: 생활 인프라 위치 자료 갱신
+
+# 부동산 지도(land/)의 주변 시설 자료(data/poi): 공공데이터포털 파일·표준데이터에서 역·정류장·학교·병원·약국·상가·공원 등의
+# 위치를 받아 시군구별 파일로 묶는다(tools/poi/build.py, 자료 설명은 data/poi/README.md). 매월 7일, 또는 직접 실행.
+# 원자료 대부분은 분기·반기마다 바뀌므로 새 자료가 없으면 바뀌는 파일이 없다. 점 수가 지난번보다 30% 넘게 줄어든 분류는 지난 파일을 그대로 둔다.
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "받을 자료(빈칸이면 전부): poi_lawd poi_std poi_busstop poi_hira poi_stores / poi_probe(후보 찾기만)"
+        required: false
+        default: ""
+      push:
+        description: "main 에 올리기(yes/no). no 이면 결과를 작업 산출물로만 남김"
+        required: false
+        default: "yes"
+  schedule:
+    - cron: "23 18 6 * *"   # 매월 7일 03:23(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: poi
+  cancel-in-progress: false
+
+jobs:
+  poi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 필요한 파이썬 모듈
+        run: pip install --quiet pyproj==3.6.1 openpyxl==3.1.5
+      - name: 원자료 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          JOBS: ${{ inputs.jobs || 'poi_lawd poi_std poi_busstop poi_hira poi_stores' }}
+        run: python -u scripts/fetch_place.py
+      - name: 원자료 보관(묶기가 실패해도 다시 받지 않게)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poi-raw-${{ github.run_id }}
+          path: |
+            data/raw/place/log_poi*.json
+            data/raw/place/poi_probe.json
+            data/raw/place/poi
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: 위치 자료 묶기와 점검
+        run: |
+          if [ -f data/raw/place/poi/lawd.csv.gz ]; then python -u tools/poi/build.py && python -u tools/poi/build.py --check; else echo "법정동 자료를 받지 못해 묶지 않음"; exit 1; fi
+      - name: main 에 올리기
+        if: ${{ (inputs.push || 'yes') == 'yes' }}
+        run: |
+          rm -f data/poi/check.json
+          python -u scripts/build_raw_manifest.py
+          bash scripts/push_data.sh "생활 인프라 위치 자료 갱신 $(date -u +%Y-%m-%d)" data/poi data/raw/poi data/region/raw-files.json

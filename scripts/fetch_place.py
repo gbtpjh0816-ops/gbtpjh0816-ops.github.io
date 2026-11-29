@@ -31,6 +31,13 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_cpi_items  국가통계포털 시도별 지출목적별 소비자물가지수(품목 포함 581개 분류), 월별 공표 첫 달부터
   gb_table_price_hist  경상북도 물가정보 누리집 밥상물가 월별 표(2009년 12월~2025년 1월, 누리집 공표분 전부)
   gb_table_price   경상북도_밥상물가 정보조회(오픈API) — 22개 시군·도 평균 품목 가격, 받은 달로 달마다 쌓음
+  생활 인프라 위치(부동산 지도 주변 시설, data/raw/place/poi/ → tools/poi/build.py → data/poi):
+  poi_lawd     국토교통부 전국 법정동(파일) — 시군구 코드·이름
+  poi_std      표준데이터(도시철도역사·초중등학교·도서관·도시공원·주차장·전통시장·박물관미술관 등): 파일, 안 되면 표준 오픈API
+  poi_busstop  국토교통부 전국 버스정류장 위치정보(파일)
+  poi_hira     건강보험심사평가원 전국 병의원 및 약국 현황(파일)
+  poi_stores   소상공인시장진흥공단 상가(상권)정보(파일) — 필요한 열만, 행은 모두
+  poi_probe    후보 자료 찾기(검색 결과·자료 화면·표준 오픈API 응답, 목록만)
 """
 import csv
 import gzip
@@ -1508,7 +1515,347 @@ def job_uni_check():
     LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
 
 
+# ── 생활 인프라 위치 자료(부동산 지도의 주변 시설, tools/poi/build.py 가 data/poi 로 묶음) ──
+# 원자료는 data/raw/place/poi/<이름>.csv.gz(받은 열 그대로, 대표자·전화·사업자번호 같은 열은 뺌)와 <이름>.meta.json(자료 번호·제목·파일·화면의 수정일)
+POI = OUT / "poi"
+POI_DROP = re.compile(r"대표|성명|전화|팩스|휴대|이메일|e-?mail|사업자.?번호|사업자등록|법인등록|홈페이지|암호화|우편번호|담당자", re.I)
+UDDI = re.compile(r"uddi:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_\d+)?")
+
+
+def portal_meta(t):
+    """자료 화면의 설명 표(th → td): 제공기관·수정일·업데이트 주기·전체 행 등."""
+    m = {}
+    for k, v in re.findall(r"<th[^>]*>(.*?)</th>\s*<td[^>]*>(.*?)</td>", t, re.S):
+        k = re.sub(r"<[^>]+>|\s+", " ", k).strip()
+        v = re.sub(r"<[^>]+>|\s+", " ", v).strip()
+        if k and k not in m and len(k) < 30:
+            m[k] = v[:300]
+    ttl = re.search(r"<title>(.*?)</title>", t, re.S)
+    m["_title"] = re.sub(r"\s+", " ", ttl.group(1)).strip()[:200] if ttl else ""
+    return m
+
+
+def portal_latest(pk, kinds=("fileData", "standard"), want=None):
+    """자료 화면에서 지금 걸려 있는 파일 상세 번호(uddi)를 찾아 받는다(파일이 바뀌어도 번호를 고치지 않게)."""
+    errs = []
+    for kind in kinds:
+        try:
+            t = http("https://www.data.go.kr/data/%s/%s.do" % (pk, kind), tries=2, timeout=90)
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s: %s" % (kind, safe(e)))
+            continue
+        ids = []
+        for u in UDDI.findall(t):
+            if u not in ids:
+                ids.append(u)
+        for u in ids[:6]:
+            try:
+                nm, b = portal_file(pk, u)
+            except Exception as e:  # noqa: BLE001
+                errs.append("%s %s: %s" % (kind, u, safe(e)))
+                continue
+            if len(b) < 200 or (want and not re.search(want, nm, re.I)):
+                errs.append("%s %s: 맞지 않는 파일 %s" % (kind, u, nm))
+                continue
+            return nm, b, {"pk": pk, "kind": kind, "uddi": u, "file": nm, "bytes": len(b), "page": portal_meta(t)}
+        if not ids:
+            errs.append("%s: 파일 번호 없음" % kind)
+    raise RuntimeError(" / ".join(errs)[:600])
+
+
+def _decode_head(b):
+    try:
+        b[:200000].decode("utf-8-sig")
+        return "utf-8-sig"
+    except UnicodeDecodeError as e:
+        if e.start > 199990:  # 끝에서 잘린 글자
+            return "utf-8-sig"
+    return "cp949"
+
+
+def _zname(fn):
+    try:
+        return fn.encode("cp437").decode("cp949")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return fn
+
+
+def table_members(nm, b, want=None):
+    """받은 파일(csv·xlsx·zip) → [(파일 이름, 행 목록)]. zip 이면 안의 표마다."""
+    if b[:2] == b"PK" and not nm.lower().endswith(".xlsx"):
+        z = zipfile.ZipFile(io.BytesIO(b))
+        out = []
+        for fn in z.namelist():
+            if fn.endswith("/") or (want and not re.search(want, _zname(fn))):
+                continue
+            out += table_members(_zname(fn), z.read(fn))
+        return out
+    if b[:2] == b"PK":
+        import openpyxl  # noqa: PLC0415
+        wb = openpyxl.load_workbook(io.BytesIO(b), read_only=True, data_only=True)
+        out = []
+        for ws in wb.worksheets:
+            rows = [["" if c is None else str(c).strip() for c in r] for r in ws.iter_rows(values_only=True)]
+            # 제목 줄이 몇 줄 있으면 열 이름이 가장 많이 찬 줄부터
+            hi = max(range(min(10, len(rows))), key=lambda i: sum(1 for x in rows[i] if x)) if rows else 0
+            out.append(("%s#%s" % (nm, ws.title), rows[hi:]))
+        return out
+    if nm.lower().endswith((".csv", ".txt")) or b"," in b[:2000]:
+        return [(nm, list(csv.reader(io.StringIO(b.decode(_decode_head(b), "replace")))))]
+    return []
+
+
+def poi_save(name, head, rows, meta):
+    """원자료 행을 그대로(개인정보·쓸모없는 열만 빼고) data/raw/place/poi/<name>.csv.gz 로."""
+    POI.mkdir(parents=True, exist_ok=True)
+    head = [str(h).replace("﻿", "").strip() for h in head]
+    keep = [i for i, h in enumerate(head) if h and not POI_DROP.search(h)]
+    body = []
+    for r in rows:
+        v = [("" if i >= len(r) or r[i] is None else str(r[i]).strip()) for i in keep]
+        if any(v):
+            body.append(v)
+    with gz_wt(POI / (name + ".csv.gz")) as f:
+        w = csv.writer(f)
+        w.writerow([head[i] for i in keep])
+        w.writerows(body)
+    meta = dict(meta, name=name, rows=len(body), head=[head[i] for i in keep], dropped=[h for h in head if h and POI_DROP.search(h)],
+                fetched=datetime.now(timezone.utc).isoformat()[:19])
+    json.dump(meta, open(POI / (name + ".meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"].setdefault("poi_saved", {})[name] = {"rows": len(body), "file": meta.get("file"), "head": meta["head"][:40], "sample": body[:2]}
+    print("SAVED", name, len(body), meta.get("file"), "|", ",".join(meta["head"][:40]), flush=True)
+    return len(body)
+
+
+def poi_std_api(svc):
+    """표준데이터 오픈API(api.data.go.kr) 전부 → (열, 행). 활용신청한 인증키가 있어야 한다."""
+    rows, page, total, head = [], 1, None, None
+    while True:
+        u = "https://api.data.go.kr/openapi/%s?serviceKey=%s&pageNo=%d&numOfRows=1000&type=json" % (svc, urllib.parse.quote(KEY, safe=""), page)
+        t = http(u, tries=3, timeout=120)
+        try:
+            j = json.loads(t)
+        except ValueError:
+            raise RuntimeError("응답이 JSON 아님: %s" % safe(t[:200]))
+        body = (j.get("response") or {}).get("body") or {}
+        items = body.get("items") or []
+        if isinstance(items, dict):
+            items = items.get("item") or []
+        if total is None:
+            total = int(body.get("totalCount") or 0)
+            if not total:
+                raise RuntimeError("응답 없음: %s" % safe(json.dumps(j, ensure_ascii=False)[:300]))
+        if head is None and items:
+            head = sorted(items[0])
+        rows += [[str(it.get(k, "") or "") for k in head] for it in items]
+        if not items or len(rows) >= total:
+            break
+        page += 1
+    return head or [], rows
+
+
+# 표준데이터·파일데이터: (이름, 자료 번호, 화면 종류, 표준 오픈API 이름 후보, 파일 이름 조건)
+POI_STD = [
+    ("subway", "15013205", ("standard", "fileData"), ["tn_pubr_public_ctyrlrd_sttn_info_api"], None),
+    ("school", "15021148", ("standard", "fileData"), ["tn_pubr_public_elesch_mskul_lc_api"], None),
+    ("library", "15013109", ("standard", "fileData"), ["tn_pubr_public_lbrry_api"], None),
+    ("park", "15012890", ("standard", "fileData"), ["tn_pubr_public_cty_park_info_api"], None),
+    ("parking", "15012896", ("standard", "fileData"), ["tn_pubr_prkplce_info_api"], None),
+    ("market", "15052837", ("standard", "fileData"), ["tn_pubr_public_trdit_mrkt_api"], None),
+    ("museum", "15017323", ("standard", "fileData"), ["tn_pubr_public_museum_artgr_info_api"], None),
+]
+# 후보 찾기로 알게 된 자료를 코드 고치지 않고 시험할 때: POI_EXTRA='[["이름", "번호", ["fileData"], [], null], …]'
+POI_EXTRA = json.loads(os.environ.get("POI_EXTRA", "") or "[]")
+
+
+def job_poi_std():
+    errs = {}
+    only = set(os.environ.get("POI_ONLY", "").split())
+    for name, pk, kinds, apis, want in POI_STD + [tuple(x) for x in POI_EXTRA]:
+        if only and name not in only:
+            continue
+        try:
+            nm, b, meta = portal_latest(pk, tuple(kinds), want)
+            mem = [m for m in table_members(nm, b) if len(m[1]) > 1]
+            if not mem:
+                raise RuntimeError("표 없음: %s" % nm)
+            fn, rows = max(mem, key=lambda m: len(m[1]))
+            meta["member"] = fn
+            poi_save(name, rows[0], rows[1:], meta)
+            continue
+        except Exception as e:  # noqa: BLE001
+            errs[name] = {"file": safe(e)}
+        for a in apis or []:
+            try:
+                head, rows = poi_std_api(a)
+                poi_save(name, head, rows, {"pk": pk, "kind": "openapi", "api": a})
+                errs.pop(name, None)
+                break
+            except Exception as e:  # noqa: BLE001
+                errs.setdefault(name, {})[a] = safe(e)
+        time.sleep(1)
+    LOG["jobs"]["poi_std"]["errors"] = errs
+    for k, v in errs.items():
+        print("STDERR", k, json.dumps(v, ensure_ascii=False)[:500], flush=True)
+
+
+def _poi_one(name, pk, want=None):
+    nm, b, meta = portal_latest(pk, ("fileData",))
+    mem = [m for m in table_members(nm, b, want) if len(m[1]) > 1]
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    poi_save(name, rows[0], rows[1:], dict(meta, member=fn))
+
+
+def job_poi_hira():
+    """건강보험심사평가원 「전국 병의원 및 약국 현황」 파일(병원정보서비스·약국정보서비스 엑셀 묶음)."""
+    nm, b, meta = portal_latest("15051059", ("fileData",))
+    z = zipfile.ZipFile(io.BytesIO(b)) if b[:2] == b"PK" and not nm.lower().endswith(".xlsx") else None
+    names = z.namelist() if z else [nm]
+    meta["members"] = [_zname(x) for x in names]
+    print("HIRA", nm, meta["members"], flush=True)
+    for fn in names:
+        fn2 = _zname(fn)
+        if not re.search(r"병원정보|약국정보", fn2):
+            continue
+        for mn, rows in table_members(fn2, z.read(fn) if z else b):
+            if len(rows) > 1:
+                poi_save("hira_pharm" if "약국" in fn2 else "hira_hosp", rows[0], rows[1:], dict(meta, member=mn))
+                break
+
+
+STORE_KEEP = ["상가업소번호", "상호명", "지점명", "상권업종대분류코드", "상권업종대분류명", "상권업종중분류코드", "상권업종중분류명", "상권업종소분류코드", "상권업종소분류명",
+              "표준산업분류코드", "표준산업분류명", "시도코드", "시도명", "시군구코드", "시군구명", "행정동코드", "행정동명", "법정동코드", "법정동명",
+              "도로명주소", "지번주소", "건물명", "층정보", "경도", "위도"]
+
+
+def job_poi_stores():
+    """소상공인시장진흥공단 상가(상권)정보: 시도별 CSV 묶음(zip)을 받아 필요한 열만 한 파일로(행은 모두)."""
+    nm, b, meta = portal_latest("15083033", ("fileData",))
+    z = zipfile.ZipFile(io.BytesIO(b))
+    del b
+    POI.mkdir(parents=True, exist_ok=True)
+    cats, n, members = Counter(), 0, []
+    with gz_wt(POI / "stores.csv.gz") as f:
+        w = csv.writer(f)
+        w.writerow(STORE_KEEP)
+        for fn in z.namelist():
+            if not fn.lower().endswith(".csv"):
+                continue
+            with z.open(fn) as raw:
+                enc = _decode_head(raw.read(200000))
+            r = csv.reader(io.TextIOWrapper(z.open(fn), encoding=enc, errors="replace", newline=""))
+            h = [x.replace("﻿", "").strip() for x in next(r)]
+            ix = [h.index(k) if k in h else None for k in STORE_KEEP]
+            m = 0
+            for row in r:
+                if len(row) < len(h) - 2:
+                    continue
+                out = [row[i].strip() if i is not None and i < len(row) else "" for i in ix]
+                w.writerow(out)
+                cats[(out[4], out[6], out[8])] += 1
+                n += 1
+                m += 1
+            members.append([_zname(fn), m, enc, [k for k in STORE_KEEP if k not in h]])
+    meta.update(name="stores", rows=n, head=STORE_KEEP, members=members, fetched=datetime.now(timezone.utc).isoformat()[:19],
+                cats=[[a, b2, c, v] for (a, b2, c), v in sorted(cats.items())])
+    json.dump(meta, open(POI / "stores.meta.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["poi_stores"].update(file=nm, rows=n, members=members[:20], cats=len(cats))
+    print("SAVED stores", n, nm, members, flush=True)
+
+
+POI_PROBE_Q = ["도시철도 역사 정보", "철도역 위치", "한국철도공사 역 정보", "국가철도공단 역사", "철도역사 정보", "전국 버스정류장 위치정보",
+               "공항 정보", "한국공항공사 공항", "여객자동차터미널", "버스터미널 정보", "고속버스 터미널", "유치원 현황", "유치원 위치",
+               "전국어린이집", "어린이집 정보", "대학교 위치", "대학 주소", "전국 대학 현황", "대규모점포", "전통시장", "전국 병의원 및 약국 현황",
+               "관공서", "행정기관 위치", "주민센터", "행정복지센터", "공공체육시설", "체육시설 표준데이터", "문화시설", "공연장", "은행 점포", "은행 지점",
+               "우체국 위치", "경찰서 위치", "소방서 위치", "공공시설개방", "평생학습관", "보건소"]
+
+
+def job_poi_pages():
+    """자료 화면에서 내려받기 단추 둘레 글(파일 번호가 화면에 없는 자료의 받는 길 찾기). POI_PAGES='번호 번호 …'"""
+    out = {}
+    for pid in os.environ.get("POI_PAGES", "").split():
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=1, timeout=60)
+            except Exception as e:  # noqa: BLE001
+                out["%s/%s" % (pid, kind)] = safe(e)[:200]
+                continue
+            body = re.sub(r"\s+", " ", t)
+            snips = [body[max(0, m.start() - 300): m.start() + 500] for m in re.finditer(r"다운로드|download|Down\(|fileDown|localdata|atchFileId|href=\"https?://[^\"]+\.(?:zip|csv|xlsx)", body, re.I)][:25]
+            out["%s/%s" % (pid, kind)] = {"title": portal_meta(t).get("_title"), "uddi": sorted(set(UDDI.findall(t))), "snips": [safe(s) for s in snips],
+                                          "urls": sorted(set(u for u in re.findall(r"https?://[^\s\"'<>]+", t) if re.search(r"down|file|localdata|\.zip|\.csv", u, re.I)))[:40]}
+            print("PAGE", pid, kind, out["%s/%s" % (pid, kind)]["title"], len(snips), flush=True)
+    json.dump(out, open(OUT / "poi_pages.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def job_poi_probe():
+    """후보 찾기: 공공데이터포털 검색 결과, 자료 화면의 파일 번호·설명 표, 표준데이터 오픈API 이용 가능 여부(목록만, 화면에는 쓰지 않음)."""
+    t0 = time.time()
+    out = {"search": {}, "pages": {}, "std_api": {}}
+    ids = ["15013205", "15067528", "15021148", "15083033", "15051059", "15013109", "15012890", "15012896", "15052837", "15017323", "15063424"]
+    for q in POI_PROBE_Q:
+        if time.time() - t0 > 900:
+            break
+        try:
+            t = http("https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%s&operator=AND&perPage=20" % urllib.parse.quote(q), tries=2, timeout=45)
+            hits = []
+            for m in re.finditer(r'href="/data/(\d+)/(fileData|standard|openapi|linkedData)\.do[^"]*"[^>]*>(.*?)</a>', t, re.S):
+                nm = re.sub(r"<[^>]+>|\s+", " ", m.group(3)).strip()
+                if nm and [m.group(1), m.group(2)] not in [h[:2] for h in hits]:
+                    hits.append([m.group(1), m.group(2), nm[:120]])
+            out["search"][q] = hits[:20]
+            ids += [h[0] for h in hits[:5] if h[1] in ("fileData", "standard")]
+            print("SEARCH", q, "|", " ; ".join("%s %s %s" % tuple(h) for h in hits[:8]), flush=True)
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.4)
+    seen = []
+    for pid in ids:
+        if pid in seen or len(seen) >= 110 or time.time() - t0 > 2400:
+            continue
+        seen.append(pid)
+        rec = {}
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=1, timeout=45)
+            except Exception as e:  # noqa: BLE001
+                rec[kind] = {"error": safe(e)[:120]}
+                continue
+            pm = portal_meta(t)
+            rec[kind] = {"title": pm.pop("_title", ""), "meta": {k: v for k, v in pm.items() if re.search(r"명|기관|수정|등록|주기|행|확장자|제공형태|이용허락|키워드|설명", k)},
+                         "uddi": sorted(set(UDDI.findall(t)))[:8], "std_api": sorted(set(re.findall(r"tn_pubr_[a-z0-9_]+", t)))[:6]}
+            if rec[kind]["uddi"]:
+                break
+        out["pages"][pid] = rec
+        time.sleep(0.3)
+    apis = sorted({a for r in out["pages"].values() for k in ("fileData", "standard") for a in ((r.get(k) or {}).get("std_api") or []) if a.endswith("_api")})
+    for a in apis[:40]:
+        u = "https://api.data.go.kr/openapi/%s?serviceKey=%s&pageNo=1&numOfRows=1&type=json" % (a, urllib.parse.quote(KEY, safe=""))
+        try:
+            out["std_api"][a] = safe(http(u, tries=1, timeout=45)[:600])
+        except Exception as e:  # noqa: BLE001
+            out["std_api"][a] = {"error": safe(e)[:200]}
+    POI.mkdir(parents=True, exist_ok=True)
+    json.dump(out, open(OUT / "poi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["poi_probe"].update(pages=len(out["pages"]), apis=len(out["std_api"]), sec=round(time.time() - t0))
+    # 작업 기록에서 바로 읽을 수 있게 짧은 요약을 찍는다
+    for pid, r in out["pages"].items():
+        k = "fileData" if (r.get("fileData") or {}).get("uddi") else "standard"
+        x = r.get(k) or {}
+        print("PROBE", pid, k, (x.get("title") or "")[:70], "|", (x.get("meta") or {}).get("수정일", ""), "|", (x.get("meta") or {}).get("제공기관", ""),
+              "| uddi", len(x.get("uddi") or []), "|", " ".join(x.get("std_api") or []), flush=True)
+    for a, v in out["std_api"].items():
+        print("STDAPI", a, str(v)[:160].replace("\n", " "), flush=True)
+
+
 RUN = {
+    "poi_probe": job_poi_probe,
+    "poi_pages": job_poi_pages,
+    "poi_lawd": lambda: _poi_one("lawd", "15063424"),
+    "poi_std": job_poi_std,
+    "poi_busstop": lambda: _poi_one("busstop", "15067528"),
+    "poi_hira": job_poi_hira,
+    "poi_stores": job_poi_stores,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,
