@@ -1,0 +1,16 @@
+{
+ "type": "apt",
+ "name": "아파트 매매",
+ "mode": "update",
+ "run": "2026-11-30T06:25:46.682165+09:00",
+ "first": "200601",
+ "last": "202611",
+ "page_rows": 1000,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
+ "errors": [],
+ "stopped": "인증키 확인 실패: 결과코드 04 HTTP 에러",
+ "pairs_todo": 1660,
+ "pairs_all": 8032
+}
