@@ -424,7 +424,7 @@
     return out;
   }
   function family(r) {
-    if (r.id === 'vs-sido' || r.id === 'vs-sgg' || r.id === 'smart' || r.id === 'ksic' || r.id === '5g3t' || r.id === 'theme') return r.id;
+    if (r.id === 'vs-sido' || r.id === 'vs-sgg' || r.id === 'smart' || r.id === 'ksic' || r.id === '5g3t' || r.id === 'theme' || r.id === 'pop') return r.id;
     if (r.id === 'interp') return 'smart';
     if (r.id === '37' || r.parent === '37') return '37';
     if (r.id === '22' || r.parent === '22') return '22';
@@ -1502,7 +1502,7 @@
     nodes.map(function (n) { var bb = n[0].getBBox(); return { n: n, bb: bb, a: bb.width * bb.height }; })
       .sort(function (p, q) { return (q.n[1].current ? 1e12 : q.a) - (p.n[1].current ? 1e12 : p.a); })
       .forEach(function (o) {
-        var it = o.n[1]; if (it.x == null) return;
+        var it = o.n[1]; if (it.x == null || it.nolabel) return;
         var tw = V.tw(it.label, px, 600) * k2, y = it.y + (it.current ? -14 : 0);
         if (!it.current && (o.bb.width < tw * 0.62 || o.bb.height < fs * 0.9)) return;
         var rc = [it.x - tw / 2 - 3 * k2, y - fs * 0.66, it.x + tw / 2 + 3 * k2, y + fs * 0.72]; // 글자가 그려지는 실제 높이(기준선 y + 0.35em 위아래)를 덮는다
@@ -3928,6 +3928,358 @@
     })();
   }
 
+  /* ───── 인구·지역소멸: 지방소멸위험지수·인구감소지역·인구·산업 복합위기 ───── */
+  var PP = null, PDES = null, pp = { mm: 'grade', scope: '00', sel: null, ax: 'mfgG', sort: 'idx', fk: 'decline' };
+  var PGR = [['소멸고위험', '0.2 미만', 'p3'], ['소멸위험 진입', '0.2~0.5', 'p2'], ['주의', '0.5~1.0', 'p1'], ['보통', '1.0~1.5', 'n1'], ['소멸위험 매우 낮음', '1.5 이상', 'n3']];
+  var PM = {
+    grade: { t: '지방소멸위험 등급', d: '20~39세 여성 인구 ÷ 65세 이상 인구(2025년 12월 주민등록)', v: function (o) { return o.grade; } },
+    des: { t: '인구감소지역 지정', d: '행정안전부 2026년 10월 재지정', v: function (o) { return o.des || null; } },
+    g5: { t: '인구 5년 증감률', d: '주민등록인구, 2020→2025년 말(%)', v: function (o) { return o.g5; }, bins: [-8, -4, -1, 1, 4, 8], u: '%', sg: true },
+    old: { t: '고령인구 비율', d: '65세 이상 인구 비율(2025년 12월, %)', v: function (o) { return o.old; }, seq: true, u: '%', rev: true },
+    tfr: { t: '합계출산율', d: '여성 1명이 평생 낳을 것으로 예상되는 자녀 수(2025년)', v: function (o) { return o.tfr; }, seq: true, d2: 2 },
+    youth: { t: '청년 순이동률', d: '19~39세 전입 − 전출 ÷ 청년 인구(2025년, %)', v: function (o) { return o.youth; }, bins: [-3, -1.5, -0.5, 0.5, 1.5, 3], u: '%', sg: true },
+    mfgG: { t: '제조업 종사자 증감률', d: '등록기반 제조업 종사자, 2020→2024년(%)', v: function (o) { return o.mfgG; }, bins: [-15, -7, -2, 2, 7, 15], u: '%', sg: true },
+    vacant: { t: '빈집 비율', d: '미거주주택 ÷ 전체 주택(2025년, %)', v: function (o) { return o.vacant; }, seq: true, u: '%', rev: true }
+  };
+  function pLoad() {
+    if (PP) return Promise.resolve(PP);
+    return Promise.all([get('../pop/pop.json'), get('designations.json')]).then(function (a) { PP = a[0]; PDES = a[1]; return PP; });
+  }
+  function pv(x, d, u) { return x == null ? '–' : fmt(x, d == null ? 1 : d) + (u || ''); }
+  function psg(x, d) { return x == null ? '–' : Math.abs(x) < 0.05 ? '0.0' : signed(x, d == null ? 1 : d); }
+  function pDes(o) { return !o.des ? '–' : o.des.charAt(0) === '감' ? (o.des.length > 2 ? '인구감소(활력+)' : '인구감소지역') : (o.des.length > 2 ? '관심(활력+)' : '인구감소관심지역'); }
+  function pGrade(o) { return o.grade ? PGR[o.grade - 1][0] : '–'; }
+  function pSet(id) { pp.sel = id; try { history.replaceState(null, '', '#analysis/pop/' + id); } catch (e) { /* 무시 */ } }
+  function renderPop(parts) {
+    st.page = 'pop';
+    if (ro) ro.disconnect();
+    var body = $('#rx-body'); body.textContent = '';
+    markTabs({ id: 'pop', level: -1 });
+    body.appendChild(el('p', 'note', '불러오는 중…'));
+    pLoad().then(function () {
+      var R = PP.r;
+      if (parts[0] && R[parts[0]] && parts[0].length === 5) pp.sel = parts[0];
+      if (!pp.sel) pp.sel = '37520';
+      body.textContent = '';
+      var head = el('div', 'rx-title');
+      head.appendChild(el('p', 'crumb', '지역산업 분석 › 인구·지역소멸'));
+      head.appendChild(el('h3', null, '인구·지역소멸 분석'));
+      head.appendChild(el('p', 'rx-meta', '전국 228개 시군구의 지방소멸위험지수, 인구감소지역 지정, 인구·이동·출생·고령·빈집·고용 지표와 산업 감소를 한 화면에서 봅니다. 인구가 줄면서 제조업 일자리도 줄어드는 곳을 ‘인구·산업 복합위기’로 따로 짚습니다.'));
+      body.appendChild(head);
+      var ids = Object.keys(R).filter(function (k) { return k.length === 5 && BY[k]; });
+      var n02 = ids.filter(function (k) { return R[k].grade && R[k].grade <= 2; }).length, n1 = ids.filter(function (k) { return R[k].grade === 1; }).length;
+      var nd = PDES.pop.list.filter(function (x) { return x.kind === '감소'; }).length, nw = PDES.pop.list.length - nd;
+      var both = ids.filter(function (k) { return R[k].g5 != null && R[k].g5 < 0 && R[k].mfgG != null && R[k].mfgG < 0; }).length;
+      var N = R['00'];
+      var stats = el('div', 'stats rx-stats tm-stats'); body.appendChild(stats);
+      [['소멸위험 시군구', fmt(n02), '곳', '전체 ' + ids.length + '곳 중 · 고위험 ' + n1 + '곳(2025년 12월)'],
+       ['인구감소지역', fmt(nd), '곳', '관심지역 ' + nw + '곳 · 2026년 10월 재지정'],
+       ['인구·산업 복합위기', fmt(both), '곳', '인구 5년 감소 + 제조업 종사자 감소'],
+       ['전국 합계출산율', pv(N.tfr, 3), '명', '2025년 · 인구 5년 ' + psg(N.g5) + '%']].forEach(function (t) {
+        var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
+      });
+      var grid = el('div', 'charts'); body.appendChild(grid);
+      popMapCard(grid, R, ids);
+      popQuadCard(grid, R, ids);
+      popDetail(grid, R);
+      popDesCard(grid);
+      popTable(grid, R, ids);
+      document.title = '인구·지역소멸 분석 · 박종혁의 지역산업 스마트 통계분석';
+    }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. (' + e.message + ')')); });
+  }
+  function popCls(m, o, qs) {
+    var x = m.v(o);
+    if (x == null) return 'na';
+    if (m === PM.grade) return PGR[x - 1][2];
+    if (m === PM.des) return x.charAt(0) === '감' ? (x.length > 2 ? 'p1' : 'p3') : (x.length > 2 ? 'n1' : 'p2');
+    if (m.bins) return DIV_CLS[binOf(x, m.bins)];
+    return 's' + (binOf(x, qs) + 1);
+  }
+  function popMapCard(grid, R, ids) {
+    var m = PM[pp.mm];
+    var c = card(grid, 'pp-map', '전국 시군구 지도: ' + m.t, m.d + ' · 시군구를 누르면 아래 상세와 표가 그 지역으로 바뀝니다', true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    var ss = el('select'); ss.setAttribute('aria-label', '지도 범위');
+    ss.appendChild(new Option('전국 시군구', '00'));
+    IDX.regions.filter(function (r) { return r.level === 1 && !isGroup(r) && r.id !== '29'; }).forEach(function (r) { ss.appendChild(new Option(r.name, r.id)); });
+    ss.value = pp.scope; ss.addEventListener('change', function () { pp.scope = ss.value; popRe('pp-map'); });
+    var lab = el('label', 'rx-sel short'); lab.appendChild(el('span', null, '범위')); lab.appendChild(ss); ctl.appendChild(lab);
+    var ms = el('select'); ms.setAttribute('aria-label', '지도 색 기준');
+    Object.keys(PM).forEach(function (k) { ms.appendChild(new Option(PM[k].t, k)); }); ms.value = pp.mm;
+    ms.addEventListener('change', function () { pp.mm = ms.value; popRe('pp-map'); });
+    var lab2 = el('label', 'rx-sel'); lab2.appendChild(el('span', null, '지표')); lab2.appendChild(ms); ctl.appendChild(lab2);
+    var two = el('div', 'tm-two'); c.appendChild(two);
+    var mb = el('div', 'map-box tm-map'); two.appendChild(mb);
+    var bb = el('div', 'tm-bars'); two.appendChild(bb);
+    var leg = el('div', 'legend map-legend'); c.appendChild(leg);
+    var inScope = function (id) { return pp.scope === '00' || (BY[id] && BY[id].parent === pp.scope); };
+    var sc = ids.filter(inScope);
+    var vals = sc.map(function (k) { return m.v(R[k]); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
+    var qs = [0.2, 0.4, 0.6, 0.8].map(function (q) { return vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : 0; });
+    if (m === PM.grade) PGR.forEach(function (g) { var s2 = el('span'); s2.appendChild(el('i', 'ch-' + g[2])); s2.appendChild(document.createTextNode(g[0] + ' ' + g[1])); leg.appendChild(s2); });
+    else if (m === PM.des) [['p3', '인구감소지역'], ['p1', '인구감소(활력+)'], ['p2', '관심지역'], ['n1', '관심(활력+)']].forEach(function (g) { var s2 = el('span'); s2.appendChild(el('i', 'ch-' + g[0])); s2.appendChild(document.createTextNode(g[1])); leg.appendChild(s2); });
+    else if (m.bins) { var b = m.bins, lb = [b[0] + ' 미만'].concat(b.slice(0, -1).map(function (x, i) { return x + '~' + b[i + 1]; }), [b[b.length - 1] + ' 이상']); lb.forEach(function (t, i) { var s2 = el('span'); s2.appendChild(el('i', 'ch-' + DIV_CLS[i])); s2.appendChild(document.createTextNode(t + (i === 0 ? m.u : ''))); leg.appendChild(s2); }); }
+    else ['하위 20%', '', '', '', '상위 20%'].forEach(function (t, i) { var s2 = el('span'); s2.appendChild(el('i', 'ch-s' + (i + 1))); if (t) s2.appendChild(document.createTextNode(t)); leg.appendChild(s2); });
+    var na = el('span'); na.appendChild(el('i', 'ch-na')); na.appendChild(document.createTextNode(m === PM.des ? '지정 없음' : '자료 없음')); leg.appendChild(na);
+    var ring = el('span'); ring.appendChild(el('i', 'pp-ring')); ring.appendChild(document.createTextNode('산업·고용위기 선제대응지역')); leg.appendChild(ring);
+    function tipRows(o) {
+      var t = [['인구(2025년 말)', pv(o.pop[o.pop.length - 1], 0, '명')], ['5년 증감', psg(o.g5) + '%'], ['소멸위험지수', pv(o.idx, 2) + ' · ' + pGrade(o)], ['지정', pDes(o)]];
+      if (m !== PM.grade && m !== PM.des && m !== PM.g5) t.push([m.t, m.v(o) == null ? '–' : (m.sg ? psg(m.v(o)) : pv(m.v(o), m.d2 == null ? 1 : m.d2)) + (m.u || '')]);
+      if (o.crisis) t.push(['위기지역', o.crisis.map(function (x) { return x[1]; }).join(', ')]);
+      return t;
+    }
+    get(pp.scope === '00' ? 'map/kr-sgg.json' : 'map/' + pp.scope + '.json').then(function (geo) {
+      var crisisD = geo.items.filter(function (it) { return R[it.id] && R[it.id].crisis && inScope(it.id); }).map(function (it) { return it.d; });
+      drawMap(mb, { w: geo.w, h: geo.h, inset: geo.inset, overlay: crisisD, items: geo.items.filter(function (it) { return BY[it.id] && R[it.id] && inScope(it.id); }).map(function (it) {
+        var o = R[it.id], mine = it.id === pp.sel;
+        return { id: it.id, d: it.d, x: it.x, y: it.y, label: BY[it.id].name, nolabel: pp.scope === '00' && !mine && rows.length > 0 && rows.indexOf(it.id) < 0, cls: 'ch-' + popCls(m, o, qs), current: mine, aria: fullName(BY[it.id]) + ' 상세 보기',
+          tip: function () { return { title: fullName(BY[it.id]), rows: tipRows(o) }; }, onClick: function () { pSet(it.id); popRe('pp-detail'); } };
+      }) });
+      mb.classList.add('pp-crisis');
+    }).catch(function () { mb.textContent = '지도를 불러오지 못했습니다.'; });
+    // 순위(나쁜 쪽부터)
+    var key = function (k) { return m === PM.grade ? R[k].idx : m === PM.des ? null : m.v(R[k]); };
+    var desc = m.rev; // 고령·빈집은 높을수록 나쁨
+    var rows = sc.filter(function (k) { return key(k) != null; }).sort(function (a, b) { return desc ? key(b) - key(a) : key(a) - key(b); }).slice(0, 15);
+    if (m === PM.des) {
+      bb.appendChild(el('p', 'cmp-t', (pp.scope === '00' ? '전국' : BY[pp.scope].name) + ' 지정 현황'));
+      var cnt = {}; sc.forEach(function (k) { var d = R[k].des; if (d) cnt[d] = (cnt[d] || 0) + 1; });
+      var ul = el('ul', 'pp-cnt'); [['감소', '인구감소지역'], ['감소+', '인구감소(활력+)'], ['관심', '인구감소관심지역'], ['관심+', '관심(활력+)']].forEach(function (x) { var li = el('li'); li.appendChild(el('b', null, fmt(cnt[x[0]] || 0) + '곳')); li.appendChild(document.createTextNode(' ' + x[1])); ul.appendChild(li); });
+      bb.appendChild(ul);
+      return;
+    }
+    bb.appendChild(el('p', 'cmp-t', (m === PM.grade ? '소멸위험지수 낮은 순' : desc ? '높은 순' : '낮은 순') + ' 15곳'));
+    var lb2 = el('div', 'cmp-bars'); bb.appendChild(lb2);
+    var mx = Math.max.apply(null, rows.map(function (k) { return Math.abs(key(k)); })) || 1;
+    rows.forEach(function (k) {
+      var x = key(k), row = el('button', 'cmp-bar go' + (k === pp.sel ? ' on' : '')); row.type = 'button';
+      row.addEventListener('click', function () { pSet(k); popRe('pp-detail'); });
+      row.appendChild(el('span', 'cmp-n', pp.scope === '00' ? BY[k].name + '(' + BY[BY[k].parent].short + ')' : BY[k].name));
+      var tr = el('span', 'cmp-track'), fl = el('span', 'cmp-fill pp-fill' + (k === pp.sel ? ' cur' : '')); fl.style.width = (Math.abs(x) / mx * 100) + '%'; fl.style.background = 'var(--ch-' + popCls(m, R[k], qs) + ')'; if (x < 0) fl.classList.add('neg'); tr.appendChild(fl); row.appendChild(tr);
+      row.appendChild(el('span', 'cmp-v', m === PM.grade ? fmt(x, 2) : m.sg ? psg(x) : fmt(x, m.d2 == null ? 1 : m.d2)));
+      lb2.appendChild(row);
+    });
+  }
+  function popQuadCard(grid, R, ids) {
+    var c = card(grid, 'pp-quad', '인구·산업 복합위기', '가로는 인구 5년 증감률(2020→2025년), 세로는 ' + (pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감률(2020→2024년, 등록기반) · 왼쪽 아래가 인구와 일자리가 함께 줄어드는 곳입니다', true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    seg(ctl, [['mfgG', '제조업 종사자'], ['jobsG', '전체 종사자']], pp.ax, function (k) { pp.ax = k; popRe('pp-quad'); }, '세로축');
+    var pts = ids.map(function (k) { var o = R[k]; return { id: k, x: o.g5, y: o[pp.ax], p: o.pop[o.pop.length - 1], o: o }; }).filter(function (q) { return q.x != null && q.y != null && q.p; });
+    var box = el('div', 'chart pp-scatter'); c.appendChild(box);
+    function draw() {
+      V.fresh(box);
+      var W = box.clientWidth; if (!W) return;
+      var H = Math.max(340, Math.min(520, Math.round(W * 0.6))), L = 52, Rr = 14, Tp = 16, B = 44;
+      var xs = pts.map(function (q) { return q.x; }), ys = pts.map(function (q) { return q.y; });
+      function rng(a, lo, hi) { var mn = Math.max(lo, Math.min.apply(null, a)), mxv = Math.min(hi, Math.max.apply(null, a)); var t = V.niceTicks(Math.max(Math.abs(mn), Math.abs(mxv)), 3); var top = t[t.length - 1]; return [mn < 0 ? -Math.ceil(-mn / (t[1] - t[0])) * (t[1] - t[0]) : 0, Math.ceil(mxv / (t[1] - t[0])) * (t[1] - t[0]), t[1] - t[0], top]; }
+      var rx = rng(xs, -25, 30), ry = rng(ys, -45, 60);
+      function X(v) { v = Math.max(rx[0], Math.min(rx[1], v)); return L + (v - rx[0]) / (rx[1] - rx[0]) * (W - L - Rr); }
+      function Y(v) { v = Math.max(ry[0], Math.min(ry[1], v)); return Tp + (ry[1] - v) / (ry[1] - ry[0]) * (H - Tp - B); }
+      var svg = V.S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': '인구 증감률과 종사자 증감률 산점도' });
+      V.S('rect', { x: L, y: Y(0), width: X(0) - L, height: H - B - Y(0), 'class': 'pp-zone' }, svg);
+      for (var t = rx[0]; t <= rx[1] + 1e-9; t += rx[2]) { V.S('line', { x1: X(t), x2: X(t), y1: Tp, y2: H - B, 'class': 'grid' }, svg); V.T(svg, X(t), H - B + 16, psg(t, 0), '', 'middle'); }
+      for (var u = ry[0]; u <= ry[1] + 1e-9; u += ry[2]) { V.S('line', { x1: L, x2: W - Rr, y1: Y(u), y2: Y(u), 'class': 'grid' }, svg); V.T(svg, L - 6, Y(u) + 4, psg(u, 0), '', 'end'); }
+      V.S('line', { x1: X(0), x2: X(0), y1: Tp, y2: H - B, 'class': 'ref' }, svg);
+      V.S('line', { x1: L, x2: W - Rr, y1: Y(0), y2: Y(0), 'class': 'ref' }, svg);
+      V.T(svg, (L + W - Rr) / 2, H - 6, '인구 5년 증감률(%)', '', 'middle');
+      var yl = V.T(svg, 12, (Tp + H - B) / 2, (pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감률(%)', '', 'middle'); yl.setAttribute('transform', 'rotate(-90 12 ' + ((Tp + H - B) / 2) + ')');
+      V.T(svg, L + 6, H - B - 8, '복합위기', 'quad');
+      V.T(svg, L + 6, Tp + 14, '인구 감소·일자리 증가', 'quad');
+      V.T(svg, W - Rr - 4, H - B - 8, '인구 증가·일자리 감소', 'quad', 'end');
+      V.T(svg, W - Rr - 4, Tp + 14, '성장', 'quad', 'end');
+      var pmax = Math.max.apply(null, pts.map(function (q) { return q.p; }));
+      pts.sort(function (a, b) { return b.p - a.p; }).forEach(function (q) {
+        var r = 2.5 + 13 * Math.sqrt(q.p / pmax), mine = q.id === pp.sel;
+        var g = V.S('g', { 'class': 'pp-pt' + (mine ? ' cur' : ''), tabindex: 0, role: 'button', 'aria-label': fullName(BY[q.id]) }, svg);
+        V.S('circle', { cx: X(q.x), cy: Y(q.y), r: r, 'class': 'pp-dot ch-' + (q.o.grade ? PGR[q.o.grade - 1][2] : 'na') + (q.o.crisis ? ' crisis' : '') }, g);
+        if (mine) V.T(g, X(q.x) + r + 4, Y(q.y) + 4, BY[q.id].name, 'strong');
+        V.bindTip(box, g, function () { return { title: fullName(BY[q.id]), rows: [['인구 5년 증감', psg(q.x) + '%'], [(pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감', psg(q.y) + '%'], ['소멸위험', pv(q.o.idx, 2) + ' · ' + pGrade(q.o)], ['지정', pDes(q.o)]].concat(q.o.crisis ? [['위기지역', q.o.crisis.map(function (x) { return x[1]; }).join(', ')]] : []) }; });
+        g.addEventListener('click', function () { pSet(q.id); popRe('pp-detail'); });
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pSet(q.id); popRe('pp-detail'); } });
+      });
+      box.appendChild(svg);
+    }
+    box._draw = draw; requestAnimationFrame(function () { box._w = box.clientWidth; draw(); }); if (ro) ro.observe(box);
+    var lg = el('div', 'legend'); PGR.forEach(function (g) { var s2 = el('span'); s2.appendChild(el('i', 'ch-' + g[2])); s2.appendChild(document.createTextNode(g[0])); lg.appendChild(s2); });
+    var rr = el('span'); rr.appendChild(el('i', 'pp-ring')); rr.appendChild(document.createTextNode('위기 선제대응지역')); lg.appendChild(rr); lg.appendChild(el('span', 'tm-star', '원 크기 = 인구')); c.appendChild(lg);
+    var worst = pts.filter(function (q) { return q.x < 0 && q.y < 0; }).sort(function (a, b) { return (a.x / 5 + a.y / 10) - (b.x / 5 + b.y / 10); });
+    c.appendChild(el('h5', 'tm-h5', '복합위기 시군구 ' + fmt(worst.length) + '곳(인구 감소 폭 ÷ 5 + 종사자 감소 폭 ÷ 10 이 큰 순)'));
+    var head = ['시군구', '인구 5년 증감(%)', (pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감(%)', '소멸위험지수', '등급', '지정', '위기지역'];
+    table(c, head, worst.map(function (q) { return { cells: [fullName(BY[q.id]), psg(q.x), psg(q.y), pv(q.o.idx, 2), pGrade(q.o), pDes(q.o), q.o.crisis ? q.o.crisis.map(function (x) { return x[1]; }).join(', ') : '–'], on: q.id === pp.sel, go: function () { pSet(q.id); popRe('pp-detail'); } }; }), { text: 1, page: 10 });
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '인구산업_복합위기_' + (pp.ax === 'mfgG' ? '제조업' : '전체종사자'), ['시군구코드'].concat(head), function () { return worst.map(function (q) { return [q.id, fullName(BY[q.id]), +q.x.toFixed(3), +q.y.toFixed(3), q.o.idx == null ? '' : +q.o.idx.toFixed(4), pGrade(q.o), pDes(q.o), q.o.crisis ? q.o.crisis.map(function (x) { return x[1]; }).join('; ') : '']; }); });
+    src(foot, '자료: ' + PP.meta.src.pop + ', 국가데이터처 「지역통계 지표」 제조업 종사자수·종사자수(등록기반, DT_1YL5802·DT_1YL15014). 광주·전남은 2026년 7월 통합특별시 출범 뒤 지역통계 지표표에 값이 없어 빠졌습니다. 원 테두리는 산업통상부 산업위기선제대응지역·고용노동부 고용위기 선제대응지역입니다.');
+  }
+  function popDetail(grid, R) {
+    var id = pp.sel, o = R[id], r = BY[id], P = R[r.parent] || {}, N = R['00'], Y = PP.meta.years;
+    var c = card(grid, 'pp-detail', fullName(r) + ' 인구·지역소멸 상세', '주민등록인구 ' + Y[0] + '~' + Y[Y.length - 1] + '년, 연령 구조 2025년 12월, 국민연금 ' + '2026년 10월', true);
+    var bd = el('div', 'pp-badges'); c.appendChild(bd);
+    function badge(t, cls) { bd.appendChild(el('span', 'pp-badge ' + cls, t)); }
+    if (o.grade) badge('소멸위험 ' + pGrade(o) + ' (' + fmt(o.idx, 2) + ')', 'g' + o.grade);
+    if (o.des) badge(pDes(o), 'des');
+    (o.crisis || []).forEach(function (x) { badge(x[1], 'crisis'); });
+    var kp = el('div', 'pp-kpis'); c.appendChild(kp);
+    var last = o.pop[o.pop.length - 1];
+    [['인구(2025년 말)', pv(last, 0, '명'), '5년 ' + psg(o.g5) + '% · 10년 ' + psg(o.g10) + '%'],
+     ['20~39세 여성', pv(o.f2039, 0, '명'), '65세 이상 ' + pv(o.p65, 0, '명')],
+     ['고령인구 비율', pv(o.old, 1, '%'), (P.old != null && BY[r.parent] ? BY[r.parent].short + ' ' + pv(P.old, 1, '%') + ' · ' : '') + '전국 ' + pv(N.old, 1, '%')],
+     ['합계출산율', pv(o.tfr, 3, '명'), '출생아 ' + pv(o.birth, 0, '명') + ' (2025년)'],
+     ['5년 순이동', o.net5 == null ? '–' : psg(o.net5, 0) + '명', '청년 순이동률 ' + (o.youth == null ? '–' : psg(o.youth) + '%')],
+     ['고용률', pv(o.empRate, 1, '%'), '지역별고용조사 ' + (PP.meta.periods.emp ? PP.meta.periods.emp.slice(0, 4) + '년 ' + (PP.meta.periods.emp.slice(4) === '01' ? '상반기' : '하반기') : '')],
+     ['제조업 종사자', o.mfg && o.mfg[4] != null ? pv(o.mfg[4], 0, '명') : '–', '2020→2024년 ' + (o.mfgG == null ? '–' : psg(o.mfgG) + '%')],
+     ['재정자립도', pv(o.fin, 1, '%'), (PP.meta.periods.fin || '') + '년 · 빈집 ' + pv(o.vacant, 1, '%')]].concat(o.live ? [['생활인구', pv(o.live, 0, '명'), '인구감소지역 생활인구(' + (PP.meta.periods.live || '').replace(/(\d{4})(\d{2})/, '$1년 $2월') + ')']] : [], o.proj && o.proj['2042'] && o.proj['2025'] ? [['2042년 추계 인구', pv(o.proj['2042'], 0, '명'), '2025년 추계 대비 ' + psg((o.proj['2042'] / o.proj['2025'] - 1) * 100) + '%']] : []).forEach(function (t) {
+      var b = el('div', 'pp-kpi'); b.appendChild(el('span', null, t[0])); b.appendChild(el('b', null, t[1])); b.appendChild(el('small', null, t[2])); kp.appendChild(b);
+    });
+    var two = el('div', 'tm-two pp-two'); c.appendChild(two);
+    var lbox = el('div', 'chart'); two.appendChild(lbox);
+    var pbox = el('div', 'chart'); two.appendChild(pbox);
+    function drawLine() {
+      V.fresh(lbox); var W = lbox.clientWidth; if (!W) return;
+      var H = 250, L = 56, Rr = 12, Tp = 24, B = 28, ys = o.pop.map(function (v, i) { return [+Y[i], v]; }).filter(function (q) { return q[1] != null; });
+      var mn = Math.min.apply(null, ys.map(function (q) { return q[1]; })), mx = Math.max.apply(null, ys.map(function (q) { return q[1]; })), pad = (mx - mn) * 0.15 || mx * 0.05;
+      var lo = mn - pad, hi = mx + pad;
+      function X(v) { return L + (v - ys[0][0]) / (ys[ys.length - 1][0] - ys[0][0]) * (W - L - Rr); }
+      function Yp(v) { return Tp + (hi - v) / (hi - lo) * (H - Tp - B); }
+      var svg = V.S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': r.name + ' 주민등록인구 추이' });
+      V.T(svg, L, 14, '주민등록인구(명, 연말)', 'ink');
+      [lo, (lo + hi) / 2, hi].forEach(function (v) { V.S('line', { x1: L, x2: W - Rr, y1: Yp(v), y2: Yp(v), 'class': 'grid' }, svg); V.T(svg, L - 6, Yp(v) + 4, compact(v), '', 'end'); });
+      ys.forEach(function (q, i) { if (i % 3 === 0 || i === ys.length - 1) V.T(svg, X(q[0]), H - 8, String(q[0]), '', 'middle'); });
+      V.S('path', { d: ys.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ',' + Yp(q[1]).toFixed(1); }).join(''), 'class': 'l-a' }, svg);
+      ys.forEach(function (q) { var g = V.S('g', {}, svg); V.S('circle', { cx: X(q[0]), cy: Yp(q[1]), r: 3, 'class': 'pp-ldot' }, g); V.S('circle', { cx: X(q[0]), cy: Yp(q[1]), r: 10, 'class': 'hit' }, g); V.bindTip(lbox, g, { title: q[0] + '년 말', rows: [['인구', fmt(q[1]) + '명']] }); });
+      lbox.appendChild(svg);
+    }
+    lbox._draw = drawLine; requestAnimationFrame(function () { lbox._w = lbox.clientWidth; drawLine(); }); if (ro) ro.observe(lbox);
+    get('../pop/pyramid.json').then(function (PY) {
+      var py = PY[id]; if (!py) { pbox.appendChild(el('p', 'note', '연령 자료가 없습니다.')); return; }
+      function drawPyr() {
+        V.fresh(pbox); var W = pbox.clientWidth; if (!W) return;
+        var n = 21, rowH = 10.5, Tp = 24, H = Tp + n * rowH + 22, mid = W / 2, lab = 44, half = mid - lab / 2 - 6;
+        var mx = Math.max.apply(null, py.m.concat(py.f)) || 1;
+        var svg = V.S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': r.name + ' 인구 피라미드' });
+        V.T(svg, mid - lab / 2 - 4, 14, '남자', 'ink', 'end'); V.T(svg, mid + lab / 2 + 4, 14, '여자', 'ink');
+        for (var i = 0; i < n; i++) {
+          var y = Tp + (n - 1 - i) * rowH, age = i === 20 ? '100+' : String(i * 5);
+          var wm = py.m[i] / mx * half, wf = py.f[i] / mx * half;
+          var g = V.S('g', {}, svg);
+          V.S('rect', { x: mid - lab / 2 - wm, y: y + 1, width: wm, height: rowH - 2, rx: 1.5, 'class': 'pp-m' + (i >= 13 ? ' old' : '') }, g);
+          V.S('rect', { x: mid + lab / 2, y: y + 1, width: wf, height: rowH - 2, rx: 1.5, 'class': 'pp-f' + (i >= 4 && i <= 7 ? ' key' : i >= 13 ? ' old' : '') }, g);
+          if (i % 2 === 0) V.T(g, mid, y + rowH - 1.5, age, 'pp-age', 'middle');
+          V.S('rect', { x: 0, y: y, width: W, height: rowH, 'class': 'hit' }, g);
+          V.bindTip(pbox, g, { title: (i === 20 ? '100세 이상' : (i * 5) + '~' + (i * 5 + 4) + '세'), rows: [['남자', fmt(py.m[i]) + '명'], ['여자', fmt(py.f[i]) + '명']] });
+        }
+        V.T(svg, mid, H - 4, '2025년 12월 주민등록 · 진한 색: 20~39세 여성 · 옅은 색: 65세 이상', 'pp-age', 'middle');
+        pbox.appendChild(svg);
+      }
+      pbox._draw = drawPyr; requestAnimationFrame(function () { pbox._w = pbox.clientWidth; drawPyr(); }); if (ro) ro.observe(pbox);
+    });
+    // 순이동 10년
+    var nb = el('div', 'chart pp-net'); c.appendChild(nb);
+    var NY = PP.meta.netYears;
+    function drawNet() {
+      V.fresh(nb); var W = nb.clientWidth; if (!W) return;
+      var H = 150, L = 52, Rr = 8, Tp = 22, B = 22, vals = o.netY || [];
+      var mx = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); })) || 1;
+      var bw = (W - L - Rr) / NY.length;
+      function Yn(v) { return Tp + (mx - v) / (2 * mx) * (H - Tp - B); }
+      var svg = V.S('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': r.name + ' 연도별 순이동' });
+      V.T(svg, L, 14, '연도별 순이동(전입 − 전출, 명)', 'ink');
+      V.S('line', { x1: L, x2: W - Rr, y1: Yn(0), y2: Yn(0), 'class': 'ref' }, svg);
+      V.T(svg, L - 6, Yn(mx) + 4, psg(mx, 0), '', 'end'); V.T(svg, L - 6, Yn(-mx) + 4, psg(-mx, 0), '', 'end');
+      NY.forEach(function (yv, i) {
+        var v = vals[i]; if (v == null) return;
+        var x = L + i * bw + bw * 0.18, w = bw * 0.64, g = V.S('g', {}, svg);
+        V.S('rect', { x: x, y: Math.min(Yn(v), Yn(0)), width: w, height: Math.max(1, Math.abs(Yn(v) - Yn(0))), rx: 2, 'class': v < 0 ? 'pp-neg' : 'pp-pos' }, g);
+        if (i % 2 === 1 || NY.length < 7) V.T(g, x + w / 2, H - 6, String(yv), '', 'middle');
+        V.S('rect', { x: L + i * bw, y: Tp, width: bw, height: H - Tp - B, 'class': 'hit' }, g);
+        V.bindTip(nb, g, { title: yv + '년', rows: [['순이동', psg(v, 0) + '명']] });
+      });
+      nb.appendChild(svg);
+    }
+    nb._draw = drawNet; requestAnimationFrame(function () { nb._w = nb.clientWidth; drawNet(); }); if (ro) ro.observe(nb);
+    // 폐업·고용 감소 제조업 법인
+    var fb = el('div', 'pp-firms'); c.appendChild(fb);
+    get('../pop/firms/' + id + '.json').then(function (F) {
+      fb.appendChild(el('h5', 'tm-h5', '최근 폐업·고용 감소 제조업 법인'));
+      fb.appendChild(el('p', 'sub', '국민연금 가입 사업장 내역(2026년 10월)에 탈퇴로 남은 제조업 법인 ' + fmt(F.n[0]) + '곳, 이번 달 상실 가입자가 신규보다 많은 가입자 10명 이상 제조업 법인 ' + fmt(F.n[1]) + '곳(전 업종으로는 탈퇴 ' + fmt(F.n[2]) + '곳, 감소 ' + fmt(F.n[3]) + '곳) · ‘현장 보기’를 누르면 카카오 지도·로드뷰로 그 길을 엽니다'));
+      var ctl = el('div', 'rx-mapctl'); fb.appendChild(ctl);
+      var tv = el('div'); fb.appendChild(tv);
+      function fill() {
+        tv.textContent = '';
+        var L2 = pp.fk === 'closed' ? F.closed : F.decline;
+        var head = pp.fk === 'closed' ? ['회사명', '업종', '주소(동·도로명까지 공개)', '탈퇴일', '현장'] : ['회사명', '업종', '주소(동·도로명까지 공개)', '가입자(명)', '이번 달 신규−상실(명)', '현장'];
+        table(tv, head, L2.map(function (x) {
+          var addr = x[3] || x[2], q = 'place/?addr=' + encodeURIComponent(addr) + '&alt=' + encodeURIComponent(x[2]) + '&name=' + encodeURIComponent(x[0]) + '&note=' + encodeURIComponent(x[1] + (pp.fk === 'closed' ? ' · 국민연금 탈퇴 ' + x[4] : ' · 가입자 ' + x[4] + '명, 이번 달 ' + psg(x[5] - x[6], 0) + '명')) + '#site';
+          var cells = [x[0], x[1], addr].concat(pp.fk === 'closed' ? [x[4]] : [fmt(x[4]), psg(x[5] - x[6], 0)], [{ text: '현장 보기', href: q }]);
+          return { cells: cells };
+        }), { text: 3, page: 10 });
+        var foot = el('div', 'rx-foot'); tv.appendChild(foot);
+        csvButton(foot, fullName(r) + (pp.fk === 'closed' ? '_탈퇴_제조업법인' : '_가입자감소_제조업법인') + '_202610', head.slice(0, -1), function () { return L2.map(function (x) { return pp.fk === 'closed' ? [x[0], x[1], x[3] || x[2], x[4]] : [x[0], x[1], x[3] || x[2], x[4], x[5] - x[6]]; }); });
+        src(foot, '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털, 2026년 10월). 법인만 싣고 개인사업장과 공사 현장 단위 사업장은 뺐습니다. 공개 자료의 주소는 동·도로명까지라 정확한 지번이 아니며, 탈퇴는 폐업 외에 합병·이전·사업장 통합도 포함합니다. ' + NPS_HQ);
+      }
+      var fopts = [['decline', '가입자 감소 ' + fmt(F.n[1])], ['closed', '탈퇴(폐업 등) ' + fmt(F.n[0])]];
+      var onPick = function (k) { pp.fk = k; ctl.textContent = ''; seg(ctl, fopts, pp.fk, onPick, '목록'); fill(); };
+      seg(ctl, fopts, pp.fk, onPick, '목록');
+      fill();
+    }).catch(function () { fb.appendChild(el('p', 'note', '이 지역의 국민연금 법인 자료가 없습니다.')); });
+    var nx = el('div', 'tm-next'); c.appendChild(nx);
+    var a1 = el('a', 'btn ghost', fullName(r) + ' 지역통계 분석'); a1.href = '#analysis/' + id; nx.appendChild(a1);
+    var a2 = el('a', 'btn ghost', fullName(r) + ' 지도·입지 보기'); a2.href = 'place/?addr=' + encodeURIComponent(fullName(r) + ' ' + (r.name.slice(-1) === '군' ? '군청' : r.name.slice(-1) === '구' ? '구청' : '시청')) + '&name=' + encodeURIComponent(fullName(r)) + '#site'; nx.appendChild(a2);
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    src(foot, '자료: ' + PP.meta.src.pop + ', ' + PP.meta.src.mig + ', ' + PP.meta.src.birth + ', ' + PP.meta.src.emp + ', ' + PP.meta.src.kosis_idx + ', ' + PP.meta.src.live + ', ' + PP.meta.src.proj + '. 지방소멸위험지수 = 20~39세 여성 인구 ÷ 65세 이상 인구(한국고용정보원 산식, 0.2 미만 소멸고위험, 0.2~0.5 소멸위험 진입, 0.5~1.0 주의, 1.0~1.5 보통, 1.5 이상 매우 낮음). 장래인구추계는 상주인구 기준이라 주민등록인구와 차이가 있어 증감률만 비교합니다.');
+  }
+  function popDesCard(grid) {
+    var c = card(grid, 'pp-des', '지정 현황: 인구감소지역·산업위기·고용위기', '정부가 지정한 지역을 공식 발표 기준으로 모았습니다(' + PDES.checked.replace(/-/g, '. ') + '. 확인)', true);
+    [['pop', PDES.pop], ['ind', PDES.ind], ['emp', PDES.emp]].forEach(function (x) {
+      var D = x[1], sec = el('div', 'pp-dsec'); c.appendChild(sec);
+      sec.appendChild(el('h5', 'tm-h5', D.title + ' · ' + D.by));
+      sec.appendChild(el('p', 'sub', D.basis));
+      if (x[0] === 'pop') {
+        var g = {}; D.list.forEach(function (d) { var sd = d.name.split(' ')[0], k = d.kind + (d.plus ? '+' : ''); (g[k] = g[k] || []).push(d); });
+        [['감소', '인구감소지역'], ['감소+', '인구감소지역 중 인구활력+'], ['관심', '인구감소관심지역'], ['관심+', '관심지역 중 인구활력+']].forEach(function (k) {
+          var L = g[k[0]] || []; if (!L.length) return;
+          var p2 = el('p', 'pp-dl'); p2.appendChild(el('b', null, k[1] + ' ' + L.length + '곳 ')); 
+          L.forEach(function (d, i) { var a = el('button', 'lnk', d.name); a.type = 'button'; a.addEventListener('click', function () { pSet(d.id); popRe('pp-detail'); }); if (i) p2.appendChild(document.createTextNode(', ')); p2.appendChild(a); });
+          sec.appendChild(p2);
+        });
+      } else {
+        table(sec, ['지역', '산업', '지정 기간'], D.list.map(function (d) { return { cells: [d.name, d.industry, d.period], go: function () { pSet(d.id); popRe('pp-detail'); } }; }), { text: 3, page: 10 });
+      }
+      sec.appendChild(el('p', 'src', '자료: ' + D.src + '. ' + (D.note || '')));
+    });
+  }
+  function popTable(grid, R, ids) {
+    var c = card(grid, 'pp-table', '전국 시군구 인구·지역소멸 지표', '228개 시군구 · 머리글을 골라 정렬하고 CSV로 받습니다', true);
+    var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
+    var cols = [['idx', '소멸위험지수(낮은 순)', function (o) { return o.idx; }, 1], ['g5', '인구 5년 증감(낮은 순)', function (o) { return o.g5; }, 1], ['old', '고령인구 비율(높은 순)', function (o) { return o.old; }, -1], ['tfr', '합계출산율(낮은 순)', function (o) { return o.tfr; }, 1], ['mfgG', '제조업 종사자 증감(낮은 순)', function (o) { return o.mfgG; }, 1], ['pop', '인구(많은 순)', function (o) { return o.pop[o.pop.length - 1]; }, -1]];
+    var ss = el('select'); ss.setAttribute('aria-label', '정렬 기준'); cols.forEach(function (x) { ss.appendChild(new Option(x[1], x[0])); }); ss.value = pp.sort;
+    var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '정렬')); lab.appendChild(ss); ctl.appendChild(lab);
+    var head = ['시군구', '인구(명)', '5년 증감(%)', '소멸위험지수', '등급', '지정', '고령 비율(%)', '합계출산율', '5년 순이동(명)', '청년 순이동률(%)', '제조업 종사자 증감(%)', '고용률(%)', '재정자립도(%)'];
+    var hold = el('div'); c.appendChild(hold);
+    function rowsOf() { var cdef = cols.filter(function (x) { return x[0] === pp.sort; })[0]; return ids.slice().sort(function (a, b) { var x = cdef[2](R[a]), y = cdef[2](R[b]); if (x == null) return 1; if (y == null) return -1; return (x - y) * cdef[3]; }); }
+    function fill() {
+      hold.textContent = '';
+      table(hold, head, rowsOf().map(function (k) { var o = R[k]; return { cells: [fullName(BY[k]), pv(o.pop[o.pop.length - 1], 0), psg(o.g5), pv(o.idx, 2), pGrade(o), pDes(o), pv(o.old), pv(o.tfr, 3), o.net5 == null ? '–' : psg(o.net5, 0), o.youth == null ? '–' : psg(o.youth), o.mfgG == null ? '–' : psg(o.mfgG), pv(o.empRate), pv(o.fin)], on: k === pp.sel, go: function () { pSet(k); popRe('pp-detail'); } }; }), { text: 1, page: 20 });
+    }
+    ss.addEventListener('change', function () { pp.sort = ss.value; fill(); });
+    fill();
+    var foot = el('div', 'rx-foot'); c.appendChild(foot);
+    csvButton(foot, '전국_시군구_인구지역소멸_지표', ['시군구코드'].concat(head, ['20~39세 여성(명)', '65세 이상(명)', '출생아(명)', '빈집 비율(%)', '노령화지수', '중위연령(세)', '인구 천명당 의사(명)', '위기지역']), function () {
+      return rowsOf().map(function (k) { var o = R[k]; return [k, fullName(BY[k]), o.pop[o.pop.length - 1], o.g5, o.idx, pGrade(o), pDes(o), o.old, o.tfr, o.net5, o.youth, o.mfgG, o.empRate, o.fin, o.f2039, o.p65, o.birth, o.vacant, o.agingIdx, o.median, o.doctor, o.crisis ? o.crisis.map(function (x) { return x[1]; }).join('; ') : '']; });
+    });
+    src(foot, '자료: 행정안전부·국가데이터처(국가통계포털). 고령인구 비율과 지방소멸위험지수는 2025년 12월 1세별 주민등록인구로 계산했습니다. 광주·전남의 청년 순이동률·제조업 종사자·재정자립도·빈집 비율은 2026년 7월 통합특별시 출범 뒤 지역통계 지표표에 값이 없어 –로 둡니다.');
+  }
+  function popRe(keepId) {
+    var k0 = keepId && document.getElementById(keepId), top0 = k0 ? k0.getBoundingClientRect().top : null, y = window.scrollY;
+    renderPop([pp.sel]);
+    var tries = 0; (function hold() {
+      var k1 = keepId && document.getElementById(keepId);
+      if (k1 && top0 != null && keepId !== 'pp-detail') window.scrollTo(0, window.scrollY + k1.getBoundingClientRect().top - top0);
+      else if (k1 && keepId === 'pp-detail' && tries === 0) k1.scrollIntoView({ block: 'start' });
+      else if (!k1) window.scrollTo(0, y);
+      if (++tries < 6 && keepId !== 'pp-detail') requestAnimationFrame(hold);
+    })();
+  }
+
   /* ───── 시작 ───── */
   var booting = null;
   function boot() {
@@ -3949,13 +4301,14 @@
       var body = $('#rx-body'); if (!body) return;
       boot().then(function () {
         var parts = (param || '').split('/'), id = parts[0];
-        document.documentElement.setAttribute('data-rx', id === 'theme' ? 'theme' : '');
+        document.documentElement.setAttribute('data-rx', id === 'theme' || id === 'pop' ? 'theme' : '');
         if (id === 'cx') { st.vs = null; renderCx(parts[1] || '0'); return; }
         if (id === 'smart') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
         if (id === 'interp') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
         if (id === 'ksic') { st.vs = null; renderKsic(parts.slice(1).join('/')); return; }
         if (id === '5g3t') { syncPicker(BY['00']); render5g3t(); return; }
         if (id === 'theme') { st.vs = null; syncPicker(BY['00']); renderTheme(parts.slice(1)); return; }
+        if (id === 'pop') { st.vs = null; syncPicker(BY['00']); renderPop(parts.slice(1)); return; }
         if (id === 'vs-sido' || id === 'vs-sgg') {
           var kind = id.slice(3), want = (parts[1] || '').split(',').filter(function (x) { return BY[x] && (kind === 'sido' ? BY[x].level === 1 : BY[x].level === 2); }).slice(0, 6);
           st.vs = kind;

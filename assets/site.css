@@ -1316,3 +1316,52 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @keyframes msUp { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes msFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .msheet-panel, .msheet-bg { animation: none; } }
+
+/* ───── 인구·지역소멸 ───── */
+.pp-crisis .m-line { stroke: var(--ochre); stroke-width: 2.6; fill: none; }
+.legend i.pp-ring { background: transparent; box-shadow: inset 0 0 0 2px var(--ochre); }
+.pp-cnt { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.9rem; }
+.pp-cnt b { font-size: 1.15rem; margin-right: 4px; }
+.pp-scatter .grid { stroke: var(--viz-grid); }
+.pp-scatter .pp-zone { fill: color-mix(in srgb, var(--ch-p2) 10%, transparent); }
+.pp-scatter .quad { font-size: 11.5px; font-weight: 700; fill: var(--muted); }
+.pp-dot { stroke: var(--surface); stroke-width: 1; opacity: 0.88; }
+.pp-dot.crisis { stroke: var(--ochre); stroke-width: 2.4; opacity: 1; }
+.pp-pt.cur .pp-dot { stroke: var(--ink); stroke-width: 2.6; opacity: 1; }
+.pp-pt { cursor: pointer; }
+.pp-pt:focus-visible { outline: none; }
+.pp-pt:focus-visible .pp-dot, .pp-pt:hover .pp-dot { stroke: var(--ink); stroke-width: 2; opacity: 1; }
+.pp-scatter .ch-n3 { fill: var(--ch-n3); } .pp-scatter .ch-n2 { fill: var(--ch-n2); } .pp-scatter .ch-n1 { fill: var(--ch-n1); }
+.pp-scatter .ch-mid { fill: var(--ch-mid); } .pp-scatter .ch-p1 { fill: var(--ch-p1); } .pp-scatter .ch-p2 { fill: var(--ch-p2); } .pp-scatter .ch-p3 { fill: var(--ch-p3); } .pp-scatter .ch-na { fill: var(--ch-na); }
+.pp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.pp-badge { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.pp-badge.g1 { background: var(--ch-p3); color: #fff; border-color: transparent; } .pp-badge.g2 { background: var(--ch-p2); color: #1a1206; border-color: transparent; }
+.pp-badge.g3 { background: var(--ch-p1); color: #1a1206; border-color: transparent; } .pp-badge.g4 { background: var(--ch-n1); color: #0b1a2c; border-color: transparent; } .pp-badge.g5 { background: var(--ch-n3); color: #fff; border-color: transparent; }
+.pp-badge.des { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pp-badge.crisis { background: var(--ochre-soft); color: var(--ochre); border-color: color-mix(in srgb, var(--ochre) 40%, transparent); }
+.pp-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.pp-kpi { display: grid; align-content: start; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.pp-kpi span { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.pp-kpi b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pp-kpi small { font-size: 0.74rem; color: var(--muted); }
+.pp-two { margin-top: 4px; }
+.chart .pp-ldot { fill: var(--viz-a); stroke: var(--surface); stroke-width: 1.5; }
+.chart .pp-m { fill: color-mix(in srgb, var(--viz-a) 70%, var(--surface)); }
+.chart .pp-f { fill: color-mix(in srgb, var(--ch-n2) 55%, var(--surface)); }
+.chart .pp-f.key { fill: var(--ch-p2); }
+.chart .pp-m.old, .chart .pp-f.old { opacity: 0.55; }
+.chart .pp-age { font-size: 10px; fill: var(--muted); }
+.chart .pp-neg { fill: var(--ch-n2); } .chart .pp-pos { fill: var(--ch-p2); }
+.pp-net { margin-top: 10px; }
+.pp-firms { margin-top: 18px; }
+.pp-dsec + .pp-dsec { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pp-dl { margin: 6px 0; line-height: 1.9; font-size: 0.88rem; }
+.pp-dl .lnk { font-size: inherit; }
+.pp-fill { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.pp-fill.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 560px) {
+  .pp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pp-kpi { padding: 9px 10px; }
+  .pp-kpi b { font-size: 1.02rem; }
+  .pp-kpi small { font-size: 0.7rem; }
+}

@@ -386,7 +386,31 @@
     ps = new kakao.maps.services.Places(); gc = new kakao.maps.services.Geocoder();
     document.querySelectorAll('.pv-tabs button').forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
     $('#rv-close').addEventListener('click', function () { $('#rv').hidden = true; });
-    var h = (location.hash || '').slice(1); show(['cx', 'job', 'fac', 'io'].indexOf(h) >= 0 ? h : 'cx');
+    var h = (location.hash || '').slice(1), qp = new URLSearchParams(location.search);
+    if (qp.get('addr')) { tab = 'site'; document.querySelectorAll('.pv-tabs button').forEach(function (b) { b.setAttribute('aria-selected', 'false'); }); site(qp); return; }
+    show(['cx', 'job', 'fac', 'io'].indexOf(h) >= 0 ? h : 'cx');
+  }
+  /* 다른 화면(인구·지역소멸의 폐업·고용 감소 법인 등)에서 주소를 넘겨받아 그 자리를 지도·로드뷰로 연다.
+     공개 자료의 주소는 동·도로명까지라 길 한가운데쯤을 찾는다 */
+  function site(qp) {
+    var addr = qp.get('addr'), alt = qp.get('alt'), name = qp.get('name') || addr, note = qp.get('note');
+    wipe(); loading('주소를 찾는 중입니다');
+    $('#pv-h1').textContent = name + ' 현장 보기';
+    $('#pv-lead').textContent = '넘겨받은 주소 ‘' + addr + '’를 카카오 지도에서 찾아 지도·위성·로드뷰로 보여 줍니다. 공개 자료의 주소는 동·도로명까지라 실제 건물과 조금 떨어질 수 있습니다.';
+    var s = $('#side'); clear(s);
+    s.appendChild(el('h2', null, name));
+    if (note) s.appendChild(el('p', 'sub', note));
+    function done(pos, label) {
+      loading('');
+      if (!pos) { s.appendChild(el('p', 'note', '주소를 지도에서 찾지 못했습니다.')); return; }
+      map.setLevel(4); map.setCenter(pos);
+      place(s, { title: name, addr: label || addr, pos: pos });
+      openRv(name, pos);
+    }
+    function byAddr(q, next) { if (!q) return next(); gc.addressSearch(q, function (r, st) { if (st === kakao.maps.services.Status.OK && r[0]) done(new kakao.maps.LatLng(+r[0].y, +r[0].x), r[0].address_name); else next(); }); }
+    function byKw(q, next) { if (!q) return next(); ps.keywordSearch(q, function (r, st) { if (st === kakao.maps.services.Status.OK && r[0]) done(new kakao.maps.LatLng(+r[0].y, +r[0].x), r[0].road_address_name || r[0].address_name); else next(); }); }
+    byAddr(addr, function () { byAddr(alt, function () { byKw(addr, function () { byKw(alt, function () { done(null); }); }); }); });
+    $('#src').textContent = '주소: 넘겨받은 공개 자료의 주소 · 지도·로드뷰 © Kakao';
   }
   fetch('data.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
     D = d;
