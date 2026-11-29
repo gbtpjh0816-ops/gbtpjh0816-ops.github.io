@@ -16,14 +16,19 @@
   "analysis/5g3t",
   "analysis/vs-sido",
   "analysis/pop",
-  "analysis/pop/37050"
+  "analysis/pop/37050",
+  "indicators",
+  "analysis/ksic",
+  "analysis/vs-sgg",
+  "analysis/daegyeong",
+  "analysis/smart"
  ],
- "sentences": 346,
- "verified": 90,
- "unchecked": 256,
+ "sentences": 403,
+ "verified": 101,
+ "unchecked": 302,
  "fail": [],
  "warn": [],
  "no_reading": [],
- "checked_at": "2026-11-29 20:20",
+ "checked_at": "2026-11-29 20:30",
  "ok": true
 }
