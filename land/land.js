@@ -546,7 +546,7 @@
   }
   function siteMarker(s, p, more, z) {
     var r = s.last || (S.cx ? s.lastx : null), col = colorOf(s, r), age = siteAge(s), on = st.sel && st.sel.site === s;
-    var top = S.color === 'age' ? (age != null ? age + '년' : '연식 모름') : s.masked ? (s.dong.split(' ').pop() + ' ' + (s.jibun || '')).trim() : areaTxt(r ? areaOf(s, r) : null, s.t) + (r ? ' · ' + ymdS(r[s.C.ymd]).slice(0, 5) : '');
+    var top = S.color === 'age' && s.t !== 'land' ? (age != null ? age + '년' : '연식 모름') : s.masked ? (s.dong.split(' ').pop() + ' ' + (s.jibun || '')).trim() : areaTxt(r ? areaOf(s, r) : null, s.t) + (r ? ' · ' + ymdS(r[s.C.ymd]).slice(0, 5) : '');
     var sig = [markerVal(s, r), top, col[0], more, on, p.ap, S.color, age, r && r[s.C.cancel] ? 1 : 0].join('|');
     put('st|' + s.key, p, sig, function () {
       var d = el('div', 'mk' + (p.ap ? ' agg' : '') + (on ? ' on' : '') + (r && r[s.C.cancel] ? ' cx' : ''));
@@ -606,7 +606,7 @@
       seg.appendChild(b);
     });
     h.appendChild(seg);
-    var mn = btn('ib', null, S.legendMin ? 'i-list' : 'i-close', S.legendMin ? '범례 펼치기' : '범례 접기'); mn.style.width = mn.style.height = '24px';
+    var mn = btn('lg-mn', S.legendMin ? '펼치기' : '접기'); mn.setAttribute('aria-expanded', S.legendMin ? 'false' : 'true'); mn.title = S.legendMin ? '범례 설명 펼치기' : '범례 설명 접기';
     mn.addEventListener('click', function () { S.legendMin = !S.legendMin; saveS(); legend(); });
     h.appendChild(mn); lg.appendChild(h);
     var body = el('div', 'lg-body'), row = el('div', 'lg-row');
@@ -621,7 +621,7 @@
     body.appendChild(el('div', 'note', note)).style.margin = '0';
     // 켜진 겹쳐 보기
     if (S.lay.cad || (S.lay.zone && !vwKey())) {
-      var z = el('div', 'lg-sub'); z.appendChild(el('b', null, '지적편집도(카카오) 용도지역 색'));
+      var z = el('div', 'lg-sub'); z.appendChild(el('b', null, '지적편집도(카카오) 용도지역 대표 색'));
       var zr = el('div', 'lg-row'); ZONE_LG.forEach(function (x) { var s2 = el('span'), i2 = el('i'); i2.style.background = x[0]; s2.appendChild(i2); s2.appendChild(document.createTextNode(x[1])); zr.appendChild(s2); });
       z.appendChild(zr); body.appendChild(z);
     }
@@ -640,7 +640,7 @@
     lg.appendChild(body);
   }
   // 카카오 지적편집도의 용도지역 색(화면에서 읽은 대표 색)
-  var ZONE_LG = [['#FFF2A8', '주거'], ['#F7B5B5', '상업'], ['#C9B8E6', '공업'], ['#B9E0B0', '녹지'], ['#E5E1C4', '관리'], ['#D8E8C8', '농림·보전']];
+  var ZONE_LG = [['#F2EF92', '주거'], ['#F6A6AE', '상업'], ['#A1B2ED', '공업'], ['#B5DD79', '녹지'], ['#E7DBC4', '계획관리'], ['#CEEBB6', '보전관리']];
 
   /* ───────── 10. 왼쪽 목록 ───────── */
   var pbody = null;
@@ -1232,6 +1232,7 @@
     var a = secCard(body, '토지 명세', '토지특성·토지대장');
     Promise.all([vwData('getLandCharacteristics', pnu, { numOfRows: 30 }).catch(function () { return null; }), vwData('ladfrlList', pnu).catch(function () { return null; })]).then(function (x) {
       if (my !== detSeq) return; clear(a.hold);
+      if (!x[0] && !x[1]) { failNote(a.hold); return; }
       var rows = x[0] ? vwRows(x[0]) : [], lf = x[1] ? vwRows(x[1])[0] : null;
       rows.sort(function (p, q) { return (+q.stdrYear || 0) - (+p.stdrYear || 0); });
       var r = rows[0];

@@ -148,6 +148,8 @@ svg { flex: none; }
 .ld-legend .lg-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ld-legend .lg-h b { font-size: 0.74rem; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
 .ld-legend .seg button { padding: 1px 8px; font-size: 0.72rem; }
+.ld-legend .lg-mn { border: 0; background: none; padding: 1px 4px; font-size: 0.7rem; font-weight: 700; color: var(--muted); border-radius: 6px; }
+.ld-legend .lg-mn:hover { background: var(--accent-soft); color: var(--accent); }
 .ld-legend .lg-row { display: flex; flex-wrap: wrap; gap: 3px 10px; }
 .ld-legend .lg-row span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .ld-legend .lg-row i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
@@ -155,7 +157,7 @@ svg { flex: none; }
 .ld-legend .lg-sub > b { font-size: 0.72rem; color: var(--muted); }
 .ld-legend img { max-width: 100%; height: auto; border-radius: 6px; background: #fff; }
 .ld-legend .lg-mini { display: none; }
-.ld-legend.min .lg-body { display: none; }
+.ld-legend.min .lg-sub, .ld-legend.min .lg-body > .note { display: none; }
 
 /* 지도 위 안내(자료 준비 중 등) */
 .ld-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 16; width: min(460px, calc(100% - 32px)); padding: 22px 24px 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
