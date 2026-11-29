@@ -617,7 +617,7 @@
       sw(PRI_C[0][0], '~' + fmt(P[0] * f)); sw(PRI_C[1][0], fmt(P[0] * f) + '~' + fmt(P[1] * f)); sw(PRI_C[2][0], fmt(P[1] * f) + '~' + fmt(P[2] * f)); sw(PRI_C[3][0], fmt(P[2] * f) + '~' + fmt(P[3] * f)); sw(PRI_C[4][0], fmt(P[3] * f) + '~');
       row.appendChild(el('span', null, '(' + un + ' 만 원' + (isRent(activeTypes()[0] || '') ? ', 보증금' : '') + ')')); }
     body.appendChild(row);
-    var note = S.color === 'recent' ? '받은 자료의 마지막 계약일(' + (LASTYMD ? ymdL(LASTYMD) : '–') + ')부터 거슬러 셈' : S.color === 'age' ? '건축년도 기준 경과 연수 · 구간은 설정에서 바꿈' : '최근 거래 ㎡당 가격 · 구간은 설정에서 바꿈';
+    var note = !IDX ? '실거래 자료가 준비되면 표지에 이 색이 쓰입니다' : S.color === 'recent' ? '받은 자료의 마지막 계약일(' + (LASTYMD ? ymdL(LASTYMD) : '–') + ')부터 거슬러 셈' : S.color === 'age' ? '건축년도 기준 경과 연수 · 구간은 설정에서 바꿈' : '최근 거래 ㎡당 가격 · 구간은 설정에서 바꿈';
     body.appendChild(el('div', 'note', note)).style.margin = '0';
     // 켜진 겹쳐 보기
     if (S.lay.cad || (S.lay.zone && !vwKey())) {
@@ -1828,6 +1828,7 @@
 
   /* ───────── 18. 설정 ───────── */
   function settings(focus) {
+    if (PIXS === 'idle') { PIXS = 'loading'; PIXP = null; loadPoiIndex().then(function () { if (!$('#settings').hidden) settings(focus); }); }
     var m = $('#settings'); clear(m); m.hidden = false; $('#btn-set').setAttribute('aria-expanded', 'true');
     var box = el('div', 'box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '지도 설정');
     var hd = el('div', 'hd'), ic = el('span', 'ic'); ic.appendChild(svgUse('i-gear')); hd.appendChild(ic); hd.appendChild(el('b', null, '지도 설정'));
@@ -2025,15 +2026,16 @@
     window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
     $('#mapwrap').addEventListener('scroll', function () { this.scrollLeft = 0; this.scrollTop = 0; });
     ctlBuild(); kindsBuild(); filtersBuild(); searchBuild(); sheetBuild(); crumb(); listView(); layers();
-    loadPoiIndex().then(function () { render(); });
-    loadAuc();
+    // 생활정보·공매 파일은 켜 두었거나 쓸 때만 받는다
+    if (Object.keys(S.poi).some(function (k) { return S.poi[k]; })) loadPoiIndex().then(function () { render(); });
+    if (S.lay.auc) loadAuc().then(function () { render(); });
     loadIndex().then(function () {
       filtersBuild();
       var how = fromHash();
       if (!how && IDX && IDX.sgg['47113']) { var p = sggPos('47113'); if (p) map.setCenter(LL(p)); map.setLevel(7); }
       else if (how === 'kind' || (!how && IDX)) { map.setLevel(13); map.setCenter(new kakao.maps.LatLng(36.25, 127.85)); }
       if (!IDX) { showMapNote(); if (/^#p\//.test(location.hash)) fromHash(); }
-      kindsBuild(); filtersBuild(); render(); listView(); crumb();
+      kindsBuild(); filtersBuild(); render(); listView(); crumb(); curKey = ''; regionAsk();
     });
   }
   function noMap(msg) {
