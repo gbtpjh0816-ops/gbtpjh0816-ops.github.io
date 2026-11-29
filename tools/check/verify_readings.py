@@ -1,7 +1,8 @@
 """'그래프 읽기' 자동 검증(자체 모니터링)
 
 사이트를 실제로 열어 그래프마다 붙은 해설 문장을 모두 모으고, 세 가지로 확인한다.
- 1) 독립 재계산: 한국은행 자료(data/ecos/econ.json)로 문장 속 값·변화폭을 화면 코드와 따로 다시 계산해 맞춰 본다.
+ 1) 독립 재계산: 한국은행 자료(data/ecos/econ.json, 국제 원자재 가격 포함)와 지역 물가 자료(data/ecos/prices_region.json·prices/:
+    국가통계포털 시도별 소비자물가지수, 경상북도 밥상물가)로 문장 속 값·변화폭·순위를 화면 코드와 따로 다시 계산해 맞춰 본다.
  2) 같은 카드 표와 대조: '이름(값, …)' 꼴로 적은 값이 그 카드의 표·막대 목록의 같은 이름 줄에 실제로 있는지 본다.
  3) 기본 점검: 빈 값(NaN·undefined·–%), 그래프는 있는데 해설이 없는 카드, 자료보다 늦은 날짜.
 결과는 data/check/readings.json 에 남기고, 틀린 문장이 있으면 종료 코드 1(자동 작업이 실패로 표시되어 알림이 간다).
@@ -21,13 +22,13 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("BASE", "http://127.0.0.1:8765/")
 OUT = ROOT / "data" / "check" / "readings.json"
-PAGES = ["econ", "econ/region", "analysis/00", "analysis/37", "analysis/37050", "analysis/22", "analysis/11",
+PAGES = ["econ", "econ/region", "econ/prices", "analysis/00", "analysis/37", "analysis/37050", "analysis/22", "analysis/11",
          "analysis/theme/jr", "analysis/theme/food", "analysis/theme/fchain", "analysis/theme/gex", "analysis/theme/jr65", "analysis/theme/pcmp",
          "analysis/5g3t", "analysis/vs-sido", "analysis/pop", "analysis/pop/37050"]
 PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
-ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융 화면에서 기본(경북) 말고 더 볼 지역
+ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
 
 COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filter(c => c.offsetParent).map(c => {
   const h = c.querySelector('h4, h3'), g = c.querySelector('.gi-read');
@@ -88,6 +89,11 @@ NAT = {  # 문장 속 이름 → (월별 값, 소수 자리, 종류)
     "코스피": (N.get("kospi", {}), 2, "price"),
     "코스닥": (N.get("kosdaq", {}), 2, "price"),
 }
+# 국제 원자재 가격(902Y003): 화면 이름(원유는 '원유(WTI)'처럼 괄호로)
+CMN = {"010101": "원유(WTI)", "010102": "원유(두바이)", "010103": "원유(브렌트)"}
+for _k, _s in E["nat"].items():
+    if _k.startswith("cm_") and _s.get("t"):
+        NAT[CMN.get(_k[3:], _s["name"])] = (N[_k], 2, "price")
 R = {k: {r: ser(s) for r, s in v["regions"].items()} for k, v in E["reg"].items()}
 FULL = {"전남광주(통합)": "전남광주"}
 
@@ -129,6 +135,15 @@ def check_econ(line, errs):
             p = S.get(mo(t, -1))
             if p is None or q((S[t] / p - 1) * 100, 1) != num(m4.group(1)):
                 errs.append("%s 전월 대비: 문장 %s%%" % (m.group(3), m4.group(1))); return False
+        m5 = re.search(r"1년 전 대비 ([−+\-][\d.,]+)%", line)  # 부호를 붙여 적은 1년 전 대비 증감률(원자재·주가)
+        if m5 and kind == "price":
+            p = S.get(mo(t, -12))
+            if p is None or q((S[t] / p - 1) * 100, 1) != num(m5.group(1)):
+                errs.append("%s 1년 전 대비: 문장 %s%%" % (m.group(3), m5.group(1))); return False
+        for word, yy, mm, val in re.findall(r"(최고|최저) (\d{4})년 (\d{1,2})월 ([\d,.]+)", line):  # 고른 기간 최고·최저: 그달 값이 맞는지
+            tt = t_of(yy, mm)
+            if tt not in S or q(S[tt], dec(val)) != num(val):
+                errs.append("%s %s %s: 문장 %s, 자료 %s" % (m.group(3), word, tt, val, S.get(tt))); return False
     # 지역 금융: 'YYYY년 M월 경북 가계대출 연체율은 0.25%로 전국(0.41%)보다'
     m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+) (가계대출|중소기업대출|원화대출금) 연체율은 ([\d.]+)%로 전국\(([\d.]+)%\)", line)
     if m:
@@ -174,6 +189,310 @@ def check_econ(line, errs):
         if not ok:
             errs.append("기준금리 마지막 변경: 문장 %s, 자료 %s" % (line[:60], last)); return False
     return True if hit else None
+
+
+# ───────── 1-2) 지역 물가: 국가통계포털 시도별 소비자물가지수·경상북도 밥상물가로 다시 계산 ─────────
+def _unpack(a):
+    if not a:
+        return {}
+    y, m = int(a[0][:4]), int(a[0][4:])
+    out = {}
+    for i, v in enumerate(a[1:]):
+        if v is not None:
+            mm = m + i
+            out["%d%02d" % (y + (mm - 1) // 12, (mm - 1) % 12 + 1)] = v
+    return out
+
+
+try:
+    PRJ = json.loads((ROOT / "data/ecos/prices_region.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    PRJ = None
+PRS = {}  # 시도 코드 → {분류 키 → {YYYYMM: 지수}}
+if PRJ:
+    for _c, _n, _sh in PRJ["regions"]:
+        try:
+            PRS[_c] = {k: _unpack(a) for k, a in json.loads((ROOT / "data/ecos/prices" / (_c + ".json")).read_text(encoding="utf-8"))["s"].items()}
+        except (OSError, ValueError):
+            PRS[_c] = {}
+    P_REG = {sh: c for c, _n, sh in PRJ["regions"]}
+    P_SH = {c: sh for c, _n, sh in PRJ["regions"]}
+    P_REG["전남광주(통합)"] = P_REG.get("전남광주")
+    P_KEYS = {}  # 화면 이름 → 분류 키(같은 이름이 여러 표에 있으면 모두)
+    for it in PRJ["items"]:
+        P_KEYS.setdefault("소비자물가" if it["c"] == "0" else it["n"], []).append(it["c"])
+    P17 = [c for c, _n, _sh in PRJ["regions"] if c not in ("T10", "T19")]
+    P_LT = PRJ["snap"]["t"][0]
+
+
+def p_yoy(c, key):
+    s = PRS.get(c, {}).get(key, {})
+    return {t: (v / s[mo(t, -12)] - 1) * 100 for t, v in s.items() if s.get(mo(t, -12))}
+
+
+def p_mom(c, key, t):
+    s = PRS.get(c, {}).get(key, {})
+    return (s[t] / s[mo(t, -1)] - 1) * 100 if s.get(t) is not None and s.get(mo(t, -1)) else None
+
+
+def r1(x):
+    return q(x, 1)
+
+
+def p_groups(text):
+    """'충북·경남(3.2%)' 묶음들 → [([이름…], 값)]"""
+    return [([x for x in a.split("·")], num(b)) for a, b in re.findall(r"([가-힣·]+)\(([−+\-]?[\d.]+)%\)", text)]
+
+
+def p_rank_ok(keys, t, groups, mode, errs, what, mom=False):
+    """17개 시도 가운데 가장 높은(mode=1)·두 번째(2)·가장 낮은(-1) 값의 묶음이 맞는지(보이는 값이 같은 곳은 모두 들어 있어야 함)."""
+    for key in keys:
+        vals = {}
+        for c in P17:
+            v = p_mom(c, key, t) if mom else p_yoy(c, key).get(t)
+            if v is not None:
+                vals[P_SH[c]] = r1(v)
+        if not vals:
+            continue
+        top = max(vals.values())
+        tgt = {1: top, -1: min(vals.values()), 2: max([x for x in vals.values() if x < top] or [None])}.get(mode)
+        if all(v == tgt and sorted(names) == sorted(n for n, x in vals.items() if x == v) for names, v in groups) and groups:
+            return True
+    errs.append("%s %s 순위 묶음이 자료와 다름: %s" % (what, t, groups))
+    return False
+
+
+def check_prices(line, errs, ctx):
+    """지역 물가 화면 문장. 맞으면 True, 규칙이 없으면 None, 틀리면 False. ctx: 같은 카드 앞 문장에서 읽은 분류·시점."""
+    if not PRJ:
+        return None
+    hit = False
+    # 'YYYY년 M월 경북 외식 상승률은 3.8%로 전월보다 0.4%p 높아짐, 1년 전보다 0.8%p 높아짐' / '… 전국 소비자물가 상승률은 2.8%(1년 전 같은 달 대비)'
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+) (.+?) 상승률은 ([−\-\d.]+)%", line)
+    if m and m.group(3) in P_REG and m.group(4) in P_KEYS:
+        hit = True
+        t, c, keys = t_of(m.group(1), m.group(2)), P_REG[m.group(3)], P_KEYS[m.group(4)]
+        good = None
+        for key in keys:
+            Y = p_yoy(c, key)
+            if t not in Y or r1(Y[t]) != num(m.group(5)):
+                continue
+            ok = True
+            for word, k in (("전월보다", -1), ("1년 전보다", -12)):
+                m2 = re.search(word + r" ([\d.]+)%p (높아짐|낮아짐)", line)
+                if m2:
+                    p = Y.get(mo(t, k))
+                    g = q(r1(Y[t]) - r1(p), 1) if p is not None else None
+                    if g is None or abs(g) != num(m2.group(1)) or (g > 0) != (m2.group(2) == "높아짐"):
+                        ok = False
+                if re.search(word + r" 같음", line):
+                    p = Y.get(mo(t, k))
+                    if p is None or r1(Y[t]) != r1(p):
+                        ok = False
+            if ok:
+                good = key
+                break
+        if good is None:
+            errs.append("%s %s %s 상승률 %s: 문장과 자료가 다름" % (m.group(3), m.group(4), t, m.group(5))); return False
+        ctx.update(keys=[good], t=t, reg=c, item=m.group(4))
+    # 'YYYY년 M월 경북 외식은 3.8%로 전국(2.9%)보다 0.9%p 높음' (총지수 카드는 '경북은')
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+?)(?: (.+?))?[은는] ([−\-\d.]+)%로 전국\(([−\-\d.]+)%\)(?:보다 ([\d.]+)%p (높음|낮음)|[과와] 같음)", line)
+    if m and m.group(3) in P_REG:
+        hit = True
+        t, c = t_of(m.group(1), m.group(2)), P_REG[m.group(3)]
+        keys = P_KEYS.get(m.group(4), []) if m.group(4) else ctx.get("keys", ["0"])
+        ok = False
+        for key in keys:
+            a, n = p_yoy(c, key).get(t), p_yoy("T10", key).get(t)
+            if a is None or n is None or r1(a) != num(m.group(5)) or r1(n) != num(m.group(6)):
+                continue
+            g = q(r1(a) - r1(n), 1)
+            if m.group(7) is None and g == 0 or m.group(7) and abs(g) == num(m.group(7)) and (g > 0) == (m.group(8) == "높음"):
+                ok = True
+                break
+        if not ok:
+            errs.append("%s 전국 대비 %s: 문장과 자료가 다름" % (m.group(3), t)); return False
+    # 'YYYY년 M월 경북 소비자물가지수는 121.72(2020=100)로 전월 대비 +0.3%'
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+) 소비자물가지수는 ([\d.,]+)\(2020=100\)로 전월 대비 ([−+\-]?[\d.]+)%", line)
+    if m and m.group(3) in P_REG:
+        hit = True
+        t, c = t_of(m.group(1), m.group(2)), P_REG[m.group(3)]
+        v, mm = PRS[c].get("0", {}).get(t), p_mom(c, "0", t)
+        if v is None or q(v, 2) != num(m.group(4)) or mm is None or r1(mm) != num(m.group(5)):
+            errs.append("%s 소비자물가지수 %s: 문장 %s/%s, 자료 %s/%s" % (m.group(3), t, m.group(4), m.group(5), v, mm)); return False
+    # 지도·순위: 'YYYY년 M월 전국 … 상승률은'에서 읽은 분류(ctx)로 17개 시도를 다시 줄 세운다
+    m = re.match(r"(?:(\d{4})년 (\d{1,2})월 (.+?) 상승률이 )?가장 높은 곳은 (.+?), (?:다음은 (.+?), )?가장 낮은 곳은 ([^,]+?\))", line)
+    if m:
+        hit = True
+        if m.group(1):
+            t, keys = t_of(m.group(1), m.group(2)), P_KEYS.get(m.group(3), [])
+            ctx.update(keys=keys, t=t)
+        t, keys = ctx.get("t", P_LT), ctx.get("keys", ["0"])
+        hi, lo = p_groups(m.group(4)), p_groups(m.group(6))
+        if not p_rank_ok(keys, t, hi, 1, errs, "가장 높은 곳") or not p_rank_ok(keys, t, lo, -1, errs, "가장 낮은 곳"):
+            return False
+        if m.group(5) and not p_rank_ok(keys, t, p_groups(m.group(5)), 2, errs, "다음"):
+            return False
+        mg = re.search(r"로 ([\d.]+)%p 차이", line)
+        if mg and q(hi[0][1] - lo[0][1], 1) != num(mg.group(1)):
+            errs.append("최고·최저 차이 %s" % mg.group(1)); return False
+    m = re.match(r"전월 대비 상승률은 (.+?)[이가] 가장 높고 (.+?)[이가] 가장 낮음", line)
+    if m:
+        hit = True
+        t, keys = ctx.get("t", P_LT), ctx.get("keys", ["0"])
+        if not p_rank_ok(keys, t, p_groups(m.group(1)), 1, errs, "전월 대비 가장 높은 곳", mom=True) or not p_rank_ok(keys, t, p_groups(m.group(2)), -1, errs, "전월 대비 가장 낮은 곳", mom=True):
+            return False
+    # '경북은 3.1%로 17개 시도 가운데 공동 3위(강원과 같음), 전국보다 0.3%p 높음' / '…, 경북은 17개 시도 가운데 공동 3위'
+    m = re.search(r"(?:^|, )(\S+?)[은는] (?:([−\-\d.]+)%로 )?17개 시도 가운데 (공동 )?(\d+)위(?:\((.+?)[과와] 같음\))?(?:, 전국보다 (?:([\d.]+)%p (높음|낮음)|높지도 낮지도 않음))?", line)
+    if m and m.group(1) in P_REG:
+        hit = True
+        t, keys, c = ctx.get("t", P_LT), ctx.get("keys", ["0"]), P_REG[m.group(1)]
+        ok = False
+        for key in keys:
+            vals = {cc: r1(p_yoy(cc, key)[t]) for cc in P17 if t in p_yoy(cc, key)}
+            if c not in vals:
+                continue
+            v = vals[c]
+            pos = sum(1 for x in vals.values() if x > v) + 1
+            same = sorted(sh for sh, cc in P_REG.items() if cc in vals and cc != c and vals[cc] == v and sh != "전남광주(통합)")
+            if pos != int(m.group(4)) or bool(m.group(3)) != bool(same) or (m.group(2) and num(m.group(2)) != v):
+                continue
+            if m.group(5) and sorted(m.group(5).split("·")) != same:
+                continue
+            n = p_yoy("T10", key).get(t)
+            if m.group(6) and (n is None or abs(q(v - r1(n), 1)) != num(m.group(6)) or (v > r1(n)) != (m.group(7) == "높음")):
+                continue
+            ok = True
+            break
+        if not ok:
+            errs.append("%s 순위 %s: 문장과 자료가 다름" % (m.group(1), t)); return False
+    # '17개 시도 가운데 전국보다 높은 곳 10곳, 낮은 곳 6곳, 같은 곳 1곳' / '전국(2.8%)보다 높은 곳은 17개 시도 가운데 10곳'
+    m = re.match(r"17개 시도 가운데 전국보다 높은 곳 (\d+)곳, 낮은 곳 (\d+)곳(?:, 같은 곳 (\d+)곳)?", line) or re.match(r"전국\(([−\-\d.]+)%\)보다 높은 곳은 17개 시도 가운데 (\d+)곳", line)
+    if m:
+        hit = True
+        t, keys = ctx.get("t", P_LT), ctx.get("keys", ["0"])
+        ok = False
+        for key in keys:
+            n = p_yoy("T10", key).get(t)
+            vals = [r1(p_yoy(cc, key)[t]) for cc in P17 if t in p_yoy(cc, key)]
+            if n is None:
+                continue
+            n = r1(n)
+            up, dn = sum(1 for x in vals if x > n), sum(1 for x in vals if x < n)
+            if line.startswith("17개"):
+                ok = up == int(m.group(1)) and dn == int(m.group(2)) and (len(vals) - up - dn) == int(m.group(3) or 0)
+            else:
+                ok = num(m.group(1)) == n and up == int(m.group(2))
+            if ok:
+                break
+        if not ok:
+            errs.append("전국보다 높은 곳 수 %s: 문장과 자료가 다름" % t); return False
+    # 'YYYY년 M월 경북에서 가장 많이 오른 품목은 저장장치(27.8%), … 가장 많이 내린 품목은 …': 지출목적별 가장 아래 단계 품목 가운데 위·아래 세 개
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+)에서 가장 많이 오른 품목은 (.+), 가장 많이 내린 품목은 (.+)$", line)
+    if m and m.group(3) in P_REG:
+        hit = True
+        t, c = t_of(m.group(1), m.group(2)), P_REG[m.group(3)]
+        par = {it.get("p") for it in PRJ["items"]}
+        leaf = {}
+        for it in PRJ["items"]:
+            if it["k"] == "I" and it["c"] not in par and it["e"] == P_LT and t in p_yoy(c, it["c"]):
+                leaf.setdefault(it["n"], []).append(r1(p_yoy(c, it["c"])[t]))
+        vals = sorted(v for vs in leaf.values() for v in vs)
+        for part, top in ((m.group(4), vals[-3:]), (m.group(5), vals[:3])):
+            got = re.findall(r"(?:^|, )([^,()]+?)\(([−+\-]?[\d.,]+)%\)", part)
+            if len(got) != 3 or sorted(num(v) for _n, v in got) != sorted(top) or any(num(v) not in leaf.get(n.strip(), []) for n, v in got):
+                errs.append("%s 많이 오른·내린 품목 %s: 문장 %s, 자료 위·아래 %s" % (m.group(3), t, got, top)); return False
+    # 경상북도 밥상물가(오픈API): 'YYYY년 M월 쌀 가격이 비싼 곳은 구미시(79,800원), … 순, 가장 싼 곳은 안동시(57,350원)'
+    G = PRJ.get("gb")
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (.+?) 가격이 비싼 곳은 (.+) 순, 가장 싼 곳은 (.+)$", line)
+    if m and G:
+        hit = True
+        M, it = t_of(m.group(1), m.group(2)), m.group(3)
+        V = (G["v"].get(M) or {}).get(it)
+        if not V:
+            errs.append("밥상물가 %s %s 값이 자료에 없음" % (M, it)); return False
+        vals = {r: v for r, v in zip(G["regions"], V) if v is not None and r != "경상북도"}
+        ctx.update(gb=(M, it, vals, V[G["regions"].index("경상북도")]))
+        srt = sorted(vals.values(), reverse=True)
+        for nm, val in re.findall(r"([가-힣·]+)\(([\d,]+)원\)", m.group(4)):
+            if vals.get(nm) != num(val) or num(val) < srt[min(2, len(srt) - 1)]:
+                errs.append("밥상물가 %s %s(%s)" % (it, nm, val)); return False
+        lo = re.findall(r"([가-힣·]+)\(([\d,]+)원\)", m.group(5))[0]
+        if sorted(lo[0].split("·")) != sorted(r for r, v in vals.items() if v == min(vals.values())) or num(lo[1]) != min(vals.values()):
+            errs.append("밥상물가 %s 가장 싼 곳 %s" % (it, lo)); return False
+    if "gb" in ctx:
+        M, it, vals, avg = ctx["gb"]
+        m = re.match(r"경북 평균\(([\d,]+)원\)보다 비싼 곳은 (\d+)개 시군 가운데 (\d+)곳", line)
+        if m:
+            hit = True
+            if num(m.group(1)) != q(avg, 0) or int(m.group(2)) != len(vals) or int(m.group(3)) != sum(1 for v in vals.values() if v > avg):
+                errs.append("밥상물가 경북 평균보다 비싼 곳 수"); return False
+        m = re.match(r"가장 비싼 (.+?)\(([\d,]+)원\)[은는] 경북 평균보다 ([\d,]+)원\(([\d.]+)%\) 비싸고, 가장 싼 (.+?)\(([\d,]+)원\)[은는] ([\d,]+)원\(([\d.]+)%\) 쌈", line)
+        if m:
+            hit = True
+            hi, lo = max(vals.values()), min(vals.values())
+            ok = (sorted(m.group(1).split("·")) == sorted(r for r, v in vals.items() if v == hi) and num(m.group(2)) == hi and num(m.group(3)) == q(hi - avg, 0) and num(m.group(4)) == q((hi / avg - 1) * 100, 1)
+                  and sorted(m.group(5).split("·")) == sorted(r for r, v in vals.items() if v == lo) and num(m.group(6)) == lo and num(m.group(7)) == q(avg - lo, 0) and num(m.group(8)) == q((1 - lo / avg) * 100, 1))
+            if not ok:
+                errs.append("밥상물가 가장 비싼·싼 곳과 경북 평균 차이"); return False
+        m = re.match(r"가장 비싼 곳과 가장 싼 곳의 차이는 ([\d,]+)원으로 가장 싼 곳 값의 ([\d.]+)배", line)
+        if m:
+            hit = True
+            hi, lo = max(vals.values()), min(vals.values())
+            if num(m.group(1)) != hi - lo or num(m.group(2)) != q(hi / lo, 2):
+                errs.append("밥상물가 최고·최저 차이"); return False
+    # 경상북도 물가정보 누리집 밥상물가(월별 표): 'YYYY년 M월 경북 평균 쌀 가격은 54,428원으로 전월 대비 6.3% 하락, 1년 전 대비 6.4% 하락'
+    H = ctx.get("gbh")
+    m = re.match(r"(\d{4})년 (\d{1,2})월 경북 평균 (.+?) 가격은 ([\d,]+)원", line)
+    if m and GBH:
+        hit = True
+        t, it = t_of(m.group(1), m.group(2)), m.group(3)
+        s = gbh_ser(it, "경상북도")
+        if s.get(t) != num(m.group(4)):
+            errs.append("누리집 밥상물가 %s %s: 문장 %s, 자료 %s" % (it, t, m.group(4), s.get(t))); return False
+        for word, k in (("전월", -1), ("1년 전", -12)):
+            m2 = re.search(word + r" 대비 ([\d.]+)% (상승|하락)", line)
+            if m2:
+                p = s.get(mo(t, k))
+                g = (s[t] / p - 1) * 100 if p else None
+                if g is None or q(abs(g), 1) != num(m2.group(1)) or (q(g, 1) != 0 and (g > 0) != (m2.group(2) == "상승")):
+                    errs.append("누리집 밥상물가 %s %s 대비" % (it, word)); return False
+        ctx["gbh"] = (it, t)
+        H = ctx["gbh"]
+    m = re.match(r"(\d{4})년 (\d{1,2})월 (\S+?)[은는] ([\d,]+)원으로 경북 평균\(([\d,]+)원\)보다 (?:\*\*)?([\d,]+)원 (높음|낮음)", line)
+    if m and GBH and H:
+        hit = True
+        t, it = t_of(m.group(1), m.group(2)), H[0]
+        a, g = gbh_ser(it, m.group(3)).get(t), gbh_ser(it, "경상북도").get(t)
+        if a != num(m.group(4)) or g != num(m.group(5)) or abs(a - g) != num(m.group(6)) or (a > g) != (m.group(7) == "높음"):
+            errs.append("누리집 밥상물가 %s %s %s" % (it, m.group(3), t)); return False
+    # 고른 기간 최고·최저: 그달 값이 맞는지(앞 문장에서 읽은 시도·분류의 상승률, 또는 누리집 밥상물가 경북 평균)
+    m = re.match(r"고른 기간\(.+?\) 최고는 (\d{4})년 (\d{1,2})월의 ([−\-\d.,]+)(%|원), 최저는 (\d{4})년 (\d{1,2})월의 ([−\-\d.,]+)", line)
+    if m and (m.group(4) == "원" and GBH and H or m.group(4) == "%" and ctx.get("reg") and ctx.get("keys")):
+        hit = True
+        S = gbh_ser(H[0], "경상북도") if m.group(4) == "원" else {t: r1(v) for t, v in p_yoy(ctx["reg"], ctx["keys"][0]).items()}
+        for y, mm, val in ((m.group(1), m.group(2), m.group(3)), (m.group(5), m.group(6), m.group(7))):
+            if S.get(t_of(y, mm)) != num(val):
+                errs.append("고른 기간 최고·최저 %s: 문장 %s, 자료 %s" % (t_of(y, mm), val, S.get(t_of(y, mm)))); return False
+    m = re.match(r"(\d{4})년 (\d{1,2})월 경북 평균 가격은 값이 있는 첫 달인 (\d{4})년 (\d{1,2})월\(([\d,]+)원\)보다 ([\d.]+)% (높음|낮음)", line)
+    if m and GBH and H:
+        hit = True
+        s = gbh_ser(H[0], "경상북도")
+        t, t0 = t_of(m.group(1), m.group(2)), t_of(m.group(3), m.group(4))
+        if min(s) != t0 or s.get(t0) != num(m.group(5)) or s.get(t) is None or q(abs((s[t] / s[t0] - 1) * 100), 1) != num(m.group(6)) or (s[t] >= s[t0]) != (m.group(7) == "높음"):
+            errs.append("누리집 밥상물가 첫 달 대비"); return False
+    return True if hit else None
+
+
+try:
+    GBH = json.loads((ROOT / "data/ecos/prices/gb_hist.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    GBH = None
+
+
+def gbh_ser(it, reg):
+    a = (GBH["v"].get(it) or {}).get(reg) or []
+    return {t: v for t, v in zip(GBH["months"], a) if v is not None}
 
 
 # ───────── 2) 같은 카드의 표·막대 목록과 대조 ─────────
@@ -236,7 +555,10 @@ BAD_TXT = re.compile(r"NaN|undefined|null|Infinity|–%|\(\)|(은는|는은|을�
 
 
 def latest_month():
-    return max(s["t"][-1] for s in E["nat"].values() if s["t"])
+    lm = max(s["t"][-1] for s in E["nat"].values() if s["t"])
+    if PRJ:  # 지역 물가: 소비자물가 최근 달, 밥상물가는 오픈API를 받은 달
+        lm = max([lm, PRJ["snap"]["t"][0]] + list((PRJ.get("gb") or {}).get("months") or []))
+    return lm
 
 
 def main():
@@ -258,11 +580,11 @@ def main():
             cards = visit(h)
             res["pages"].append(h)
             scan(h, cards, res, lm)
-            if h == "econ/region":
+            if h in ("econ/region", "econ/prices"):
                 for reg in ECON_REGIONS:
                     try:
                         pg.select_option(".ec-reg select", reg)
-                        pg.wait_for_timeout(1500)
+                        pg.wait_for_timeout(2500)
                         scan(h + "(" + reg + ")", pg.evaluate(COLLECT), res, lm)
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": h, "card": "", "why": "지역 %s 선택 실패: %s" % (reg, e)})
@@ -291,6 +613,7 @@ def scan(page, cards, res, lm):
             if c["chart"]:
                 res["no_reading"].append(page + " | " + c["title"])
             continue
+        ctx = {}  # 지역 물가: 같은 카드 앞 문장에서 읽은 분류·시점
         for line in c["lines"]:
             res["sentences"] += 1
             errs = []
@@ -299,7 +622,7 @@ def scan(page, cards, res, lm):
             for y, m in re.findall(r"(\d{4})년 (\d{1,2})월", line):
                 if t_of(y, m) > lm and not page.startswith("analysis"):
                     res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "자료보다 늦은 달 %s" % t_of(y, m)})
-            r1 = check_econ(line, errs) if page.startswith("econ") else None
+            r1 = check_prices(line, errs, ctx) if page.startswith("econ/prices") else check_econ(line, errs) if page.startswith("econ") else None
             if r1 is False:
                 res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "; ".join(errs)}); continue
             okn, bad = check_rows(line, c["rows"])
