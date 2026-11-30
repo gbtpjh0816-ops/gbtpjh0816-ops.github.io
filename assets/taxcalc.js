@@ -458,7 +458,7 @@
       '.tx-steps tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}',
       '.tx-steps td.k{white-space:normal}.tx-steps td{border:0;padding:0}.tx-steps td.k{grid-column:1}.tx-steps td.v{grid-column:2;grid-row:1}.tx-steps td.f,.tx-steps td.b{grid-column:1/-1}',
       '.tx-steps tr.sum{border-top:2px solid var(--ink);border-bottom:0}.tx-steps tr.sum td{border:0}',
-      '.tx-lawt thead{display:none}.tx-lawt,.tx-lawt tbody,.tx-lawt tr,.tx-lawt td{display:block;width:100%;box-sizing:border-box}.tx-lawt tr{padding:8px 0;border-bottom:1px solid var(--line)}.tx-lawt td{border:0;padding:2px 0}.tx-lawt .grp td{padding:6px 8px;border-radius:8px}}'
+      '.tx-lawt thead{display:none}.tx-lawt,.tx-lawt tbody,.tx-lawt tr,.tx-lawt td{display:block;width:100%;box-sizing:border-box}.tx-lawt tr{padding:8px 0;border-bottom:1px solid var(--line)}.tx-lawt td{border:0;padding:2px 0}.tx-lawt .grp td{padding:6px 8px;border-radius:8px}.tx-lawt td[data-h]::before{content:attr(data-h) " · ";color:var(--muted);font-size:.74rem}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -768,9 +768,9 @@
       tr.appendChild(el('td', null, p.label));
       tr.appendChild(el('td', 'val', valText(p)));
       var td = el('td'), a = el('a', null, L.name + ' ' + p.article); a.href = lawUrl(L.url); a.target = '_blank'; a.rel = 'noopener'; td.appendChild(a); tr.appendChild(td);
-      tr.appendChild(el('td', null, (p.since ? dot(p.since) + ' 개정 시행 · ' : '') + (L.effective ? dot(L.effective) : '현행본')));
-      tr.appendChild(el('td', null, dot(p.checked)));
-      var ok = el('td', 'ok', p.verified || ''); if (p.xref) { ok.appendChild(document.createTextNode(' ')); var xa = el('a', null, '대조 자료'); xa.href = p.xref; xa.target = '_blank'; xa.rel = 'noopener'; ok.appendChild(xa); } tr.appendChild(ok);
+      var te = el('td', null, (p.since ? dot(p.since) + ' 개정 시행 · ' : '') + (L.effective ? dot(L.effective) : '현행본')); te.setAttribute('data-h', '현행본 시행'); tr.appendChild(te);
+      var tc = el('td', null, dot(p.checked)); tc.setAttribute('data-h', '확인일'); tr.appendChild(tc);
+      var ok = el('td', 'ok', p.verified || ''); ok.setAttribute('data-h', '확인 방법'); if (p.xref) { ok.appendChild(document.createTextNode(' ')); var xa = el('a', null, '대조 자료'); xa.href = p.xref; xa.target = '_blank'; xa.rel = 'noopener'; ok.appendChild(xa); } tr.appendChild(ok);
       tb.appendChild(tr);
       rows.push([G[p.tab], p.label, valText(p), L.name + ' ' + p.article, L.version, L.effective || '', p.since || '', p.checked, p.verified || '', lawUrl(L.url)]);
     });
