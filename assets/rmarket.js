@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261130b1';
+  var VER = '20261130b3';
   var CAT = {}, CATL = {}, SGG = {}, SGGL = {}, root = null, cur = null;
   var st = { reg: '37', sgg: '', range: 120, y0: null, y1: null, pick: {} };
 

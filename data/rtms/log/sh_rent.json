@@ -1,16 +1,23 @@
 {
  "type": "sh_rent",
  "name": "단독/다가구 전월세",
- "mode": "update",
- "run": "2026-11-30T06:26:28.970814+09:00",
+ "mode": "full",
+ "run": "2026-11-30T10:53:07.885322+09:00",
  "first": "201101",
  "last": "202611",
  "page_rows": 1000,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "calls": 6113,
+ "pairs_done": 6112,
+ "rows_new": 551443,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 04 HTTP 에러",
- "pairs_todo": 1660,
- "pairs_all": 6112
+ "stopped": null,
+ "pairs_todo": 6112,
+ "pairs_all": 6112,
+ "kept_old": [],
+ "coverage": {
+  "done": 6112,
+  "all": 6112,
+  "complete": true
+ },
+ "finished": "2026-11-30T15:06:51.861323+09:00"
 }
