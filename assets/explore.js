@@ -1062,14 +1062,14 @@
   }
 
   function peers(grid) {
-    var r = BY[st.rid], ds = st.ds, D = DS[ds], si = st.si;
+    var r = BY[st.rid], ds = st.ds, D = DS[ds], si = st.si, rid0 = st.rid; // 받은 뒤에도 그린 때의 지역(카드별 조건)
     var par = isGroup(r) ? 'kw' : r.level === 0 ? '00' : r.parent;
     var c = card(grid, 'rx-peer', '지역 비교: ' + kname(st.node, ds), (isGroup(r) ? '5극3특 8개 권역' : r.level === 2 ? BY[par].name + ' 안 시군구' : '17개 시도') + (st.node === '0' ? '의 ' + D.series[si] + ' · 업종을 고르면 입지계수로 견줍니다' : '의 입지계수(' + refName(ds) + ' 대비) · ' + D.series[si] + ' 기준'), true);
     var box = el('div'); c.appendChild(box);
     box.appendChild(el('p', 'note', '불러오는 중…'));
     get(cmpFile(ds, par, st.node)).then(function (cmp) {
       box.textContent = '';
-      var rb = block(refId(ds), ds), yrs = FILES[refId(ds)].years[ds] || FILES[st.rid].years[ds], yi = yrs.length - 1;
+      var rb = block(refId(ds), ds), yrs = FILES[refId(ds)].years[ds] || FILES[rid0].years[ds], yi = yrs.length - 1;
       // 종사자는 비교 파일에 연도별 값이 있어 분석 기간 끝 해로 맞춘다(사업체수 등은 마지막 해만 있음)
       if (si === 1) yi = endIdx(yrs);
       var at = function (row) { return row ? (si === 1 && row[2] && row[2].length === yrs.length ? row[2][yi] : row[si]) : null; };
@@ -1097,7 +1097,7 @@
       var cb = el('div', 'chart'); box.appendChild(cb);
       function draw() {
         V.barChart(cb, withL.map(function (q) {
-          var me = q.id === st.rid;
+          var me = q.id === rid0;
           return {
             label: q.name, value: conv(root ? q.x : q.lq), cls: me ? 'm-a' : 'm-m', strong: me, aria: q.name + (root ? ' ' + show(ds, si, q.x) : ' 입지계수 ' + fmt(q.lq, 2)),
             tip: { title: q.name, rows: root ? [[D.series[si], show(ds, si, q.x) + ' (' + rank[q.id] + '위)'], [(r.level === 2 ? BY[par].name : '전국') + ' 중 비중', fmt(q.x / (withL.reduce(function (t, z) { return t + z.x; }, 0)) * 100, 1) + '%']]
@@ -1110,7 +1110,7 @@
       cb._draw = draw; requestAnimationFrame(function () { cb._w = cb.clientWidth; draw(); }); if (ro) ro.observe(cb);
       box.appendChild(el('p', 'note', '막대를 누르면 그 지역 화면으로 넘어갑니다. ' + yrs[yi] + '년 기준이며 값이 비공개인 지역은 그래프에서 뺐습니다.'));
       if (withL.length >= 3) (function () {
-        var L = [], me = withL.filter(function (q) { return q.id === st.rid; })[0], N = withL.length, scope = isGroup(r) ? N + '개 권역' : r.level === 2 ? BY[par].name + ' 안 ' + N + '개 시군구' : N + '개 시도', sum = withL.reduce(function (t, z) { return t + (z.x || 0); }, 0);
+        var L = [], me = withL.filter(function (q) { return q.id === rid0; })[0], N = withL.length, scope = isGroup(r) ? N + '개 권역' : r.level === 2 ? BY[par].name + ' 안 ' + N + '개 시군구' : N + '개 시도', sum = withL.reduce(function (t, z) { return t + (z.x || 0); }, 0);
         if (root) {
           L.push(yrs[yi] + '년 ' + D.series[si] + ' 상위는 ' + withL.slice(0, 3).map(function (q) { return q.name + '(' + show(ds, si, q.x) + ')'; }).join(', ') + ', 가장 적은 곳은 ' + withL[N - 1].name + '(' + show(ds, si, withL[N - 1].x) + ')');
           if (me) L.push(J(fullName(r), '은', '는') + ' ' + scope + ' 가운데 **' + rank[me.id] + '위**' + (sum ? '로 합계의 ' + fmt(me.x / sum * 100, 1) + '%' : ''));
@@ -1129,7 +1129,7 @@
       table(box, head, rows.map(function (q) {
         var cells = root ? [q.name, q.x == null ? '비공개' : fmt(q.x), rank[q.id] ? String(rank[q.id]) : '–']
           : [q.name, q.x == null ? '비공개' : fmt(q.x), q.x != null && q.tot ? fmt(q.x / q.tot * 100, 1) : '–', q.lq == null ? '–' : fmt(q.lq, 2), rank[q.id] ? String(rank[q.id]) : '–'];
-        return { cells: cells, on: q.id === st.rid, go: q.id === st.rid ? null : function () { go(q.id); } };
+        return { cells: cells, on: q.id === rid0, go: q.id === rid0 ? null : function () { go(q.id); } };
       }));
       var foot = el('div', 'rx-foot'); box.appendChild(foot);
       csvButton(foot, (isGroup(r) ? '5극3특' : r.level === 2 ? BY[par].name : '시도') + '_비교_' + kname(st.node, ds) + '_' + yrs[yi], ['지역코드'].concat(head), function () {
@@ -1430,7 +1430,7 @@
     // 집중도는 정해진 기준선 대신 같은 단위 지역끼리 견준 순위로 읽는다
     (function () {
       if (r.level === 0 && !isGroup(r)) return;
-      var par = isGroup(r) ? 'kw' : r.level === 1 ? '00' : r.parent, ks = have.map(function (o) { return o.k; });
+      var par = isGroup(r) ? 'kw' : r.level === 1 ? '00' : r.parent, ks = have.map(function (o) { return o.k; }), rid0 = r.id, hhiTile = mini.querySelector('#rx-hhi'); // 받은 뒤에도 그린 때의 지역·칸(카드별 조건)
       get(cmpFile(ds, par, st.node)).then(function (cmp) {
         var hs = [];
         Object.keys(cmp).forEach(function (id) {
@@ -1441,8 +1441,8 @@
         });
         if (hs.length < 3) return;
         hs.sort(function (x, y) { return x.h - y.h; });
-        var k = 0; hs.forEach(function (x, i) { if (x.id === st.rid) k = i + 1; });
-        var tile = document.getElementById('rx-hhi'); if (!tile || !k) return;
+        var k = 0; hs.forEach(function (x, i) { if (x.id === rid0) k = i + 1; });
+        var tile = hhiTile; if (!tile || !k) return;
         var who = isGroup(r) ? '5극3특 ' + hs.length + '곳' : r.level === 1 ? hs.length + '개 시도' : BY[par].name + ' ' + hs.length + '개 시군구';
         tile.appendChild(el('div', 'd', who + ' 중 ' + k + '위(낮을수록 고르게 분산)'));
       }).catch(function () {});
