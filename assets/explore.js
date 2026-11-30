@@ -4589,6 +4589,15 @@
   }
   function thSidoCard(grid, f, g, codes, rows, nat, gName) {
     var Y = TH.meta.years, yl = Y[Y.length - 1];
+    if (Q) { // 데이터 고르기: 17개 시도를 종사자·사업체 수(구성비·인구 1만 명당)·입지계수·1년 증감률로
+      var tsrc = TH.meta.est_src + ', ' + yl + '년, ' + gName + ' 세세분류 합계';
+      var tr = function (f) { return function () { return rows.map(function (r) { var v = f(r); return v == null || !BY[r.id] ? null : { k: r.id, name: BY[r.id].short || BY[r.id].name, v: v }; }).filter(Boolean); }; };
+      XV = { kind: 'xs', focus: tm.sid, popKey: function (k) { return k; }, unitWord: '시도', colName: '시도', g: 'rank', t: 'raw', s: 'd', n: 0, m: tm.mm === 'lq' ? 'lq' : tm.mm === 'growth' ? 'g' : 'e',
+        ms: [{ k: 'e', name: gName + ' 종사자 수(명)', short: '종사자 수', type: 'stock', unit: '명', d: 0, src: tsrc, at: yl + '년', y: yl, natV: nat.e, total: nat.e, pc: 1e4, pcu: '명', pcd: 1, rows: tr(function (r) { return r.o.e > 0 ? r.o.e : null; }) },
+          { k: 'n', name: gName + ' 사업체 수(개)', short: '사업체 수', type: 'stock', unit: '개', d: 0, src: tsrc, at: yl + '년', y: yl, natV: nat.n, total: nat.n, pc: 1e4, pcu: '개', pcd: 2, rows: tr(function (r) { return r.o.n > 0 ? r.o.n : null; }) },
+          { k: 'lq', name: gName + ' 입지계수(전국 = 1.00, 종사자 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: tsrc + '. 입지계수 = (시도 안 이 업종 종사자 비중) ÷ (전국 비중)', at: yl + '년', rows: tr(function (r) { return r.lq; }) },
+          { k: 'g', name: gName + ' 종사자 ' + Y[Y.length - 2] + '→' + yl + '년 증감률(%)', short: '1년 증감률', type: 'rate', unit: '%', d: 1, src: tsrc, at: yl + '년', rows: tr(function (r) { return r.o.g; }) }] };
+    }
     var c = card(grid, 'tm-sido', '광역 비교: 17개 시도', gName + ' · 지역을 누르면 아래 세세분류 표와 시군구 지도가 그 시도로 바뀝니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     seg(ctl, [['size', '종사자 수'], ['lq', '입지계수'], ['growth', '1년 증감률']], tm.mm, function (k) { tm.mm = k; rerenderTheme(); }, '지도 색 기준');
@@ -5952,7 +5961,7 @@
         ms: [mk('pop', '주민등록인구(명, 연말)', '주민등록인구', 'stock', 'pop', YS0, PP.meta.src.pop, { tf: ['raw', 'yoy', 'idx', 'share', 'nr'] }),
           mk('birth', '출생아 수(명)', '출생아 수', 'flow', 'birthS', NY, PP.meta.src.birth, { tf: ['raw', 'yoy', 'idx', 'cum', 'pc', 'nr'] }),
           mk('net', '순이동(전입 − 전출, 명)', '순이동', 'flow', 'netY', NY, PP.meta.src.mig, { tf: ['raw', 'cum', 'pc'] }),
-          mk('mfg', '제조업 종사자 수(명)', '제조업 종사자', 'stock', 'mfg', MY, '국가데이터처 「전국사업체조사」 시군구 제조업 종사자', { tf: ['raw', 'yoy', 'idx', 'pc', 'nr'] })] };
+          mk('mfg', '제조업 종사자 수(명)', '제조업 종사자', 'stock', 'mfg', MY, PP.meta.src.kosis_idx + ' 제조업 종사자 수(DT_1YL5802)', { tf: ['raw', 'yoy', 'idx', 'pc', 'nr'] })] };
     })();
     var c = card(grid, 'pp-detail', fullName(r) + ' 인구·지역소멸 상세', '주민등록인구 ' + Y[0] + '~' + Y[Y.length - 1] + '년, 연령 구조 2025년 12월, 국민연금 ' + '2026년 10월', true);
     var bd = el('div', 'pp-badges'); c.appendChild(bd);
