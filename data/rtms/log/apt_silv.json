@@ -1,16 +1,23 @@
 {
  "type": "apt_silv",
  "name": "아파트 분양권전매",
- "mode": "update",
- "run": "2026-11-30T06:25:48.922710+09:00",
+ "mode": "full",
+ "run": "2026-11-30T09:30:40.130825+09:00",
  "first": "200706",
  "last": "202611",
  "page_rows": 1000,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "calls": 7136,
+ "pairs_done": 7134,
+ "rows_new": 204296,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 04 HTTP 에러",
- "pairs_todo": 1660,
- "pairs_all": 7488
+ "stopped": "시간 한도(330분)",
+ "pairs_todo": 7488,
+ "pairs_all": 7488,
+ "kept_old": [],
+ "coverage": {
+  "done": 7134,
+  "all": 7488,
+  "complete": false
+ },
+ "finished": "2026-11-30T15:01:33.105624+09:00"
 }
