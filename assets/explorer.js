@@ -564,7 +564,7 @@
       if (!lvMatch(ds, st.lv)) return false;
       if (!toks.length) return true;
       var hay = (ds.nm + ' ' + ds.stat + ' ' + ds.org + ' ' + ds.cat + ' ' + (ds.tags || '') + ' ' + ds.id).toLowerCase();
-      return toks.every(function (t) { return hay.indexOf(t) >= 0; });
+      return toks.every(function (t) { return hay.indexOf(t) >= 0 || memHay(ds).indexOf(t) >= 0; }); // 지역·항목 이름(예: 구미, 강남구)으로도 찾는다
     });
   }
   function renderCat() {
@@ -620,8 +620,16 @@
     a.appendChild(act);
     return a;
   }
+  function memHay(ds) { if (ds._mh == null) ds._mh = ds.mem.map(function (m) { return memLab(ds, m) + ' ' + memShort(ds, m); }).join(' | ').toLowerCase(); return ds._mh; }
+  function memByQuery(ds) { // 검색어에 지역·항목 이름이 있으면 그 구성원(예: '구미 종사자' → 구미시)
+    var toks = st.q.trim().toLowerCase().split(/\s+/).filter(function (t) { return t.length >= 2; });
+    for (var i = 0; i < toks.length; i++) { var t = toks[i]; if ((ds.nm + ' ' + (ds.tags || '')).toLowerCase().indexOf(t) >= 0) continue;
+      var hit = ds.mem.filter(function (m) { return (memLab(ds, m) + ' ' + memShort(ds, m)).toLowerCase().indexOf(t) >= 0; }); if (hit.length) return hit[0]; }
+    return null;
+  }
   function defMem(ds, avoid) {
     var L = ds.mem.filter(function (m) { return !avoid || avoid.indexOf(m) < 0; }); if (!L.length) return null;
+    var qm = memByQuery(ds); if (qm && L.indexOf(qm) >= 0) return qm;
     var g = Q.reg.get(), pref = [g && g !== '00' ? g : null, '37', '00', 'all', 'daegyeong'].filter(Boolean);
     for (var i = 0; i < pref.length; i++) if (L.indexOf(pref[i]) >= 0) return pref[i];
     return L[0];
@@ -801,7 +809,7 @@
     var fb = el('button', 'csv ex-favb' + (on ? ' on' : ''), on ? '★ 즐겨찾기' : '☆ 즐겨찾기'); fb.type = 'button'; fb.setAttribute('aria-pressed', on ? 'true' : 'false'); fb.title = '이 기기에 저장(다른 기기와 나누지 않음)';
     fb.addEventListener('click', function () {
       var L = lsGet('gbex-fav') || [], hh = hashOf(enc()), j = -1; L.forEach(function (x, i) { if (x.h === hh) j = i; });
-      if (j >= 0) L.splice(j, 1); else L.unshift({ h: hh, t: title, at: new Date().toISOString().slice(0, 10) });
+      if (j >= 0) L.splice(j, 1); else var dd = new Date(); L.unshift({ h: hh, t: title, at: dd.getFullYear() + '-' + ('0' + (dd.getMonth() + 1)).slice(-2) + '-' + ('0' + dd.getDate()).slice(-2) });
       if (!lsSet('gbex-fav', L.slice(0, 20))) { fb.textContent = '이 브라우저는 저장을 막아 둠'; return; }
       var now = j < 0; fb.classList.toggle('on', now); fb.textContent = now ? '★ 즐겨찾기' : '☆ 즐겨찾기'; fb.setAttribute('aria-pressed', now ? 'true' : 'false');
     }); dl.appendChild(fb);

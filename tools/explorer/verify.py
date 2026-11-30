@@ -133,12 +133,80 @@ def compare(cfg, got, want):
     return bad
 
 
+def raw_econ():
+    """한국은행 계열: 화면이 읽는 data/ecos/econ.json 값이 받은 그대로의 원자료(data/ecos/econ_long.csv.gz)와 같은지 전 기간·전 지역 대조"""
+    import csv
+    import gzip
+    raw = {}
+    with gzip.open(X.ROOT / "data/ecos/econ_long.csv.gz", "rt", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            raw[(row["지표"], row["지역"], row["시점"])] = float(row["값"]) if row["값"] not in ("", None) else None
+    E = X.J("data/ecos/econ.json")
+    n = bad = 0
+    for ds in X.C["ds"]:
+        r = ds["read"]
+        if r["t"] not in ("econ_nat", "econ_reg") or ds["rule"] == "yoy":
+            continue
+        for m in ds["mem"]:
+            if r["t"] == "econ_nat":
+                nm, reg = E["nat"][r["k"]]["name"], "전국"
+            else:
+                nm, reg = E[r.get("g") or "reg"][r["k"]]["name"], r["m"][m]
+            s = X.read(ds, m, "")
+            if not s:
+                continue
+            for t, v in zip(s["t"], s["v"]):
+                n += 1
+                w = raw.get((nm, reg, t))
+                if w is None or abs(w - v) > 1e-9 * max(1, abs(w)):
+                    bad += 1
+                    if bad <= 5:
+                        print("원자료와 다름:", ds["id"], m, t, v, w)
+    print("원자료 대조(한국은행 ECOS 받은 그대로): 값 %d개 · 다름 %d개" % (n, bad))
+    return bad
+
+
+def raw_cpi():
+    """지역 소비자물가: 화면이 읽는 data/ecos/prices/agg.json 값이 국가통계포털 원자료(data/raw/place/kosis_cpi_*.csv.gz)와 같은지 전 기간·전 시도 대조"""
+    import csv
+    import gzip
+    raw = {}
+    for tbl, pre in [("DT_1J22003", "T"), ("DT_1J22002", "J"), ("DT_1J22005", "P"), ("DT_1J22004", "L")]:
+        with gzip.open(X.ROOT / ("data/raw/place/kosis_cpi_%s.csv.gz" % tbl), "rt", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row["ITM_ID"] != "T" or row["DT"] in ("", "-"):
+                    continue
+                code = "0" if pre == "T" or row["C2"] == "00" else pre + ":" + row["C2"]
+                if pre != "T" and code == "0":
+                    continue
+                raw[(code, row["C1"], row["PRD_DE"])] = float(row["DT"])
+    n = bad = 0
+    for ds in X.C["ds"]:
+        r = ds["read"]
+        if r["t"] != "cpi" or ds["rule"] == "yoy":
+            continue
+        for m in ds["mem"]:
+            s = X.read(ds, m, "")
+            if not s:
+                continue
+            for t, v in zip(s["t"], s["v"]):
+                n += 1
+                w = raw.get((r["k"], r["m"][m], t))
+                if w is None or abs(w - v) > 1e-9 * max(1, abs(w)):
+                    bad += 1
+                    if bad <= 5:
+                        print("원자료와 다름:", ds["id"], m, t, v, w)
+    print("원자료 대조(국가통계포털 소비자물가지수 받은 그대로): 값 %d개 · 다름 %d개" % (n, bad))
+    return bad
+
+
 def main():
+    rb = raw_econ() + raw_cpi()
     cfgs = [rand_cfg() for _ in range(N)]
     if os.environ.get("PRESETS"):
         for p in json.loads(os.environ.get("PRESET_JSON", "[]")):
             cfgs.append(p)
-    res = {"n": 0, "diff": 0, "cases": []}
+    res = {"n": 0, "diff": rb, "raw_econ_diff": rb, "cases": []}
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         pg = b.new_page(viewport={"width": 1280, "height": 900})
