@@ -329,7 +329,7 @@
       step(S, '중개보수 상한', '거래금액 × ' + pct(rate, 2) + (cap != null && amt * rate > cap ? ' → 한도액 적용' : ''), fee, law(rid));
       N.push('중개보수는 중개의뢰인 쌍방이 각각 냅니다. 위 금액은 한쪽이 내는 상한이며, 실제 금액은 이 범위에서 협의해 정합니다(' + law('brk.sale').replace(/, 별표 1$/, '') + ').');
       N.push('부가가치세는 중개보수와 별도입니다.');
-      if (o.kind === 'house') N.push('주택 중개보수는 중개사무소가 있는 시·도의 조례로 정합니다. 위 상한요율은 공인중개사법 시행규칙 별표 1의 범위입니다(' + R.laws.gbOrd.name + ' 등).');
+      if (o.kind === 'house') N.push('주택 중개보수의 한도는 별표 1의 범위에서 중개사무소가 있는 시·도의 조례로 정합니다(' + law('brk.sale').replace(/제1항, 별표 1$/, '제1항·제3항') + '). 위 요율은 별표 1의 상한입니다.');
       return { total: fee, items: [['중개보수 상한(한쪽)', fee]], steps: S, notes: N, amount: amt, rate: rate };
     }
 
@@ -451,7 +451,8 @@
       '.tx-card-top h4{margin:0;font-size:1rem}',
       '.tx-pend{margin:12px 0 0;padding:0 0 0 18px;font-size:.82rem;color:var(--muted);line-height:1.6}',
       '.tx-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}',
-      '@media (max-width:860px){.tx-grid{grid-template-columns:minmax(0,1fr)}}',
+      '.tx-mini{display:none}',
+      '@media (max-width:860px){.tx-grid{grid-template-columns:minmax(0,1fr)}.tx-mini{display:block;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--accent);color:var(--bg);font-weight:600;font-size:.92rem;text-decoration:none;text-align:center}}',
       '@media (max-width:560px){.tx-card{padding:15px}.tx-form{grid-template-columns:minmax(0,1fr)}.tx-total b{font-size:1.75rem}',
       '.tx-steps thead{display:none}.tx-steps,.tx-steps tbody,.tx-steps tr,.tx-steps td{display:block;width:100%;box-sizing:border-box}',
       '.tx-steps tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}',
@@ -564,8 +565,10 @@
     fc.appendChild(form); grid.appendChild(fc);
     var out = el('div', 'tx-out'); oc.appendChild(out); grid.appendChild(oc);
     root.appendChild(grid);
+    var mini = el('a', 'tx-mini'); mini.href = '#taxcalc/' + tab; fc.appendChild(mini);
+    mini.addEventListener('click', function (e) { e.preventDefault(); oc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     var last = null, timer = null;
-    function go() { timer = null; try { last = run(F); } catch (e) { last = { err: '계산하지 못했습니다: ' + e.message }; } result(out, last, tab, title); fit(); }
+    function go() { timer = null; try { last = run(F); } catch (e) { last = { err: '계산하지 못했습니다: ' + e.message }; } result(out, last, tab, title); mini.textContent = last && !last.err ? title.replace(/ 계산 결과.*$/, '') + ' 합계 ' + wonTxt(last.total) + ' · 계산 단계 보기' : '입력값을 확인해 주세요'; fit(); }
     form.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(go, 120); });
     form.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(go, 30); });
     go();
