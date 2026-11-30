@@ -1229,7 +1229,7 @@ def job_onbid(mode):
 def job_bunyang(mode):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import fetch_bunyang  # noqa: E402
-    r = fetch_bunyang.probe() if mode == "probe" else fetch_bunyang.run()
+    r = fetch_bunyang.probe() if mode == "probe" else fetch_bunyang.probe2() if mode == "probe2" else fetch_bunyang.run()
     LOG["jobs"].setdefault("bunyang_" + mode if mode != "run" else "bunyang", {}).update(result=r)
 
 
@@ -2309,6 +2309,7 @@ RUN = {
     "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
     "hpi_probe": job_hpi_probe,
     "bunyang_probe": lambda: job_bunyang("probe"),
+    "bunyang_probe2": lambda: job_bunyang("probe2"),
     "bunyang": lambda: job_bunyang("run"),
     "poi_probe": job_poi_probe,
     "poi_pages": job_poi_pages,

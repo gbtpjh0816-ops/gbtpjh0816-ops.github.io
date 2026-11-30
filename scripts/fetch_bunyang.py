@@ -237,6 +237,98 @@ def probe():
     return {"calls": CALLS}
 
 
+def lh_items(j):
+    out = []
+    if isinstance(j, list):
+        for blk in j:
+            if isinstance(blk, dict):
+                for v in blk.values():
+                    if isinstance(v, list) and v and isinstance(v[0], dict) and "PAN_ID" in v[0]:
+                        out += v
+    return out
+
+
+def lh_sch(j):
+    if isinstance(j, list):
+        for blk in j:
+            if isinstance(blk, dict) and blk.get("dsSch"):
+                return blk["dsSch"][0]
+    return None
+
+
+def probe2():
+    """두 번째 확인: LH 목록의 날짜 조건 이름·형식과 가장 이른 공고, 활용가이드(참고문서) 내용, 청약홈 기능별 전체 건수와 가장 이른 모집공고일."""
+    DIR.mkdir(parents=True, exist_ok=True)
+    out = {"run": NOW.isoformat(), "docs": {}, "lh": {}, "ch": {}}
+    for pk, fid in (("15058530", "FILE_000000003670683"), ("15057999", "FILE_000000007772400"), ("15056765", "FILE_000000003594643")):
+        o = out["docs"][pk] = {}
+        for u in ("https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=1" % fid,
+                  "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=1&insertDataPrcus=N" % fid):
+            try:
+                st, b = http(u, tries=2, timeout=90)
+                o.setdefault("tries", []).append([u.split("?")[1], st, len(b), b[:60].decode("latin-1")])
+                if st == 200 and b[:2] == b"PK":
+                    o["text"] = docx_text(b)[:80000]
+                    break
+            except Exception as e:  # noqa: BLE001
+                o.setdefault("tries", []).append([u.split("?")[1], hide(e)[:200]])
+        print("DOC", pk, o.get("tries"), len(o.get("text", "")), flush=True)
+    t0 = NOW.strftime("%Y%m%d")
+    tests = {
+        "st_ed_ymd": {"PAN_ST_DT": "20251201", "PAN_ED_DT": t0},
+        "st_ed_dot": {"PAN_ST_DT": "2025.12.01", "PAN_ED_DT": NOW.strftime("%Y.%m.%d")},
+        "nt_clsg_ymd": {"PAN_NT_ST_DT": "20251201", "CLSG_DT": t0},
+        "st_ed_2015": {"PAN_ST_DT": "20150101", "PAN_ED_DT": t0},
+        "st_ed_2020": {"PAN_ST_DT": "20200101", "PAN_ED_DT": "20201231"},
+        "st_ed_future": {"PAN_ST_DT": "20251201", "PAN_ED_DT": "20271231"},
+        "ss_ing": {"PAN_ST_DT": "20150101", "PAN_ED_DT": t0, "PAN_SS": "접수중"},
+        "ss_pub": {"PAN_ST_DT": "20150101", "PAN_ED_DT": t0, "PAN_SS": "공고중"},
+    }
+    for nm, prm in tests.items():
+        p = {"PG_SZ": 1000, "PAGE": 1}
+        p.update(prm)
+        try:
+            st, j = call(LH, "lhLeaseNoticeInfo1/lhLeaseNoticeInfo1", p)
+            it = lh_items(j)
+            dts = sorted(x.get("PAN_NT_ST_DT") or "" for x in it)
+            cl = sorted(x.get("CLSG_DT") or "" for x in it)
+            out["lh"][nm] = {"params": prm, "status": st, "sch": lh_sch(j), "n": len(it), "all": it[0].get("ALL_CNT") if it else None,
+                             "nt_min": dts[0] if dts else None, "nt_max": dts[-1] if dts else None, "cl_min": cl[0] if cl else None, "cl_max": cl[-1] if cl else None,
+                             "ss": sorted({x.get("PAN_SS") for x in it}), "types": sorted({(x.get("UPP_AIS_TP_CD"), x.get("UPP_AIS_TP_NM"), x.get("AIS_TP_CD"), x.get("AIS_TP_CD_NM")) for x in it}),
+                             "cnp": sorted({x.get("CNP_CD_NM") for x in it})}
+        except Exception as e:  # noqa: BLE001
+            out["lh"][nm] = {"error": hide(e)}
+        print("LHQ", nm, json.dumps({k: v for k, v in out["lh"][nm].items() if k not in ("types", "cnp")}, ensure_ascii=False)[:600], flush=True)
+    # 둘째 쪽(1,000건 넘을 때 쪽 넘김이 되는지)
+    try:
+        st, j = call(LH, "lhLeaseNoticeInfo1/lhLeaseNoticeInfo1", {"PG_SZ": 1000, "PAGE": 2, "PAN_ST_DT": "20150101", "PAN_ED_DT": t0})
+        it = lh_items(j)
+        out["lh"]["page2"] = {"n": len(it), "first": it[0] if it else None, "sch": lh_sch(j)}
+    except Exception as e:  # noqa: BLE001
+        out["lh"]["page2"] = {"error": hide(e)}
+    for op in ["getAPTLttotPblancDetail", "getUrbtyOfctlLttotPblancDetail", "getRemndrLttotPblancDetail", "getPblPvtRentLttotPblancDetail", "getOPTLttotPblancDetail",
+               "getAPTLttotPblancMdl", "getUrbtyOfctlLttotPblancMdl", "getRemndrLttotPblancMdl", "getPblPvtRentLttotPblancMdl", "getOPTLttotPblancMdl"] + CH_CMPET:
+        svc = "ApplyhomeInfoCmpetRtSvc/v1/" if op in CH_CMPET else "ApplyhomeInfoDetailSvc/v1/"
+        r = out["ch"][op] = {}
+        try:
+            st, j = call(CH, svc + op, {"page": 1, "perPage": 1})
+            tot = j.get("totalCount") if isinstance(j, dict) else None
+            r["total"], r["first"] = tot, (j.get("data") or [None])[0] if isinstance(j, dict) else str(j)[:200]
+            if tot:
+                st, j2 = call(CH, svc + op, {"page": tot, "perPage": 1})
+                r["last"] = (j2.get("data") or [None])[0] if isinstance(j2, dict) else str(j2)[:200]
+            if "Detail" in op:
+                for fmt in ("%Y-%m-%d", "%Y%m%d"):
+                    st, j3 = call(CH, svc + op, {"page": 1, "perPage": 1, "cond[RCRIT_PBLANC_DE::GTE]": (NOW - timedelta(days=365)).strftime(fmt)})
+                    r["gte_" + fmt.replace("%", "")] = j3.get("matchCount") if isinstance(j3, dict) else str(j3)[:200]
+        except Exception as e:  # noqa: BLE001
+            r["error"] = hide(e)
+        print("CH", op, json.dumps(r, ensure_ascii=False)[:900], flush=True)
+    out["calls"] = CALLS
+    (DIR / "probe2.json").write_text(hide(json.dumps(out, ensure_ascii=False, indent=1)), encoding="utf-8")
+    return {"calls": CALLS}
+
+
 if __name__ == "__main__":
     mode = os.environ.get("BUNYANG", "probe")
-    print(probe() if mode == "probe" else "unknown mode")
+    print(probe() if mode == "probe" else probe2() if mode == "probe2" else "unknown mode")
