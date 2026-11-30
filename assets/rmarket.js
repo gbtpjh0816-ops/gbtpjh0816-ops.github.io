@@ -409,7 +409,7 @@
   function srcOf(set, extra) {
     if (!set) return '';
     var s = set.src || {}, lab = labOf(set.p);
-    return '자료: ' + s.org + ' 「' + s.stat + '」' + (s.tbl ? '(' + s.via + ' ' + s.tbl + ')' : s.via ? '(' + s.via + ')' : '') + ', ' + lab(set.last) + ' 기준' + (extra ? '. ' + extra : '');
+    return '자료: ' + s.org + ' 「' + s.stat + '」' + (s.tbl ? '(' + s.via + ' ' + s.tbl + ')' : s.via ? '(' + s.via + ')' : '') + ', ' + lab(set.last) + ' 기준' + (set.note ? '. ' + set.note : '') + (extra ? '. ' + extra : '');
   }
   function lastT(set) { return set ? set.last : null; }
   // 17개 시도 타일 지도: vals {코드: {v, tip:[[k,v]]}}, o {nat, fmt, d, unit, diffU, sel, go, none}
@@ -421,6 +421,7 @@
     Object.keys(TILE).forEach(function (code) {
       var p = TILE[code], x = vals[code], g = x && x.v != null && natR != null ? rr(rr(x.v, o.d) - natR, o.d) : null;
       var b = el('div', 'ec-tile ' + (x && x.v != null ? (natR == null ? 'pr-0' : lvl(o.flip ? -g : g, gm)) : 'none') + (code === o.sel ? ' sel' : ''));
+      if (x && x.merged) x = { none: '전남광주(통합)로 공표' };
       b.setAttribute('role', 'listitem');
       b.style.gridColumn = String(p[0] + 1); b.style.gridRow = String(p[1] + 1);
       b.appendChild(el('b', 'ec-tile-n', FULLN[code]));
@@ -435,7 +436,7 @@
           b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.go(code); } });
         }
         bindTip(map, b, { title: FULLN[code], rows: x.tip || [] });
-      } else b.appendChild(el('span', 'ec-tile-x', o.none || '공표 값 없음'));
+      } else b.appendChild(el('span', 'ec-tile-x', (x && x.none) || o.none || '공표 값 없음'));
       map.appendChild(b);
     });
     var lg = el('div', 'ec-pr-lg');
@@ -447,7 +448,7 @@
   }
   function mapReads(vals, o) { // 지도 읽기: 전국 값, 전국보다 높은·낮은 곳 수, 1·17위, 고른 지역 순위
     var L = [], G = window.GBR; if (!G) return L;
-    var its = Object.keys(vals).filter(function (k) { return TILE[k] && vals[k] && vals[k].v != null; }).map(function (k) { return { k: k, name: FULLN[k], v: rr(vals[k].v, o.d) }; });
+    var its = Object.keys(vals).filter(function (k) { return TILE[k] && vals[k] && vals[k].v != null && !vals[k].merged; }).map(function (k) { return { k: k, name: FULLN[k], v: rr(vals[k].v, o.d) }; });
     if (its.length < 3) return L;
     if (o.nat != null) L.push(o.when + ' 전국 ' + jo(o.what, '은', '는') + ' **' + o.fmt(o.nat) + '**');
     var natR = o.nat == null ? null : rr(o.nat, o.d);
@@ -590,7 +591,7 @@
   // 지역 고르기(시도 + 공표하면 시군구): 돌려주는 get()은 고른 지역 코드
   function regPicker(box, sg, val, label) {
     var sd0 = /^\d{2}$/.test(val) ? val : (sggSido(val) || '37');
-    var s1 = selOf([['00', '전국']].concat(SIDO), sd0, label || '시도');
+    var s1 = selOf([['00', '전국']].concat(SIDO, [['19', '전남광주(통합)']]), sd0, label || '시도');
     box.appendChild(s1);
     var s2 = null;
     function fill() {
@@ -737,13 +738,14 @@
     var hasS = C.sgg && SGG[cat] && SGG[cat].sets[id];
     var R0 = st.reg;
     if (!/^\d{2}$/.test(R0) && !(hasS && SGG[cat].sets[id].r[R0])) R0 = sggSido(R0) || '37';
-    if (R0 === '19') R0 = '36';
+
     var redraw = function () { show(cur); };
     var maps = C.maps.filter(function (x) { return !(set.stock && (x[0] === 's12y' || x[0] === 'sum12')); });
     var mm = pk.mm && maps.some(function (x) { return x[0] === pk.mm; }) ? pk.mm : maps[0][0];
     // 1. 17개 시도 지도
     var vals = {};
     SIDO.forEach(function (r) { var v = valAt(meas(cat, id, r[0], mm), LT); if (v != null) vals[r[0]] = { v: v, tip: tipRows(cat, id, r[0], LT).concat(mm === 'cum12' || mm === 's12y' || mm === 'sum12' ? [[mName(set, mm).replace(set.nm + ' ', ''), mFmt(set, mm)(v)]] : []) }; });
+    ['24', '36'].forEach(function (r) { if (!vals[r] && valAt(meas(cat, id, '19', mm), LT) != null) vals[r] = { merged: true }; });
     var natV = valAt(meas(cat, id, '00', mm), LT), fm = mFmt(set, mm), dd = mD(set, mm);
     var chipRows = C.groups.map(function (g) { return [(g.auto ? autoOpts(cat) : g.opts).filter(function (o) { return setOf(cat, C.idOf(Object.assign({}, pk, (function () { var x = {}; x[g.key] = o[0]; return x; })()))); }), pk[g.key], function (v) { pk[g.key] = v; keepY(redraw); }, g.label]; }).filter(function (x) { return x[0].length > 1; });
     if (maps.length > 1) chipRows.push([maps, mm, function (v) { pk.mm = v; keepY(redraw); }, '지도 값']);
@@ -761,8 +763,10 @@
     screenBar(body, { sgg: sgO, years: yearsOf(['00', R0].map(function (r) { return ser(cat, id, r); })) });
     var regs = cmpRegs(R0), nm = rn(R0);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
-    var sdOf = function (r) { return /^\d{2}$/.test(r) ? (r === '19' ? '36' : r) : (sggSido(r) || '37'); };
-    var okReg = function (r) { return ser(cat, id, r) ? r : sdOf(r); }; // 시군구 값이 없는 계열은 그 시도
+    // 고른 지역에 이 계열 값이 없으면: 시군구 → 그 시도, 광주·전남 ↔ 전남광주(통합, 2026년 7월 출범), 그래도 없으면 전국
+    var alt = function (r, f) { if (f(r)) return r; var sd = /^\d{2}$/.test(r) ? r : sggSido(r); if (sd && sd !== r && f(sd)) return sd; if ((sd === '24' || sd === '36') && f('19')) return '19'; if (sd === '19' && f('36')) return '36'; return '00'; };
+    var sdOf = function (r) { return alt(/^\d{2}$/.test(r) ? r : (sggSido(r) || '37'), function (x) { return /^\d{2}$/.test(x) && !!ser(cat, id, x); }); };
+    var okReg = function (r) { return alt(r, function (x) { return !!ser(cat, id, x); }); };
     var types = (C.typesOf ? C.typesOf(pk) : C.types || []).filter(function (ty) { return ty.opts.filter(function (o) { return setOf(cat, o[0]) && ser(cat, o[0], sdOf(R0)); }).length >= 2; });
     // 4-1. 지역 비교선: 지수·비율은 공표 값, 건수·잔액은 지역끼리 견줄 수 있게 증감률
     qcard(cards, { key: cat + ':line:' + id, sgg: sgO, wide: true, render: function (q) {
@@ -899,7 +903,7 @@
     return L;
   }
   function overview(body) {
-    var R0 = /^\d{2}$/.test(st.reg) ? st.reg : (sggSido(st.reg) || '37'); if (R0 === '19') R0 = '36';
+    var R0 = /^\d{2}$/.test(st.reg) ? st.reg : (sggSido(st.reg) || '37');
     var nm = rn(R0), redraw = function () { keepY(function () { show(''); }); };
     var newest = null;
     KP.forEach(function (k) { var s = setOf(k[0], k[1]); if (s && (!newest || s.last > newest)) newest = s.last; });
@@ -945,9 +949,9 @@
     KP.forEach(function (k) {
       var set = setOf(k[0], k[1]); if (!set) return;
       var lt = set.last, lab = labOf(set.p);
-      var cells = [k[2] + (set.uu ? '(' + set.uu + ')' : ''), lab(lt)].concat(cmp.map(function (r) { var v = valAt(ser(k[0], k[1], r), lt); return v == null ? '–' : fmt(v, set.d); }));
+      var cells = [k[2] + (set.uu ? ' · ' + set.uu : ''), lab(lt)].concat(cmp.map(function (r) { var v = valAt(ser(k[0], k[1], r), lt); return v == null ? '–' : fmt(v, set.d); }));
       rows.push({ cells: cells });
-      k[3].forEach(function (m) { rows.push({ cells: ['　' + dWord(set, m, 0).replace(/[+−]?0(\.0+)?%?(p)?$/, '').replace(/보다 $/, '보다(차이)').trim(), lab(lt)].concat(cmp.map(function (r) { var v = valAt(meas(k[0], k[1], r, m), lt); return v == null ? '–' : (m === 'y1d' ? sg(v, set.d) + (set.uu === '%' ? '%p' : '') : mFmt(set, m)(v)); })) }); });
+      k[3].forEach(function (m) { rows.push({ cells: ['　' + { m1: set.p === 'Q' ? '전분기 대비' : '전월 대비', y1: '1년 전 대비', cum12: '최근 12개월 누적', s12y: '최근 12개월 합계 1년 전 대비', y1d: '1년 전 대비 증감' }[m], lab(lt)].concat(cmp.map(function (r) { var v = valAt(meas(k[0], k[1], r, m), lt); return v == null ? '–' : (m === 'y1d' ? sg(v, set.d) + (set.uu === '%' ? '%p' : '') : mFmt(set, m)(v)); })) }); });
     });
     fullTable(cards, { title: rn(R0) + '·' + cmp.slice(1).map(rn).join('·') + ' 주요 지표 비교', sub: '지표마다 가장 최근 공표 시점의 값입니다. 지역 값이 공표되지 않는 지표는 –로 둡니다.', head: head, rows: rows,
       srcText: '자료: 국가통계포털(한국부동산원·국토교통부), 한국은행 경제통계시스템',

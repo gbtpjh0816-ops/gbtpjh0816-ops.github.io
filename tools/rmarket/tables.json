@@ -1704,6 +1704,7 @@
    "cat": "supply",
    "id": "unsold",
    "stock": true,
+   "nat_econ": "unsold",
    "tbl": "DT_MLTM_2082",
    "prd": "M",
    "reg": "C1",

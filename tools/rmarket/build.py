@@ -119,9 +119,19 @@ def region_tree(meta, obj):
     up = {c: u for c, _n, u in its}
     nm = {c: n for c, n, _u in its}
     out = {}
+
+    def under_sido(c):  # 다른 시도 아래에 있는 항목(예: 경기 › 동부1권 › 광주)은 시도가 아니다
+        x, g = up.get(c), 0
+        while x and x in nm and g < 8:
+            if nm[x] in SIDO_OF or nm[x] in JG:
+                return True
+            x, g = up.get(x), g + 1
+        return False
     for c, n, u in its:
         if n in NAT and (not u or u not in nm):
             out[c] = ("00", "전국", None, 0)
+        elif (n in SIDO_OF or n in JG) and under_sido(c):
+            continue
         elif n in SIDO_OF:
             out[c] = (SIDO_OF[n], dict((x[0], x[1]) for x in SIDO)[SIDO_OF[n]], SIDO_OF[n], 1)
         elif n in JG:
@@ -303,6 +313,14 @@ def main():
                 report.append((sd["id"], "없음(%s)" % sd["tbl"]))
                 continue
             main_, sgg, names = got
+            if sd.get("nat_econ") and "00" not in main_:  # 표에 전국 줄이 없으면 한국은행 경제통계시스템의 같은 통계(국토교통부 자료) 전국 값
+                try:
+                    ee = json.loads((ROOT / "data" / "ecos" / "econ.json").read_text(encoding="utf-8"))["reg"][sd["nat_econ"]]
+                    x = ee["regions"]["전국"]
+                    main_["00"] = {t: v for t, v in zip(x["t"], x["v"])}
+                    sd = dict(sd, note=(sd.get("note", "") + " " if sd.get("note") else "") + "전국 값은 한국은행 경제통계시스템 「%s」(%s)" % (ee["name"], ee["stat"]))
+                except (OSError, ValueError, KeyError):
+                    pass
             ks = [k for k in (sd.get("tbls") or [sd.get("key") or "%s_%s" % (sd["tbl"], sd["prd"])]) if cache.get(k) and cache[k][1]]
             meta = cache[ks[-1]][1]
             tbls = []

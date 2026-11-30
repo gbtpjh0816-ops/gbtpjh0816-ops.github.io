@@ -100,7 +100,7 @@ deal("l_a", "DT_408_2006_S0003", "토지 거래 면적", "면적", "천㎡", sho
 deal("pl_n", "DT_408_2006_S0016", "순수토지 거래량", "필지", "필지", short="순수토지")
 deal("b_n", "DT_408_2006_S0028", "건축물 거래량", "동(호)수", "동(호)", short="건축물")
 SP, UP = "미분양주택현황", "주택건설실적통계"
-sets.append({"cat": "supply", "id": "unsold", "stock": True, "tbl": "DT_MLTM_2082", "prd": "M", "reg": "C1", "sgg_obj": "C2", "nm": "미분양주택", "short": "미분양주택", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": SP})
+sets.append({"cat": "supply", "id": "unsold", "stock": True, "nat_econ": "unsold", "tbl": "DT_MLTM_2082", "prd": "M", "reg": "C1", "sgg_obj": "C2", "nm": "미분양주택", "short": "미분양주택", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": SP})
 sets.append({"cat": "supply", "id": "unsold_done", "stock": True, "key": "DT_MLTM_5328_M", "tbl": "DT_MLTM_5328", "prd": "M", "reg": "C1", "sgg_obj": "C2", "nm": "준공 후 미분양주택", "short": "준공 후 미분양", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": SP})
 sets.append({"cat": "supply", "id": "permit", "tbl": "DT_MLTM_1946", "prd": "M", "reg": "C3", "fix": {"C2": "13102871089B.0001"}, "ytd": True, "nm": "주택 인허가 실적", "short": "인허가", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP, "note": "월별 누계를 화면이 달마다 나눔"})
 sets.append({"cat": "supply", "id": "start", "tbl": "DT_MLTM_5386", "prd": "M", "reg": "C3", "fix": {"C2": "13102766971B.0001"}, "nm": "주택 착공 실적", "short": "착공", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP})
