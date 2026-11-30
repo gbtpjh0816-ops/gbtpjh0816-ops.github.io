@@ -658,6 +658,16 @@
     else if (id === 'rx-stats') parts.push('지표마다 최근 연도');
     Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
   }
+  var SCRK = null;
+  function kqcard(c, id) { // 산업분류별 분석 카드마다: 지역·마지막 연도
+    if (!Q || !id) return;
+    if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1;
+    var r = BY[kst.rid], scr = SCRK || { rid: kst.rid, y1: kst.y1 }, sr = BY[scr.rid] || r, ys = (IDX.years[kst.ds] || []).slice(), ly = ys[ys.length - 1];
+    var y1 = kst.y1 && ys.indexOf(kst.y1) >= 0 ? kst.y1 : ly, f = regFields(kst.rid);
+    f.push({ k: 'y1', label: '마지막 연도', opts: ys.slice().reverse().map(function (y) { return [y, y + '년']; }), v: y1 });
+    Q.card(c, { key: 'ks', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: { sd: sr.level === 2 ? sr.parent : sr.id, s: sr.level === 2 ? sr.id : '', y1: String(scr.y1 && ys.indexOf(scr.y1) >= 0 ? scr.y1 : ly) },
+      label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); } });
+  }
   function ghostRegion(body) { // 지역·기간을 따로 고른 카드만 그 조건으로 다시 그린다
     if (!Q) return;
     Q.ghost('rx', body, function (g) { render(g); }, function (v) {
@@ -3816,6 +3826,7 @@
     var need = [FILES[kst.rid] ? null : region(kst.rid)];
     var R = BY[kst.rid];
     if (R && R.level === 2 && !FILES['37'] && R.parent === '37') need.push(region('37'));
+    if (Q) { var ovk = Q.ov('ks'); Object.keys(ovk).forEach(function (k) { var x = ovk[k].s || ovk[k].sd; if (x && BY[x] && !FILES[x]) { need.push(region(x)); if (BY[x].parent === '37') need.push(region('37')); } }); } // 카드에서 따로 고른 지역
     Promise.all(need).then(function () {
       var dsl = kDsList(kst.rid);
       if (!dsl.length) { main.appendChild(el('p', 'note', '이 지역에는 업종별 통계가 없습니다.')); return; }
@@ -3852,13 +3863,23 @@
       if (lvAll.length) ctl.appendChild(el('p', 'note', DS[kst.ds].name + '는 ' + (BY[kst.rid].level === 2 ? '시군구' : '이 지역') + '에서 ' + lvs[lvs.length - 1][1] + '까지 공표됩니다' + (BY[kst.rid].level === 2 ? '(시군구 세세분류는 국가통계포털에 공표되지 않음). 세세분류는 시도·권역·전국을 고르면 볼 수 있습니다.' : '.')));
     }
 
-    function drawMain() {
-      main.textContent = '';
-      if (ro) ro.disconnect();
+    function drawMain(host) { // host: 카드별 조건으로 다시 그릴 보이지 않는 칸
+      XQ = kqcard; XSEEN = {};
+      try { drawMain0(host); } finally { XQ = null; }
+      if (!host && Q) Q.ghost('ks', main, function (g) { drawMain(g); }, function (v) {
+        var sv = { rid: kst.rid, y1: kst.y1, ds: kst.ds, lv: kst.lv, sel: kst.sel }; SCRK = sv;
+        var id = v.s || v.sd; if (id && BY[id] && FILES[id]) { kst.rid = id; kst.sel = null; var dl = kDsList(id); if (dl.indexOf(kst.ds) < 0) kst.ds = dl[0]; var lv = kLevels(block(id, kst.ds)); if (!lv.some(function (l) { return l[0] === kst.lv; })) kst.lv = lv[lv.length - 1][0]; }
+        if (v.y1) kst.y1 = +v.y1;
+        return function () { kst.rid = sv.rid; kst.y1 = sv.y1; kst.ds = sv.ds; kst.lv = sv.lv; kst.sel = sv.sel; SCRK = null; };
+      });
+    }
+    function drawMain0(host) {
+      var M0 = host || main; M0.textContent = '';
+      if (ro && !host) ro.disconnect();
       var K = kCalc(), rows = K.rows, ok = rows.filter(function (o) { return o.e1 != null; }), hid = rows.length - ok.length;
       var Rn = kst.rid === '00' ? '전국' : fullName(BY[kst.rid]), LVn = kLvName(kst.lv), scope = kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, K.ds) : '전체 산업';
       function zoomTo(c) { kst.dae = c || ''; if (kst.dae && kst.lv <= kst.dae.length) kst.lv = 6; kst.sel = null; setHash(); drawCtl(); drawMain(); var t = document.getElementById('ks-tree'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      var grid = el('div', 'charts'); main.appendChild(grid);
+      var grid = el('div', 'charts'); M0.appendChild(grid);
       // 요약
       var sum = ok.reduce(function (s, o) { return s + o.e1; }, 0);
       var spec = ok.filter(function (o) { return o.lq != null && o.lq >= 1.25 && o.sh >= 0.1; });
