@@ -2,15 +2,23 @@
  "type": "rh",
  "name": "연립다세대 매매",
  "mode": "full",
- "run": "2026-11-30T09:30:38.910039+09:00",
+ "run": "2026-11-30T22:04:02.569634+09:00",
  "first": "200601",
  "last": "202611",
  "page_rows": 1000,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "sgg": 256,
+ "calls": 9607,
+ "pairs_done": 9606,
+ "rows_new": 282823,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <returnAuthMsg>등록되지 않은 서비스키</returnAuthMsg>   <returnReasonCode",
- "pairs_todo": 8032,
- "pairs_all": 8032
+ "stopped": "시간 한도(320분)",
+ "pairs_todo": 64545,
+ "pairs_all": 64545,
+ "kept_old": [],
+ "coverage": {
+  "done": 9606,
+  "all": 64545,
+  "complete": false
+ },
+ "finished": "2026-12-01T03:24:27.512076+09:00"
 }
