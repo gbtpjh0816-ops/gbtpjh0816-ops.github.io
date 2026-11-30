@@ -118,7 +118,7 @@
         }
       }
       var taxPay = tax - cut;
-      step(S, '납부할 취득세', cut ? '산출세액 − 감면' : '산출세액', taxPay, law(rid));
+      if (cut) step(S, '납부할 취득세', '산출세액 − 감면', taxPay, law('acq.first'));
       step(S, '지방교육세', eduF, edu, law('acq.edu'));
       step(S, '농어촌특별세', ruralF, rural, isHouse && o.small ? law('acq.ruralExempt') : law('acq.rural'));
       if (cutRural) step(S, '농어촌특별세(감면분)', '감면세액 ' + n(cut) + '원 × 20%', cutRural, law('acq.ruralCut'));
@@ -385,7 +385,8 @@
     if ($('#tx-style')) return;
     var s = el('style'); s.id = 'tx-style';
     s.textContent = [
-      '.taxcalc{display:grid;gap:18px}',
+      '.taxcalc{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}',
+      '.tx-body,.tx-pane,.tx-tail{min-width:0}',
       '.tx-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);scrollbar-width:none}',
       '.tx-tabs::-webkit-scrollbar{display:none}',
       '.tx-tabs a{flex:1 0 auto;text-align:center;padding:9px 14px;border-radius:10px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;white-space:nowrap}',
@@ -400,7 +401,7 @@
       '.tx-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;min-width:0}',
       '.tx-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}',
       '.tx-form .wide{grid-column:1/-1}',
-      '.tx-f{display:grid;gap:5px;font-size:.84rem;color:var(--muted);min-width:0}',
+      '.tx-f{display:grid;gap:5px;align-content:start;font-size:.84rem;color:var(--muted);min-width:0}',
       '.tx-f>span{font-weight:600;color:var(--ink)}',
       '.tx-f small{font-size:.76rem;color:var(--muted);line-height:1.45}',
       '.tx-f input,.tx-f select,.tx-f textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;min-width:0}',
@@ -411,7 +412,7 @@
       '.tx-chk input{margin:2px 0 0;width:17px;height:17px;flex:0 0 auto;accent-color:var(--accent)}',
       '.tx-chk small{display:block;color:var(--muted);font-size:.76rem}',
       '.tx-sep{grid-column:1/-1;margin:6px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-size:.8rem;font-weight:700;letter-spacing:.03em;color:var(--accent)}',
-      '.tx-out{display:grid;gap:14px}',
+      '.tx-out{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}','.tx-out>*{min-width:0}',
       '.tx-total{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent-soft) 85%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line))}',
       '.tx-total span{font-size:.84rem;color:var(--muted);font-weight:600}',
       '.tx-total b{font-family:var(--f-display);font-size:2.1rem;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}',
@@ -436,10 +437,10 @@
       '.tx-acts .btn{font-size:.86rem}',
       '.tx-disc{margin:0;font-size:.82rem;color:var(--muted);line-height:1.55;padding:10px 14px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 10px 10px 0;text-wrap:pretty}',
       '.tx-law h4{margin:0 0 6px;font-size:1rem}',
-      '.tx-lawt{width:100%;border-collapse:collapse;font-size:.82rem}',
+      '.tx-lawt{width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed}','.tx-lawt td{overflow-wrap:anywhere}','.tx-lawt td:first-child{white-space:normal;font-weight:500}',
       '.tx-lawt th{text-align:left;font-size:.74rem;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}',
       '.tx-lawt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}',
-      '.tx-lawt td.val{font-variant-numeric:tabular-nums;white-space:normal;min-width:110px}',
+      '.tx-lawt td.val{font-variant-numeric:tabular-nums}',
       '.tx-lawt td.ok{color:var(--muted);font-size:.76rem}',
       '.tx-lawt .grp td{background:var(--accent-soft);font-weight:700;color:var(--ink)}',
       '.tx-laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:0 0 14px}',
@@ -454,7 +455,7 @@
       '@media (max-width:560px){.tx-card{padding:15px}.tx-form{grid-template-columns:minmax(0,1fr)}.tx-total b{font-size:1.75rem}',
       '.tx-steps thead{display:none}.tx-steps,.tx-steps tbody,.tx-steps tr,.tx-steps td{display:block;width:100%;box-sizing:border-box}',
       '.tx-steps tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}',
-      '.tx-steps td{border:0;padding:0}.tx-steps td.k{grid-column:1}.tx-steps td.v{grid-column:2;grid-row:1}.tx-steps td.f,.tx-steps td.b{grid-column:1/-1}',
+      '.tx-steps td.k{white-space:normal}.tx-steps td{border:0;padding:0}.tx-steps td.k{grid-column:1}.tx-steps td.v{grid-column:2;grid-row:1}.tx-steps td.f,.tx-steps td.b{grid-column:1/-1}',
       '.tx-steps tr.sum{border-top:2px solid var(--ink);border-bottom:0}.tx-steps tr.sum td{border:0}',
       '.tx-lawt thead{display:none}.tx-lawt,.tx-lawt tbody,.tx-lawt tr,.tx-lawt td{display:block;width:100%;box-sizing:border-box}.tx-lawt tr{padding:8px 0;border-bottom:1px solid var(--line)}.tx-lawt td{border:0;padding:2px 0}.tx-lawt .grp td{padding:6px 8px;border-radius:8px}}'
     ].join('\n');
@@ -597,7 +598,7 @@
       sep(f, '주택 수·중과 판정');
       F.owner = field(f, { key: 'owner', label: '취득자', type: 'select', value: 'person', opts: [['person', '개인'], ['corp', '법인']] });
       F.houses = field(f, { key: 'houses', label: '취득 후 1세대 주택 수(이번 주택 포함)', type: 'select', value: '1', opts: [['1', '1주택'], ['2', '2주택'], ['3', '3주택'], ['4', '4주택 이상']] });
-      F.std = field(f, { key: 'std', label: '시가표준액(공시가격)', type: 'money', value: '', help: '중과 제외(수도권 1억원·수도권 밖 2억원 이하) 판정과 증여 중과(3억원 이상) 판정에 씁니다. 비우면 과세표준으로 봅니다.' });
+      F.std = field(f, { key: 'std', label: '시가표준액(공시가격)', type: 'money', value: '', wide: true, help: '중과 제외(수도권 1억원·수도권 밖 2억원 이하) 판정과 증여 중과(3억원 이상) 판정에 씁니다. 비우면 과세표준으로 봅니다.' });
       F.area = field(f, { key: 'area', label: '전용면적(㎡)', type: 'num', value: '84' });
       F.small = check(f, { key: 'small', label: '국민주택 규모 이하 주택', value: true, help: '「주택법」 제2조제6호 국민주택 규모 이하이면 농어촌특별세 비과세' });
       F.temp2 = check(f, { key: 'temp2', label: '일시적 2주택(종전 주택을 기간 안에 처분)', help: '처분 기간 3년(종전·신규 주택 모두 조정대상지역이면 2년)' });
@@ -630,8 +631,8 @@
     return panel(root, 'tr', '양도소득세 계산 결과', function (f) {
       var F = {};
       F.asset = field(f, { key: 'asset', label: '양도 자산', type: 'select', value: 'house', wide: true, opts: [['house', '주택(부수 토지 포함)'], ['presale', '주택 분양권'], ['land', '토지(사업용)'], ['nonbiz', '비사업용 토지'], ['bldg', '주택 외 건물(상가 등)']] });
-      F.sell = field(f, { key: 'sell', label: '양도가액', type: 'money', value: '900,000,000' });
-      F.buy = field(f, { key: 'buy', label: '취득가액', type: 'money', value: '500,000,000' });
+      F.sell = field(f, { key: 'sell', label: '양도가액', type: 'money', value: '1,500,000,000' });
+      F.buy = field(f, { key: 'buy', label: '취득가액', type: 'money', value: '800,000,000' });
       F.cost = field(f, { key: 'cost', label: '필요경비', type: 'money', value: '20,000,000', wide: true, help: '취득세·중개보수·자본적 지출 등 증빙이 있는 비용' });
       F.acqDate = field(f, { key: 'acqDate', label: '취득일', type: 'date', value: '2018-03-15' });
       F.sellDate = field(f, { key: 'sellDate', label: '양도일', type: 'date', value: today() });
@@ -753,7 +754,8 @@
     var lw = el('div', 'tx-laws');
     Object.keys(R.laws).forEach(function (k) { var L = R.laws[k], a = el('a'); a.href = lawUrl(L.url); a.target = '_blank'; a.rel = 'noopener'; a.appendChild(el('b', null, L.name)); a.appendChild(el('span', null, L.version + (L.effective ? ' · 시행 ' + dot(L.effective) : ''))); lw.appendChild(a); });
     c.appendChild(lw);
-    var wrap = el('div', 'tx-scroll'), t = el('table', 'tx-lawt'), th = el('thead'), hr = el('tr');
+    var wrap = el('div', 'tx-scroll'), t = el('table', 'tx-lawt'), th = el('thead'), hr = el('tr'), cg = el('colgroup');
+    [23, 28, 16, 9, 8, 16].forEach(function (w) { var c = el('col'); c.style.width = w + '%'; cg.appendChild(c); }); t.appendChild(cg);
     ['항목', '값', '근거 조문', '현행본 시행일', '확인일', '확인 방법'].forEach(function (h) { hr.appendChild(el('th', null, h)); }); th.appendChild(hr); t.appendChild(th);
     var tb = el('tbody'), G = { acq: '취득세', tr: '양도소득세', prop: '재산세', cre: '종합부동산세', brk: '중개보수' }, last = '';
     var rows = [];
@@ -854,4 +856,7 @@
       load().then(function () { if (!built) build(); select(String(param || '').split('/')[0] || 'acq'); }).catch(function () { root.textContent = ''; root.appendChild(el('p', 'note', '법령 기준표를 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.')); });
     }
   };
+  // site.js가 먼저 화면을 띄운 경우
+  var h0 = ''; try { h0 = decodeURIComponent(location.hash.slice(1)); } catch (e) { h0 = ''; }
+  if (h0 === 'taxcalc' || h0.indexOf('taxcalc/') === 0) window.GBTX.show(h0.split('/')[1] || '');
 })();
