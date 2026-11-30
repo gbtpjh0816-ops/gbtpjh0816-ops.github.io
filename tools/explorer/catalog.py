@@ -8,7 +8,6 @@
 """
 import json
 import re
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -520,7 +519,7 @@ for d in DS:
             MEMS[mkey[sig]] = d["mem"]
         d["mem"] = "#" + mkey[sig]
 out = {
-    "built": date.today().isoformat(),
+    "built": max(str(x)[:10] for x in [E["meta"]["built"], PR["meta"]["built"], RT["built"], POP["meta"]["built"], IX["built"], SH["meta"]["fetched"], AU["built"]]),  # 자료가 바뀔 때만 목록도 바뀌게(오늘 날짜를 쓰지 않음)
     "note": "사이트가 공개하는 자료 파일만 읽어 만든 목록(tools/explorer/catalog.py). read: 원 파일 경로와 읽는 방법, rule: 분기·반기·연으로 묶는 방법(sum 합계·end 기말·avg 평균·cum 누적 변동률·wavg 가중 평균·yoy 1년 전 대비·none 묶지 않음)",
     "cats": CAT_ORDER,
     "geo": {k: GEO[k] for k in used_geo},
