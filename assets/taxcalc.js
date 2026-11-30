@@ -245,8 +245,9 @@
       var urban = o.urban ? won(base * v('prop.urban')) : 0;
       step(S, '재산세 도시지역분', o.urban ? '과세표준 × ' + pct(v('prop.urban'), 2) : '도시지역분 과세 지역 아님', urban, law('prop.urban'));
       if (kind !== 'house' && +o.prevTax > 0) {
-        var lim = +o.prevTax * v('prop.burden'), sum0 = tax + urban;
-        if (sum0 > lim) { var k = lim / sum0; tax = won(tax * k); urban = won(urban * k); step(S, '세부담 상한', '직전 연도 세액 상당액 ' + n(+o.prevTax) + ' × 150% = ' + n(lim) + '원까지(재산세·도시지역분 비율대로 줄임)', tax + urban, law('prop.burden')); }
+        var lim = won(+o.prevTax * v('prop.burden'));
+        if (tax > lim) { step(S, '세부담 상한', '직전 연도 재산세 상당액 ' + n(+o.prevTax) + ' × 150% = ' + n(lim) + '원까지 징수', lim, law('prop.burden')); tax = lim; }
+        N.push('세부담 상한은 재산세(도시지역분 제외)에만 적용했습니다. 도시지역분의 상한은 직전 연도 도시지역분 상당액으로 따로 따집니다(' + law('prop.burden') + ').');
       }
       var edu = won(tax * v('prop.edu'));
       step(S, '지방교육세', '재산세 ' + n(tax) + ' × 20%(도시지역분 제외)', edu, law('prop.edu'));
@@ -664,7 +665,7 @@
       F.bval = field(f, { key: 'bval', label: '건축물 시가표준액(소방분, 선택)', type: 'money', value: '', help: '주택은 건축물 부분 시가표준액. 건축물은 비우면 공시가격으로 봅니다.' });
       F.btype = field(f, { key: 'btype', label: '건축물 구분', type: 'select', value: 'general', opts: [['general', '일반 건축물 0.25%'], ['factory', '지정 지역 공장 0.5%'], ['luxury', '골프장·고급오락장 4%']] });
       F.stype = field(f, { key: 'stype', label: '분리과세 구분', type: 'select', value: 'farm', opts: [['farm', '전·답·과수원·목장용지·임야 0.07%'], ['other', '그 밖의 분리과세 토지 0.2%'], ['luxury', '골프장·고급오락장용 4%']] });
-      F.prevTax = field(f, { key: 'prevTax', label: '직전 연도 세액 상당액(선택)', type: 'money', value: '', help: '건축물·토지의 세부담 상한(150%) 확인용' });
+      F.prevTax = field(f, { key: 'prevTax', label: '직전 연도 재산세 상당액(선택)', type: 'money', value: '', help: '건축물·토지의 세부담 상한(150%) 확인용, 도시지역분 제외' });
       F.urban = check(f, { key: 'urban', label: '도시지역분 과세 지역(도시지역 안)', value: true });
       var sync = function () { var k = F.kind.el.value, h = k === 'house'; F.one.wrap.hidden = !h; F.prev.wrap.hidden = !h; F.btype.wrap.hidden = k !== 'bldg'; F.stype.wrap.hidden = k !== 'landSplit'; F.bval.wrap.hidden = !(h || k === 'bldg'); F.prevTax.wrap.hidden = h; };
       f.addEventListener('change', sync); sync();
