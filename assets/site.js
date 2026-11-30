@@ -941,6 +941,7 @@
       return s;
     }
     function hset(base, q) { // 화면을 다시 그리지 않고 주소만 바꾼다(같은 화면일 때만)
+      if (GHOST) return;
       var want = hpath(base, q), now = location.hash;
       var v0 = base.split('/')[0], cur = now.slice(1).split('/')[0];
       try { cur = decodeURIComponent(cur); } catch (e) { /* 그대로 */ }
@@ -982,7 +983,7 @@
     }
     /* 화면 조건 줄 끝의 「조회」 */
     function bar(rowEl, o) {
-      if (!rowEl) return null;
+      if (!rowEl || GHOST) return null;
       var key = o.key || 'q';
       var btn = rowEl.querySelector(':scope > .q-go');
       if (!btn) {
@@ -1031,8 +1032,8 @@
     /* 카드(세부 항목) 조건 띠 */
     function card(c, o) {
       if (!c) return null;
-      var key = o.key, id = o.id, own = !!ovOf(key, id) && o.own !== false;
-      c.setAttribute('data-q', key + ':' + id);
+      var key = o.key, id = o.id, own = !!ovOf(key, id) && o.own !== false, hostEl = o.host || c; // host: 카드 번호를 붙일 바깥 상자(띠는 c 안에)
+      hostEl.setAttribute('data-q', key + ':' + id);
       var old = c.querySelector(':scope > .qc'); if (old) old.remove();
       var q = el('div', 'qc' + (own ? ' own' : ''));
       var lab = el('div', 'qc-l');
@@ -1083,15 +1084,15 @@
       }
       if (o.note) { var n = el('p', 'qc-n'); n.appendChild(svgIcon('i-info')); n.appendChild(el('span', null, o.note)); q.appendChild(n); }
       function act(v) {
-        var top = c.getBoundingClientRect().top, sel = '[data-q="' + (key + ':' + id).replace(/"/g, '\\"') + '"]';
+        var top = hostEl.getBoundingClientRect().top, sel = '[data-q="' + (key + ':' + id).replace(/"/g, '\\"') + '"]';
         var base = o.base || {}, diff = null;
         if (v) { diff = {}; Object.keys(v).forEach(function (k) { if (String(base[k] == null ? '' : base[k]) !== String(v[k])) diff[k] = v[k]; }); if (!Object.keys(diff).length) diff = null; }
         var r = o.apply ? o.apply(v, diff) : (setOv(key, id, diff), o.redraw && o.redraw());
         when(r, function () {
-          var nc = document.querySelector(sel) || c;
+          var nc = document.querySelector(sel) || hostEl;
           if (nc.isConnected) {
             var d = nc.getBoundingClientRect().top - top; if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d);
-            var nq = nc.querySelector(':scope > .qc'); if (nq) { nq.classList.remove('flash'); void nq.offsetWidth; nq.classList.add('flash'); }
+            var nq = nc.querySelector('.qc'); if (nq) { nq.classList.remove('flash'); void nq.offsetWidth; nq.classList.add('flash'); }
           }
         });
       }
@@ -1100,6 +1101,23 @@
       if (o.after && o.after.parentNode === c) at = o.after.nextSibling;
       c.insertBefore(q, at);
       return q;
+    }
+    /* 카드별 조건을 화면 전체 그리기 함수로 적용: 조건을 바꾼 카드만 그 조건으로 다시 그려(같은 너비의 보이지 않는 칸에서) 제자리에 바꿔 넣는다.
+       host: 카드들이 든 상자(화면 몸통), render(box): 화면을 box에 그리는 함수, set(vals): 상태를 그 카드 조건으로 바꾸고 되돌리는 함수를 돌려준다 */
+    var GHOST = false;
+    function ghost(key, host, render, set) {
+      var o = OV[key]; if (!o || !host || !host.parentNode) return;
+      Object.keys(o).forEach(function (id) {
+        var sel = '[data-q="' + (key + ':' + id).replace(/"/g, '\\"') + '"]', real = host.querySelector(sel); if (!real) return;
+        var g = el('div', host.className); g.setAttribute('aria-hidden', 'true');
+        g.style.cssText = 'position:absolute;left:0;top:0;width:' + host.getBoundingClientRect().width + 'px;visibility:hidden;pointer-events:none;';
+        host.parentNode.appendChild(g);
+        var back = null; GHOST = true;
+        try { back = set(o[id]); render(g); } catch (e) { if (window.console) console.error(e); } finally { GHOST = false; if (typeof back === 'function') back(); }
+        var gc = g.querySelector(sel);
+        if (gc && real.parentNode) real.parentNode.replaceChild(gc, real);
+        g.remove();
+      });
     }
     function note(c, text) { // 카드 안 안내(예: 전국 단위로만 공표)
       var q = c.querySelector(':scope > .qc'), n = el('p', 'qc-n'); n.appendChild(svgIcon('i-info')); n.appendChild(el('span', null, text));
@@ -1110,7 +1128,7 @@
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
-      ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, years: years, span: span, lab: lab, scrollTo: scrollToEl };
+      ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
   })();
   window.GBQ = GBQ;
 

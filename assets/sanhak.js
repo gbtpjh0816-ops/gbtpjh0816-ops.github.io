@@ -181,6 +181,7 @@
     var top = el('div', 'card-top'); top.appendChild(el('h4', null, title)); c.appendChild(top);
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
+    qcard(c, title);
     return c;
   }
   function chartBox(c) { var b = el('div', 'chart'); c.appendChild(b); return b; }
@@ -240,7 +241,12 @@
   }
   function hero(body, eyebrow, title, lines) {
     var h = el('section', 'ec-hero sh-hero'), t = el('div', 'ec-hero-t');
-    t.appendChild(el('p', 'ec-eyebrow', eyebrow)); t.appendChild(el('h3', null, title));
+    t.appendChild(el('p', 'ec-eyebrow', eyebrow)); var h3 = el('h3', null, title); t.appendChild(h3);
+    if (Q && D) { // 요약·핵심 지표 묶음의 조건(지역은 전국과 함께 보여 줌)
+      var rnd = cur === 'rnd', lab = cur === 'lab';
+      Q.card(t, { host: h, after: h3, key: 'sanhak-' + cur, id: 'hero', title: '요약과 핵심 지표', fields: rnd ? [] : [{ k: 'reg', label: '지역', opts: D.regions.map(function (r) { return [r.k, r.name]; }), v: st.reg }],
+        base: { reg: SCRR || st.reg }, label: rnd ? '전국' : Q.lab(NM(st.reg), '전국과 비교'), note: rnd ? '이 화면의 자료는 시도 구분 없이 전국으로만 공개됩니다' : lab ? '연구소기업 자료에는 시도가 없어 특구 위치로 나눕니다' : '', redraw: redraw });
+    }
     var ul = el('ul', 'ec-sum'); lines.forEach(function (x) { var li = el('li'); String(x).split(/(\*\*[^*]+\*\*)/).forEach(function (p) { if (!p) return; if (/^\*\*[^*]+\*\*$/.test(p)) li.appendChild(el('b', null, p.slice(2, -2))); else li.appendChild(document.createTextNode(p)); }); ul.appendChild(li); }); t.appendChild(ul);
     h.appendChild(t);
     var grid = el('div', 'ec-kpis'); h.appendChild(grid);
@@ -253,13 +259,53 @@
     bar.appendChild(el('span', 'ec-bar-l', '지역'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '시도 고르기');
     D.regions.forEach(function (r) { var o = el('option', null, r.name); o.value = r.k; if (r.k === st.reg) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { st.reg = sel.value; redraw(); });
+    sel.addEventListener('change', function () { st.reg = sel.value; if (Q) Q.reg.set(st.reg); redraw(); });
     bar.appendChild(sel);
-    if (note) bar.appendChild(el('span', 'sh-reg-n', note));
-    body.appendChild(bar);
+    var nt = note ? el('span', 'sh-reg-n', note) : null;
+    if (nt) bar.appendChild(nt);
+    body.insertBefore(bar, body.firstChild); // 조건은 화면 맨 위
+    if (Q) Q.bar(bar, { key: 'sanhak-' + cur, before: nt, apply: function () { Q.reg.set(st.reg); redraw(); }, describe: function () { return NM(st.reg); } });
     return bar;
   }
   function redraw() { var y = window.scrollY; show(cur); window.scrollTo(0, y); }
+
+  /* ── 조회(assets/site.js GBQ): 카드(세부 항목)마다 지역 조건 ──
+     카드 제목에서 지역 이름을 뺀 것을 카드 번호로 쓰고, 지역을 따로 고른 카드는 그 지역으로 다시 그려 제자리에 넣는다(Q.ghost). */
+  var Q = window.GBQ;
+  var CMODE = [ // [제목(지역 이름은 @), 방식] hl: 시도 비교 막대에서 고른 지역 강조, reg: 고른 지역 자료, 'sc:상태': 범위 단추(고른 지역/전국), nat: 지역 구분 없는 자료
+    [/^17개 시도 |^지역별 |대학 산학협력 실적$|^대학 교육·연구 여건/, 'hl'], [/^특구별 연구소기업$/, 'hlz'],
+    [/^시군구 벤처기업 순위$/, 'sc:vg'], [/^벤처기업 업종/, 'sc:vi'], [/^벤처확인 시작 월별/, 'sc:vt'], [/^확인서 유효기간이 끝나는 달$/, 'sc:it'],
+    [/^센터별 입주기업$/, 'sc:bc'], [/^창업연도·입주연도별/, 'sc:bt'], [/^등록연도별 연구소기업$/, 'lz'], [/^연구소기업 명단/, 'natlist'],
+    [/^연구개발특구 (입주 기관|통계조사)|^주요 항목 20년 흐름$|^특구 연구원 학위별/, 'natp'], [/^출연\(연\) 기관별 인력$/, 'natn'], [/^대학 내 입주기업$/, 'natu'],
+    [/^자료 기준일과 범위$/, 'skip'], [/@/, 'reg'], [/공시연도별 흐름$|^산학협력 공시 학교 수 연도별$/, 'reg']];
+  function cardId(title) {
+    var t = String(title || '');
+    [NM(st.reg), bkL(bk(st.reg)), bkL(st.reg), st.reg].filter(Boolean).sort(function (a, b) { return b.length - a.length; }).forEach(function (x) { t = t.split(x).join('@'); });
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  var SEEN = {};
+  function qcard(c, title) {
+    if (!Q || !D) return;
+    var id = cardId(title), m = CMODE.filter(function (x) { return x[0].test(id); })[0], mode = m ? m[1] : 'reg';
+    if (mode === 'skip') return;
+    if (SEEN[id]) id += ' #' + (++SEEN[id]); else SEEN[id] = 1;
+    var key = 'sanhak-' + cur, scr = SCRR || st.reg, nm = NM(st.reg), regs = D.regions.map(function (r) { return [r.k, r.name]; });
+    var lab = nm, note = '', f = [{ k: 'reg', label: '지역', opts: regs, v: st.reg }];
+    if (mode === 'hl') lab = nm + ' 강조';
+    else if (mode === 'hlz') { lab = nm + ' 안 특구 강조'; note = '연구소기업 자료에는 시도가 없어 특구 위치로 나눕니다'; }
+    else if (mode.indexOf('sc:') === 0) { var sk = mode.slice(3), v = st[sk]; lab = v === 'nat' ? (sk === 'vg' ? '전국 상위 30곳(' + nm + ' 강조)' : sk === 'bc' ? '전국 상위 20곳(' + nm + ' 강조)' : '전국') : nm; }
+    else if (mode === 'lz') { lab = Q.lab('전국', st.lz || '모든 특구'); note = '연구소기업 자료에는 시도가 없어 특구로 나눕니다'; f = []; }
+    else if (mode === 'natlist') { lab = '전국'; note = '연구소기업 자료에는 시도가 없어 전국 명단을 특구·이름으로 찾습니다'; f = []; }
+    else if (mode === 'natp') { lab = '전국(특구 전체 합계)'; note = '이 자료는 연구개발특구 전체 합계로만 공개됩니다'; f = []; }
+    else if (mode === 'natn') { lab = '전국(기관별)'; note = '출연(연) 기관별 자료라 시도 구분이 없습니다'; f = []; }
+    else if (mode === 'natu') { lab = '전국'; note = '이 자료는 전국 합계로만 공개됩니다'; f = []; }
+    Q.card(c, { key: key, id: id, title: title, fields: f, base: { reg: scr }, label: lab, note: note, redraw: redraw });
+  }
+  var SCRR = null;
+  function ghostCards(body, view) { // 지역을 따로 고른 카드만 그 지역으로 다시 그린다
+    if (!Q) return;
+    Q.ghost('sanhak-' + cur, body, function (g) { SEEN = {}; view(g); }, function (v) { var s = st.reg; SCRR = s; if (v.reg) st.reg = v.reg; return function () { st.reg = s; SCRR = null; }; });
+  }
 
   /* 검색·정렬·더보기 표: head, rows(배열의 배열), o {nText, page, num:[숫자 칸 번호]} */
   function sortTable(box, head, rows, o) {
@@ -956,6 +1002,7 @@
     kpi(grid, { label: '특구 인력', when: last[0] + '년', value: fmt(last[8]), unit: '명', d: '연구원 ' + fmt(last[12]) + '명(박사 ' + fmt(last[9]) + '명)', s: '' });
     kpi(grid, { label: '출연(연) 정규직 현원', when: dt(D.meta.src.nst_staff.date), value: fmt(nstCur), unit: '명', d: '정원 ' + fmt(nstCap) + '명 · ' + N.rows.length + '곳', s: '국가과학기술연구회 소관' });
     kpi(grid, { label: '대학 내 입주기업', when: uL[0] + '년', value: fmt(uL[6]), unit: '곳', d: '기업부설연구소 ' + fmt(uL[2]) + '곳', s: '대학산학협력활동실태조사' });
+    regBar(body, '연구개발특구·출연(연)·대학 내 입주기업 자료는 시도 구분 없이 전국으로만 공개됩니다.');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
     // 1. 항목 고르기(23칸 모두)
@@ -1266,21 +1313,32 @@
 
   /* ── 틀 ─────────────────────────────────── */
   var TABS = [['', '산학연 한눈에'], ['lab', '연구소기업'], ['venture', '벤처기업'], ['innobiz', '혁신형 중소기업'], ['bi', '창업보육 입주기업'], ['rnd', '연구개발특구·출연연'], ['uni', '대학·산학협력']];
+  var regInit = false;
   function show(param) {
     root = root || $('#sanhak-root'); if (!root) return;
-    param = (param || '').split('/')[0];
+    var raw = param || '';
+    param = raw.split('/')[0];
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0) param = '';
     cur = param;
-    if (!D) { load().then(function () { if (cur === param) show(param); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '산학연 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
-    if (param === 'uni' && !UA) { loadUni().then(function () { if (cur === param) show(param); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '대학알리미 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '산학연 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (param === 'uni' && !UA) { loadUni().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '대학알리미 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (Q && (raw.indexOf('/') > 0 || !regInit)) { // 주소의 r=(시도) → 지역, 없으면 다른 메뉴에서 고른 시도
+      var hq = Q.hq(raw), want = hq.r ? Q.short(hq.r) : (!regInit && Q.reg.get() && Q.reg.get() !== '00' ? Q.short(Q.reg.get()) : '');
+      if (want && KK().indexOf(want) >= 0) st.reg = want;
+      regInit = true;
+    }
+    if (Q) Q.hset('sanhak' + (param ? '/' + param : ''), { r: Q.code(st.reg) || st.reg });
     root.textContent = '';
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '산학연 정보 화면');
-    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#sanhak' + (x[0] ? '/' + x[0] : ''); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
+    var rq = Q ? '/r=' + encodeURIComponent(Q.code(st.reg) || st.reg) : '';
+    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#sanhak' + (x[0] ? '/' + x[0] : '') + (x[0] ? rq : ''); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     root.appendChild(tabs);
     var body = el('div', 'ec-body'); root.appendChild(body);
+    var view = param === 'venture' ? ventureView : param === 'innobiz' ? innobizView : param === 'lab' ? labView : param === 'bi' ? biView : param === 'rnd' ? rndView : param === 'uni' ? uniView : overview;
     try {
-      if (param === 'venture') ventureView(body); else if (param === 'innobiz') innobizView(body); else if (param === 'lab') labView(body);
-      else if (param === 'bi') biView(body); else if (param === 'rnd') rndView(body); else if (param === 'uni') uniView(body); else overview(body);
+      SEEN = {};
+      view(body);
+      ghostCards(body, view);
     } catch (e) { body.appendChild(el('p', 'note', '화면을 그리지 못했습니다(' + e.message + ').')); if (window.console) console.error(e); }
     var nm = TABS.filter(function (x) { return x[0] === param; })[0][1], t = $('#sanhak-title'); if (t) t.textContent = nm;
     // 휴대폰 전체 메뉴: 산학연 바로 가기 가운데 지금 화면만 표시(site.js는 화면 이름 '#sanhak'만 맞춰 본다)
@@ -1301,5 +1359,5 @@
   window.GBS = { show: show };
   // site.js가 먼저 화면을 띄운 경우
   var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
-  if (h === 'sanhak' || h.indexOf('sanhak/') === 0) show(h.split('/')[1] || '');
+  if (h === 'sanhak' || h.indexOf('sanhak/') === 0) show(h.slice(7)); // 탭과 주소 조건(r=…)까지
 })();
