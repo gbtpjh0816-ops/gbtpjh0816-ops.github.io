@@ -117,14 +117,46 @@ def region_tree(meta, obj):
     return out
 
 
+TOTAL_NM = ("계", "합계", "소계", "총계")
+
+
 def build_set(sd, cache):
-    """SETS 한 줄 → (전국·시도 계열, 시군구 계열, 시군구 이름). 계열: {시점: 값}."""
-    key = "%s_%s" % (sd["tbl"], sd["prd"])
+    """SETS 한 줄 → (전국·시도 계열, 시군구 계열, 시군구 이름). 계열: {시점: 값}.
+    tbls 가 있으면 여러 표(조사 개편마다 나뉜 표)를 차례로 이어 붙인다(뒤 표가 같은 시점을 덮음)."""
+    keys = sd.get("tbls") or [sd.get("key") or "%s_%s" % (sd["tbl"], sd["prd"])]
+    main, sgg, names = {}, {}, {}
+    for key in keys:
+        got = build_one(dict(sd, key=key), cache)
+        if not got:
+            continue
+        for dst, src in ((main, got[0]), (sgg, got[1])):
+            for k, ser in src.items():
+                dst.setdefault(k, {}).update(ser)
+        names.update(got[2])
+    if not main:
+        return None
+    if sd.get("ytd"):  # 월별 누계 → 그달 값(1월은 그대로, 나머지는 전달 누계와의 차이)
+        for dst in (main, sgg):
+            for k, ser in dst.items():
+                out = {}
+                for t, v in ser.items():
+                    if t[4:6] == "01":
+                        out[t] = v
+                    elif tof(mi(t) - 1) in ser:
+                        out[t] = v - ser[tof(mi(t) - 1)]
+                dst[k] = out
+    return main, sgg, names
+
+
+def build_one(sd, cache):
+    key = sd["key"]
     if key not in cache:
         cache[key] = read_kosis(key)
     rows, meta = cache[key]
     if rows is None:
         return None
+    if sd.get("sgg_obj"):  # 시도 분류와 시군구 분류가 따로 있는 표(국토교통부 미분양)
+        return build_two(sd, rows, meta)
     robj = sd.get("reg", "C1")  # 지역 분류 열(C1, C2…)
     objs = [o[0] for o in meta["objs"]]
     tree = region_tree(meta, objs[int(robj[1:]) - 1])
@@ -148,6 +180,35 @@ def build_set(sd, cache):
             k = "%s_%s" % (sido, rc)
             sgg[k] = ser
             names[k] = [sido, show]
+    return main, sgg, names
+
+
+def build_two(sd, rows, meta):
+    objs = [o[0] for o in meta["objs"]]
+    a, b = sd.get("reg", "C1"), sd["sgg_obj"]
+    tree = region_tree(meta, objs[int(a[1:]) - 1])
+    want = sd.get("fix", {})
+    main, sgg, names, pri = {}, {}, {}, {}
+    for r in rows:
+        if any(r.get(k) != v for k, v in want.items()):
+            continue
+        v = num(r["DT"])
+        if v is None or r[a] not in tree:
+            continue
+        code, _show, sido, lev = tree[r[a]]
+        if lev not in (0, 1):
+            continue
+        t = tidx(sd["prd"], r["PRD_DE"])
+        bn = clean(r[b + "_NM"])
+        if bn in TOTAL_NM:  # 시도 합계: 표에 '합계'와 '계'가 함께 있으면 '계'
+            rank = TOTAL_NM.index(bn)
+            if pri.get((code, t), 9) >= rank:
+                pri[(code, t)] = rank
+                main.setdefault(code, {})[t] = v
+        elif lev == 1 and sd.get("sgg", True):
+            k = "%s_%s" % (sido, r[b])
+            sgg.setdefault(k, {})[t] = v
+            names[k] = [sido, bn]
     return main, sgg, names
 
 
@@ -189,7 +250,17 @@ def main():
             if not e:
                 report.append((sd["id"], "없음(한국은행)"))
                 continue
-            main_, sgg, names = {"00": {ecos_time(sd["prd"], t): v for t, v in zip(e["t"], e["v"])}}, {}, {}
+            if e.get("regions"):  # 시도 이름 → 사이트 번호(권역 이름은 그대로)
+                main_ = {}
+                for nm, x in e["regions"].items():
+                    nm = clean(nm)
+                    code = "00" if nm in NAT else SIDO_OF.get(nm) or ("19" if nm in JG else None)
+                    if code is None and not sd.get("raw_regions"):
+                        continue
+                    main_[code or nm] = {ecos_time(sd["prd"], t): v for t, v in zip(x["t"], x["v"])}
+            else:
+                main_ = {"00": {ecos_time(sd["prd"], t): v for t, v in zip(e["t"], e["v"])}}
+            sgg, names = {}, {}
             src = {"org": "한국은행", "stat": sd["stat"], "via": "경제통계시스템", "tbl": e["stat"], "item": e.get("item")}
         else:
             got = build_set(sd, cache)
@@ -197,15 +268,21 @@ def main():
                 report.append((sd["id"], "없음(%s)" % sd["tbl"]))
                 continue
             main_, sgg, names = got
-            meta = cache["%s_%s" % (sd["tbl"], sd["prd"])][1]
-            src = {"org": sd["org"], "stat": sd["stat"], "via": "국가통계포털", "tbl": sd["tbl"], "tblNm": meta.get("tbl_nm") or sd.get("desc")}
+            ks = [k for k in (sd.get("tbls") or [sd.get("key") or "%s_%s" % (sd["tbl"], sd["prd"])]) if cache.get(k) and cache[k][1]]
+            meta = cache[ks[-1]][1]
+            tbls = []
+            for k in ks:
+                tb = cache[k][1]["tbl"]
+                if tb not in tbls:
+                    tbls.append(tb)
+            src = {"org": sd["org"], "stat": sd["stat"], "via": "국가통계포털", "tbl": tbls[-1] if len(tbls) == 1 else tbls[0] + " 등 " + str(len(tbls)) + "개 표", "tbls": tbls, "tblNm": meta.get("tbl_nm") or sd.get("desc")}
         t0, packed = pack(main_, sd["prd"])
         if not packed:
             report.append((sd["id"], "빈 계열"))
             continue
         last = max(t for s in main_.values() for t in s)
         rec = {"nm": sd["nm"], "u": sd.get("u", ""), "uu": sd.get("uu", ""), "p": sd["prd"], "k": sd["k"], "d": sd["d"], "t0": t0, "last": last, "src": src, "r": packed}
-        for k in ("ref", "refLab", "note"):
+        for k in ("ref", "refLab", "note", "hide", "short", "stock"):
             if k in sd:
                 rec[k] = sd[k]
         C = cats[sd["cat"]]

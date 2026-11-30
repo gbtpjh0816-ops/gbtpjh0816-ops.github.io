@@ -642,13 +642,14 @@
     if (!/^\d{2}$/.test(R0) && !(hasS && SGG[cat].sets[id].r[R0])) R0 = sggSido(R0) || '37';
     if (R0 === '19') R0 = '36';
     var redraw = function () { show(cur); };
-    var mm = pk.mm && C.maps.some(function (x) { return x[0] === pk.mm; }) ? pk.mm : C.maps[0][0];
+    var maps = C.maps.filter(function (x) { return !(set.stock && (x[0] === 's12y' || x[0] === 'sum12')); });
+    var mm = pk.mm && maps.some(function (x) { return x[0] === pk.mm; }) ? pk.mm : maps[0][0];
     // 1. 17개 시도 지도
     var vals = {};
     SIDO.forEach(function (r) { var v = valAt(meas(cat, id, r[0], mm), LT); if (v != null) vals[r[0]] = { v: v, tip: tipRows(cat, id, r[0], LT).concat(mm === 'cum12' || mm === 's12y' || mm === 'sum12' ? [[mName(set, mm).replace(set.nm + ' ', ''), mFmt(set, mm)(v)]] : []) }; });
     var natV = valAt(meas(cat, id, '00', mm), LT), fm = mFmt(set, mm), dd = mD(set, mm);
     var chipRows = C.groups.map(function (g) { return [(g.auto ? autoOpts(cat) : g.opts).filter(function (o) { return setOf(cat, C.idOf(Object.assign({}, pk, (function () { var x = {}; x[g.key] = o[0]; return x; })()))); }), pk[g.key], function (v) { pk[g.key] = v; keepY(redraw); }, g.label]; }).filter(function (x) { return x[0].length > 1; });
-    if (C.maps.length > 1) chipRows.push([C.maps, mm, function (v) { pk.mm = v; keepY(redraw); }, '지도 값']);
+    if (maps.length > 1) chipRows.push([maps, mm, function (v) { pk.mm = v; keepY(redraw); }, '지도 값']);
     var go = function (code) { st.reg = code; keepY(redraw); };
     var allR = ['00'].concat(SIDO.map(function (r) { return r[0]; })).concat(set.r['19'] ? ['19'] : []);
     hero(body, {
@@ -680,7 +681,7 @@
           var ru = runOf(bs.v, 2);
           if (ru.n >= 2) L2.push(nm + ' ' + set.nm + '는 최근 ' + ru.n + (p === 'Q' ? '개 분기' : '개월') + ' 연속 ' + (p === 'Q' ? '전분기' : '전월') + '보다 ' + (ru.s > 0 ? '상승' : '하락'));
         }
-        if (bm === 'raw' && set.k === 'amount') {
+        if (bm === 'raw' && set.k === 'amount' && !set.stock) {
           var s12 = sumK(ser(cat, id, R0), p, 12), l12 = last(s12), p12 = l12 ? at(s12, back(l12.t, p, 12)) : null;
           if (l12) L2.push(lab(l12.t) + '까지 최근 12개월 합계는 ' + fmt(l12.v, set.d) + (set.uu || '') + (p12 ? ', 1년 전(' + fmt(p12, set.d) + (set.uu || '') + ')보다 ' + fmt(Math.abs((l12.v / p12 - 1) * 100), 1) + '% ' + (l12.v >= p12 ? '증가' : '감소') : ''));
         }
@@ -697,7 +698,7 @@
         srcText: srcOf(s0, ty.note || '') });
     });
     // 4-4. 시도 순위
-    var rm = C.rankM || (set.k === 'index' ? 'y1' : set.k === 'amount' ? 's12y' : 'raw');
+    var rm = C.rankM || (set.k === 'index' ? 'y1' : set.k === 'amount' ? (set.stock ? 'y1' : 's12y') : 'raw');
     var rv = {}; SIDO.forEach(function (r) { var v = valAt(meas(cat, id, r[0], rm), LT); if (v != null) rv[r[0]] = v; });
     var rnat = valAt(meas(cat, id, '00', rm), LT);
     if (Object.keys(rv).length >= 3) rankCard(cards, { vals: rv, nat: rnat, fmt: mFmt(set, rm), d: mD(set, rm), unit: mUnit(set, rm), kind: mKind(set, rm) === 'price' ? 'rate' : mKind(set, rm), what: mName(set, rm), when: lab(LT), sel: /^\d{2}$/.test(R0) ? R0 : sggSido(R0), title: '17개 시도 ' + mName(set, rm), sub: '고른 지역은 진하게, 점선은 전국 값입니다.', srcText: srcOf(set),
@@ -706,7 +707,7 @@
     var sd = /^\d{2}$/.test(R0) ? R0 : sggSido(R0);
     var trs = ['00'].concat(SIDO.map(function (r) { return r[0]; }));
     var subs = hasS ? Object.keys(SGG[cat].names).filter(function (k) { return SGG[cat].names[k][0] === sd && SGG[cat].sets[id].r[k]; }).sort(function (a, b) { return (SGG[cat].names[a][2] || 0) - (SGG[cat].names[b][2] || 0) || (a < b ? -1 : 1); }) : [];
-    var ms = set.k === 'index' ? ['raw', 'm1', 'y1'] : set.k === 'amount' ? ['raw', 'y1', 'sum12', 's12y'] : ['raw', 'y1d'];
+    var ms = set.k === 'index' ? ['raw', 'm1', 'y1'] : set.k === 'amount' ? (set.stock ? ['raw', 'y1', 'y1d'] : ['raw', 'y1', 'sum12', 's12y']) : ['raw', 'y1d'];
     var t5 = back(LT, p, 5 * yoyK(p));
     function row(r, ind) {
       var cells = [(ind ? '　' : '') + rn(r)];
@@ -732,8 +733,8 @@
     ['land', 'chg', '지가변동률(전월 대비)', ['cum12']], ['deal', 'h_all', '주택 매매거래량', ['y1', 's12y']],
     ['supply', 'unsold', '미분양주택', ['y1d']], ['supply', 'unsold_done', '준공 후 미분양', ['y1d']],
     ['commercial', 'vac_off', '오피스 공실률', ['y1d']], ['commercial', 'vac_mid', '중대형 상가 공실률', ['y1d']],
-    ['finance', 'mrate', '주택담보대출 금리(신규취급액)', ['y1d'], true], ['finance', 'hpcsi', '주택가격전망CSI', ['y1d'], true],
-    ['finance', 'csi_h', '주택매매시장 소비심리지수', ['y1d']], ['finance', 'khai', '주택구입부담지수', ['y1d']]
+    ['finance', 'hloan', '예금은행 주택관련대출 잔액', ['y1']], ['finance', 'mrate', '주택담보대출 금리(신규취급액)', ['y1d'], true],
+    ['finance', 'hpcsi', '주택가격전망CSI', ['y1d'], true], ['deal', 'l_n', '토지 거래량', ['y1', 's12y']]
   ];
   function dWord(set, m, v) { // 변화 한 줄
     var q = set.p === 'Q', f = mFmt(set, m)(v);
@@ -842,6 +843,29 @@
     reportBtn(body, nm + ' 부동산 경기지표(' + (newest ? ymL(newest) : '') + '까지 공표분)', hd._read, '국가통계포털·한국은행 경제통계시스템', [{ h: '주요 지표 비교', head: head, widths: head.map(function (x, i) { return i ? 1.5 : 3.4; }), rows: rows.map(function (r) { return r.cells; }) }]);
   }
 
+  /* 금융·심리: 전국 통계(금리·전망 지수·전체 대출)와 한국은행 지역본부 권역별 주택가격전망 */
+  var CSIR = { '22': '대구경북', '37': '대구경북', '21': '부산', '23': '인천', '26': '울산', '31': '경기', '32': '강원', '33': '충북', '35': '전북', '38': '경남', '39': '제주', '25': '대전세종충남', '29': '대전세종충남', '34': '대전세종충남', '24': '전남광주', '36': '전남광주' };
+  function natLine(cards, id, o) {
+    var set = setOf('finance', id); if (!set) return;
+    var s = ser('finance', id, '00'); if (!s || !s.t.length) return;
+    var c = card(cards, o.title, o.sub, o.wide), lab = labOf(set.p);
+    var list = [{ name: '전국', t: s.t, v: s.v, cls: 'b' }].concat(o.more || []);
+    legend(c, list.map(function (x) { return [x.name, x.cls]; }));
+    tchart(chartBox(c), list, P({ unit: o.unit || '', td: set.d, aria: o.title, lab: lab, ref: set.ref != null ? [{ v: set.ref, label: set.refLab }] : null }));
+    src(c, srcOf(set, o.note));
+    csvBtn(c, o.title, ['시점'].concat(list.map(function (x) { return x.name + ' ' + set.nm + (set.u ? '(' + set.u + ')' : ''); })), function () { return csvRows(list, set.p); });
+    var L = TR({ name: '전국 ' + set.nm, t: s.t, v: s.v, lab: lab, unit: o.unit || '', d: set.d, kind: set.k === 'amount' ? 'amount' : 'rate', step: '전월', yoy: 12, stepUnit: '개월', win: win(s), winLab: winLab(), ref: set.ref != null ? { v: set.ref, label: set.refLab } : null });
+    if (o.more && o.more[0] && window.GBR) L = L.concat(GBR.pair({ a: { name: o.more[0].name, t: o.more[0].t, v: o.more[0].v }, b: { name: '전국', t: s.t, v: s.v }, lab: lab, unit: o.unit || '', d: set.d, kind: 'rate', stepUnit: '개월', win: { a: win(o.more[0]), b: win(s) }, winLab: winLab() }).slice(0, 2));
+    read(c, L);
+  }
+  function financeExtra(cards, ctx) {
+    natLine(cards, 'mrate', { title: '예금은행 주택담보대출 금리(신규취급액 기준)', sub: '그달 새로 나간 주택담보대출의 가중평균 금리입니다(전국).', unit: '%' });
+    var rs = setOf('finance', 'hpcsi_r'), key = CSIR[/^\d{2}$/.test(ctx.R0) ? ctx.R0 : '37'] || '대구경북', more = [];
+    if (rs && rs.r[key]) { var sr = unpack(rs, rs.r[key]); more.push({ name: key, t: sr.t, v: sr.v, cls: 'a' }); }
+    natLine(cards, 'hpcsi', { title: '주택가격전망CSI', sub: '1년 뒤 집값이 오를 것이라는 응답이 내릴 것이라는 응답보다 많으면 100보다 큽니다. 지역 값은 한국은행 지역본부 조사(권역) 값입니다.', more: more, note: more.length ? '지역 값: 한국은행 「소비자동향조사(지역)」(511Y004)' : '' });
+    natLine(cards, 'hloan_all', { title: '예금취급기관 주택관련대출 잔액(전국)', sub: '예금은행과 비은행 예금취급기관의 주택관련대출 월말 잔액입니다.', wide: true });
+  }
+
   /* ── 분야 화면 설정 ── */
   var HT = [['all', '주택종합'], ['apt', '아파트'], ['rh', '연립다세대'], ['dt', '단독주택']];
   var TAB = {
@@ -858,22 +882,32 @@
     land: { cat: 'land', title: '지가 동향', eyebrow: '지가 · 한국부동산원 지가변동률조사', sgg: true,
       desc: '시도별 월간 지가변동률과 최근 12개월 누적 변동률입니다. 칸 아래 숫자는 전국과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '지표', opts: [['chg', '지가변동률'], ['idx', '지가지수']] }], def: { v: 'chg', mm: 'raw' }, idOf: function (pk) { return pk.v; },
-      maps: [['raw', '이번 달'], ['cum12', '최근 12개월 누적']], barRaw: true, rankM: 'cum12', types: [] },
+      maps: [['raw', '이번 달'], ['cum12', '최근 12개월 누적']], barRaw: true, rankM: 'cum12',
+      types: [{ title: '용도지역별 지가변동률', sub: '같은 지역의 용도지역별 월간 지가변동률입니다(전국·시도 공표).', opts: [['use0', '주거지역'], ['use1', '상업지역'], ['use2', '공업지역'], ['use3', '녹지지역'], ['use4', '관리지역'], ['use5', '농림지역'], ['use6', '자연환경보전지역']] }] },
     deal: { cat: 'deal', title: '부동산 거래 동향', eyebrow: '거래 · 한국부동산원 부동산거래현황', sgg: true,
       desc: '시도별 거래량을 1년 전 같은 달과, 최근 12개월 합계를 그 전 12개월과 비교한 증감률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '거래', auto: true }], def: { v: 'h_all', mm: 'y1' }, idOf: function (pk) { return pk.v; },
-      maps: [['y1', '1년 전 같은 달 대비'], ['s12y', '최근 12개월 합계']], types: [] },
+      maps: [['y1', '1년 전 같은 달 대비'], ['s12y', '최근 12개월 합계']],
+      types: [{ title: '주택 유형별 매매거래량(최근 12개월 합계)', sub: '달마다 그 달까지 12개월 동안의 거래량 합계입니다(전국·시도 공표).', m: 'sum12', opts: [['h_apt', '아파트'], ['h_t0', '단독주택'], ['h_t1', '다가구주택'], ['h_t2', '다세대주택'], ['h_t3', '연립주택']] },
+        { title: '매입자 거주지별 주택 매매거래량(최근 12개월 합계)', sub: '사는 사람(매입자)이 어디에 사는지로 나눈 거래량입니다(전국·시도 공표).', m: 'sum12', opts: [['h_b0', '같은 시군구'], ['h_b1', '같은 시도 다른 시군구'], ['h_b2', '서울(다른 시도)'], ['h_b3', '그 밖의 다른 시도']] }] },
     supply: { cat: 'supply', title: '미분양·주택공급 동향', eyebrow: '공급 · 국토교통부 미분양주택현황·주택건설실적', sgg: true,
       desc: '시도별 미분양 주택과 주택건설 실적(인허가·착공·분양·준공)을 1년 전과 비교한 증감률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '지표', auto: true }], def: { v: 'unsold', mm: 'y1' }, idOf: function (pk) { return pk.v; },
-      maps: [['y1', '1년 전 대비']], types: [] },
+      maps: [['y1', '1년 전 대비'], ['s12y', '최근 12개월 합계']],
+      types: [{ title: '미분양과 준공 후 미분양', sub: '미분양 주택 가운데 공사가 끝난 뒤에도 팔리지 않은 주택을 함께 봅니다.', opts: [['unsold', '미분양주택'], ['unsold_done', '준공 후 미분양']] },
+        { title: '주택 인허가·착공·분양·준공(최근 12개월 합계)', sub: '달마다 그 달까지 12개월 동안의 실적 합계입니다(전국·시도 공표).', m: 'sum12', opts: [['permit', '인허가'], ['start', '착공'], ['presale', '분양'], ['done', '준공']] }] },
     commercial: { cat: 'commercial', title: '상업용 부동산 임대 동향', eyebrow: '상업용 부동산 · 한국부동산원 상업용부동산 임대동향조사(분기)', sgg: true,
       desc: '오피스·중대형 상가·소규모 상가·집합 상가의 시도별 공실률·임대가격지수·투자수익률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
-      groups: [{ key: 'v', label: '지표', opts: [['vac', '공실률'], ['ridx', '임대가격지수'], ['ret', '투자수익률'], ['rent', '임대료']] }, { key: 'b', label: '건물 유형', opts: [['off', '오피스'], ['mid', '중대형 상가'], ['small', '소규모 상가'], ['agg', '집합 상가']] }],
-      def: { v: 'vac', b: 'off', mm: 'raw' }, idOf: function (pk) { return pk.v + '_' + pk.b; }, maps: [['raw', '최근 분기']], types: [] },
-    finance: { cat: 'finance', title: '부동산 금융·심리', eyebrow: '금융·심리 · 국토연구원·한국주택금융공사·한국은행', sgg: false,
-      desc: '시도별 부동산시장 소비심리지수(100보다 크면 가격 상승·거래 증가 응답이 많음)와 주택구입부담지수입니다. 칸 아래 숫자는 전국과의 차이입니다. 금리·대출·주택가격전망은 전국 통계입니다.',
-      groups: [{ key: 'v', label: '지표', auto: true }], def: { v: 'csi_h', mm: 'raw' }, idOf: function (pk) { return pk.v; }, maps: [['raw', '최근 값']], types: [] }
+      groups: [{ key: 'v', label: '지표', opts: [['vac', '공실률'], ['ridx', '임대가격지수'], ['ret', '투자수익률']] }, { key: 'b', label: '건물 유형', opts: [['off', '오피스'], ['mid', '중대형 상가'], ['small', '소규모 상가'], ['agg', '집합 상가']] }],
+      def: { v: 'vac', b: 'off', mm: 'raw' }, idOf: function (pk) { return pk.v + '_' + pk.b; }, maps: [['raw', '최근 분기']],
+      typesOf: function (pk) {
+        var vn = { vac: '공실률', ridx: '임대가격지수', ret: '투자수익률' }[pk.v];
+        return [{ title: '건물 유형별 ' + vn, sub: '같은 지역의 오피스·상가 유형별 ' + vn + '입니다.', opts: [['off', '오피스'], ['mid', '중대형 상가'], ['small', '소규모 상가'], ['agg', '집합 상가']].map(function (x) { return [pk.v + '_' + x[0], x[1]]; }) }];
+      } },
+    finance: { cat: 'finance', title: '부동산 금융·심리', eyebrow: '금융·심리 · 한국은행 경제통계시스템', sgg: false,
+      desc: '시도별 예금은행 주택관련대출 잔액을 1년 전과 비교한 증가율입니다. 칸 아래 숫자는 전국과의 차이입니다. 주택담보대출 금리와 주택가격전망CSI는 아래 그래프에 있습니다.',
+      groups: [{ key: 'v', label: '지표', opts: [['hloan', '주택관련대출 잔액']] }], def: { v: 'hloan', mm: 'y1' }, idOf: function (pk) { return pk.v; }, maps: [['y1', '1년 전 대비']], rankM: 'y1', types: [],
+      extra: financeExtra }
   };
   function autoOpts(cat) { // 계열 목록으로 고르기 단추(설정에 단추가 없는 분야)
     var c = CAT[cat]; if (!c) return [];

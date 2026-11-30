@@ -66,9 +66,57 @@ E = [
     {"key": "hpcsi", "name": "주택가격전망CSI(전국)", "stat": "511Y002", "cyc": "M", "codes": ["FMFB", "99988"]},
     {"key": "hpcsi_r", "name": "주택가격전망CSI(지역)", "stat": "511Y004", "cyc": "M", "codes": ["FMFB", "{R}"], "regions": "지역"},
 ]
-try:
-    sets = json.loads(P.read_text(encoding="utf-8")).get("sets", [])
-except (OSError, ValueError):
-    sets = []
+# ── 화면 계열(SETS): 표·분류 고정값 → 계열 하나. nm 은 화면·검증에 쓰는 이름(분야를 통틀어 겹치지 않게) ──
+sets = []
+KAB, MOLIT, BOK = "한국부동산원", "국토교통부", "한국은행"
+HP = "전국주택가격동향조사"
+for dk, dn, tb, tbl_old in [("sale", "매매", "DT_30404_C012", "DT_40803_N0001"), ("jeon", "전세", "DT_30404_C013", "DT_40803_N0002"), ("rent", "월세통합", "DT_30404_C001", "DT_30404_N0001")]:
+    for tk, tn, code in [("all", "주택종합", "00"), ("apt", "아파트", "01"), ("rh", "연립다세대", "02"), ("dt", "단독주택", "03")]:
+        sets.append({"cat": "price", "id": dk + "_" + tk, "tbl": tb, "prd": "M", "reg": "C2", "fix": {"C1": code}, "nm": tn + " " + dn + "가격지수", "short": tn,
+                     "u": "2026년 6월=100", "k": "index", "d": 1, "org": KAB, "stat": HP})
+        sets.append({"cat": "price", "id": dk + "_" + tk + "_old", "tbl": tbl_old, "prd": "M", "reg": "C2", "fix": {"C1": code}, "nm": tn + " " + dn + "가격지수(이전 표본)", "short": tn,
+                     "u": "2021년 6월=100", "k": "index", "d": 1, "org": KAB, "stat": HP, "hide": True})
+LP = "지가변동률조사"
+sets.append({"cat": "land", "id": "chg", "key": "DT_PLCAHTUSE_M", "tbl": "DT_PLCAHTUSE", "prd": "M", "reg": "C1", "nm": "지가변동률", "short": "지가변동률(월)", "u": "%", "uu": "%", "k": "rate", "d": 3, "org": KAB, "stat": LP})
+sets.append({"cat": "land", "id": "chg_q", "key": "DT_PLCAHTUSE_Q", "tbl": "DT_PLCAHTUSE", "prd": "Q", "reg": "C1", "nm": "지가변동률(1987~2004년 분기)", "short": "1987~2004년 분기", "u": "%", "uu": "%", "k": "rate", "d": 3, "org": KAB, "stat": LP, "hide": True})
+for i, nm in enumerate(["주거지역", "상업지역", "공업지역", "녹지지역", "관리지역", "농림지역", "자연환경보전지역"]):
+    sets.append({"cat": "land", "id": "use%d" % i, "key": "DT_PLCAHTUSE_M_use", "tbl": "DT_PLCAHTUSE", "prd": "M", "reg": "C1", "fix": {"C2_NM": nm}, "nm": nm + " 지가변동률", "short": nm, "u": "%", "uu": "%", "k": "rate", "d": 3, "org": KAB, "stat": LP, "hide": True, "grp": "use"})
+DP = "부동산거래현황"
+def deal(i, tbl, nm, item, u, extra=None, hide=False, short=None):
+    d = {"cat": "deal", "id": i, "tbl": tbl, "prd": "M", "reg": "C1", "fix": {"ITM_NM": item}, "nm": nm, "short": short or nm, "u": u, "uu": u, "k": "amount", "d": 0, "org": KAB, "stat": DP}
+    if extra:
+        d["fix"].update(extra)
+    if hide:
+        d["hide"] = True
+    sets.append(d)
+deal("h_all", "DT_408_2006_S0057", "주택 매매거래량", "동(호)수", "동(호)", short="주택 매매")
+deal("h_apt", "DT_408_2006_S0064", "아파트 매매거래량", "동(호)수", "동(호)", short="아파트 매매")
+for i, nm in enumerate(["단독주택", "다가구주택", "다세대주택", "연립주택"]):
+    deal("h_t%d" % i, "DT_408_2006_S0061", nm + " 매매거래량", "동(호)수", "동(호)", {"C2_NM": nm}, True)
+for i, (nm, sh) in enumerate([("관할 시군구내", "같은 시군구 거주자"), ("관할 시도내", "같은 시도 다른 시군구 거주자"), ("관할 시도외 서울", "서울 거주자(다른 시도)"), ("관할 시도외 기타", "그 밖의 다른 시도 거주자")]):
+    deal("h_b%d" % i, "DT_408_2006_S0058", "주택 매매거래량(매입자 " + sh + ")", "동(호)수", "동(호)", {"C2_NM": nm}, True, sh)
+deal("l_n", "DT_408_2006_S0003", "토지 거래량", "필지", "필지", short="토지(필지)")
+deal("l_a", "DT_408_2006_S0003", "토지 거래 면적", "면적", "천㎡", short="토지(면적)")
+deal("pl_n", "DT_408_2006_S0016", "순수토지 거래량", "필지", "필지", short="순수토지")
+deal("b_n", "DT_408_2006_S0028", "건축물 거래량", "동(호)수", "동(호)", short="건축물")
+SP, UP = "미분양주택현황", "주택건설실적통계"
+sets.append({"cat": "supply", "id": "unsold", "stock": True, "tbl": "DT_MLTM_2082", "prd": "M", "reg": "C1", "sgg_obj": "C2", "nm": "미분양주택", "short": "미분양주택", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": SP})
+sets.append({"cat": "supply", "id": "unsold_done", "stock": True, "key": "DT_MLTM_5328_M", "tbl": "DT_MLTM_5328", "prd": "M", "reg": "C1", "sgg_obj": "C2", "nm": "준공 후 미분양주택", "short": "준공 후 미분양", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": SP})
+sets.append({"cat": "supply", "id": "permit", "tbl": "DT_MLTM_1946", "prd": "M", "reg": "C3", "fix": {"C2": "13102871089B.0001"}, "ytd": True, "nm": "주택 인허가 실적", "short": "인허가", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP, "note": "월별 누계를 화면이 달마다 나눔"})
+sets.append({"cat": "supply", "id": "start", "tbl": "DT_MLTM_5386", "prd": "M", "reg": "C3", "fix": {"C2": "13102766971B.0001"}, "nm": "주택 착공 실적", "short": "착공", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP})
+sets.append({"cat": "supply", "id": "presale", "tbl": "DT_MLTM_5557", "prd": "M", "reg": "C2", "fix": {"ITM_NM": "합계"}, "nm": "공동주택 분양 실적", "short": "분양", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP})
+sets.append({"cat": "supply", "id": "done", "tbl": "DT_MLTM_5372", "prd": "M", "reg": "C3", "fix": {"C2": "13102766972B.0001"}, "nm": "주택 준공 실적", "short": "준공", "u": "호", "uu": "호", "k": "amount", "d": 0, "org": MOLIT, "stat": UP})
+CP = "상업용부동산 임대동향조사"
+VV = ["", "_01", "_02", "_03", "_04", "_05", "_06"]
+for bk, bn, vac, ret, ridx in [("off", "오피스", "N120201", "N1301", "N1201_06"), ("mid", "중대형 상가", "N220201", "N2301", "N2201_06"), ("small", "소규모 상가", "N420201", "N4301", "N4201_06"), ("agg", "집합 상가", "N320201", "N3301", "N3201_06")]:
+    vt = ["DT_40801_%s%s_Q" % (vac, v) for v in (VV if bk != "agg" else ["_05", "_06"])]
+    sets.append({"cat": "commercial", "id": "vac_" + bk, "tbl": "DT_40801_" + vac, "tbls": vt, "prd": "Q", "reg": "C1", "nm": bn + " 공실률", "short": bn, "u": "%", "uu": "%", "k": "rate", "d": 1, "org": KAB, "stat": CP})
+    sets.append({"cat": "commercial", "id": "ret_" + bk, "tbl": "DT_40801_" + ret, "tbls": ["DT_40801_%s%s_Q" % (ret, v) for v in VV], "prd": "Q", "reg": "C1", "fix": {"ITM_NM": "투자수익률"}, "nm": bn + " 투자수익률", "short": bn, "u": "%", "uu": "%", "k": "rate", "d": 2, "org": KAB, "stat": CP})
+    sets.append({"cat": "commercial", "id": "ridx_" + bk, "tbl": "DT_40801_" + ridx, "prd": "Q", "reg": "C1", "nm": bn + " 임대가격지수", "short": bn, "u": "", "k": "index", "d": 1, "org": KAB, "stat": CP})
+sets.append({"cat": "finance", "id": "hloan", "stock": True, "ecos": "hloan", "prd": "M", "nm": "예금은행 주택관련대출 잔액", "short": "주택관련대출 잔액(예금은행)", "u": "십억 원", "uu": "십억 원", "k": "amount", "d": 0, "stat": "예금은행 지역별 가계대출"})
+sets.append({"cat": "finance", "id": "mrate", "ecos": "mrate", "prd": "M", "nm": "주택담보대출 금리", "short": "주택담보대출 금리(신규취급액)", "u": "연 %", "uu": "%", "k": "rate", "d": 2, "stat": "예금은행 가중평균금리(신규취급액 기준)"})
+sets.append({"cat": "finance", "id": "hloan_all", "stock": True, "ecos": "hloan_all", "prd": "M", "nm": "예금취급기관 주택관련대출 잔액", "short": "주택관련대출 잔액(예금취급기관)", "u": "십억 원", "uu": "십억 원", "k": "amount", "d": 0, "stat": "예금취급기관 가계대출(용도별)"})
+sets.append({"cat": "finance", "id": "hpcsi", "ecos": "hpcsi", "prd": "M", "nm": "주택가격전망CSI", "short": "주택가격전망CSI", "u": "", "uu": "", "k": "rate", "d": 0, "stat": "소비자동향조사", "ref": 100, "refLab": "기준값(100)"})
+sets.append({"cat": "finance", "id": "hpcsi_r", "ecos": "hpcsi_r", "raw_regions": True, "prd": "M", "nm": "지역 주택가격전망CSI", "short": "지역 주택가격전망CSI", "u": "", "uu": "", "k": "rate", "d": 0, "stat": "소비자동향조사(지역)", "ref": 100, "refLab": "기준값(100)", "hide": True})
 P.write_text(json.dumps({"kosis": K, "ecos": E, "sets": sets}, ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(K), "kosis tables")
