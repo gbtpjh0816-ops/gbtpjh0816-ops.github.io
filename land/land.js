@@ -2450,7 +2450,12 @@
     Object.keys(AUC.fields).forEach(function (k) { if (/^(sgg5|sido|sgg|dong|jibun|road|addr|use|appr|minbid|area|start|end|fails|status|url|id|kind|dsps|rnd|org|name|bjd)$/.test(k)) return; var v = a.raw[k]; if (v != null && v !== '') dlRow(dl, AUC.fields[k], typeof v === 'number' && v > 9999 ? fmt(v) : String(v)); });
     if (a.id) dlRow(dl, '물건관리번호', a.id);
     c.appendChild(dl);
-    var link = el('a', 'btn', '온비드에서 보기'); link.href = /^https:\/\/(www\.)?onbid\.co\.kr\//.test(a.url) ? a.url : 'https://www.onbid.co.kr/'; link.target = '_blank'; link.rel = 'noopener'; link.appendChild(svgUse('i-ext'));
+    // 공매물건은 온비드 물건 상세 화면으로 바로, 정부재산(매각·대부 검토)은 온비드 「정부재산정보공개」로(물건별 화면이 없음)
+    var deep = /^https:\/\/www\.onbid\.co\.kr\/op\/cltrpbancinf\/cltrdtl\//.test(a.url || ''), gov = (a.raw && a.raw.kind) === '정부재산';
+    var link = el('a', 'btn', deep ? '온비드에서 이 물건 보기' : gov ? '온비드 정부재산정보공개에서 찾기' : '온비드에서 찾기');
+    link.href = deep ? a.url : gov ? 'https://www.onbid.co.kr/op/cltrpbancinf/admnprptrls/gvwsgnrprptcltr/GvwsGnrPrptCltrInqController/mvmnGvwsGnrPrptClg.do' : 'https://www.onbid.co.kr/';
+    if (!deep) link.title = '소재지(' + (a.addr || a.dong + ' ' + a.jibun) + ')나 물건관리번호(' + (a.id || '') + ')로 찾으십시오';
+    link.target = '_blank'; link.rel = 'noopener'; link.appendChild(svgUse('i-ext'));
     var ac = el('div', 'acts'); ac.appendChild(link); c.appendChild(ac);
     return c;
   }
