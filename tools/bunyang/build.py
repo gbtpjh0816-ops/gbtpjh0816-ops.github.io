@@ -89,6 +89,10 @@ class Addr:
                 keys[v.replace(" ", "")] = k
             if k == "36110":  # 세종은 시도 이름 바로 뒤가 읍면동
                 keys[sd.replace(" ", "")] = k
+        for k, x in self.sg.items():  # 구가 있는 시(수원시 등)만 적은 주소: 읍면동으로 구를 찾음
+            if not x.get("leaf") and x.get("kids"):
+                nm = (self.sido.get(x.get("sido"), "") + x.get("name", "")).replace(" ", "")
+                keys.setdefault(nm, "city:" + k)
         for k, o in old.items():  # 바뀌기 전 이름(광주광역시 북구 등) → 지금 코드(나뉜 곳은 읍면동으로)
             nm = re.sub(r"\(.*?\)", "", o.get("name") or "").replace(" ", "")
             if nm and nm not in keys:
@@ -134,8 +138,24 @@ class Addr:
                 rest = a[i:].strip()
                 break
         if not code:
+            m = re.search(r"\(([^()]*(?:시|도)\s[^()]*)\)", a)
+            if m and not getattr(self, "_inner", False):
+                self._inner = True
+                try:
+                    o2 = self.parse(m.group(1))
+                finally:
+                    self._inner = False
+                if o2["sgg"]:
+                    return o2
             return out
         toks = [t for t in re.split(r"[\s,()]+", rest) if t]
+        if code.startswith("city:"):
+            kids = (self.sg.get(code[5:]) or {}).get("kids") or []
+            hit = [t for t in kids if toks and toks[0] in ((self.sg.get(t) or {}).get("dongs") or [])]
+            if not hit:
+                out["sd"] = code[5:7]
+                return out
+            code = hit[0]
         if code.startswith("old:"):
             o = self.old.get(code[4:]) or {}
             to = o.get("to") or []
@@ -370,9 +390,10 @@ def lh_kind(r):
     u, a = (r.get("UPP_AIS_TP_CD") or "").strip(), (r.get("AIS_TP_CD") or "").strip()
     if u == "39":
         return "임대" if a == "42" else "분양"
-    if u == "22":
-        return "상가"
-    return LH_KIND.get(u, "임대")
+    if u in LH_KIND:
+        return LH_KIND[u]
+    nm = (r.get("UPP_AIS_TP_NM") or "") + (r.get("AIS_TP_CD_NM") or "")  # 새로 생긴 유형(예: 54 이익공유형 분양주택)은 이름으로
+    return "토지" if "토지" in nm else "상가" if "상가" in nm else "분양" if "분양" in nm else "임대"
 
 
 def lh_key(r):
@@ -389,20 +410,30 @@ def span(t):
 
 
 def lh_sched(ds):
-    """상세의 일정 데이터셋들 → 날짜 요약과 표 줄."""
+    """상세의 일정 데이터셋들 → 날짜 요약과 표 줄. 공고 유형마다 항목 이름이 달라(활용가이드 상세기능별 명세) 아는 이름을 모두 본다:
+    신청 ACP_DTTM·RQS_DTTM·RQS_SCD_3('시작 ~ 끝'), SBSC_ACP_ST_DT~SBSC_ACP_CLSG_DT, ACP_ST_DTTM~ACP_ED_DTTM, UST_ACP_ST_DTTM~UST_ACP_CLSG_DTTM, RQS_SCD('일정: 하루');
+    발표 PZWR_ANC_DT·PZWR_NT_DTTM·OPB_RSL_NT_DTTM·OPB_ED_SCD_2·LTR_DTTM(추첨)·OPB_ST_SCD(개찰); 계약 CTRT_ST_DT~CTRT_ED_DT."""
     rs, re_, wn, cs, ce, rows = [], [], [], [], [], []
     for name, lst in ds.items():
         if not name.startswith("dsSplScdl"):
             continue
         for r in lst:
-            a, b, ta, tb = span(r.get("ACP_DTTM") or r.get("RQS_DTTM"))
-            a = a or day(r.get("SBSC_ACP_ST_DT"))
-            b = b or day(r.get("SBSC_ACP_CLSG_DT"))
+            a, b, ta, tb = span(r.get("ACP_DTTM") or r.get("RQS_DTTM") or r.get("RQS_SCD_3"))
+            for k1, k2 in (("SBSC_ACP_ST_DT", "SBSC_ACP_CLSG_DT"), ("ACP_ST_DTTM", "ACP_ED_DTTM"), ("UST_ACP_ST_DTTM", "UST_ACP_CLSG_DTTM")):
+                if not a and r.get(k1):
+                    a, ta = day(r.get(k1)), hm(r.get(k1))
+                if not b and r.get(k2):
+                    b, tb = day(r.get(k2)), hm(r.get(k2))
+            if not a and not b and r.get("RQS_SCD"):  # '일정: 2026.11.30 (10:00~16:00)'
+                a = b = day(r.get("RQS_SCD"))
+                m = re.search(r"(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})", r.get("RQS_SCD") or "")
+                if m:
+                    ta, tb = m.group(1), m.group(2)
             if a:
                 rs.append(a)
             if b:
                 re_.append(b)
-            w = day(r.get("PZWR_ANC_DT") or r.get("PZWR_NT_DTTM") or r.get("OPB_RSL_NT_DTTM"))
+            w = day(r.get("PZWR_ANC_DT") or r.get("PZWR_NT_DTTM") or r.get("OPB_RSL_NT_DTTM") or r.get("OPB_ED_SCD_2") or r.get("LTR_DTTM") or r.get("OPB_ST_SCD"))
             if w:
                 wn.append(w)
             c1, c2 = day(r.get("CTRT_ST_DT")), day(r.get("CTRT_ED_DT"))
@@ -410,10 +441,10 @@ def lh_sched(ds):
                 cs.append(c1)
             if c2:
                 ce.append(c2)
-            label = (r.get("HS_SBSC_ACP_TRG_CD_NM") or r.get("SBD_LGO_NM") or ("%s순위" % r.get("RNK") if r.get("RNK") else "") or "").strip()
-            if name == "dsSplScdl01" and "OPB_DTTM" in r:
+            label = (r.get("HS_SBSC_ACP_TRG_CD_NM") or r.get("SBD_LGO_NM") or ("%s순위" % r.get("RNK") if r.get("RNK") else "") or ("%s차" % r.get("TOY") if r.get("TOY") else "") or "").strip()
+            if "OPB_DTTM" in r or "OPB_ST_SCD" in r:
                 label = (label + " 입찰").strip()
-            elif name == "dsSplScdl02" and "LTR_DTTM" in r:
+            elif "LTR_DTTM" in r:
                 label = (label + " 추첨").strip()
             rows.append([label, (a + (" " + ta if ta else "")) if a else "", (b + (" " + tb if tb else "")) if b else "", w, c1, c2, (r.get("RMK") or "").strip()])
     pick = lambda v, f: f(v) if v else ""  # noqa: E731
@@ -437,9 +468,34 @@ def lh_supply(spl):
                 if amt:
                     out["pr"].append(amt)
                 continue
-            if "SGG_NM" in r and "QUP_CNT" in r:  # 매입·전세임대(지역별 모집)
+            if r.get("ADR"):  # 매입임대 주택 한 호씩(주소·호·전용면적)
+                ex = num(r.get("DDO_AR"))
+                out["rows"].append(["호", str(r.get("SBD_LGO_NM") or "").strip(), " ".join(x for x in (str(r.get("VLD_VL_NM") or "").strip(), str(r.get("HO_NO") or "").strip()) if x), ex, r["ADR"].strip()])
+                out["hh"] += 1
+                if ex:
+                    out["ar"].append(ex)
+                continue
+            if any(k in r for k in ("HO_NM", "HO_NO", "SST_SPL_PP_NM", "XPC_PR", "SUM_DPA_BLCE")) and not any(k in r for k in ("HTY_NM", "HTY_NNA")):  # 상가(호별)
+                ex = num(r.get("DDO_AR"))
+                ca = num(g("CTRT_AR", "SUM_AR", "SIL_AR"))
+                xp = num(g("XPC_PR", "SPL_XPC_AMT"))
+                dep = num(g("SUM_DPA_BLCE", "LS_GMY"))
+                rent = num(g("MM_RFE", "RFE"))
+                ho = " ".join(x for x in (str(g("FLR_CS_CD_NM", "FLR_NM") or "").strip() + ("층" if str(g("FLR_NM") or "").isdigit() else ""), str(g("HO_NM", "HO_NO") or "").strip() + "호") if x and x != "호")
+                out["rows"].append(["상가", str(g("SBD_NM", "SBD_LGO_NM", "SST_NM", "BZDT_NM") or "").strip(), ho, ex, ca, xp, dep, rent, str(g("SST_SPL_PP_NM", "LTST_NM") or "").strip()])
+                out["hh"] += 1
+                if ex:
+                    out["ar"].append(ex)
+                if xp:
+                    out["pr"].append(xp)
+                if dep:
+                    out["dep"].append(dep)
+                if rent:
+                    out["rent"].append(rent)
+                continue
+            if "QUP_CNT" in r and not any(k in r for k in ("HTY_NM", "HTY_NNA")):  # 매입·집주인임대(지역·주택별 모집)
                 hh = num(r.get("LTR_SPL_RMNO"))
-                out["rows"].append(["지역", (r.get("SGG_NM") or "").strip(), (r.get("HTY_DS_NM") or "").strip(), hh, num(r.get("QUP_CNT"))])
+                out["rows"].append(["지역", str(g("SGG_NM", "SBD_LGO_ADR", "DNG_HS_ADR", "CNP_NM") or "").strip(), (r.get("HTY_DS_NM") or "").strip(), hh, num(r.get("QUP_CNT"))])
                 out["hh"] += hh or 0
                 continue
             ty = g("HTY_NM", "HTY_NNA", "HTY_DS_NM")
@@ -494,11 +550,23 @@ def build_lh(A):
         # 위치: 단지 주소(분양·임대), 필지 소재지(토지), 모집 지역(매입임대) → 없으면 공고 지역(시도)
         locs = []
         for sb in ds.get("dsSbd") or []:
-            ad = sb.get("LGDN_ADR") or sb.get("LCT_ARA_ADR") or ""
-            hint = (sb.get("LGDN_DTL_ADR") or sb.get("LCT_ARA_DTL_ADR") or "")
+            ad = (sb.get("LGDN_ADR") or sb.get("LCT_ARA_ADR") or "").strip()
+            hint = (sb.get("LGDN_DTL_ADR") or sb.get("LCT_ARA_DTL_ADR") or "").strip()
+            if not ad:
+                continue
             p = A.parse(ad, hint)
-            locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": ad.strip(), "nm": (sb.get("LCC_NT_NM") or sb.get("BZDT_NM") or "").strip(),
+            if re.fullmatch(r"(산\s?)?\d+(-\d+)?", hint):  # 상세주소가 지번이면 붙여 위치를 찾음
+                ad = ad + " " + hint
+            locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": ad, "nm": (sb.get("LCC_NT_NM") or sb.get("BZDT_NM") or sb.get("SBD_LGO_NM") or "").strip(),
                          "hh": num(sb.get("HSH_CNT") or sb.get("SUM_TOT_HSH_CNT")), "mvn": (sb.get("MVIN_XPC_YM") or "").strip()})
+        if not locs and lh_kind(r) == "상가":  # 단지 안 상가: 접수·계약 장소가 그 단지 관리사무소이면 그 주소가 상가 위치
+            for c in ds.get("dsCtrtPlc") or []:
+                if "관리사무소" in (c.get("CTRT_PLC_DTL_ADR") or "") and c.get("CTRT_PLC_ADR"):
+                    ad = c["CTRT_PLC_ADR"].strip()
+                    p = A.parse(ad)
+                    nm = next((x.get("SBD_NM") or x.get("SBD_LGO_NM") for x in ds.get("dsSbd") or [] if x.get("SBD_NM") or x.get("SBD_LGO_NM")), "")
+                    locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": ad, "nm": (nm or "").strip()})
+                    break
         if not locs:
             seen = set()
             for row in sup["rows"]:
@@ -510,13 +578,26 @@ def build_lh(A):
                         continue
                     seen.add(key)
                     locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": ad, "nm": row[3]})
+                elif row[0] == "호":  # 매입임대: 읍면동마다 한 곳(그 동 첫 주택 주소, 호 수)
+                    p = A.parse(row[4])
+                    key = (p["sgg"], p["dong"])
+                    if not p["sgg"]:
+                        continue
+                    if key in seen:
+                        for x in locs:
+                            if (x["sgg"], x["dong"]) == key:
+                                x["n"] = x.get("n", 1) + 1
+                        continue
+                    seen.add(key)
+                    locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": row[4], "nm": row[1], "n": 1})
                 elif row[0] == "지역":
                     p = A.parse(row[1])
-                    key = (p["sgg"], "")
+                    key = (p["sgg"], p["dong"])
                     if key in seen or not p["sgg"]:
                         continue
                     seen.add(key)
-                    locs.append({"sgg": p["sgg"], "dong": "", "ri": "", "bjd": "", "addr": "", "nm": row[1]})
+                    full = bool(p["dong"] and re.search(r"\d", row[1]))  # 동·번지까지 적힌 주소면 위치도 찾음
+                    locs.append({"sgg": p["sgg"], "dong": p["dong"], "ri": p["ri"], "bjd": p["bjd"], "addr": row[1] if full else "", "nm": "" if full else row[1]})
         sd = A.sido_of(r.get("CNP_CD_NM"))
         if not sd and locs:
             sd = locs[0]["sgg"][:2]
@@ -615,6 +696,10 @@ def dedupe(ch, lh, chd, lhd):
                     hit = c
                     break
         if hit:
+            if hit.get("lh"):  # 같은 단지의 LH 공고가 둘 이상(정정공고 등)이면 앞의 것을 보이고 번호만 더함
+                hit["lh"].setdefault("more", []).append(it["id"])
+                dup += 1
+                continue
             hit["lh"] = {"id": it["id"], "url": it["url"], "name": it["name"], "pr": it.get("pr"), "pk": it.get("pk")}
             chd[hit["id"]]["lh"] = lhd[it["id"]].get("lh")
             if lhd[it["id"]].get("files"):
@@ -635,16 +720,18 @@ def main():
     asof = (lg.get("run") or "")[:16].replace("T", " ")
     ch, chd = build_ch(A)
     lh, lhd = build_lh(A)
-    lh, dup = dedupe(ch, lh, chd, lhd)
-    all_items, details, dropped = [], {}, {"ch": 0, "lh": 0}
+    dropped = {"ch": 0, "lh": 0}
+    live = {"ch": [], "lh": []}
     for it in ch + lh:
         s = status(it["dt"], it.get("ss", ""))
         if not s:
             dropped[it["src"]] += 1
             continue
         it["st"] = s
-        all_items.append(it)
-        details[it["id"]] = (chd if it["src"] == "ch" else lhd)[it["id"]]
+        live[it["src"]].append(it)
+    lh_live, dup = dedupe(live["ch"], live["lh"], chd, lhd)  # 진행 중인 공고끼리만 맞춤
+    all_items = live["ch"] + lh_live
+    details = {it["id"]: (chd if it["src"] == "ch" else lhd)[it["id"]] for it in all_items}
     # 접수 마감 가까운 순(상시·마감 없는 공고는 뒤), 같으면 이름
     def endk(it):
         d = it["dt"]

@@ -2666,17 +2666,22 @@
         hold.appendChild(el('b', 'bn-h', '주택형별 공급'));
         hold.appendChild(miniTbl(['주택형', '전용㎡', '공급 세대', rent ? '공급금액' : '분양가(최고)'], x.models.map(function (m) { return [m[0], nv(m[1], 2), nv(m[7] != null ? m[7] : m[3]), m[5] ? wonL(m[5]) : '']; })));
       }
-      if (x.lh && x.lh.length) {
-        var land = x.lh[0][0] === '필지', area = x.lh[0][0] === '지역';
-        hold.appendChild(el('b', 'bn-h', land ? '공급 필지' : area ? '모집 지역' : '공급 주택형'));
-        if (land) hold.appendChild(miniTbl(['소재지·지번', '용도', '면적㎡', '가격'], x.lh.slice(0, 40).map(function (r) { return [(r[1] + ' ' + r[2]).trim(), r[3], nv(r[4], 1), r[5] ? wonL(r[5]) : '']; })));
-        else if (area) hold.appendChild(miniTbl(['지역', '주택형', '공급 호수', '모집 인원'], x.lh.slice(0, 40).map(function (r) { return [r[1], r[2], nv(r[3]), nv(r[4])]; })));
-        else {
-          var hasA = x.lh.some(function (r) { return r[7]; }), hasD = x.lh.some(function (r) { return r[8] != null && r[8] !== ''; });
-          var hd = ['단지·주택형', '전용㎡', '금회 공급'].concat(hasA ? ['평균분양가'] : []).concat(hasD ? ['임대보증금', '월임대료'] : []);
-          hold.appendChild(miniTbl(hd, x.lh.slice(0, 40).map(function (r) { var o = [[r[1], r[2]].filter(Boolean).join(' · '), nv(r[3], 2), nv(r[6])]; if (hasA) o.push(r[7] ? wonL(r[7]) : ''); if (hasD) { o.push(wv(r[8])); o.push(wv(r[9])); } return o; })));
-        }
-        if (x.lh.length > 40) hold.appendChild(el('p', 'note', '외 ' + fmt(x.lh.length - 40) + '줄은 원문 공고에서 확인'));
+      if (x.lh && x.lh.length) { // LH 공급정보: 줄 종류(주택형·필지·모집 지역·매입 주택·상가)마다 표 하나
+        var grp = {}; x.lh.forEach(function (r) { (grp[r[0]] = grp[r[0]] || []).push(r); });
+        Object.keys(grp).forEach(function (g) {
+          var R = grp[g].slice(0, 40);
+          hold.appendChild(el('b', 'bn-h', { '필지': '공급 필지', '지역': '모집 지역', '호': '공급 주택(호)', '상가': '공급 상가(호)' }[g] || '공급 주택형'));
+          if (g === '필지') hold.appendChild(miniTbl(['소재지·지번', '용도', '면적㎡', '가격'], R.map(function (r) { return [(r[1] + ' ' + r[2]).trim(), r[3], nv(r[4], 1), r[5] ? wonL(r[5]) : '']; })));
+          else if (g === '지역') hold.appendChild(miniTbl(['지역·주택', '주택형', '공급 호수', '모집 인원'], R.map(function (r) { return [r[1], r[2], nv(r[3]), nv(r[4])]; })));
+          else if (g === '호') hold.appendChild(miniTbl(['주소', '층·호', '전용㎡'], R.map(function (r) { return [r[4], r[2], nv(r[3], 2)]; })));
+          else if (g === '상가') { var hasX = R.some(function (r) { return r[5]; }), hasD2 = R.some(function (r) { return r[6]; }); hold.appendChild(miniTbl(['단지', '층·호', '전용㎡'].concat(hasX ? ['예정가격'] : []).concat(hasD2 ? ['임대보증금', '월임대료'] : []), R.map(function (r) { var o = [r[1], r[2], nv(r[3], 2)]; if (hasX) o.push(r[5] ? wonL(r[5]) : ''); if (hasD2) { o.push(r[6] ? wonL(r[6]) : ''); o.push(r[7] ? wonL(r[7]) : ''); } return o; }))); }
+          else {
+            var hasA = R.some(function (r) { return r[7]; }), hasD = R.some(function (r) { return r[8] != null && r[8] !== ''; });
+            var hd = ['단지·주택형', '전용㎡', '금회 공급'].concat(hasA ? ['평균분양가'] : []).concat(hasD ? ['임대보증금', '월임대료'] : []);
+            hold.appendChild(miniTbl(hd, R.map(function (r) { var o = [[r[1], r[2]].filter(Boolean).join(' · '), nv(r[3], 2), nv(r[6])]; if (hasA) o.push(r[7] ? wonL(r[7]) : ''); if (hasD) { o.push(wv(r[8])); o.push(wv(r[9])); } return o; })));
+          }
+          if (grp[g].length > 40) hold.appendChild(el('p', 'note', '외 ' + fmt(grp[g].length - 40) + '줄은 원문 공고에서 확인'));
+        });
       }
       if (x.cmp && x.cmp.length) {
         var top = x.cmp.filter(function (r) { return !/^2순위/.test(r[1]); }).slice(0, 30);

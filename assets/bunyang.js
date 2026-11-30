@@ -115,12 +115,17 @@
         hold.appendChild(el('b', null, '주택형별 공급(청약홈)'));
         hold.appendChild(mini(['주택형', '전용면적(㎡)', '공급면적(㎡)', '일반공급', '특별공급', it.kind === '임대' ? '공급금액' : '분양가(최고)'], x.models.map(function (r) { return [r[0], nv(r[1], 2), nv(r[2], 2), nv(r[3]), nv(r[4]), r[5] ? won(r[5]) : '']; }), 1));
       }
-      if (x.lh && x.lh.length) {
-        var k0 = x.lh[0][0];
-        hold.appendChild(el('b', null, k0 === '필지' ? '공급 필지(LH)' : k0 === '지역' ? '모집 지역(LH)' : '공급 주택형(LH)'));
-        if (k0 === '필지') hold.appendChild(mini(['소재지', '지번', '용도', '면적(㎡)', '가격'], x.lh.map(function (r) { return [r[1], r[2], r[3], nv(r[4], 1), r[5] ? won(r[5]) + (r[6] ? '(' + r[6] + ')' : '') : '']; }), 3));
-        else if (k0 === '지역') hold.appendChild(mini(['지역', '주택형', '공급 호수', '모집 인원'], x.lh.map(function (r) { return [r[1], r[2], nv(r[3]), nv(r[4])]; }), 2));
-        else hold.appendChild(mini(['단지', '주택형', '전용면적(㎡)', '공급면적(㎡)', '세대수', '금회 공급', '평균분양가', '임대보증금', '월임대료'], x.lh.map(function (r) { return [r[1], r[2], nv(r[3], 2), nv(r[4], 2), nv(r[5]), nv(r[6]), r[7] ? won(r[7]) : '', typeof r[8] === 'number' ? won(r[8]) : r[8] || '', typeof r[9] === 'number' ? won(r[9]) : r[9] || '']; }), 2));
+      if (x.lh && x.lh.length) { // LH 공급정보: 줄 종류마다 표 하나
+        var grp = {}; x.lh.forEach(function (r) { (grp[r[0]] = grp[r[0]] || []).push(r); });
+        Object.keys(grp).forEach(function (g) {
+          var R = grp[g];
+          hold.appendChild(el('b', null, ({ '필지': '공급 필지', '지역': '모집 지역', '호': '공급 주택(호)', '상가': '공급 상가(호)' }[g] || '공급 주택형') + '(LH)'));
+          if (g === '필지') hold.appendChild(mini(['소재지', '지번', '용도', '면적(㎡)', '가격'], R.map(function (r) { return [r[1], r[2], r[3], nv(r[4], 1), r[5] ? won(r[5]) + (r[6] ? '(' + r[6] + ')' : '') : '']; }), 3));
+          else if (g === '지역') hold.appendChild(mini(['지역·주택', '주택형', '공급 호수', '모집 인원'], R.map(function (r) { return [r[1], r[2], nv(r[3]), nv(r[4])]; }), 2));
+          else if (g === '호') hold.appendChild(mini(['주소', '주택', '층·호', '전용면적(㎡)'], R.map(function (r) { return [r[4], r[1], r[2], nv(r[3], 2)]; }), 3));
+          else if (g === '상가') hold.appendChild(mini(['단지', '층·호', '전용면적(㎡)', '계약·분양면적(㎡)', '예정가격', '임대보증금', '월임대료', '용도'], R.map(function (r) { return [r[1], r[2], nv(r[3], 2), nv(r[4], 2), r[5] ? won(r[5]) : '', r[6] ? won(r[6]) : '', r[7] ? won(r[7]) : '', r[8]]; }), 2));
+          else hold.appendChild(mini(['단지', '주택형', '전용면적(㎡)', '공급면적(㎡)', '세대수', '금회 공급', '평균분양가', '임대보증금', '월임대료'], R.map(function (r) { return [r[1], r[2], nv(r[3], 2), nv(r[4], 2), nv(r[5]), nv(r[6]), r[7] ? won(r[7]) : '', typeof r[8] === 'number' ? won(r[8]) : r[8] || '', typeof r[9] === 'number' ? won(r[9]) : r[9] || '']; }), 2));
+        });
       }
       if (x.cmp && x.cmp.length) {
         hold.appendChild(el('b', null, '청약 경쟁률(청약홈 공개값)'));

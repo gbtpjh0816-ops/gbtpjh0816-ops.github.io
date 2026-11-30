@@ -1,0 +1,131 @@
+{
+"dtl:dsAhflInfo": {
+"AHFL_URL": "다운로드",
+"CMN_AHFL_NM": "첨부파일명",
+"SL_PAN_AHFL_DS_CD_NM": "파일구분명"
+},
+"dtl:dsCtrtPlc": {
+"CTRT_PLC_ADR": "접수처소재지주소",
+"CTRT_PLC_DTL_ADR": "접수처소재지상세주소",
+"SIL_OFC_GUD_FCTS": "접수처안내사항",
+"SIL_OFC_TLNO": "전화번호",
+"TSK_ED_DTTM": "운영기간종료일시",
+"TSK_ST_DTTM": "운영기간시작일시"
+},
+"dtl:dsEtcInfo": {
+"CRC_RSN": "정정/취소사유",
+"ETC_CTS": "기타사항"
+},
+"dtl:dsEtcList": {
+"ETC_CTS": "신청자격세부자격요건",
+"PAN_ETC_INF_CD_NM": "신청자격구분"
+},
+"dtl:dsSbd": {
+"DDO_AR": "전용면적",
+"HSH_CNT": "총세대수",
+"HTN_FMLA_DESC": "난방방식",
+"LCC_NT_NM": "단지명",
+"LGDN_ADR": "단지주소",
+"LGDN_DTL_ADR": "단지상세주소",
+"MVIN_XPC_YM": "입주예정월",
+"SPL_INF_GUD_FCTS": "안내사항"
+},
+"dtl:dsSbdAhfl": {
+"AHFL_URL": "다운로드",
+"CMN_AHFL_NM": "첨부파일명",
+"LCC_NT_NM": "단지명",
+"LS_SPL_INF_UPL_FL_DS_CD_NM": "파일구분명"
+},
+"dtl:dsSbdDong": {
+"BZDT_NM": "단지명",
+"MSH_PSB_YM": "상가입점시기",
+"SSDH_SL_ADM_NO_CNT": "상가전체호수",
+"SST_AR": "상가면적(㎡)",
+"SST_NM": "상가명"
+},
+"dtl:dsSbdDongAhfl": {
+"AHFL_URL": "다운로드",
+"BZDT_NM": "단지명",
+"CMN_AHFL_NM": "첨부파일명",
+"SL_PAN_AHFL_DS_CD_NM": "파일구분명",
+"SST_NM": "상가명"
+},
+"dtl:dsSplScdl": {
+"ACP_DTTM": "신청일시",
+"CTRT_ED_DT": "계약기간종료일",
+"CTRT_ST_DT": "계약기간시작일",
+"PPR_ACP_CLSG_DT": "서류접수기간종료일",
+"PPR_ACP_ST_DT": "서류접수기간시작일",
+"PPR_SBM_OPE_ANC_DT": "서류제출대상자발표일",
+"PZWR_ANC_DT": "당첨자발표일",
+"SBD_LGO_NM": "단지명",
+"SBSC_ACP_CLSG_DT": "접수기간종료일",
+"SBSC_ACP_ST_DT": "접수기간시작일"
+},
+"dtl:dsSplScdl01": {
+"CLSG_DTTM": "입찰보증금납부일시",
+"CTRT_ED_DT": "계약체결일정종료일",
+"CTRT_ST_DT": "계약체결일정시작일",
+"OPB_DTTM": "개찰일시",
+"OPB_RSL_NT_DTTM": "개찰결과게시일시",
+"RNK": "순위",
+"RQS_DTTM": "신청일시"
+},
+"dtl:dsSplScdl02": {
+"CLSG_DTTM": "신청예약금입금마감일시",
+"CTRT_ED_DT": "계약체결일정종료일",
+"CTRT_ST_DT": "계약체결일정시작일",
+"LTR_DTTM": "추첨일정",
+"PZWR_NT_DTTM": "결과게시일정",
+"RNK": "순위",
+"RQS_DTTM": "신청일시"
+},
+"spl:dsList01": {
+"DDO_AR": "전용면적(㎡)",
+"HSH_CNT": "세대수",
+"HTY_NNA": "주택형",
+"LS_GMY": "임대보증금(원)",
+"NOW_HSH_CNT": "금회공급 세대수",
+"RFE": "월임대료(원)",
+"SBD_LGO_NM": "단지명",
+"SPL_AR": "공급면적"
+},
+"spl:dsList02": {
+"AR": "면적",
+"LGDN_DTL_ADR": "소재지",
+"LGR_NO": "필지군",
+"LND_US_DS_CD_NM": "공급용도",
+"LNO": "지번",
+"RQS_BAM": "신청예약금(원)",
+"SPL_AMT": "공급가격(원)"
+},
+"spl:dsList03": {
+"BZDT_NM": "단지명",
+"ELY_DSU_AMT": "초기분납금(원)",
+"HTY_NM": "주택형",
+"MM_RFE": "월임대료(원)",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
+},
+"spl:dsList04": {
+"BZDT_NM": "단지명",
+"HTY_NM": "주택형",
+"LS_GMY": "임대보증금(원)",
+"MM_RFE": "월임대료(원)",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
+},
+"spl:dsList05": {
+"BZDT_NM": "단지명",
+"HTY_NM": "주택형",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_AMT": "평균분양가격(원)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
+}
+}

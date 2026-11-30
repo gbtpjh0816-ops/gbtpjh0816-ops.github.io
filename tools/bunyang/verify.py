@@ -88,12 +88,13 @@ for r in rows("lh_list"):
     for x in dtl[k]:
         if not x["DS"].startswith("dsSplScdl"):
             continue
-        t = x.get("ACP_DTTM") or x.get("RQS_DTTM") or ""
+        t = x.get("ACP_DTTM") or x.get("RQS_DTTM") or x.get("RQS_SCD_3") or ""
         a, b = (t.split("~", 1) + [""])[:2] if "~" in t else ("", "")
-        a, b = d(a) or d(x.get("SBSC_ACP_ST_DT")), d(b) or d(x.get("SBSC_ACP_CLSG_DT"))
+        a = d(a) or d(x.get("SBSC_ACP_ST_DT")) or d(x.get("ACP_ST_DTTM")) or d(x.get("UST_ACP_ST_DTTM")) or d(x.get("RQS_SCD"))
+        b = d(b) or d(x.get("SBSC_ACP_CLSG_DT")) or d(x.get("ACP_ED_DTTM")) or d(x.get("UST_ACP_CLSG_DTTM")) or d(x.get("RQS_SCD"))
         rs += [a] if a else []
         re_ += [b] if b else []
-        w = d(x.get("PZWR_ANC_DT") or x.get("PZWR_NT_DTTM") or x.get("OPB_RSL_NT_DTTM"))
+        w = d(x.get("PZWR_ANC_DT") or x.get("PZWR_NT_DTTM") or x.get("OPB_RSL_NT_DTTM") or x.get("OPB_ED_SCD_2") or x.get("LTR_DTTM") or x.get("OPB_ST_SCD"))
         wn += [w] if w else []
         cs += [d(x.get("CTRT_ST_DT"))] if d(x.get("CTRT_ST_DT")) else []
         ce += [d(x.get("CTRT_ED_DT"))] if d(x.get("CTRT_ED_DT")) else []
@@ -103,26 +104,36 @@ for r in rows("lh_list"):
         continue
     hh, prs = 0, []
     for x in spl.get(k, []):
-        if "LNO" in x and x.get("LNO"):
+        has = lambda f: bool(x.get(f))  # noqa: E731
+        if has("LNO") or has("LND_US_DS_CD_NM"):                      # 토지 필지
             a = n(x.get("SPL_AMT") or x.get("SPL_XPC_AMT"))
-        elif x.get("QUP_CNT"):
+        elif has("ADR"):                                                # 매입임대 주택 한 호
+            hh += 1
+            continue
+        elif not (has("HTY_NM") or has("HTY_NNA")) and has("QUP_CNT"):  # 지역별 모집
             hh += n(x.get("LTR_SPL_RMNO")) or 0
             continue
-        else:
+        elif not (has("HTY_NM") or has("HTY_NNA")) and any(has(f) for f in ("HO_NM", "HO_NO", "SST_SPL_PP_NM", "XPC_PR", "SUM_DPA_BLCE")):  # 상가 한 호
+            hh += 1
+            a = n(x.get("XPC_PR") or x.get("SPL_XPC_AMT"))
+        else:                                                           # 주택형
             hh += n(x.get("SIL_HSH_CNT") or x.get("NOW_HSH_CNT")) or 0
             a = n(x.get("SIL_AMT"))
         if a:
             prs.append(a)
     u, a = r["UPP_AIS_TP_CD"], r["AIS_TP_CD"]
-    kind = "토지" if u == "01" else "상가" if u == "22" else "분양" if u == "05" or (u == "39" and a != "42") else "임대"
+    nm = (r.get("UPP_AIS_TP_NM") or "") + (r.get("AIS_TP_CD_NM") or "")
+    kind = "토지" if u == "01" else "상가" if u == "22" else "분양" if u in ("05", "54") or (u == "39" and a != "42") else "임대" if u in ("06", "13", "39") else \
+        "토지" if "토지" in nm else "상가" if "상가" in nm else "분양" if "분양" in nm else "임대"
     exp["lh-%s-%s-%s" % k] = {"st": s, "kind": kind, "hh": hh or None, "pr": [min(prs), max(prs)] if prs else None, "url": (r.get("DTL_URL") or "").replace("&amp;", "&")}
 
 got = {it["id"]: it for it in J["items"]}
 for it in J["items"]:  # 청약홈 공고에 합친 LH 같은 공고(build.py dedupe): 진행 중이었는지만 보고 비교에서 뺌
     if it.get("lh"):
-        if it["lh"]["id"] not in exp:
-            print("합친 LH 공고가 진행 중이 아님:", it["lh"]["id"])
-        exp.pop(it["lh"]["id"], None)
+        for lid in [it["lh"]["id"]] + it["lh"].get("more", []):
+            if lid not in exp:
+                print("합친 LH 공고가 진행 중이 아님:", lid)
+            exp.pop(lid, None)
 bad = []
 for i in sorted(set(exp) | set(got)):
     e, g = exp.get(i), got.get(i)

@@ -596,12 +596,12 @@ def run():
         r1, l1 = lh_flat(d, key)
         dtl_rows += r1
         for k, v in l1.items():
-            labels.setdefault("dtl:" + k, v)
+            labels.setdefault("dtl:%s-%s:%s" % (key[2], key[3], k), v)  # 공고 유형마다 항목이 달라 유형별로
         if sp is not None:
             r2, l2 = lh_flat(sp, key)
             spl_rows += r2
             for k, v in l2.items():
-                labels.setdefault("spl:" + k, v)
+                labels.setdefault("spl:%s-%s:%s" % (key[2], key[3], k), v)
     if not lst or len(err) > max(30, len(cand) // 4):  # 기관 서버 오류로 크게 비면 지난 자료를 그대로 둔다(이 단계가 실패하면 저장하지 않음)
         raise RuntimeError("LH 목록 %d건, 상세 오류 %d건(후보 %d건) — 저장하지 않음" % (len(lst), len(err), len(cand)))
     lead = ["PAN_ID", "CCR_CNNT_SYS_DS_CD", "UPP_AIS_TP_CD", "AIS_TP_CD", "SPL_INF_TP_CD", "DS", "SEQ"]
