@@ -889,6 +889,7 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .smart-box { display: flex; gap: 10px; margin: 6px 0 12px; }
 .smart-box input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
 .smart-box input:focus-visible { outline: 3px solid var(--accent-soft); }
+.smart-box .btn { flex: 0 0 auto; white-space: nowrap; }
 .chip-btn { font: inherit; font-size: 0.82rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
 .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
 .smart-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
