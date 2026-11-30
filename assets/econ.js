@@ -1238,7 +1238,7 @@
     var pick = el('div', 'ec-reg');
     pick.appendChild(el('span', 'ec-bar-l', '지역'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
-    PR.regions.forEach(function (r) { if (r[0] === 'T10') return; var o = el('option', null, r[0] === 'T19' ? '전남광주(통합)' : r[1]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
+    PR.regions.forEach(function (r) { if (r[0] === 'T10') return; var o = el('option', null, r[0] === 'T19' ? '전남광주(통합)' : r[2]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
     sel.addEventListener('change', function () { go(sel.value); });
     pick.appendChild(sel);
     var bar = el('div', 'ec-bar-top');
