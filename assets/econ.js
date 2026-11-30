@@ -444,14 +444,15 @@
   }
   function regOpts(list) { return list.map(function (r) { return [r, fullNm(r)]; }); }
   function econHash(tab) { if (Q) Q.hset('econ' + (tab ? '/' + tab : ''), { r: tab === 'region' || tab === 'prices' ? Q.code(st.reg) || st.reg : '', p: perEnc() === 'p60' ? '' : perEnc(), u: st.u || '' }); }
-  var regInit = false;
+  var regInit = false, uInit = false;
   function regFromHash(raw) { // 주소의 r=(시도 코드나 이름) → 이 메뉴의 지역. 주소에 없으면 다른 메뉴에서 고른 시도를 이어 쓴다
     if (!Q) return;
     var q = Q.hq(raw), r = q.r ? (Q.code(q.r) ? Q.short(q.r) : q.r) : '';
     if (!r) { var g = Q.reg.get(); if (g && g !== '00') r = Q.short(g); } // 주소에 지역이 없으면(메뉴에서 들어옴) 마지막으로 고른 시도
     regInit = true;
     if (r && D && D.reg.hh_loan.regions[r] && r !== '전국') { st.reg = r; Q.reg.set(r); }
-    st.u = /^[QHY]$/.test(q.u || '') ? q.u : /^[QHY]$/.test(Q.u0()) ? Q.u0() : ''; // 주소의 단위(없으면 월)
+    if (/^[MQHY]$/.test(q.u || '')) st.u = q.u === 'M' ? '' : q.u; else if (!uInit && /^[QHY]$/.test(Q.u0())) st.u = Q.u0(); // 주소의 단위(없으면 고른 단위를 이어 씀)
+    uInit = true;
     if (q.p) { var pm = /^p(\d+)$/.exec(q.p), ab = q.p.split('-'); st.y0 = st.y1 = null; if (pm) { st.range = +pm[1]; st.m0 = st.m1 = null; } else if (/^\d{6}$/.test(ab[0]) && /^\d{6}$/.test(ab[1] || '')) { st.m0 = ab[0] < ab[1] ? ab[0] : ab[1]; st.m1 = ab[0] < ab[1] ? ab[1] : ab[0]; } } // 주소의 기간
   }
   function condBar(body, key, rows, describe) { // 화면 조건 묶음(지역·기간) + 끝에 「조회」
