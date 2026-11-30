@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261130a8';
+  var VER = '20261130a9';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg', pmap: '0', preg: 'T81', pitem: 'J:2231', gbi: null, gbhi: null, gbhs: '포항시' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -865,8 +865,8 @@
     if (hl) kpi(grid, { label: '가계대출 잔액', when: ym(hl.t), value: fmt(hl.v / 1000, 1), unit: '조 원', dir: last(hy) ? last(hy).v : 0, delta: last(hy) ? '1년 전보다 ' + sg(last(hy).v, 1) + '%' : '–', s: hh, cls: 'b', src: '예금은행' });
     if (dqh) { var a = last(dqh), a12 = at(dqh, tOf(mi(a.t) - 12)); kpi(grid, { label: '가계대출 연체율', when: ym(a.t), value: fmt(a.v, 2), unit: '%', dir: a12 == null ? 0 : a.v - a12, delta: a12 == null ? '–' : '1년 전 ' + fmt(a12, 2) + '% → ' + sg(a.v - a12, 2) + '%p', s: dqh, cls: 'a', src: '은행 원화대출 기준' }); }
     if (dqs) { var b = last(dqs), b12 = at(dqs, tOf(mi(b.t) - 12)); kpi(grid, { label: '중소기업대출 연체율', when: ym(b.t), value: fmt(b.v, 2), unit: '%', dir: b12 == null ? 0 : b.v - b12, delta: b12 == null ? '–' : '1년 전 ' + fmt(b12, 2) + '% → ' + sg(b.v - b12, 2) + '%p', s: dqs, cls: 'a', src: '은행 원화대출 기준' }); }
-    if (land) { var l12 = sum12(land), ll = last(land); kpi(grid, { label: '땅값(지가) 변동', when: ym(ll.t) + '까지 12개월', value: l12 == null ? '–' : sg(l12, 2), unit: '%', dir: l12 || 0, delta: '최근 한 달 ' + sg(ll.v, 3) + '%', s: land, cls: 'b', src: '월별 지가변동률 누적' }); }
-    if (un) { var u = last(un), u12 = at(un, tOf(mi(u.t) - 12)); kpi(grid, { label: '미분양 주택', when: ym(u.t), value: fmt(u.v, 0), unit: '호', dir: u12 == null ? 0 : u.v - u12, delta: u12 == null ? '–' : '1년 전보다 ' + sg(u.v - u12, 0) + '호', s: un, cls: 'a', src: '국토교통부 집계' }); }
+    if (land) { var l12 = sum12(land), ll = last(land); kpi(grid, { label: '땅값(지가) 변동', when: ym(ll.t) + '까지 12개월', value: l12 == null ? '–' : sg(l12, 2), unit: '%', dir: l12 || 0, delta: '최근 한 달 ' + sg(ll.v, 3) + '%', s: land, cls: 'b', src: '월별 지가변동률 누적' }); var mo1 = el('a', 'ec-more', '부동산 경기지표에서 더 보기 →'); mo1.href = '#rmarket/land'; grid.lastChild.appendChild(mo1); }
+    if (un) { var u = last(un), u12 = at(un, tOf(mi(u.t) - 12)); kpi(grid, { label: '미분양 주택', when: ym(u.t), value: fmt(u.v, 0), unit: '호', dir: u12 == null ? 0 : u.v - u12, delta: u12 == null ? '–' : '1년 전보다 ' + sg(u.v - u12, 0) + '호', s: un, cls: 'a', src: '국토교통부 집계' }); var mo2 = el('a', 'ec-more', '부동산 경기지표에서 더 보기 →'); mo2.href = '#rmarket/supply'; grid.lastChild.appendChild(mo2); }
     body.appendChild(grid);
 
     var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }, spanYears([R('hh_loan', R0), R('hh_loan', '전국'), R(st.dq, R0), R(st.dq, '전국')])); body.appendChild(pb);

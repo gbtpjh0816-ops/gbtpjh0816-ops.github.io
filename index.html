@@ -35,9 +35,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261130a8">
-<script src="assets/theme.js?v=20261130a8"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261130a8"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261130a9">
+<script src="assets/theme.js?v=20261130a9"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261130a9"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -94,6 +94,7 @@
               <a href="#econ"><b>경제 동향 한눈에</b><span>물가·금리·환율·수출·경기심리</span></a>
               <a href="#econ/region"><b>지역 경기·금융</b><span>경기 날씨 지도, 대출·연체율, 땅값, 미분양</span></a>
               <a href="#econ/prices"><b>지역 물가</b><span>17개 시도 물가 지도, 품목별 비교, 경북 시군 밥상물가</span></a>
+              <a href="#rmarket"><b>부동산 경기지표 →</b><span>주택 가격·지가·거래·미분양·공실률(특별관)</span></a>
               <a href="#econ/calc"><b>물가 계산기</b><span>그때 그 돈은 지금 얼마일까</span></a>
             </div>
             <div class="nav-col">
@@ -152,9 +153,19 @@
         <a href="#analysis/pop" data-fam="pop" class="nav-ic"><svg aria-hidden="true"><use href="#i-user"/></svg>인구·지역소멸</a>
         <a href="place/" class="nav-ic"><svg aria-hidden="true"><use href="#i-pin"/></svg>입지·산업단지</a>
         <div class="nav-grp">
-          <button type="button" class="nav-grp-btn nav-estate" data-views="realty taxcalc" aria-expanded="false" aria-controls="nav-sub-space"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>부동산 실물경제·공간데이터 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="nav-sub two" id="nav-sub-space">
+          <button type="button" class="nav-grp-btn nav-estate" data-views="realty rmarket taxcalc" aria-expanded="false" aria-controls="nav-sub-space"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>부동산 실물경제·공간데이터 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub three" id="nav-sub-space">
             <p class="nav-sub-hd"><b>특별관</b>부동산 실물경제·공간데이터 분석</p>
+            <div class="nav-col">
+              <p class="nav-col-t">부동산 경기지표 · 공식 통계</p>
+              <a href="#rmarket"><b>한눈에</b><span>가격·지가·거래·미분양·공실률·금리 최신 값과 경기 신호</span></a>
+              <a href="#rmarket/price"><b>주택 가격</b><span>매매·전세·월세 가격지수, 유형·시군구별</span></a>
+              <a href="#rmarket/land"><b>지가</b><span>지가변동률·지가지수, 용도지역·이용상황별</span></a>
+              <a href="#rmarket/deal"><b>거래량</b><span>주택·토지·건축물 거래, 매입자 거주지별</span></a>
+              <a href="#rmarket/supply"><b>미분양·주택공급</b><span>미분양·준공 후 미분양, 인허가·착공·분양·준공</span></a>
+              <a href="#rmarket/commercial"><b>상업용 부동산</b><span>오피스·상가 공실률·임대가격·투자수익률</span></a>
+              <a href="#rmarket/finance"><b>금융·심리</b><span>주택담보대출 금리·주택관련대출 잔액·주택가격전망</span></a>
+            </div>
             <div class="nav-col">
               <p class="nav-col-t">지도</p>
               <a href="land/"><b>부동산 지도</b><span>실거래가·거래 이력·필지 정보를 지도에서</span></a>
@@ -372,6 +383,16 @@
     </div>
   </section>
 </div>
+
+<!-- ───────────── 부동산 경기지표(한국부동산원·국토교통부·한국은행) ───────────── -->
+<div class="view" id="rmarket" data-view="rmarket" hidden>
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>부동산 경기지표<small id="rmarket-title">한눈에</small></h2>
+        <p>한국부동산원·국토교통부가 국가통계포털에, 한국은행이 경제통계시스템에 공표하는 부동산 통계를 매달 받아 가격·지가·거래·공급·상업용 부동산·금융과 심리로 나누어 보여 줍니다. 그래프마다 공표 첫 시점부터의 바탕 자료를 CSV로 받을 수 있습니다.</p>
+      </div>
+      <div id="rmarket-root" class="econ rmarket" aria-live="polite"><p class="note">부동산 경기지표를 불러오는 중입니다.</p></div>
 
 <!-- ───────────── 부동산 세금 계산기(법령 기준표: data/tax/rules.json) ───────────── -->
 <div class="view" id="taxcalc" data-view="taxcalc" hidden>
@@ -1228,11 +1249,14 @@
         <a href="#econ"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>경제 동향 한눈에</b><span>물가·금리·환율·수출</span></a>
         <a href="#econ/region"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 경기·금융</b><span>경기 날씨 지도·연체율</span></a>
         <a href="#econ/prices"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 물가</b><span>시도 물가·밥상물가</span></a>
+        <a href="#rmarket"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>부동산 경기지표 →</b><span>가격·지가·거래·미분양</span></a>
         <a href="#econ/calc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>물가 계산기</b><span>그때 그 돈은 지금</span></a>
         <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>주요 경제지표</b><span>뜻과 계산법</span></a>
       </div>
       <p class="ms-sec ms-estate">부동산 실물경제·공간데이터 분석 <span class="ms-tag">특별관</span></p>
       <div class="ms-grid ms-estate-grid">
+        <a href="#rmarket" data-views="rmarket"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>부동산 경기지표</b><span>가격·지가·거래·공급·금융</span></a>
+        <div class="ms-chips" aria-label="부동산 경기지표 바로 가기"><a href="#rmarket">한눈에</a><a href="#rmarket/price">주택 가격</a><a href="#rmarket/land">지가</a><a href="#rmarket/deal">거래량</a><a href="#rmarket/supply">미분양·공급</a><a href="#rmarket/commercial">상업용</a><a href="#rmarket/finance">금융·심리</a></div>
         <a href="land/"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 지도</b><span>실거래가·거래 이력·필지</span></a>
         <a href="#taxcalc" data-views="taxcalc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>부동산 세금 계산기</b><span>취득·양도·보유세·중개보수</span></a>
         <a href="#realty/apt" data-views="realty"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 실거래</b><span>전국 시군구·공매</span></a>
@@ -1251,16 +1275,17 @@
   </section>
 </div>
 
-<script src="assets/insight.js?v=20261130a8" defer></script>
-<script src="assets/share.js?v=20261130a8" defer></script>
-<script src="assets/site.js?v=20261130a8" defer></script>
-<script src="assets/calcs.js?v=20261130a8" defer></script>
-<script src="assets/explore.js?v=20261130a8" defer></script>
-<script src="assets/indicators.js?v=20261130a8" defer></script>
-<script src="assets/econ.js?v=20261130a8" defer></script>
-<script src="assets/realty.js?v=20261130a8" defer></script>
-<script src="assets/sanhak.js?v=20261130a8" defer></script>
-<script src="assets/taxcalc.js?v=20261130a8" defer></script>
-<script src="assets/auction.js?v=20261130a8" defer></script>
+<script src="assets/insight.js?v=20261130a9" defer></script>
+<script src="assets/share.js?v=20261130a9" defer></script>
+<script src="assets/site.js?v=20261130a9" defer></script>
+<script src="assets/calcs.js?v=20261130a9" defer></script>
+<script src="assets/explore.js?v=20261130a9" defer></script>
+<script src="assets/indicators.js?v=20261130a9" defer></script>
+<script src="assets/econ.js?v=20261130a9" defer></script>
+<script src="assets/realty.js?v=20261130a9" defer></script>
+<script src="assets/sanhak.js?v=20261130a9" defer></script>
+<script src="assets/taxcalc.js?v=20261130a9" defer></script>
+<script src="assets/auction.js?v=20261130a9" defer></script>
+<script src="assets/rmarket.js?v=20261130a9" defer></script>
 </body>
 </html>

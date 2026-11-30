@@ -758,7 +758,21 @@ def main():
                                                  "items": lst, "rounds": {it["id"]: ROUNDS.get(it["id"], []) for it in lst},
                                                  "rounds_cols": ["회차", "입찰 시작", "입찰 마감", "최저입찰가(원)", "진행 상태"]})
         A["items_files"] = sorted(by)
-        lean_items += [dict({k: it[k] for k in LEAN if k in it}, kind="공매물건") for it in items["items"]]
+        # 지도 파일에는 지금 응찰·계약할 수 있는 물건만 둔다: 입찰 마감이 지난 물건(수의계약 가능 물건은 남김)과
+        # 입찰마감·개찰중·낙찰 등 끝난 상태는 뺀다. 매일 갱신 때 새 물건으로 바뀌고, 화면도 열 때 마감 시각을 다시 본다.
+        now_txt = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+        DONE = {"입찰마감", "개찰중", "낙찰", "유찰", "취소", "중지", "매각완료", "계약완료"}
+        def live(it):
+            st = it.get("status") or ""
+            if st in DONE:
+                return False
+            if st == "수의계약가능":
+                return True
+            e = (it.get("end") or "").strip()
+            return not e or e >= now_txt
+        live_items = [it for it in items["items"] if live(it)]
+        out["items_ended_dropped"] = len(items["items"]) - len(live_items)
+        lean_items += [dict({k: it[k] for k in LEAN if k in it}, kind="공매물건") for it in live_items]
         lean_f.update({k: items["fields"][k] for k in LEAN if k in items["fields"]})
         out["items"] = len(items["items"])
     if gitems:
@@ -768,7 +782,10 @@ def main():
         for code, lst in by.items():
             dump(DET / ("gov_%s.json" % code), {"built": built, "asof": (G or {}).get("asof", ""), "src": (G or {}).get("src", ""), "items": lst})
         A["gov_files"] = sorted(by)
-        lean_items += [{k: it[k] for k in LEAN if k in it and k != "name"} for it in gitems]  # 정부재산 물건명은 주소와 같아 지도 파일에서는 뺌
+        # 지도 파일의 정부재산은 매각·대부를 검토하는 물건만(매각 제한·사용 중인 재산은 살 수도 빌릴 수도 없어 뺌; 공매 화면 목록에는 그대로)
+        g_live = [it for it in gitems if "검토" in (it.get("status") or "")]
+        out["gov_items_map"] = len(g_live)
+        lean_items += [{k: it[k] for k in LEAN if k in it and k != "name"} for it in g_live]  # 정부재산 물건명은 주소와 같아 지도 파일에서는 뺌
         out["gov_items"] = len(gitems)
     if lean_items:
         lean_f.update({"kind": "구분", "status": "진행 상태(정부재산은 관리 상태)"})
@@ -777,6 +794,7 @@ def main():
                  "status": "공매물건은 입찰 진행 상태, 정부재산은 관리 상태"}
         if items:
             notes.update({k: v for k, v in items["notes"].items() if k in LEAN})
+            notes["end"] = (notes.get("end", "") + " · 입찰 마감이 지난 공매물건(수의계약 가능 물건은 남김)과 입찰마감·낙찰 등 끝난 물건은 지도 파일에서 뺌(매일 갱신)").strip(" ·")
         out["auction_items"] = dump(OUT / "auction_items.json", {"built": built, "asof": (items or {}).get("asof", ""), "gov_asof": (G or {}).get("asof", ""),
                                                                   "fields": {k: lean_f.get(k, k) for k in fo if k in lean_f or k == "kind"}, "notes": notes, "cols": fo,
                                                                   "items": [[it.get(k) for k in fo] for it in lean_items],
