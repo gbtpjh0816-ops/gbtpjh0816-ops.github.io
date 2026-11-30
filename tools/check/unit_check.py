@@ -112,6 +112,16 @@ def agg(r):
             if rule == "yoyd":
                 return rv(br, c) - pv
             return (rv(br, c) / pv - 1) * 100 if pv else None
+        if rule == "wavg":  # 가중 평균(가중치는 원계열, 값은 base)
+            nu = de = 0.0
+            for s in sl:
+                k = y * 100 + s
+                if k not in M:
+                    return None
+                if k in B and M[k] > 0:
+                    nu += B[k] * M[k]
+                    de += M[k]
+            return nu / de if de else None
         if rule == "pop":  # 바로 전 기간 대비(다 찬 기간끼리)
             if len(sl) < len(slots(q, u, nat)):
                 return None
@@ -233,7 +243,7 @@ def uchg(kind, a, b, d, word, u):
 def expect(reg):
     """카드 기록 → 화면이 적어야 할 문장들(굵게 표시 ** 는 뺌)"""
     out = []
-    for si, r in enumerate(reg["s"][:4]):
+    for si, r in enumerate(reg["s"][:int(reg.get("max") or 4)]):
         A = agg(r)
         n, d, u, kind, U, name = len(A["v"]), int(r["d"]), r["unit"], r["kind"], r["u"], r["name"]
         if not n:

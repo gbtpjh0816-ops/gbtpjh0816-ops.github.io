@@ -446,7 +446,11 @@
     });
   }
   function winLab() { return perLab(cq()); }
-  function read(c, lines, opt) { if (window.GBR) GBR.box(c, c && c.__ua && c.__uu && !(opt && opt.title) ? GQ.uread(c.__ua, { span: c.__us, max: 3 }) : lines, opt); } // 단위로 묶었으면 묶은 값으로 다시 읽는다
+  function read(c, lines, opt) { // 단위로 묶었으면 묶은 값으로 다시 읽는다(계열이 많으면 앞 세 계열)
+    var u = c && c.__ua && c.__uu && !(opt && opt.title);
+    if (u && c.__gbqu) c.__gbqu.max = 3;
+    if (window.GBR) GBR.box(c, u ? GQ.uread(c.__ua, { span: c.__us, max: 3 }) : lines, opt);
+  }
   function TR(o) { return window.GBR ? GBR.trend(o) : []; }
   function rangeBar(parent, redraw, yy) {
     var g = chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '가장 긴 기간']], st.y0 == null ? st.range : -1, function (v) { st.range = v; st.y0 = st.y1 = null; redraw(); }, '기간');

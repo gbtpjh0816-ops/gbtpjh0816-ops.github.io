@@ -1282,6 +1282,10 @@
       function valAt(y, sl, q) {
         if (!sl.length) return null;
         if (rule === 'yoy' || rule === 'yoyd') { var c = pick(B, y, sl), p = pick(B, y - 1, sl); if (!c || !p) return null; var pv = rv(br, p); return rule === 'yoyd' ? rv(br, c) - pv : pv ? (rv(br, c) / pv - 1) * 100 : null; }
+        if (rule === 'wavg') { // 가중 평균: s 는 가중치(건수), base 는 값(예: 낙찰 건수로 가중한 낙찰가율). 가중치가 0인 달·값이 없는 달은 뺀다
+          var nu = 0, de = 0; for (var i = 0; i < sl.length; i++) { var wv = M[y * 100 + sl[i]], bv = B[y * 100 + sl[i]]; if (wv == null) return null; if (bv != null && wv > 0) { nu += bv * wv; de += wv; } }
+          return de ? nu / de : null;
+        }
         if (rule === 'pop') { // 바로 전 기간 대비(다 찬 기간끼리)
           if (sl.length < slotsOf(q, u, nat).length) return null;
           var pq = q - 1, py = y; if (pq < 1) { pq = 12 / UM[u]; py--; }
@@ -1316,6 +1320,7 @@
       if (rule === 'sum') return (u === 'Y' ? '연간' : w) + ' 합계';
       if (rule === 'end') return (u === 'Y' ? '연말' : w + '말') + ' 기준';
       if (rule === 'cum') return (u === 'Y' ? '연간' : w) + ' 누적 ' + (bn || '변동률');
+      if (rule === 'wavg') return (u === 'Y' ? '연간' : w) + ' ' + (bn || '건수') + ' 가중 평균';
       var bp = br === 'end' ? (u === 'Y' ? '연말' : w + '말') + ' ' + (bn || '값') : br === 'sum' ? (u === 'Y' ? '연간' : w) + ' 합계' : (u === 'Y' ? '연평균' : w + ' 평균') + (bn ? ' ' + bn : ''); // 견주는 바탕 값
       if (rule === 'yoy') return bp + '의 1년 전 대비';
       if (rule === 'yoyd') return bp + '의 1년 전 대비 증감';

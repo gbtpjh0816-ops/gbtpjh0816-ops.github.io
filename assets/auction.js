@@ -140,26 +140,63 @@
     return { h: '시도별 압류재산 공매(최근 12개월)', head: head, widths: c._tbl.widths, rows: c._tbl.rows, src: SRC_M };
   }
 
+  /* 월별 카드: 기간(빠른 단추·달 단위 직접 고르기·두 손잡이 막대)과 단위(월·분기·반기·연). 처음은 자료 전체 기간·월(지금과 같음)
+     묶는 방법: 입찰·낙찰 건수는 합계, 낙찰가율(감정가 대비)은 낙찰 건수로 가중한 평균(최근 12개월 비교와 같은 방법) */
+  var PRE_M = [[3, '최근 3개월'], [6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년'], [120, '10년'], [0, '전체']];
+  function mWin(ts, per, U) { // 기간 값 → [첫 칸, 끝 칸](빠른 단추는 고른 단위 경계에 맞춤)
+    var n = ts.length, pm = /^p(\d+)$/.exec(per || 'p0'), ab = String(per || '').split('-');
+    if (!pm && ab.length === 2) { var a = ts.findIndex(function (t) { return t >= ab[0]; }), b = -1; for (var j = n - 1; j >= 0; j--) if (ts[j] <= ab[1]) { b = j; break; } return [a < 0 ? n : a, b]; }
+    var v = pm ? +pm[1] : 0; if (!Q) return [v ? Math.max(0, n - v) : 0, n - 1];
+    return Q.urange(ts, U, 'M')(Q.upre(v, PRE_M, U, 'M'));
+  }
   function monthCard(cards) {
-    var M = A.m, K1 = K, sd = st.sd, n = M.months.length;
-    var c = acard(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 달마다 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균)입니다. 낙찰이 없는 달은 선이 끊깁니다.', true);
+    var M = A.m, K1 = K, sd = st.sd, ts = M.months, U = Q ? Q.ueff(st.mu, 'M') : 'M', per = st.mper || 'p0', w = mWin(ts, per, U), a = Math.max(0, w[0]), b = w[1];
+    var c = acard(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 ' + (U === 'M' ? '달마다' : Q.UN[U] + '마다') + ' 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균' + (U === 'M' ? '' : '을 낙찰 건수로 가중 평균') + ')입니다. 낙찰이 없는 ' + (U === 'M' ? '달' : '기간') + '은 선이 끊깁니다.', true,
+      Q ? function (f, base) { // 기간·단위 칸
+        f.push({ k: 'u', type: 'unit', nat: 'M', v: U }); base.u = Q.ueff(SCRU.u, 'M');
+        f.push({ k: 'per', label: '기간', type: 'period', ts: ts, freq: 'M', presets: PRE_M, v: per, uk: 'u' }); base.per = SCRU.per;
+        return [b >= a ? Q.pkSpan(ts[a], ts[b], 'M') : '', Q.ulab(U, [['입찰·낙찰 건수', 'sum'], ['낙찰가율', 'wavg', null, '낙찰 건수']])];
+      } : null);
     K1.legend(c, [['낙찰', 'a', 'bar'], ['낙찰되지 않은 입찰', 'b', 'bar'], ['낙찰가율(오른쪽 눈금)', 'k']]);
-    var bidN = [], winN = [], ra = [];
-    for (var i = 0; i < n; i++) { var x = mrow(sd, i); bidN.push(x ? Math.max(0, (x[0] || 0) - (x[1] || 0)) : 0); winN.push(x ? x[1] || 0 : 0); ra.push(x && rateOk(x, 'ra') && x[1] ? x[6] : null); }
-    K1.chart(K1.chartBox(c), { t: M.months, lab: K1.ym, tick: K1.mTick, bars: [{ name: '낙찰', v: winN, cls: 'a' }, { name: '낙찰되지 않은 입찰', v: bidN, cls: 'b' }], lines: [{ name: '낙찰가율', v: ra, cls: 'k', d: 1, unit: '%' }], bu: '건', aria: fullSd(sd) + ' 압류재산 공매 월별 입찰·낙찰' });
-    var L = [], last = n - 1, x0 = mrow(sd, last), xs = [];
-    for (i = 0; i < n; i++) { var z = mrow(sd, i); if (z && rateOk(z, 'ra') && z[1]) xs.push([i, z[6]]); }
-    if (x0) L.push(K1.ym(M.months[last]) + ' 입찰 ' + K1.fmt(x0[0]) + '건 가운데 낙찰 ' + K1.fmt(x0[1]) + '건');
-    if (xs.length >= 6) {
-      var mx = xs.slice().sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; })[0], mn = xs.slice().sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; })[0];
-      L.push(K1.ym(M.months[0]) + '~' + K1.ym(M.months[last]) + ' 감정가 대비 낙찰가율이 가장 높았던 달은 ' + K1.ym(M.months[mx[0]]) + '(' + K1.fmt(mx[1], 1) + '%), 가장 낮았던 달은 ' + K1.ym(M.months[mn[0]]) + '(' + K1.fmt(mn[1], 1) + '%)');
+    if (b < a) { c.appendChild(el('p', 'note ec-none', '고른 기간에는 자료가 없습니다. 이 자료는 ' + K1.ym(ts[0]) + '부터 ' + K1.ym(ts[ts.length - 1]) + '까지 있습니다.')); }
+    var L = [];
+    if (U === 'M' && b >= a) {
+      var bidN = [], winN = [], ra = [];
+      for (var i = a; i <= b; i++) { var x = mrow(sd, i); bidN.push(x ? Math.max(0, (x[0] || 0) - (x[1] || 0)) : 0); winN.push(x ? x[1] || 0 : 0); ra.push(x && rateOk(x, 'ra') && x[1] ? x[6] : null); }
+      K1.chart(K1.chartBox(c), { t: ts.slice(a, b + 1), lab: K1.ym, tick: K1.mTick, bars: [{ name: '낙찰', v: winN, cls: 'a' }, { name: '낙찰되지 않은 입찰', v: bidN, cls: 'b' }], lines: [{ name: '낙찰가율', v: ra, cls: 'k', d: 1, unit: '%' }], bu: '건', aria: fullSd(sd) + ' 압류재산 공매 월별 입찰·낙찰' });
+      var last = b, x0 = mrow(sd, last), xs = [];
+      for (i = a; i <= b; i++) { var z = mrow(sd, i); if (z && rateOk(z, 'ra') && z[1]) xs.push([i, z[6]]); }
+      if (x0) L.push(K1.ym(M.months[last]) + ' 입찰 ' + K1.fmt(x0[0]) + '건 가운데 낙찰 ' + K1.fmt(x0[1]) + '건');
+      if (xs.length >= 6) {
+        var mx = xs.slice().sort(function (p, q) { return q[1] - p[1] || p[0] - q[0]; })[0], mn = xs.slice().sort(function (p, q) { return p[1] - q[1] || p[0] - q[0]; })[0];
+        L.push(K1.ym(M.months[a]) + '~' + K1.ym(M.months[last]) + ' 감정가 대비 낙찰가율이 가장 높았던 달은 ' + K1.ym(M.months[mx[0]]) + '(' + K1.fmt(mx[1], 1) + '%), 가장 낮았던 달은 ' + K1.ym(M.months[mn[0]]) + '(' + K1.fmt(mn[1], 1) + '%)');
+      }
+      var yb = {}; M.months.forEach(function (t, k) { var z = mrow(sd, k); if (!z) return; var y = t.slice(0, 4); yb[y] = yb[y] || [0, 0, 0]; yb[y][0] += z[0] || 0; yb[y][1] += z[1] || 0; yb[y][2]++; });
+      var ys = Object.keys(yb).sort(), full = ys.filter(function (y) { return yb[y][2] === 12; });
+      if (full.length >= 2) { var pa = yb[full[full.length - 2]], pb = yb[full[full.length - 1]]; L.push(full[full.length - 1] + '년 낙찰은 ' + K1.fmt(pb[1]) + '건으로 ' + full[full.length - 2] + '년(' + K1.fmt(pa[1]) + '건)보다 ' + (pa[1] === pb[1] ? '변화 없음' : K1.fmt(Math.abs(K1.pct(pb[1], pa[1])), 1) + '% ' + (pb[1] > pa[1] ? '많음' : '적음'))); }
+      K1.read(c, L);
+    } else if (b >= a) { // 분기·반기·연: 건수는 합계, 낙찰가율은 낙찰 건수 가중 평균
+      var sw = { t: [], v: [] }, sb = { t: [], v: [] }, sr = { t: [], v: [] };
+      ts.forEach(function (t, k) { var z = mrow(sd, k); if (!z) return; sw.t.push(t); sw.v.push(z[1] || 0); sb.t.push(t); sb.v.push(z[0] || 0); if (rateOk(z, 'ra') && z[1]) { sr.t.push(t); sr.v.push(z[6]); } });
+      var span = Q.pkSpan(ts[a], ts[b], 'M');
+      var mk = function (name, s, rule, base, d, unit) {
+        var o = { nat: 'M', u: U, rule: rule, base: base, a: ts[a], b: ts[b] }, A1 = Q.agg(s, o), x = { name: name, A: A1, d: d, unit: unit, src: s, base: base, a: ts[a], b: ts[b], bn: rule === 'wavg' ? '낙찰 건수' : null };
+        o.a = o.b = null; x.F = Q.agg(s, o); Q.ureg(c, x, span); return x;
+      };
+      var xw = mk('낙찰 건수', sw, 'sum', null, 0, '건'), xb = mk('입찰 건수', sb, 'sum', null, 0, '건'), xr = mk('감정가 대비 낙찰가율', sw, 'wavg', sr, 1, '%');
+      var lab = {}; xw.A.t.forEach(function (k, i) { lab[k] = xw.A.lab[i]; });
+      var at = function (x, k) { var i = x.A.t.indexOf(k); return i < 0 ? null : x.A.v[i]; };
+      K1.chart(K1.chartBox(c), { t: xw.A.t, lab: function (k) { return lab[k] || k; }, tick: function (k, i, cw) { if (!/^\d{4}(Q1|H1)?$/.test(k)) return null; var y = +k.slice(0, 4), per = U === 'Y' ? 1 : U === 'H' ? 2 : 4, st2 = Math.max(1, Math.ceil(40 / (cw * per))); st2 = st2 <= 1 ? 1 : st2 <= 2 ? 2 : st2 <= 5 ? 5 : 10; return y % st2 === 0 ? String(y) : null; },
+        bars: [{ name: '낙찰', v: xw.A.t.map(function (k) { return at(xw, k) || 0; }), cls: 'a' }, { name: '낙찰되지 않은 입찰', v: xw.A.t.map(function (k) { return Math.max(0, (at(xb, k) || 0) - (at(xw, k) || 0)); }), cls: 'b' }],
+        lines: [{ name: '낙찰가율', v: xw.A.t.map(function (k) { return at(xr, k); }), cls: 'k', d: 1, unit: '%' }], bu: '건', aria: fullSd(sd) + ' 압류재산 공매 ' + Q.UN[U] + '별 입찰·낙찰' });
+      c.__ua = [xw, xb, xr]; c.__uu = U;
+      K1.read(c, Q.uread([xw, xb, xr], { span: span }));
     }
-    var yb = {}; M.months.forEach(function (t, k) { var z = mrow(sd, k); if (!z) return; var y = t.slice(0, 4); yb[y] = yb[y] || [0, 0, 0]; yb[y][0] += z[0] || 0; yb[y][1] += z[1] || 0; yb[y][2]++; });
-    var ys = Object.keys(yb).sort(), full = ys.filter(function (y) { return yb[y][2] === 12; });
-    if (full.length >= 2) { var a = yb[full[full.length - 2]], b = yb[full[full.length - 1]]; L.push(full[full.length - 1] + '년 낙찰은 ' + K1.fmt(b[1]) + '건으로 ' + full[full.length - 2] + '년(' + K1.fmt(a[1]) + '건)보다 ' + (a[1] === b[1] ? '변화 없음' : K1.fmt(Math.abs(K1.pct(b[1], a[1])), 1) + '% ' + (b[1] > a[1] ? '많음' : '적음'))); }
-    K1.read(c, L);
-    K1.tableView(c, ['연월', '입찰(건)', '낙찰(건)', '낙찰률(%)', '낙찰가율 감정가 대비(%)', '낙찰가율 최저가 대비(%)', '경쟁률(배)'], M.months.map(function (t, k) { var z = mrow(sd, k); return z ? [K1.ym(t), K1.fmt(z[0]), K1.fmt(z[1]), K1.fmt(z[2], 1), rateOk(z, 'ra') ? K1.fmt(z[6], 1) : '–', rateOk(z, 'rl') ? K1.fmt(z[7], 1) : '–', K1.fmt(z[9], 2)] : [K1.ym(t), '–', '–', '–', '–', '–', '–']; }).reverse());
-    K1.csvBtn(K1.dlBar(c), '월별 CSV', fullSd(sd) + '_압류재산_공매_월별', ['지역', '연월'].concat(A.m.head.slice(2)), function () { return M.months.map(function (t, k) { var z = mrow(sd, k); return [sd, t.slice(0, 4) + '-' + t.slice(4)].concat((z || []).map(function (v) { return v == null ? '' : v; })); }); });
+    if (U === 'M') K1.tableView(c, ['연월', '입찰(건)', '낙찰(건)', '낙찰률(%)', '낙찰가율 감정가 대비(%)', '낙찰가율 최저가 대비(%)', '경쟁률(배)'], M.months.map(function (t, k) { var z = mrow(sd, k); return z ? [K1.ym(t), K1.fmt(z[0]), K1.fmt(z[1]), K1.fmt(z[2], 1), rateOk(z, 'ra') ? K1.fmt(z[6], 1) : '–', rateOk(z, 'rl') ? K1.fmt(z[7], 1) : '–', K1.fmt(z[9], 2)] : [K1.ym(t), '–', '–', '–', '–', '–', '–']; }).reverse());
+    else if (c.__ua) K1.tableView(c, [Q.UN[U], '입찰(건)', '낙찰(건)', '낙찰가율 감정가 대비(%)'], c.__ua[0].F.t.map(function (k, i) { var g = function (x) { var j = x.F.t.indexOf(k); return j < 0 ? null : x.F.v[j]; }, r1 = g(c.__ua[2]); return [c.__ua[0].F.lab[i], K1.fmt(g(c.__ua[1])), K1.fmt(g(c.__ua[0])), r1 == null ? '–' : K1.fmt(r1, 1)]; }).reverse());
+    var dl = K1.dlBar(c);
+    K1.csvBtn(dl, '월별 CSV', fullSd(sd) + '_압류재산_공매_월별', ['지역', '연월'].concat(A.m.head.slice(2)), function () { return M.months.map(function (t, k) { var z = mrow(sd, k); return [sd, t.slice(0, 4) + '-' + t.slice(4)].concat((z || []).map(function (v) { return v == null ? '' : v; })); }); });
+    if (U !== 'M' && c.__ua) { var UC = Q.ucsv(c.__ua.map(function (x) { return { name: x.name, A: x.F, unit: x.unit, bn: x.bn }; }), U); K1.csvBtn(dl, Q.UN[U] + '별 CSV', fullSd(sd) + '_압류재산_공매_' + Q.UN[U] + '별', UC.head, UC.rows); }
     src(c, SRC_M + ', 압류재산(부동산)');
   }
 
@@ -497,16 +534,17 @@
   }
 
   /* ── 조회(assets/site.js GBQ): 시도 조건, 카드마다 조건 띠 ── */
-  var Q = window.GBQ, SCRS = null;
+  var Q = window.GBQ, SCRS = null, SCRU = { per: 'p0', u: '' };
   var AMODE = [[/^시도별 비교|^정부재산/, 'hl'], [/^용도별 낙찰가율/, 'nat', '이 자료(온비드 용도별 통계분석)는 전국 단위로만 공표됩니다'],
     [/^많이 본·관심·저감률/, 'nat', '이 순위는 온비드가 전국 단위로만 공개합니다'], [/^온비드 부동산 공고 목록/, 'nat', '공고 목록에는 소재지 항목이 없어 전국으로 보여 줍니다']];
-  function acard(parent, title, sub, wide) {
+  function acard(parent, title, sub, wide, more) { // more(fields, base) → 이름표에 더할 조건(기간·단위 칸을 쓰는 카드)
     var c = K.card(parent, title, sub, wide);
     if (!Q || !A || !A.m) return c;
     var nmF = fullSd(st.sd), id = String(title).split(nmF).join('@').replace(/\s+/g, ' ').trim(), m = AMODE.filter(function (x) { return x[0].test(id); })[0], mode = m ? m[1] : 'reg';
     var regs = A.m.regions.map(function (sd) { return [sd, fullSd(sd)]; });
-    Q.card(c, { key: 'auction', id: id, title: title, fields: mode === 'nat' ? [] : [{ k: 'sd', label: '시도', opts: regs, v: st.sd }], base: { sd: SCRS || st.sd },
-      label: mode === 'nat' ? '전국' : mode === 'hl' ? nmF + ' 강조' : nmF, note: m && m[2] ? m[2] : '', redraw: K.redraw });
+    var f = mode === 'nat' ? [] : [{ k: 'sd', label: '시도', opts: regs, v: st.sd }], base = { sd: SCRS || st.sd }, extra = more ? more(f, base) : [];
+    Q.card(c, { key: 'auction', id: id, title: title, fields: f, base: base,
+      label: Q.lab.apply(null, [mode === 'nat' ? '전국' : mode === 'hl' ? nmF + ' 강조' : nmF].concat(extra)), note: m && m[2] ? m[2] : '', redraw: K.redraw });
     return c;
   }
   function draw(body) {
@@ -544,6 +582,7 @@
 
   function regIn() { // 주소의 r=(시도), 없으면 마지막으로 고른 시도
     if (!Q || !A || !A.m) return;
+    if (!st.uInit) { st.uInit = 1; if (/^[QHY]$/.test(Q.u0())) st.mu = Q.u0(); } // 주소에 적힌 단위(공유 링크·자동 검증)
     var hq = Q.hq(K.raw || ''), g = Q.reg.get(), want = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
     if (want === '광주' || want === '전남') want = A.m.regions.indexOf(want) >= 0 ? want : '전남광주';
     if (want && A.m.regions.indexOf(want) >= 0 && want !== st.sd) { st.sd = want; st.sgg = ''; st.q = ''; st.qw = ''; }
@@ -551,7 +590,11 @@
   }
   function drawAll(body) {
     regIn(); draw(body);
-    if (Q) Q.ghost('auction', body, draw, function (v) { var s0 = st.sd, g0 = st.sgg; SCRS = s0; if (v.sd) { st.sd = v.sd; st.sgg = ''; } return function () { st.sd = s0; st.sgg = g0; SCRS = null; }; });
+    if (Q) Q.ghost('auction', body, draw, function (v) {
+      var s0 = st.sd, g0 = st.sgg, p0 = st.mper, u0 = st.mu; SCRS = s0; SCRU = { per: p0 || 'p0', u: u0 || '' };
+      if (v.sd) { st.sd = v.sd; st.sgg = ''; } if (v.per) st.mper = v.per; if (v.u != null) st.mu = v.u === 'M' ? '' : v.u;
+      return function () { st.sd = s0; st.sgg = g0; st.mper = p0; st.mu = u0; SCRS = null; SCRU = { per: p0 || 'p0', u: u0 || '' }; };
+    });
   }
   function show(body, kit) {
     K = kit;

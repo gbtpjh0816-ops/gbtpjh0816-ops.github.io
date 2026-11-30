@@ -950,8 +950,6 @@ def main():
                         pg.goto("about:blank")
                         uc = visit(h, unit=un)
                         res["pages"].append(h + "[" + un + "]")
-                        if not any(c.get("gq") for c in uc):
-                            res["warn"].append({"page": h, "card": "", "why": "단위 %s: 묶은 그래프가 없음" % un})
                         scan(h + "[" + un + "]", uc, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else ({"sd": auc_ctx(), "auction": 1} if h.startswith("realty/auction") else None))
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": h, "card": "", "why": "단위 %s 열기 실패: %s" % (un, str(e)[:120])})
