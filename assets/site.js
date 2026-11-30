@@ -26,6 +26,7 @@
     return v ? { view: v.getAttribute('data-view'), target: el } : { view: 'home' };
   }
   function route() {
+    if (typeof GBQ !== 'undefined' && GBQ && GBQ.vparse) GBQ.vparse(); // 공유 링크의 카드 보기(v=…)는 화면이 주소를 고치기 전에 읽어 둔다
     var c = current();
     var changed = c.view !== shown;
     if (changed) {
@@ -942,9 +943,10 @@
       var s = '#' + base; Object.keys(q || {}).forEach(function (k) { if (q[k] != null && q[k] !== '') s += '/' + k + '=' + encodeURIComponent(q[k]); });
       return s;
     }
+    function now0() { return location.hash; }
     function hset(base, q) { // 화면을 다시 그리지 않고 주소만 바꾼다(같은 화면일 때만)
       if (GHOST) return;
-      var want = hpath(base, q), now = location.hash;
+      var vm0 = /\/v=[^/]*/.exec(now0()), want = hpath(base, q) + (vm0 ? vm0[0] : ''), now = location.hash; // 카드 보기(v=…)는 그대로
       var v0 = base.split('/')[0], cur = now.slice(1).split('/')[0];
       try { cur = decodeURIComponent(cur); } catch (e) { /* 그대로 */ }
       if (cur !== v0 || now === want) return;
@@ -1502,8 +1504,16 @@
       if (!parts.length) return;
       if (v) parts.push('v=' + encodeURIComponent(v));
       var want = '#' + parts.join('/'); VSH = v;
-      if (want !== location.hash) try { history.replaceState(null, '', want); } catch (e) { /* 무시 */ }
+      if (want !== location.hash) try { VWIN = true; history.replaceState(null, '', want); } catch (e) { /* 무시 */ } finally { VWIN = false; }
     }
+    var VWIN = false;
+    (function () { // 화면이 주소를 바꿔도(지역·비교 지역 등) 카드 보기(v=…)를 다시 붙인다
+      try {
+        var RS = history.replaceState;
+        history.replaceState = function () { var r = RS.apply(history, arguments); if (!VWIN && VSH) vwriteSoon(); return r; };
+      } catch (e) { /* 무시 */ }
+      window.addEventListener('hashchange', function () { if (VSH && !/\/v=/.test(location.hash)) vwriteSoon(); });
+    })();
     function vwriteSoon() { if (!VWT) VWT = setTimeout(vwrite, 60); }
     /* 인구(1인당·인구 1만 명당): 행정안전부 주민등록인구(연말), data/pop/pop.json */
     var POP = null, POPL = null;
@@ -1541,7 +1551,7 @@
       if (t === 'r12c') return { u: '%', d: 2, k: 'rate' };
       if (t === 'yoyd' || t === 'popd') return m.unit === '%' ? { u: '%p', d: m.d == null ? 1 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 1 : m.d, k: 'index' };
       if (t === 'idx') return { u: '', d: 1, k: 'index' };
-      if (t === 'cum') return m.type === 'chg' ? { u: '%', d: m.d == null ? 2 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 0 : m.d, k: 'amount' };
+      if (t === 'cum') return m.type === 'chg' ? { u: '%', d: m.d == null ? 2 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 0 : m.d, k: m.kind || 'amount' };
       if (t === 'pc') return { u: m.pcu != null ? m.pcu : (m.unit || ''), d: m.pcd == null ? 1 : m.pcd, k: m.kind || 'amount' };
       return { u: m.unit || '', d: m.d == null ? 1 : m.d, k: m.kind || ({ flow: 'amount', stock: 'amount', price: 'price', index: 'price', rate: 'rate', chg: 'rate', pt: 'index' }[m.type] || 'price') };
     }
@@ -2072,7 +2082,7 @@
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
       period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
       UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp,
-      vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest };
+      vparse: vparse, vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest };
   })();
   window.GBQ = GBQ;
 

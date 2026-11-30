@@ -483,7 +483,7 @@
   }
   function balM() { // 무역수지(수출 − 수입): 음수가 있어 증감률·지수는 쓰지 않는다
     var ex = N('exp'), im = N('imp'); if (!ex || !im) return null;
-    return vm('bal', '무역수지(수출 − 수입, 억 달러)', '무역수지', 'flow', 'sum', '억 달러', 0, ESRC + ' 「수출입 총괄」(901Y118)', function () { var b = { t: [], v: [] }; ex.t.forEach(function (t, i) { var m = at(im, t); if (m != null) { b.t.push(t); b.v.push((ex.v[i] - m) / 100000); } }); return [{ name: '무역수지', t: b.t, v: b.v }]; }, { tf: ['raw', 'cum'] });
+    return vm('bal', '무역수지(수출 − 수입, 억 달러)', '무역수지', 'flow', 'sum', '억 달러', 0, ESRC + ' 「수출입 총괄」(901Y118)', function () { var b = { t: [], v: [] }; ex.t.forEach(function (t, i) { var m = at(im, t); if (m != null) { b.t.push(t); b.v.push((ex.v[i] - m) / 100000); } }); return [{ name: '무역수지', t: b.t, v: b.v }]; }, { tf: ['raw', 'cum'], kind: 'diff' }); // 흑자·적자: 변화는 증감률 대신 차이(억 달러)
   }
   function combo(k, name, short, keys, x) { // 이 카드가 처음 그리는 묶음(같은 종류 계열 여럿). sm: 단위·크기가 달라 원값은 작은 그래프 여럿으로
     var ms = keys.map(NM).filter(Boolean); if (ms.length < 2) return ms[0] || null;

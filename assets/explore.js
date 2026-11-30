@@ -5960,7 +5960,7 @@
         rankRegs: r.level === 2 ? kidsOfRegion(r.parent).map(function (x) { return x.id; }) : kidsOfRegion('00').map(function (x) { return x.id; }), m: 'pop', t: 'raw',
         ms: [mk('pop', '주민등록인구(명, 연말)', '주민등록인구', 'stock', 'pop', YS0, PP.meta.src.pop, { tf: ['raw', 'yoy', 'idx', 'share', 'nr'] }),
           mk('birth', '출생아 수(명)', '출생아 수', 'flow', 'birthS', NY, PP.meta.src.birth, { tf: ['raw', 'yoy', 'idx', 'cum', 'pc', 'nr'] }),
-          mk('net', '순이동(전입 − 전출, 명)', '순이동', 'flow', 'netY', NY, PP.meta.src.mig, { tf: ['raw', 'cum', 'pc'] }),
+          mk('net', '순이동(전입 − 전출, 명)', '순이동', 'flow', 'netY', NY, PP.meta.src.mig, { tf: ['raw', 'cum', 'pc'], kind: 'diff' }),
           mk('mfg', '제조업 종사자 수(명)', '제조업 종사자', 'stock', 'mfg', MY, PP.meta.src.kosis_idx + ' 제조업 종사자 수(DT_1YL5802)', { tf: ['raw', 'yoy', 'idx', 'pc', 'nr'] })] };
     })();
     var c = card(grid, 'pp-detail', fullName(r) + ' 인구·지역소멸 상세', '주민등록인구 ' + Y[0] + '~' + Y[Y.length - 1] + '년, 연령 구조 2025년 12월, 국민연금 ' + '2026년 10월', true);
@@ -6185,12 +6185,13 @@
       B.push({ t: 'table', head: tb.head, widths: tb.widths, rows: tb.rows });
       if (tb.src) B.push({ t: 'r', text: '자료: ' + tb.src });
     });
-    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (c.querySelector('.chart svg, .map-box svg') || c._tbl); });
+    var vis = function (c) { return Array.prototype.some.call(c.querySelectorAll('.chart svg, .map-box svg'), function (sv) { var bx = sv.getBoundingClientRect(); return bx.width > 80 && bx.height > 40; }); }; // 보이는 그림만(「데이터 고르기」로 표를 고른 카드는 표로)
+    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (vis(c) || c._tbl); });
     if (cards.length) {
       B.push({ t: 'h', text: RN[no++] + '. ' + (o.figH || '그래프와 해설') });
       cards.forEach(function (c) {
         var m = c._rep || repFallback(c), h = c.querySelector('h4');
-        if (c.querySelector('.chart svg, .map-box svg')) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
+        if (vis(c)) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
         // 그래프 그림이 없는 카드(막대를 글상자로 그린 것): 표 + 해설
         B.push({ t: 'h', text: '□ ' + (h ? h.textContent : '') });
         B.push({ t: 'table', head: c._tbl.head, widths: c._tbl.widths, rows: c._tbl.rows });
