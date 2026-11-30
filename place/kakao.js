@@ -21,7 +21,7 @@
     var l = el('label', null, '지역'), s = el('select');
     if (!noAll) { var o0 = el('option', null, '전국'); o0.value = ''; s.appendChild(o0); }
     Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === cur) o.selected = true; s.appendChild(o); });
-    s.addEventListener('change', function () { cur = s.value; onPick(); }); l.appendChild(s); ctl.appendChild(l); return s;
+    s.addEventListener('change', function () { cur = s.value; regSet(cur); onPick(); }); l.appendChild(s); ctl.appendChild(l); return s;
   }
   function bubble(pos, label, val, sub, onClick, mx, color) {
     var sz = Math.round(30 + 56 * Math.sqrt(val / (mx || 1))), b = el('div', 'bub'); b.style.width = b.style.height = sz + 'px'; b.style.setProperty('--c', color || css('--accent'));
@@ -237,7 +237,7 @@
     var l0 = el('label', null, '지역'), s0 = el('select'), o0 = el('option', null, '전국'); o0.value = ''; s0.appendChild(o0);
     Object.keys(SID).forEach(function (k) { var o = el('option', null, FULL[SID[k]]); o.value = k; if (k === job.sido) o.selected = true; s0.appendChild(o); });
     l0.appendChild(s0); ctl.appendChild(l0);
-    s0.addEventListener('change', function () { job.sido = s0.value; cur = s0.value; job.sgg = ''; job.q = ''; job.lim = 200; drawJob(); });
+    s0.addEventListener('change', function () { job.sido = s0.value; cur = s0.value; regSet(cur); job.sgg = ''; job.q = ''; job.lim = 200; drawJob(); });
     Object.keys(JM).forEach(function (m) { var b = el('button', 'chip', JM[m][0]); b.type = 'button'; b.setAttribute('aria-pressed', job.m === m ? 'true' : 'false'); b.addEventListener('click', function () { job.m = m; drawJob(); }); ctl.appendChild(b); });
     if (job.sgg) { var up = el('button', 'chip', '↑ ' + full + ' 전체'); up.type = 'button'; up.addEventListener('click', function () { job.sgg = ''; job.q = ''; job.lim = 200; drawJob(); }); ctl.appendChild(up); }
     map.setMapTypeId(kakao.maps.MapTypeId.ROADMAP);
@@ -490,7 +490,34 @@
     if (t === 'cx') drawCx(); else if (t === 'job') drawJob(); else if (t === 'fac') drawFac(); else drawIo();
     try { history.replaceState(null, '', '#' + t); } catch (e) { /* 무시 */ }
   }
+  /* 조회: 조건 줄(#pv-ctl) 끝의 「조회」와 한 줄 결과 안내 — 사이트 공통 조회(assets/site.js GBQ)와 같은 모양·문구.
+     시도는 사이트 다른 메뉴에서 고른 값(이 창 sessionStorage 'gbq-reg')을 이어 쓰고 주소(#cx/r=37)에 넣는다 */
+  var TABN = { cx: '산업단지 지도', job: '기업·일자리', fac: '공장 분포', io: '산업연관 흐름' }, qLast = null;
+  function regGet() { try { return sessionStorage.getItem('gbq-reg') || ''; } catch (e) { return ''; } }
+  function regSet(c) { try { if (c) sessionStorage.setItem('gbq-reg', c); } catch (e) { /* 저장소 없음 */ } }
+  function qDesc() { var r = tab === 'job' ? job.sido : cur; return (tab === 'io' ? (FULL[io.from] || io.from) + '의 수요' : r && SID[r] ? FULL[SID[r]] : '전국') + ' · ' + (TABN[tab] || ''); }
+  function qHash() { var r = tab === 'job' ? job.sido : cur; try { history.replaceState(null, '', '#' + tab + (r ? '/r=' + r : '')); } catch (e) { /* 무시 */ } }
+  function qBar() {
+    var ctl = $('#pv-ctl'); if (!ctl || tab === 'site' || ctl.querySelector('.pv-go')) return;
+    var b = el('button', 'pv-go'); b.type = 'button'; b.setAttribute('aria-label', '조회: 고른 조건을 지도·목록·표에 모두 적용');
+    var ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
+    b.appendChild(ic); b.appendChild(document.createTextNode('조회'));
+    b.addEventListener('click', function () {
+      var r = tab === 'job' ? job.sido : cur; if (r) regSet(r);
+      qLast = qDesc(); show(tab);
+      var t = $('.pv-stage'); if (t) { var y = t.getBoundingClientRect().top + window.scrollY - 12; try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); } }
+    });
+    ctl.appendChild(b);
+    var st = $('#pv-qst'); if (!st) { st = el('p', 'pv-qst'); st.id = 'pv-qst'; st.setAttribute('role', 'status'); ctl.parentNode.insertBefore(st, ctl.nextSibling); }
+    st.textContent = qLast && qLast === qDesc() ? qLast + ' 기준으로 조회했습니다' : ''; st.hidden = !st.textContent;
+    qHash();
+  }
   function init() {
+    var h0 = (location.hash || '').slice(1).split('/'), rq = (h0.filter(function (x) { return x.indexOf('r=') === 0; })[0] || '').slice(2), rg = rq || regGet();
+    if (rg && SID[rg]) { cur = rg; job.sido = rg; if (rq) regSet(rq); } // 주소의 시도, 없으면 사이트에서 마지막으로 고른 시도
+    location.hash.slice(1).indexOf('/') > 0 && (function () { try { history.replaceState(null, '', '#' + h0[0]); } catch (e) { /* 무시 */ } })();
+    new MutationObserver(function () { qBar(); }).observe($('#pv-ctl'), { childList: true });
     map = new kakao.maps.Map($('#map'), { center: new kakao.maps.LatLng(36.25, 128.75), level: 11 });
     map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
     map.addControl(new kakao.maps.MapTypeControl(), kakao.maps.ControlPosition.TOPRIGHT);
