@@ -1445,8 +1445,8 @@
                     popKey(코드)→인구 자료 코드, ms:[{k, name, unit, d, type, rule, ser(코드)→[{name, t, v}], parts, pc:1|10000, pcu, pcd, src}], m, g, t }
        한 시점 비교 spec { kind:'xs', at:'2026년 10월', focus:코드, popKey, py:인구 연도, ms:[{k, name, unit, d, type, rows()→[{k, name, v, pv}], pc, natV, total, src}], m, g, t, s, n }
        지표 종류(type)마다 쓸 수 있는 값 변환: flow 합계형(거래량·금액) · stock 잔량형(잔액·인구·사업체 수) · price 가격·환율 · index 지수(기준=100) · rate 비율(%) · chg 변동률(%) · pt 점수(BSI 등) */
-    var VTF = { flow: ['raw', 'yoy', 'pop', 'idx', 'cum', 'share', 'pc', 'nr'], stock: ['raw', 'yoy', 'pop', 'idx', 'share', 'pc', 'nr'], price: ['raw', 'yoy', 'pop', 'idx'], index: ['raw', 'yoy', 'pop', 'idx'],
-      rate: ['raw', 'yoyd', 'popd'], chg: ['raw', 'cum'], pt: ['raw', 'yoyd', 'popd'] };
+    var VTF = { flow: ['raw', 'yoy', 'pop', 'r12', 'r12y', 'idx', 'cum', 'share', 'pc', 'nr'], stock: ['raw', 'yoy', 'pop', 'idx', 'share', 'pc', 'nr'], price: ['raw', 'yoy', 'pop', 'idx'], index: ['raw', 'yoy', 'pop', 'idx'],
+      rate: ['raw', 'yoyd', 'popd'], chg: ['raw', 'r12c', 'cum'], pt: ['raw', 'yoyd', 'popd'] }; // r12·r12y·r12c: 그 달까지 12개월 합계·그 합계의 1년 전 대비·12개월 누적 변동률(월 자료를 월로 볼 때만)
     var XTF = { flow: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], stock: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], price: ['raw', 'nr', 'yoy'], index: ['raw', 'yoy'], rate: ['raw', 'yoyd'], chg: ['raw'], pt: ['raw', 'yoyd'] };
     var VS = {}, VSP = {}, VSH = null, VOPEN = {}, VWT = null, VFOC = null;
     function vcode(k) { var h = 5381; for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -1460,7 +1460,7 @@
         VSP[f[0]] = o;
       });
     }
-    function vdef(sp) { return { m: sp.m || (sp.ms[0] && sp.ms[0].k), g: sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t: sp.t || 'raw', b: '', c: (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg); }), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
+    function vdef(sp) { return { m: sp.m || (sp.ms[0] && sp.ms[0].k), g: sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t: sp.t || 'raw', b: '', c: vmulti(sp, vms(sp, sp.m || (sp.ms[0] && sp.ms[0].k))) ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg); }), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
     function vms(sp, k) { return sp.ms.filter(function (m) { return m.k === k; })[0] || sp.ms[0]; }
     function vmulti(sp, m) { return !!(m.multi || m.parts); } // 계열이 여럿인 지표(비교 지역을 더하지 않음)
     function vtfs(sp, m) { // 이 지표로 쓸 수 있는 값 변환(지표 종류와 자료가 있는 것만)
@@ -1469,17 +1469,18 @@
       return L.filter(function (t) {
         if (t === 'share') return sp.kind === 'xs' ? m.sum !== false : !!m.parts;
         if (t === 'pc') return !!m.pc && !!sp.popKey;
-        if (t === 'nr') return sp.kind === 'xs' ? m.natV != null : !!sp.nat0 && !m.parts && sp.reg !== sp.nat0 && !!(m.ser(sp.nat0) || []).length;
+        if (t === 'nr') return sp.kind === 'xs' ? m.natV != null : !!sp.nat0 && !vmulti(sp, m) && sp.reg !== sp.nat0 && !!(m.ser(sp.nat0) || []).length;
         if (t === 'yoy' || t === 'yoyd') return sp.kind !== 'xs' || !!m.prev;
+        if (/^r12/.test(t)) return sp.kind !== 'xs' && sp.nat === 'M' && sp.u === 'M';
         return true;
       });
     }
-    function vviews(sp) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 ? [['rank', '지역 순위']] : []); }
+    function vviews(sp, m) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 계열이 여럿인 지표는 지역 순위 없음
     function vget(kid, sp) { // 지금 보기 상태(화면이 바뀌어 맞지 않는 값은 기본값으로)
       var d = vdef(sp), o = VS[kid] || {}, k;
       for (k in o) if (o[k] != null) d[k] = o[k];
       var m = vms(sp, d.m); d.m = m.k;
-      if (vviews(sp).map(function (x) { return x[0]; }).indexOf(d.g) < 0) d.g = vdef(sp).g;
+      if (vviews(sp, m).map(function (x) { return x[0]; }).indexOf(d.g) < 0) d.g = vviews(sp, m).map(function (x) { return x[0]; }).indexOf(sp.g || '') >= 0 ? sp.g : 'line';
       if (vtfs(sp, m).indexOf(d.t) < 0) d.t = vtfs(sp, m).indexOf(sp.t) >= 0 ? sp.t : 'raw';
       var ok = (sp.regs || []).map(function (r) { return String(r[0]); });
       d.c = sp.kind === 'ts' && !vmulti(sp, m) ? (d.c || []).slice(0, 4).map(function (x) { return x && ok.indexOf(String(x)) >= 0 && String(x) !== String(sp.reg) ? String(x) : ''; }) : [];
@@ -1522,20 +1523,22 @@
     function pcl(m) { return m.pcl || (m.pc === 1 ? '1인당' : '인구 1만 명당'); }
     function vtfShort(t, m, sp) {
       var pp = m.unit === '%' ? '%p' : m.type === 'pt' || !m.unit ? 'p' : m.unit, nn = sp.natName || '전국';
-      return { raw: '원값', yoy: '1년 전 대비(%)', pop: vstep(sp.u) + ' 대비(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', idx: '지수(기준=100)',
+      return { raw: '원값', yoy: '1년 전 대비(%)', pop: vstep(sp.u) + ' 대비(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', idx: '지수(기준=100)', r12: '12개월 합계', r12y: '12개월 합계 1년 전 대비(%)', r12c: '12개월 누적(%)',
         cum: m.type === 'chg' ? '누적 변동률(%)' : '누적 합계', share: '구성비(%)', pc: pcl(m), nr: nn + ' 대비(%)' }[t] || t;
     }
     function vtfLong(t, m, sp, bl) {
       var pp = m.unit === '%' ? '%p' : m.type === 'pt' || !m.unit ? 'p' : m.unit, nn = sp.natName || '전국';
       if (sp.kind === 'xs' && t === 'yoy') return '1년 전 대비 증감률(%)';
-      return { raw: '원값', yoy: '1년 전 대비 증감률(%)', pop: vstep(sp.u) + ' 대비 증감률(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')',
+      return { raw: '원값', yoy: '1년 전 대비 증감률(%)', pop: vstep(sp.u) + ' 대비 증감률(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', r12: '최근 12개월 합계(그 달까지)', r12y: '최근 12개월 합계의 1년 전 대비 증감률(%)', r12c: '최근 12개월 누적 변동률(%)',
         idx: '지수(' + (bl || '기준 시점') + '=100)', cum: m.type === 'chg' ? '고른 기간 누적 변동률(%)' : '고른 기간 누적 합계', share: '구성비(%)', pc: pcl(m) + '(연말 주민등록인구로 나눔)', nr: nn + ' 대비 비율(%)' }[t] || t;
     }
     function vtfWord(t, m, sp) { // 문장 속 값 이름(괄호 단위 없이)
-      return { raw: '', yoy: '1년 전 대비 증감률', pop: vstep(sp.u) + ' 대비 증감률', yoyd: '1년 전 대비 증감', popd: vstep(sp.u) + ' 대비 증감', idx: '지수', cum: m.type === 'chg' ? '누적 변동률' : '누적 합계', share: '구성비', pc: pcl(m), nr: (sp.natName || '전국') + ' 대비 비율' }[t] || '';
+      return { raw: '', yoy: '1년 전 대비 증감률', pop: vstep(sp.u) + ' 대비 증감률', yoyd: '1년 전 대비 증감', popd: vstep(sp.u) + ' 대비 증감', idx: '지수', r12: '최근 12개월 합계', r12y: '최근 12개월 합계 1년 전 대비 증감률', r12c: '최근 12개월 누적 변동률', cum: m.type === 'chg' ? '누적 변동률' : '누적 합계', share: '구성비', pc: pcl(m), nr: (sp.natName || '전국') + ' 대비 비율' }[t] || '';
     }
     function vunit(t, m) { // 변환한 값의 단위·소수 자리·읽는 방법
-      if (t === 'yoy' || t === 'pop' || t === 'share' || t === 'nr') return { u: '%', d: 1, k: 'rate' };
+      if (t === 'yoy' || t === 'pop' || t === 'share' || t === 'nr' || t === 'r12y') return { u: '%', d: 1, k: 'rate' };
+      if (t === 'r12') return { u: m.unit || '', d: m.d == null ? 0 : m.d, k: 'amount' };
+      if (t === 'r12c') return { u: '%', d: 2, k: 'rate' };
       if (t === 'yoyd' || t === 'popd') return m.unit === '%' ? { u: '%p', d: m.d == null ? 1 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 1 : m.d, k: 'index' };
       if (t === 'idx') return { u: '', d: 1, k: 'index' };
       if (t === 'cum') return m.type === 'chg' ? { u: '%', d: m.d == null ? 2 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 0 : m.d, k: 'amount' };
@@ -1543,8 +1546,21 @@
       return { u: m.unit || '', d: m.d == null ? 1 : m.d, k: m.kind || ({ flow: 'amount', stock: 'amount', price: 'price', index: 'price', rate: 'rate', chg: 'rate', pt: 'index' }[m.type] || 'price') };
     }
     /* 시계열 한 줄을 고른 단위로 묶고 값 변환(1년 전·전기 대비는 원값 수준끼리, 지수는 고른 기준 시점, 누적은 고른 기간 처음부터) */
+    function vroll(s, tf) { // 그 달까지 12개월 합계(r12)·그 합계의 1년 전 대비(r12y)·12개월 누적 변동률(r12c): 12개월이 모두 있는 달만
+      var mp = {}, out = { t: [], v: [] }, cm = tf === 'r12c';
+      function key(mm) { var y = Math.floor(mm / 12), mo = mm % 12 + 1; return y + (mo < 10 ? '0' : '') + mo; }
+      function mi2(k) { return +String(k).slice(0, 4) * 12 + (+String(k).slice(4, 6)) - 1; }
+      s.t.forEach(function (k, i) { if (s.v[i] != null && isFinite(s.v[i])) mp[k] = +s.v[i]; });
+      s.t.forEach(function (k) { var tot = cm ? 1 : 0, m0 = mi2(k); for (var j = 0; j < 12; j++) { var x = mp[key(m0 - j)]; if (x == null) return; tot = cm ? tot * (1 + x / 100) : tot + x; } out.t.push(k); out.v.push(cm ? (tot - 1) * 100 : tot); });
+      if (tf !== 'r12y') return out;
+      var rm = {}, y = { t: [], v: [] }; out.t.forEach(function (k, i) { rm[k] = out.v[i]; });
+      out.t.forEach(function (k, i) { var b = rm[key(mi2(k) - 12)]; if (b) { y.t.push(k); y.v.push((out.v[i] / b - 1) * 100); } });
+      return y;
+    }
     function vtf(sp, m, st, s, X) {
-      var tf = st.t, o = { nat: sp.nat, u: sp.u, rule: s.rule || m.rule || 'avg', a: sp.win[0], b: sp.win[1] };
+      var tf = st.t;
+      if (/^r12/.test(tf)) { var AR = agg(vroll(s, tf), { nat: 'M', u: 'M', rule: 'avg', a: sp.win[0], b: sp.win[1] }), o2 = { t: [], lab: [], v: [], full: [] }; AR.t.forEach(function (k, j) { o2.t.push(k); o2.lab.push(AR.lab[j]); o2.v.push(cl(AR.v[j])); o2.full.push(AR.full[j]); }); return o2; }
+      var o = { nat: sp.nat, u: sp.u, rule: s.rule || m.rule || 'avg', a: sp.win[0], b: sp.win[1] };
       if (s.base) { o.base = s.base; o.baseRule = s.br || 'avg'; } // 계열마다 묶는 방법이 다른 지표(예: 물가 상승률은 지수를 묶어 1년 전과 견줌)
       if (/^(yoy|pop|yoyd|popd)$/.test(tf)) { o.base = s; o.baseRule = s.rule || m.rule || 'avg'; o.rule = tf; }
       var A = agg(s, o), out = { t: [], lab: [], v: [], full: [] }, i;
@@ -1630,6 +1646,7 @@
       var K = Object.keys(keys).sort(), n = K.length; if (!n) { box.appendChild(el('p', 'note', '고른 조건에는 그릴 자료가 없습니다.')); return; }
       var W = Math.max(R.small ? 240 : 290, Math.round(box.clientWidth || 560)), narrow = W < 520, H = R.small ? 170 : narrow ? 230 : 260, top = 14, bot = 26, d = R.d, u = R.unit;
       var all = []; R.lines.forEach(function (L) { all = all.concat(L.v); });
+      if (bars && R.stack) all = [0, 100];
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
       if (bars || R.zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
       var pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1; hi += pad; if (lo < 0 || !(bars || R.zero)) lo -= (bars || R.zero) && lo === 0 ? 0 : pad;
@@ -1656,7 +1673,12 @@
       var y0 = Y(Math.max(lo, Math.min(hi, 0)));
       if (lo < 0 && hi > 0 || bars) S('line', { x1: x0, x2: x1, y1: y0, y2: y0, 'class': 'axis' }, svg);
       var nl = R.lines.length, ends = [];
-      if (bars) {
+      if (bars && R.stack) { // 구성비: 기간마다 쌓은 막대(합 100%), 조각 사이 1px 바탕색 틈
+        var sw = Math.max(1, Math.min(cw * 0.72, 26)), acc = {};
+        R.lines.forEach(function (L) {
+          L.t.forEach(function (k, j) { var i = K.indexOf(k), a0 = acc[k] || 0, a1 = a0 + L.v[j]; acc[k] = a1; var ya = Y(a1), yb = Y(a0); S('rect', { x: X(i) - sw / 2, y: ya, width: sw, height: Math.max(0, yb - ya - (a0 > 0 ? 1 : 0)), 'class': 'gv-bar gv-f' + L.slot }, svg); });
+        });
+      } else if (bars) {
         var gw = Math.min(cw * 0.78, 18 * nl + 2 * (nl - 1)), bw = Math.max(1, (gw - 2 * (nl - 1)) / nl);
         R.lines.forEach(function (L, li) {
           L.t.forEach(function (k, j) {
@@ -1757,7 +1779,7 @@
       if (q && q.parentNode === c) c.insertBefore(out, q.nextSibling); else { var tp = c.querySelector(':scope > .card-top'); c.insertBefore(out, tp ? tp.nextSibling : c.firstChild); }
       c.classList.add('gv-on'); c.classList.toggle('gv-src', !!m.src);
       if (m.need) { // 아직 받지 않은 지역 자료가 있으면 받은 뒤 다시 그린다
-        var cds = sp.kind === 'ts' ? [sp.reg].concat(st.c.filter(Boolean), st.g === 'rank' ? (sp.regs || []).map(function (r) { return String(r[0]); }) : [], st.t === 'nr' && sp.nat0 ? [sp.nat0] : []) : [];
+        var cds = sp.kind === 'ts' ? [sp.reg].concat(st.c.filter(Boolean), st.g === 'rank' ? (sp.regs || []).map(function (r) { return String(r[0]); }).filter(function (x) { return !sp.rankRegs || sp.rankRegs.indexOf(x) >= 0; }) : [], st.t === 'nr' && sp.nat0 ? [sp.nat0] : []) : [];
         var pr = m.need(cds);
         if (pr && typeof pr.then === 'function') { out.appendChild(el('p', 'note', '고른 지역 자료를 불러오는 중입니다.')); pr.then(function () { vapply(c); }, function () { out.textContent = ''; out.appendChild(el('p', 'note', '자료를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.')); }); vpanel(c); return; }
       }
@@ -1810,7 +1832,7 @@
       if (miss.length) out.appendChild(el('p', 'note gv-miss', miss.join('·') + '는 이 지표 자료가 없어 그래프에서 뺐습니다.'));
       if (dropN && st.c.indexOf(String(sp.nat0)) >= 0 && st.g !== 'rank') out.appendChild(el('p', 'note gv-miss', dropN + ' 값은 지역 값과 크기가 달라 원값·누적 그래프에서는 뺐습니다. ' + dropN + '과 견주려면 값을 「' + (sp.natName || '전국') + ' 대비(%)」·「지수」' + (m.pc ? '·「' + pcl(m) + '」' : '') + '·「1년 전 대비(%)」로 바꿔 보세요.'));
       var SM = !!(m.sm && st.t === 'raw' && lines.length > 1);
-      var R = { lines: lines, unit: U.u, d: U.d, kind: U.k, span: sp.span, cmp: cmp, u: sp.u, aria: regLab + ' ' + m.name + ' ' + tfl, zero: st.t === 'share', nocmp: SM };
+      var R = { lines: lines, unit: U.u, d: U.d, kind: U.k, span: sp.span, cmp: cmp, u: sp.u, aria: regLab + ' ' + m.name + ' ' + tfl, zero: st.t === 'share', stack: st.t === 'share' && lines.length > 1, nocmp: SM };
       var reads;
       if (st.g === 'rank') {
         var K = lines[0] && lines[0].t.length ? lines[0].t[lines[0].t.length - 1] : null, KL = lines[0] && lines[0].lab.length ? lines[0].lab[lines[0].lab.length - 1] : '';
@@ -1930,7 +1952,8 @@
       s.addEventListener('change', function () { VFOC = 'select[aria-label="' + (aria || label) + '"]'; on(s.value); }); row.appendChild(s); parent.appendChild(row); return row;
     }
     function vset(c, patch) {
-      var G = c.__gv, st = vget(G.kid, G.sp), k; for (k in patch) st[k] = patch[k];
+      var G = c.__gv, st = vget(G.kid, G.sp), k, wasM = vmulti(G.sp, vms(G.sp, st.m)); for (k in patch) st[k] = patch[k];
+      if (patch.m && wasM && !vmulti(G.sp, vms(G.sp, st.m)) && !st.c.filter(Boolean).length) st.c = (G.sp.c0 || []).map(String).filter(function (x) { return x !== String(G.sp.reg); }); // 묶음에서 한 지표로 옮기면 화면이 처음 견주던 지역(예: 전국)을 함께
       var keepY = c.getBoundingClientRect().top;
       VS[G.kid] = st; vapply(c); vwriteSoon();
       var d = c.getBoundingClientRect().top - keepY; if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d);
@@ -1962,7 +1985,7 @@
         var mo = sp.ms.map(function (x) { return [x.k, x.short || x.name]; });
         (mo.length <= 4 && mo.every(function (x) { return x[1].length <= 12; }) ? vseg : vsel)(p, '지표', mo, st.m, function (v) { vset(c, { m: v }); }, '지표 고르기');
       }
-      vseg(p, '보기', vviews(sp), st.g, function (v) { vset(c, { g: v }); }, '보기 방식');
+      vseg(p, '보기', vviews(sp, m), st.g, function (v) { vset(c, { g: v }); }, '보기 방식');
       var tfs = vtfs(sp, m);
       if (tfs.length > 1) vseg(p, '값', tfs.map(function (t) { return [t, vtfShort(t, m, sp), vtfLong(t, m, sp)]; }), st.t, function (v) { vset(c, { t: v }); }, '값 변환');
       if (st.t === 'idx' && sp.kind === 'ts') {
@@ -1995,7 +2018,8 @@
       }
       if (st.g === 'rank' || sp.kind === 'xs') {
         vseg(p, '정렬', [['d', '큰 값부터'], ['a', '작은 값부터'], ['k', '이름순']], st.s, function (v) { vset(c, { s: v }); }, '정렬');
-        vseg(p, '보이기', [[5, '상위 5'], [10, '10'], [20, '20'], [0, '전체']], st.n, function (v) { vset(c, { n: +v }); }, '상위 몇 개를 보일지');
+        var NO = [5, 10, 20]; if (sp.n && NO.indexOf(+sp.n) < 0) NO.push(+sp.n); NO.sort(function (a, b) { return a - b; });
+        vseg(p, '보이기', NO.map(function (x, i) { return [x, (i ? '' : '상위 ') + x]; }).concat([[0, '전체']]), st.n, function (v) { vset(c, { n: +v }); }, '상위 몇 개를 보일지');
       } else if (st.g === 'table') vseg(p, '순서', [['d', '최근부터'], ['a', '처음부터']], st.s === 'a' ? 'a' : 'd', function (v) { vset(c, { s: v }); }, '표 순서');
       var ft2 = el('div', 'qv-f');
       ft2.appendChild(el('p', 'qv-h', on ? '고른 지표·보기는 이 카드에만 적용되고, 링크를 보내면 같은 보기로 열립니다.' : '고르면 바로 이 카드에 적용됩니다. 처음 보기는 화면이 정한 그대로입니다.'));

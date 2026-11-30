@@ -298,9 +298,44 @@ def check(reg, lines):
 
 
 # ───────── 보기 설정(지표·보기 방식·값 변환·비교·정렬)으로 바꾼 카드: 화면(assets/site.js vtf·vread·vrread)과 따로 다시 계산 ─────────
+def _roll(t, v, tf):
+    """그 달까지 12개월 합계(r12)·그 합계의 1년 전 대비(r12y)·12개월 누적 변동률(r12c): 12개월이 모두 있는 달만"""
+    def mi2(k):
+        return int(str(k)[:4]) * 12 + int(str(k)[4:6]) - 1
+
+    def key(mm):
+        return "%d%02d" % (mm // 12, mm % 12 + 1)
+    mp = {k: float(x) for k, x in zip(t, v) if x is not None and math.isfinite(x)}
+    cm = tf == "r12c"
+    ot, ov = [], []
+    for k in t:
+        tot, ok, m0 = (1.0 if cm else 0.0), True, mi2(k)
+        for j in range(12):
+            x = mp.get(key(m0 - j))
+            if x is None:
+                ok = False
+                break
+            tot = tot * (1 + x / 100) if cm else tot + x
+        if ok:
+            ot.append(k); ov.append((tot - 1) * 100 if cm else tot)
+    if tf != "r12y":
+        return ot, ov
+    rm = dict(zip(ot, ov))
+    yt, yv = [], []
+    for k, x in zip(ot, ov):
+        b = rm.get(key(mi2(k) - 12))
+        if b:
+            yt.append(k); yv.append((x / b - 1) * 100)
+    return yt, yv
+
+
 def _tf(rec, L):
     """한 계열을 고른 단위로 묶고 값 변환(1년 전·전기 대비는 원값 수준끼리, 지수는 기준 시점, 누적은 고른 기간 처음부터)"""
     tf, rule = rec["tf"], L.get("rule") or rec["rule"]
+    if tf in ("r12", "r12y", "r12c"):
+        rt, rv2 = _roll(L["t"], L["v"], tf)
+        A = agg({"t": rt, "v": rv2, "nat": "M", "u": "M", "rule": "avg", "a": rec.get("a"), "b": rec.get("b")})
+        return {"t": A["t"], "lab": A["lab"], "v": [cl(x) for x in A["v"]], "full": A["full"]}
     r = {"t": L["t"], "v": L["v"], "nat": rec["nat"], "u": rec["u"], "rule": rule, "a": rec.get("a"), "b": rec.get("b")}
     if L.get("bt"):
         r.update({"bt": L["bt"], "bv": L["bv"], "br": L.get("br") or "avg"})
