@@ -401,6 +401,7 @@
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
     pngButton(c);
+    c.__xv = XV; XV = null; // 이 카드의 「데이터 고르기」 설명(조건 띠가 넘긴다)
     if (XQ) XQ(c, id);
     return c;
   }
@@ -655,7 +656,7 @@
   var LONGLAB = ''; // 20년 추이 카드의 그래프 기간(카드 자체 기간 줄)
   var XPER = /^rx-(ind|kpi|trend|port|peer)$/, YPRE = [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
   function xqcard(c, id) { // 지역 화면 카드마다: 지역(+ 기간을 쓰는 카드는 분석 기간)
-    var view = XV; XV = null;
+    var view = c.__xv || null;
     if (!Q || !id || st.page !== 'region') return;
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1; // 같은 id 카드(상장기업 두 장 등)
     var r = BY[st.rid], scr = SCRX || { rid: st.rid, y0: st.y0, y1: st.y1, span: st.span }, sr = BY[scr.rid] || r;
@@ -683,7 +684,7 @@
   var SCRK = null;
   function labHook(key, fn) { XQ = function (c, id) { var x = fn(id); if (x) qlabel(c, key, x[0], x[1]); }; }
   function sharedSido(ok) { var g = Q && Q.reg.get(); return g && BY[g] && BY[g].level === 1 && (!ok || ok(g)) ? g : null; } // 마지막으로 고른 시도
-  function qlabel(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [] }); } // 조건 표시(카드 안 고르기는 그대로)
+  function qlabel(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [], view: c.__xv || null }); } // 조건 표시(카드 안 고르기는 그대로)
   function topBar(body, key, o) { // 화면 조건 줄(시도·시군구 + 조회): o {sd, s, sido: 전국 포함 여부, onSd(id), onS(id), apply(), describe()}
     var row = el('div', 'rx-pick tm-pick'); row.setAttribute('role', 'search'); row.setAttribute('aria-label', '지역 고르기');
     var l1 = el('label'); l1.appendChild(el('span', null, '시도')); var s1 = el('select'); l1.appendChild(s1); row.appendChild(l1);
@@ -5940,6 +5941,19 @@
   }
   function popDetail(grid, R) {
     var id = pp.sel, o = R[id], r = BY[id], P = R[r.parent] || {}, N = R['00'], Y = PP.meta.years;
+    if (Q) (function () { // 데이터 고르기: 주민등록인구·출생아·순이동·제조업 종사자를 다른 지역과 견주기(행정안전부·국가데이터처, 이 화면 자료)
+      var YS0 = Y.map(String), w = yWin(YS0, pp.per), NY = PP.meta.netYears.map(String), MY = ['2020', '2021', '2022', '2023', '2024'];
+      var ps = function (key, ys) { return function (code) { var q = R[code]; if (!q || !q[key]) return []; var t = [], v = []; ys.forEach(function (y, i) { var x = q[key][i]; if (x != null) { t.push(y); v.push(x); } }); return t.length ? [{ name: '', t: t, v: v }] : []; }; };
+      var mk = function (k, name, short, type, key, ys, srcT, x) { var o = { k: k, name: name, short: short, type: type, rule: type === 'flow' ? 'sum' : 'end', unit: '명', d: 0, src: srcT, pc: 1e4, pcu: '명', pcd: 1, ser: ps(key, ys) }; if (x) for (var j in x) o[j] = x[j]; return o; };
+      var sd = r.level === 2 ? r.parent : r.level === 1 ? r.id : null, regs = [['00', '전국']].concat(kidsOfRegion('00').map(function (x) { return [x.id, x.short || x.name]; }));
+      if (sd) kidsOfRegion(sd).forEach(function (x) { regs.push([x.id, (BY[sd].short || BY[sd].name) + ' ' + x.name]); });
+      XV = { kind: 'ts', nat: 'Y', u: 'Y', win: [YS0[w[0]], YS0[w[1]]], span: Q.span(YS0[w[0]], YS0[w[1]]), reg: id, regName: xShort(id), regs: regs.filter(function (x) { return R[x[0]]; }), nat0: '00', popKey: function (k) { return k; },
+        rankRegs: r.level === 2 ? kidsOfRegion(r.parent).map(function (x) { return x.id; }) : kidsOfRegion('00').map(function (x) { return x.id; }), m: 'pop', t: 'raw',
+        ms: [mk('pop', '주민등록인구(명, 연말)', '주민등록인구', 'stock', 'pop', YS0, PP.meta.src.pop, { tf: ['raw', 'yoy', 'idx', 'share', 'nr'] }),
+          mk('birth', '출생아 수(명)', '출생아 수', 'flow', 'birthS', NY, PP.meta.src.birth, { tf: ['raw', 'yoy', 'idx', 'cum', 'pc', 'nr'] }),
+          mk('net', '순이동(전입 − 전출, 명)', '순이동', 'flow', 'netY', NY, PP.meta.src.mig, { tf: ['raw', 'cum', 'pc'] }),
+          mk('mfg', '제조업 종사자 수(명)', '제조업 종사자', 'stock', 'mfg', MY, '국가데이터처 「전국사업체조사」 시군구 제조업 종사자', { tf: ['raw', 'yoy', 'idx', 'pc', 'nr'] })] };
+    })();
     var c = card(grid, 'pp-detail', fullName(r) + ' 인구·지역소멸 상세', '주민등록인구 ' + Y[0] + '~' + Y[Y.length - 1] + '년, 연령 구조 2025년 12월, 국민연금 ' + '2026년 10월', true);
     var bd = el('div', 'pp-badges'); c.appendChild(bd);
     function badge(t, cls) { bd.appendChild(el('span', 'pp-badge ' + cls, t)); }
