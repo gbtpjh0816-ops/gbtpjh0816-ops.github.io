@@ -2400,6 +2400,7 @@
   function aucCount(code) { // 조회 지역(앞자리) 안 공매 물건 수, 층이 꺼져 있으면 null
     if (!aucOn()) return null; code = String(code || '');
     if (AUC.cnt[code] != null) return AUC.cnt[code];
+    if (!code) return (AUC.cnt[''] = AUC.items.length); // 전국은 시군구 코드를 찾지 못한 물건까지 모두
     var n = 0; Object.keys(AUC.bySgg).forEach(function (k) { if (k.indexOf(code) === 0) n += AUC.bySgg[k]; });
     return (AUC.cnt[code] = n);
   }
