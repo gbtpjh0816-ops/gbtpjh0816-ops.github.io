@@ -143,7 +143,7 @@ for k, meta in REG_META.items():
             t0 = min(t0 or rs["t"][0], rs["t"][0]); t1 = max(t1 or rs["t"][-1], rs["t"][-1])
     allv = [x for rs in s["regions"].values() for x in rs["v"][-24:]]
     lv = sorted({("전국" if r == "00" else "시도" if GEO[r][1] == 1 else "권역·도시") for r in m}, key=["전국", "시도", "권역·도시"].index)
-    add(id="bokr." + k, nm=s["name"], cat=meta[0], org="한국은행", stat="경제통계시스템(ECOS) " + s["stat"] + ("(한국은행 지역본부 조사, 권역·도시 단위 포함)" if meta[2] == "di" else ""),
+    add(id="bokr." + k, nm=s["name"], cat=meta[0], org="한국은행", stat="경제통계시스템(ECOS) " + s["name"] + "(" + s["stat"] + (", 한국은행 지역본부 조사, 권역·도시 단위 포함)" if meta[2] == "di" else ")"),
         u=s.get("unit") or "지수", f="M", rule=meta[1], k=meta[2], d=dec_of(allv, 2), lv=lv, p=[t0, t1], mem=list(m.keys()),
         read={"f": ECON_FILE, "t": "econ_reg", "k": k, "m": m}, page=meta[3], tags=meta[4])
 for k, s in E["ann"].items():
@@ -332,7 +332,7 @@ HSN = RFILES["00"]["trade"]["names"]
 SUBS["hs"] = ["T"] + sorted(RFILES["00"]["trade"]["hs"].keys())
 for mi, (mnm, tg) in enumerate([("수출액", "수출"), ("수입액", "수입")]):
     yrs = YRS["trade"]
-    add(id="trade.%d" % mi, nm="시도별 " + mnm + "(HS 2단위 품목)", cat="무역", org="관세청", stat="시도별 품목별 수출입실적(HS 2단위)", u="천 달러", f="Y", rule="sum", k="amount", d=0,
+    add(id="trade.%d" % mi, nm="시도별 " + mnm, cat="무역", org="관세청", stat="시도별 품목별 수출입실적(HS 2단위)", u="천 달러", f="Y", rule="sum", k="amount", d=0,
         lv=["전국", "시도", "권역"], p=[str(yrs[0]), str(yrs[-1])], mem=tr_mem, sub="hs", n=len(tr_mem) * len(SUBS["hs"]),
         read={"f": "data/region/r/{r}.json", "t": "trade", "i": mi, "y": [str(y) for y in yrs]},
         page="#analysis/00", tags="무역 " + tg + " 품목 HS 시도",
@@ -403,13 +403,14 @@ for g, key, nm, srck, pg in [("venture", "n", "벤처기업 수", "venture", "#s
 lab = SH["labco"]
 src = SM["labco"]
 cut_y = src["date"][:4]
-years = sorted(y for y in lab["years"] if y < cut_y)
+yp = sorted(y for y in lab["years"] if y < cut_y)
+years = [str(y) for y in range(int(yp[0]), int(yp[-1]) + 1)]  # 명단에서 등록연도별로 센 값: 그해 등록이 없으면 0
 items = {"all": "전체 특구", "광역": "광역 연구개발특구", "강소": "강소 연구개발특구"}
 for z in lab["zones"]:
     items["z:" + z["z"]] = z["z"] + (" 강소특구" if z["kind"] == "강소" else " 특구")
 add(id="sh.labco", nm="연구소기업 신규 등록 수(연도별)", cat="혁신", org=src["org"], stat=src["stat"] + "(공공데이터포털, " + src["date"].replace("-", ". ") + ". 기준 명단의 등록연도)", u="개", f="Y", rule="sum", k="amount", d=0,
     lv=["특구"], p=[years[0], years[-1]], mem=list(items.keys()), dim="특구", mi=items, read={"f": "data/sanhak/sanhak.json", "t": "labco", "y": years},
-    page="#sanhak/lab", tags="연구소기업 특구 연구개발 혁신", note=cut_y + "년은 " + src["date"] + "까지만 있어 뺌. 지금 운영 중인 기업 명단 기준이라 등록 뒤 해산한 기업은 들어 있지 않음")
+    page="#sanhak/lab", tags="연구소기업 특구 연구개발 혁신", note=cut_y + "년은 " + src["date"] + "까지만 있어 뺌. 명단의 등록연도별로 센 값(그해 등록이 없으면 0)이며, 지금 운영 중인 기업 명단 기준이라 등록 뒤 해산한 기업은 들어 있지 않음")
 # 연구개발특구 통계 총괄(전국 특구 합계)
 ip = SH["innopolis"]
 src = SM["innopolis"]

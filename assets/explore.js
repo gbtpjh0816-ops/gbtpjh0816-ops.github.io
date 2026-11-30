@@ -6214,6 +6214,7 @@
       });
     }
   };
+  GBX.drawMap = drawMap; // 데이터 탐색기(assets/explorer.js)도 같은 입체 지도를 쓴다
   var h = location.hash.slice(1);
   if (h === 'analysis' || h.indexOf('analysis/') === 0) GBX.show(h.slice(9) || ''); // 'analysis/' 뒤 전체(검색어·비교 지역 포함)
 })();
