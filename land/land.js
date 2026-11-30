@@ -589,7 +589,7 @@
     else if (lv === 'dong') drawDong();
     else if (IDX) drawSites();
     drawPoi(); drawAuc(); drawIc();
-    sweep();
+    sweep(); yearBar();
     if (st.mode === 'list') listView();
     legend();
   }
@@ -776,7 +776,12 @@
     }, function () { LP.st = 'missing'; return null; });
     return LP.p;
   }
-  function lpWin() { var last = typeLast('land') || Math.floor(LASTYMD / 100); return last ? [addMonths(last, -11), last] : null; }
+  // 기간: 최근 12개월(기본) 또는 고른 해(시간 흐름 막대)
+  function lpWin() {
+    var last = typeLast('land') || Math.floor(LASTYMD / 100); if (!last) return null;
+    if (LPY.y) return [LPY.y * 100 + 1, Math.min(LPY.y * 100 + 12, last)];
+    return [addMonths(last, -11), last];
+  }
   function lpStat(v) { if (!v.length) return { n: 0, med: null, avg: null }; var t = 0; v.forEach(function (x) { t += x; }); return { n: v.length, med: median(v), avg: t / v.length }; }
   // 받은 시군구 토지 파일 → 시군구·법정동 값(한 번 셈해 둠)
   function lpLive(sgg) {
@@ -799,10 +804,12 @@
   }
   function lpSgg(k) {
     var lv = lpLive(k); if (lv) return { n: lv.sgg.n, med: lv.sgg.med, avg: lv.sgg.avg, win: lv.win, src: 'live' };
+    if (LPY.y) return null; // 연도를 고르면 받은 시군구 자료로만(요약은 최근 12개월뿐)
     var r = LP.sum && LP.sum.rows[k]; if (r && r.l && r.l[0] != null) return { n: +r.l[0], med: r.l[2], avg: null, win: LP.sum.win, src: 'sum' };
     return null;
   }
   function lpSido(c2) {
+    if (LPY.y) return null;
     var r = LP.sum && LP.sum.ref && (LP.sum.ref[SHORT[c2]] || LP.sum.ref[c2]); if (r && r.l && r.l[0] != null) return { n: +r.l[0], med: r.l[2], avg: null, win: LP.sum.win, src: 'sum' };
     // 요약이 없으면 그 시도의 시군구 토지 파일을 모두 받았을 때만 받은 자료로 셈
     if (!IDX) return null;
@@ -819,6 +826,32 @@
     if (lv === 'dong' || (lv === 'sgg' && LP.st !== 'ok' && LP.st !== 'loading')) nearSgg(lv === 'sgg' ? 6 : 4).forEach(function (g) { if (hasFile('land', g) && !FILES['land/' + g]) loadSgg('land', g).then(function () { FV++; rerender(); }, function () { rerender(); }); });
   }
   function lpPer(w) { return w ? ymL(w[0]) + '~' + ymL(w[1]) + ' 계약' : '최근 12개월'; }
+  /* 시간 흐름: 평균지가를 해마다 넘겨 봄(▶ 재생은 1.4초마다 한 해, 움직임 줄이기 설정이면 바로 바꿈) */
+  var LPY = { y: null, play: null };
+  function lpYears() { var t = IDX && IDX.types.land, a = t && +String(t.first || '').slice(0, 4), b = t && +String(t.last || '').slice(0, 4); return a && b && b >= a ? [a, b] : null; }
+  function yearBar() {
+    var bar = $('#yrbar'); if (!bar) return;
+    var yr = lpYears(), show = lpOn() && !!yr && !TOOL.k && map && map.getLevel() <= 11;
+    bar.hidden = !show; if (!show) { if (LPY.play) { clearInterval(LPY.play); LPY.play = null; } return; }
+    if (bar._y === LPY.y + '|' + !!LPY.play && bar._r === yr.join()) return; bar._y = LPY.y + '|' + !!LPY.play; bar._r = yr.join();
+    clear(bar);
+    bar.appendChild(el('b', 'yb-k', '평균지가 시간 흐름'));
+    var pl = btn('yb-play', null, LPY.play ? 'i-pause' : 'i-play', LPY.play ? '멈춤' : '해마다 넘겨 보기');
+    pl.addEventListener('click', function () {
+      if (LPY.play) { clearInterval(LPY.play); LPY.play = null; yearBar(); return; }
+      if (!LPY.y || LPY.y >= yr[1]) LPY.y = yr[0];
+      setYear(LPY.y);
+      LPY.play = setInterval(function () { if (LPY.y >= yr[1]) { clearInterval(LPY.play); LPY.play = null; yearBar(); return; } setYear(LPY.y + 1); }, 1400);
+      yearBar();
+    });
+    bar.appendChild(pl);
+    var rg = el('input'); rg.type = 'range'; rg.min = yr[0]; rg.max = yr[1]; rg.step = 1; rg.value = LPY.y || yr[1]; rg.setAttribute('aria-label', '평균지가 연도');
+    rg.addEventListener('input', function () { if (LPY.play) { clearInterval(LPY.play); LPY.play = null; } setYear(+rg.value); });
+    bar.appendChild(rg);
+    bar.appendChild(el('span', 'yb-v num', LPY.y ? LPY.y + '년' : '최근 12개월'));
+    var rs = btn('yb-r' + (LPY.y ? '' : ' on'), '최근 12개월'); rs.addEventListener('click', function () { if (LPY.play) { clearInterval(LPY.play); LPY.play = null; } setYear(null); }); bar.appendChild(rs);
+  }
+  function setYear(y) { LPY.y = y; FV++; render(); yearBar(); legend(); }
   function fmtU(u) { return fmt(u, u < 100 ? 1 : 0); }
   function lpVal(u) { var x = S.unitP === 'py' ? u * PY : u; return (S.unitP === 'py' ? '3.3㎡ ' : '㎡ ') + (x < 10 ? fmt(x, 1) + '만' : x < 10000 ? fmt(x, 0) + '만' : manS(x)); }
   function lpLines(v, lvl) {
@@ -1057,7 +1090,7 @@
       var lab = ['~' + fmt(PB[0] * f6), fmt(PB[0] * f6) + '~', fmt(PB[1] * f6) + '~', fmt(PB[2] * f6) + '~', fmt(PB[3] * f6) + '~'];
       LP_C.forEach(function (c, i) { swi(zl.r, c[0], lab[i], 'lpw'); });
       swi(zl.r, null, '거래 적음', 'lpw few');
-      zl.z.appendChild(el('div', 'note', '토지 매매 실거래 ㎡당 중앙값 · 최근 12개월 · 실거래 기준, 공시지가 아님' + (L1 <= 5 ? ' · 지도를 줄이면 보임' : '') + (LP.st === 'loading' ? ' · 요약 불러오는 중' : '')));
+      zl.z.appendChild(el('div', 'note', '토지 매매 실거래 ㎡당 중앙값 · ' + (LPY.y ? LPY.y + '년 계약(받은 시군구만)' : '최근 12개월') + ' · 실거래 기준, 공시지가 아님' + (L1 <= 5 ? ' · 지도를 줄이면 보임' : '') + (LP.st === 'loading' ? ' · 요약 불러오는 중' : '')));
     }
     lg.appendChild(body);
   }
