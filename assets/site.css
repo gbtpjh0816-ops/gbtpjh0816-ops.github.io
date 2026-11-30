@@ -2278,7 +2278,8 @@ a.ec-more:hover { text-decoration: underline; }
 .qp-sl input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); cursor: grab; }
 .qp-sl input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qp-ends { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-top: -4px; }
-.qc-per { flex: 1 1 100%; display: grid; gap: 4px; }
+.qc-f .qc-i.qc-per { flex: 1 1 100%; display: grid; gap: 4px; align-items: stretch; }
+.qc-f .qc-i > span { white-space: nowrap; flex: none; }
 .qp.qp-c { gap: 4px; }
 .qp-c .qp-own { gap: 4px 6px; }
 .qp-c .qp-psel { justify-self: start; }

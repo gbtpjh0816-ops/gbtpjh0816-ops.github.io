@@ -650,8 +650,8 @@
       var sb = spanOf(scr.rid); st.y0 = sv.y0; st.y1 = sv.y1; st.span = sv.span;
       if (sp) {
         var yl = sp[2], nY = yl.length;
-        f.push({ k: 'per', label: '기간', type: 'period', ts: yl.map(String), freq: 'Y', presets: YPRE, range: function (v) { return v ? [Math.max(0, nY - 1 - v), nY - 1] : [0, nY - 1]; }, v: sp[0] + '-' + sp[1] });
-        if (sb) base.per = sb[0] + '-' + sb[1];
+        f.push({ k: 'per', label: '기간', type: 'period', ts: yl.map(String), freq: 'Y', presets: YPRE, range: function (v) { return v ? [Math.max(0, nY - 1 - v), nY - 1] : [0, nY - 1]; }, v: st.y0 == null && st.y1 == null ? 'p' + st.span : sp[0] + '-' + sp[1] });
+        if (sb) base.per = scr.y0 == null && scr.y1 == null ? 'p' + scr.span : sb[0] + '-' + sb[1];
         parts.push(Q.span(sp[0], sp[1]));
       }
     } else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
