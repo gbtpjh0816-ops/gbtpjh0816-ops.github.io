@@ -435,20 +435,24 @@
     fitLock = Date.now() + 2000;
     if (!code) { map.setLevel(13); map.setCenter(new kakao.maps.LatLng(36.25, 127.85)); return; }
     var b = regBounds(code), c = regCenter(code), L = code.length === 5 ? 7 : code.length === 4 ? 8 : 11;
+    var sh = sheetH(); // 휴대폰: 아래 서랍에 가리는 만큼 빼고 맞춤
     if (b) {
-      try { map.setBounds(new kakao.maps.LatLngBounds(new kakao.maps.LatLng(b[0], b[1]), new kakao.maps.LatLng(b[2], b[3])), 30, 30, 30, 30); L = map.getLevel(); } catch (e) { /* 옛 SDK */ }
+      try { map.setBounds(new kakao.maps.LatLngBounds(new kakao.maps.LatLng(b[0], b[1]), new kakao.maps.LatLng(b[2], b[3])), 30, 60, 30 + sh, 30); L = map.getLevel(); } catch (e) { /* 옛 SDK */ }
       // 시군구는 법정동 묶음이 보이는 단계(7 이하), 구가 있는 시는 두 구의 법정동이 함께 보이는 단계(8 이하), 시도는 시군구 원(9~12)이 보이게
       L = code.length === 5 ? Math.min(L, 7) : code.length === 4 ? Math.min(L, 8) : Math.max(9, Math.min(L, 12));
     }
     map.setLevel(L);
     if (c) map.setCenter(LL(c)); else if (b) map.setCenter(new kakao.maps.LatLng((b[0] + b[2]) / 2, (b[1] + b[3]) / 2));
+    if (sh) { try { var pj = map.getProjection(), pt = pj.containerPointFromCoords(map.getCenter()); map.setCenter(pj.coordsFromContainerPoint(new kakao.maps.Point(pt.x, pt.y + sh / 2))); } catch (e) { /* 옛 SDK */ } }
   }
+  function sheetH() { if (!isPhone()) return 0; var p = $('#panel'); return p ? Math.round(p.getBoundingClientRect().height) : 0; }
   // how: 'fit'(지도를 그 지역으로 옮김, 기본) · 'follow'(지도는 그대로, 지도를 옮겨 다른 지역으로 들어간 경우)
   function setScope(code, how) {
     code = regOk(code) ? String(code || '') : '';
     st.reg = code; FV++; DAGG.k = ''; SST.k = '';
     pickerSync();
     if (how !== 'follow') {
+      if (how !== 'boot') { var mn = $('#mapnote'); if (mn) mn.hidden = true; } // 조회하면 '자료 준비 중' 안내 상자는 닫음(목록에 같은 안내)
       if (st.mode === 'detail') { clearSel(); st.sel = null; st.mode = 'list'; document.title = '부동산 지도 · 박종혁의 지역산업·공간정보 스마트 분석'; }
       fitScope(code);
       var pb = $('#pbody'); if (pb) pb.scrollTop = 0;
@@ -1033,8 +1037,8 @@
     }
     // 공매(온비드): 공매물건과 정부재산을 꼬리표로 나누고, 갱신·마감 처리 안내
     if (S.lay.auc && AUC.state === 'ok') {
-      var za = sub('공매');
-      [[false, '공매물건(매각·임대)', S.aucK.pub], [true, '정부재산(매각·대부 검토)', S.aucK.gov]].forEach(function (x) { if (!x[2]) return; var sp = el('span'); sp.appendChild(el('i', 'aut' + (x[0] ? ' gov' : ''), x[0] ? '정부재산' : '공매')); sp.appendChild(document.createTextNode(x[1])); za.r.appendChild(sp); });
+      var za = sub('공매', 'opt');
+      [[false, '공매물건(매각·임대)', S.aucK.pub], [true, '정부재산(매각·대부 검토)', S.aucK.gov]].forEach(function (x) { if (!x[2]) return; var sp = el('span'); sp.appendChild(el('em', 'aut' + (x[0] ? ' gov' : ''), x[0] ? '정부재산' : '공매')); sp.appendChild(document.createTextNode(x[1])); za.r.appendChild(sp); });
       za.z.appendChild(el('div', 'note', '매일 06시 갱신 · 기준 ' + aucBuilt() + ' · 입찰 마감이 지난 물건은 자동으로 빠집니다'));
     }
     // 평균지가(토지 매매 실거래 ㎡당 중앙값): 한 색 5단계 + 거래 적음 — '공시지가 아님'은 늘 보임
@@ -1057,7 +1061,7 @@
     if (st.reg) {
       var nm = regName(st.reg);
       if (st.reg.length === 2 && L <= 8 && me && inScope(me) && REG.sg[me] && REG.sg[me].nm !== nm) nm += ' ' + REG.sg[me].nm;
-      if (st.reg.length === 4 && L <= 8 && me && inScope(me) && REG.sg[me]) nm = REG.sg[me].nm;
+      if (st.reg.length === 4 && L <= 5 && me && inScope(me) && REG.sg[me]) nm = REG.sg[me].nm;
       if (L <= 5 && CUR.dong && me && inScope(me)) nm += ' ' + CUR.dong;
       return nm;
     }
@@ -2215,12 +2219,12 @@
   }
   setInterval(function () { if (AUC.state === 'ok') aucRefresh(false); }, 5 * 60 * 1000); // 열어 둔 동안 5분마다
   // 마감 가까운 순(마감이 있는 공매물건 먼저, 그다음 수의계약·정부재산)
-  function aucSort(arr) { return arr.slice().sort(function (a, b) { var x = a.endMs, y = b.endMs; if (x == null && y == null) return (b.min || 0) - (a.min || 0); if (x == null) return 1; if (y == null) return -1; return x - y; }); }
+  function aucSort(arr) { var now = Date.now(); return arr.slice().sort(function (a, b) { var x = a.endMs > now ? a.endMs : null, y = b.endMs > now ? b.endMs : null; /* 마감이 지난 수의계약 물건은 마감 없는 물건과 함께 뒤로 */ if (x == null && y == null) return (b.min || 0) - (a.min || 0); if (x == null) return 1; if (y == null) return -1; return x - y; }); }
   function aucBuilt() { var b = String(AUC.built || AUC.asof || ''); var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(b); return m ? m[1] + '.' + m[2] + '.' + m[3] + (m[4] ? ' ' + m[4] + ':' + m[5] : '') : b; }
   function aucSrcTxt() { return '자료: ' + AUC.src + ' · 매일 06시 갱신 · 기준 ' + aucBuilt() + ' · 입찰 마감이 지난 물건은 자동으로 빠집니다'; }
   function aucSw(gov) { var sw = el('span', 'sw au-sw' + (gov ? ' gov' : '')); sw.appendChild(svgUse('i-gavel')); return sw; }
   function aucKindTxt(a) { return aucGov(a) ? '정부재산' + (a.status ? '(' + a.status.replace(/\(입찰\)/, '') + ')' : '') : '공매물건' + (a.raw.dsps ? '(' + a.raw.dsps + ')' : ''); }
-  function endTxt(a) { var e = kstMs(a.end); if (e == null) return ''; var d = Math.ceil((e - Date.now()) / 864e5); return '마감 ' + String(a.end).slice(0, 16).replace(/-/g, '.') + (d >= 0 ? ' · ' + (d === 0 ? '오늘' : d + '일 남음') : ''); }
+  function endTxt(a) { var e = a.endMs !== undefined ? a.endMs : kstMs(a.end); if (e == null || e < Date.now()) return ''; var d = Math.floor((e + 324e5) / 864e5) - Math.floor((Date.now() + 324e5) / 864e5); return '마감 ' + String(a.end).slice(0, 16).replace(/-/g, '.') + ' · ' + (d === 0 ? '오늘 마감' : d === 1 ? '내일 마감' : d + '일 남음'); } // 한국 시각 날짜로 셈
   // 물건 상자(지도 위): 하나면 자세히, 여럿이면 마감 가까운 순 목록(누르면 자세히)
   var apop = null;
   function aucPop(pos, arr, title) {
@@ -2234,11 +2238,11 @@
         d.appendChild(el('b', null, (title || '공매 물건') + ' ' + fmt(arr.length) + '건'));
         d.appendChild(el('span', 'ap-s', '마감 가까운 순 · 누르면 자세히'));
         var ul = el('div', 'ap-l');
-        aucSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(aucCard(a)); }); ul.appendChild(r); });
+        aucSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : '', a.area ? fmt(a.area, a.area < 100 ? 1 : 0) + '㎡' : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(aucCard(a)); }); ul.appendChild(r); });
         if (arr.length > 30) ul.appendChild(el('span', 'ap-s', '외 ' + fmt(arr.length - 30) + '건(지도를 확대하면 나뉨)'));
         d.appendChild(ul);
       }
-      var s2 = el('span', 'ap-src', aucSrcTxt()); d.appendChild(s2);
+      var s2 = el('span', 'ap-src', '자료: 한국자산관리공사 온비드(공공데이터포털) · 매일 06시 갱신 · 기준 ' + aucBuilt() + ' · 입찰 마감이 지난 물건은 자동으로 빠집니다'); d.appendChild(s2);
     }
     list();
     ['pointerdown', 'wheel', 'touchstart', 'dblclick'].forEach(function (ev) { d.addEventListener(ev, function (e) { e.stopPropagation(); }); });
@@ -2261,14 +2265,14 @@
     h.appendChild(el('b', null, '공매 물건 · ' + (st.reg ? regName(st.reg) : '전국') + ' ' + fmt(L.n) + '건'));
     h.appendChild(el('span', null, st.reg ? '마감 가까운 순' : '지역을 조회하면 목록')); box.appendChild(h);
     if (L.top && L.top.length) {
-      L.top.slice(0, 6).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (sggName(a.sgg) || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : a.appr ? '감정 ' + wonL(a.appr) : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { aucGo(a); }); box.appendChild(r); });
+      L.top.slice(0, 6).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (sggName(a.sgg) || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : a.appr ? '감정 ' + wonL(a.appr) : '', a.area ? fmt(a.area, a.area < 100 ? 1 : 0) + '㎡' : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { aucGo(a); }); box.appendChild(r); });
       var ft = el('div', 'tblfoot'); ft.appendChild(csvBtn('공매 목록 CSV', function () { return regName(st.reg) + '_공매물건_' + aucBuilt().slice(0, 10); }, function () { return ['구분', '물건관리번호', '재산 유형', '처분 방식', '세부 용도', '물건명', '시도', '시군구', '읍면동', '지번', '도로명 주소', '면적(㎡)', '감정가(원)', '최저입찰가(원)', '입찰 시작', '입찰 마감', '공매 회차', '유찰 횟수', '진행 상태', '공고 기관']; }, function () { return L.top.map(function (a) { var w = a.raw; return [w.kind, w.id, w.prpt, w.dsps, w.use, w.name, w.sido, w.sgg, w.dong, w.jibun, w.road, w.area, w.appr, w.minbid, w.start, w.end, w.rnd, w.fails, w.status, w.org].map(function (v) { return v == null ? '' : v; }); }); }));
       ft.appendChild(el('p', 'note', '마감 가까운 순 6건 · CSV에는 ' + fmt(L.n) + '건 모두')); box.appendChild(ft);
     }
     box.appendChild(el('p', 'src', aucSrcTxt()));
     body.appendChild(box);
   }
-  function aucTag(a) { var g = aucGov(a), t = el('i', 'aut' + (g ? ' gov' : ''), g ? '정부재산' : '공매'); return t; }
+  function aucTag(a) { var g = aucGov(a), t = el('em', 'aut' + (g ? ' gov' : ''), g ? '정부재산' : '공매'); return t; }
   function aucOn() { return !!S.lay.auc && AUC.state === 'ok'; }
   function aucCount(code) { // 조회 지역(앞자리) 안 공매 물건 수, 층이 꺼져 있으면 null
     if (!aucOn()) return null; code = String(code || '');
@@ -2823,7 +2827,7 @@
       if (S.lay.auc) idle(function () { loadAuc().then(function () { render(); }); }); // 공매 파일(전국)은 첫 화면을 그린 뒤 받음
       regBuild(); pickerBuild(); filtersBuild();
       var how = fromHash();
-      if (!how) setScope(regOk('47113') ? '47113' : ''); // 처음 화면: 경상북도 포항시 북구
+      if (!how) setScope(regOk('47113') ? '47113' : '', 'boot'); // 처음 화면: 경상북도 포항시 북구
       if (!IDX) showMapNote();
       kindsBuild(); filtersBuild(); render(); listView(); crumb(); curKey = ''; regionAsk();
     });
