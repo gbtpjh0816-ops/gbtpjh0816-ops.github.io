@@ -70,7 +70,7 @@
   function live() { var t = today(); return (B.items || []).filter(function (it) { it.st2 = stOf(it, t); return !!it.st2; }); }
   function pick(all) {
     return all.filter(function (it) { return inSd(it, st.sd) && inSgg(it, st.sgg) && (!st.kind || it.kind === st.kind) && (!st.stage || (st.stage === 'open') === isOpen(it.st2)); })
-      .sort(function (a, b) { var x = endOf(a), y = endOf(b); return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : 1; });
+      .sort(function (a, b) { var x = (isOpen(a.st2) ? '0' : '1') + endOf(a), y = (isOpen(b.st2) ? '0' : '1') + endOf(b); return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : 1; }); // 접수 중·예정(접수 마감 가까운 순) 먼저, 그다음 발표·계약 단계(계약 끝 가까운 순)
   }
   function built() { var b = String(B.asof || B.built || ''); var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(b); return m ? m[1] + '.' + m[2] + '.' + m[3] + (m[4] ? ' ' + m[4] + ':' + m[5] : '') : b; }
   var SRC = '한국부동산원 「청약홈 분양정보 조회 서비스」·「청약홈 청약접수 경쟁률 및 특별공급 신청현황 조회 서비스」, 한국토지주택공사 「분양임대공고문 조회 서비스」·「분양임대공고별 상세정보 조회 서비스」·「분양임대공고별 공급정보 조회 서비스」(공공데이터포털 오픈API)';
@@ -147,8 +147,8 @@
     var body = el('div', 'ec-body'); c.appendChild(body);
     var bar = el('div', 'rt-ctl'), inp = el('input', 'rt-q'); inp.type = 'search'; inp.placeholder = '공고·단지명·지역으로 찾기'; inp.setAttribute('aria-label', '공고 찾기'); inp.value = st.q; inp.autocomplete = 'off';
     var cnt = el('span', 'rt-cnt'); bar.appendChild(inp); bar.appendChild(cnt); body.appendChild(bar);
-    var H = ['마감', '구분', '공고·단지명', '위치', '공급', '전용면적', '가격', '접수', '당첨 발표', '계약', '원문'];
-    var numC = [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0];
+    var H = ['마감', '구분', '공고·단지명', '위치', '공급·면적', '가격', '일정', '원문'];
+    var numC = [0, 0, 0, 0, 0, 0, 0, 0];
     var wrap = el('div', 'mini-wrap rt-tbl bn-tbl'), tb = el('table', 'mini'), th = el('thead'), tr = el('tr');
     H.forEach(function (h, i) { var e = el('th', numC[i] ? 'num' : null, h); e.scope = 'col'; tr.appendChild(e); }); th.appendChild(tr); tb.appendChild(th);
     var bd = el('tbody'); tb.appendChild(bd); wrap.appendChild(tb); body.appendChild(wrap);
@@ -162,13 +162,10 @@
         var c0 = el('td'); c0.appendChild(el('b', 'bn-dd', when(it, t))); rr.appendChild(c0);
         var c1 = el('td'); c1.appendChild(el('em', 'bnt k-' + KINDS.indexOf(it.kind), it.kind)); c1.appendChild(document.createTextNode(' ' + it.type)); rr.appendChild(c1);
         rr.appendChild(el('td', 'bn-nm', it.name));
-        rr.appendChild(el('td', null, where(it)));
-        rr.appendChild(el('td', 'num', it.hh ? K.fmt(it.hh) + (it.kind === '토지' || it.kind === '상가' ? '' : '세대') : it.lots ? K.fmt(it.lots) + '필지' : '–'));
-        rr.appendChild(el('td', 'num', ar(it.ar) || '–'));
-        rr.appendChild(el('td', null, price(it) || '–'));
-        rr.appendChild(el('td', null, d.re === '9999-12-31' ? '상시' : [md(d.rs), md(d.re)].filter(Boolean).join('~') || '–'));
-        rr.appendChild(el('td', null, md(d.wn) || '–'));
-        rr.appendChild(el('td', null, [md(d.cs), md(d.ce)].filter(Boolean).join('~') || '–'));
+        rr.appendChild(el('td', 'bn-w', where(it)));
+        rr.appendChild(el('td', 'bn-w', [it.hh ? K.fmt(it.hh) + (it.kind === '토지' || it.kind === '상가' ? '' : '세대') : it.lots ? K.fmt(it.lots) + '필지' : '', ar(it.ar)].filter(Boolean).join(' · ') || '–'));
+        rr.appendChild(el('td', 'bn-w', price(it) || '–'));
+        rr.appendChild(el('td', 'bn-w', ['접수 ' + (d.re === '9999-12-31' ? '상시' : [md(d.rs), md(d.re)].filter(Boolean).join('~') || '–'), d.wn ? '발표 ' + md(d.wn) : '', d.cs || d.ce ? '계약 ' + [md(d.cs), md(d.ce)].filter(Boolean).join('~') : ''].filter(Boolean).join(' · ')));
         var lc = el('td'), la = el('a', 'rt-ob', (it.src === 'ch' ? '청약홈' : 'LH') + ' ↗'); la.href = it.url; la.target = '_blank'; la.rel = 'noopener'; la.title = '원문 공고 보기(새 창)'; la.addEventListener('click', function (e) { e.stopPropagation(); }); lc.appendChild(la); rr.appendChild(lc);
         rr.tabIndex = 0; rr.setAttribute('aria-expanded', 'false');
         var tog = function () {

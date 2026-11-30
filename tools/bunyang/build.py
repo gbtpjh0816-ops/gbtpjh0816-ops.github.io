@@ -87,6 +87,8 @@ class Addr:
             nm = "세종특별자치시" if k == "36110" else x.get("name", "")
             for v in {sd + nm, sd + x.get("name", "")}:
                 keys[v.replace(" ", "")] = k
+            if k == "36110":  # 세종은 시도 이름 바로 뒤가 읍면동
+                keys[sd.replace(" ", "")] = k
         for k, o in old.items():  # 바뀌기 전 이름(광주광역시 북구 등) → 지금 코드(나뉜 곳은 읍면동으로)
             nm = re.sub(r"\(.*?\)", "", o.get("name") or "").replace(" ", "")
             if nm and nm not in keys:
@@ -112,6 +114,7 @@ class Addr:
     def parse(self, addr, hint=""):
         """→ {'sd','sgg','dong','ri','bjd'} (모르는 칸은 빈 글자). hint: 괄호 밖에서 읍면동을 못 찾을 때 볼 글자(단지 상세주소 등)."""
         a = re.sub(r"\s+", " ", (addr or "").replace(",", " , ")).strip()
+        a = re.sub(r"(수원|고양|용인|창원|화성)특례시", r"\1시", a)  # 특례시는 법정동 코드표에서 '시'
         for short, full in SIDO_ALIAS.items():
             if a.startswith(short + " "):
                 a = full + a[len(short):]
@@ -536,6 +539,8 @@ def build_lh(A):
               "hh": hh, "ar": rng(sup["ar"]), "pr": rng(sup["pr"]), "pk": "공급가격" if kind == "토지" and any(x[-1] == "공급가격" for x in sup["rows"] if x[0] == "필지") else "예정가격" if kind == "토지" else "평균분양가" if kind == "분양" else "분양가",
               "dep": rng(sup["dep"]), "rent": rng(sup["rent"]), "dt": dt, "ss": (r.get("PAN_SS") or "").strip(), "clsg": clsg,
               "url": url if url.startswith("https://apply.lh.or.kr/") else LH_URL, "no": r.get("PAN_ID")}
+        if not it["pr"]:
+            it["pk"] = ""
         if sup["lots"]:
             it["lots"] = sup["lots"]
         items.append(it)
@@ -632,7 +637,7 @@ def main():
         for x in it["locs"]:
             for k in [k for k, v in x.items() if v in ("", None)]:
                 del x[k]
-        for k in [k for k, v in it.items() if v in ("", None, [])]:
+        for k in [k for k, v in it.items() if v in ("", None, []) and k != "locs"]:
             del it[k]
     counts = {}
     for it in all_items:
@@ -640,7 +645,7 @@ def main():
         counts[it["kind"]] += 1
     sggn, sdn = {}, {}
     for it in all_items:
-        for x in it["locs"]:
+        for x in it.get("locs", []):
             if x.get("sgg"):
                 sggn[x["sgg"]] = "세종특별자치시" if x["sgg"] == "36110" else A.sgg_name(x["sgg"])
                 sdn[x["sgg"][:2]] = A.sido.get(x["sgg"][:2], "")

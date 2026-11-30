@@ -2395,3 +2395,5 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 .rt-tbl tr.rt-sub td > b, .rt-tbl tr.rt-sub td > div > b { display: block; margin: 10px 0 4px; font-size: 0.8rem; color: var(--ink); }
 .bn-sub-t { max-height: 260px; overflow: auto; margin: 0 0 4px; }
 .bn-sub-t table.mini td, .bn-sub-t table.mini th { white-space: nowrap; font-size: 0.78rem; }
+.bn-tbl table.mini td.bn-w { white-space: normal; min-width: 9em; max-width: 16em; line-height: 1.45; }
+.bn-tbl table.mini td.bn-nm { white-space: normal; min-width: 11em; max-width: 18em; line-height: 1.45; }

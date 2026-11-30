@@ -2589,7 +2589,8 @@
     return (BUN.cnt[code] = n);
   }
   function bunInScope(it) { var r = st.reg || ''; if (!r) return true; if (r.length === 2) return it.sds.indexOf(r) >= 0; return it.sgs.some(function (k) { return k.indexOf(r) === 0; }); }
-  function bunSort(arr) { return arr.slice().sort(function (a, b) { var x = bunEnd(a), y = bunEnd(b); return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : 1; }); }
+  function bunOpen(s) { return /^(접수|상시|공고)/.test(s || ''); }
+  function bunSort(arr) { return arr.slice().sort(function (a, b) { var x = (bunOpen(a.st2) ? '0' : '1') + bunEnd(a), y = (bunOpen(b.st2) ? '0' : '1') + bunEnd(b); return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : 1; }); } // 접수 중·예정(접수 마감 가까운 순) 먼저, 그다음 발표·계약 단계
   function bunBuilt() { var b = String(BUN.asof || BUN.built || ''); var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(b); return m ? m[1] + '.' + m[2] + '.' + m[3] + (m[4] ? ' ' + m[4] + ':' + m[5] : '') : b; }
   function bunSrcTxt(srcs) { var s = srcs || ['ch', 'lh']; return '자료: ' + s.map(function (k) { return k === 'ch' ? '한국부동산원 청약홈' : '한국토지주택공사(LH)'; }).join('·') + ' 공고(공공데이터포털 오픈API) · 매일 06시 40분 갱신 · 기준 ' + bunBuilt() + ' · 접수 마감·계약 종료가 지난 공고는 자동으로 빠집니다'; }
   function dTxt(day) { var n = dayN(BUN.today || kstDay(), day); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : ''; }
