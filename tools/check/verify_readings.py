@@ -35,6 +35,7 @@ PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi
 PAGES += ["rmarket", "rmarket/price", "rmarket/land", "rmarket/deal", "rmarket/supply", "rmarket/commercial", "rmarket/finance"]  # 부동산 경기지표(국가통계포털·한국은행)
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
+VIEWS = os.environ.get("VIEWS", "1") == "1"  # 보기 설정(지표·보기 방식·값 변환·비교·정렬)의 대표 조합을 카드마다 다시 그려 본다
 UNITS = os.environ.get("UNITS", "Q H Y").split()  # 단위를 고를 수 있는 화면은 이 단위마다 다시 열어 본다(빈 값이면 건너뜀)
 ECON_REGIONS = ["서울", "대구", "부산"]
 RM_REGIONS = ["22", "11", ("sgg",)]  # 부동산 경기지표: 기본(경북) 말고 더 볼 지역(대구·서울, 경북 시군구 하나)  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
@@ -954,10 +955,14 @@ def main():
                             scan(h + "[" + un + "]", uc, res, auc_last() or lm, {"sd": auc_ctx(), "auction": 1})
                         else:
                             scan(h + "[" + un + "]", uc, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else None)
+                        if VIEWS and un == "Y":  # 연 단위로 묶은 뒤의 값 변환도
+                            vscan(pg, h + "[Y]", res)
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": h, "card": "", "why": "단위 %s 열기 실패: %s" % (un, str(e)[:120])})
                 pg.goto("about:blank")
                 cards = visit(h)
+            if VIEWS:
+                vscan(pg, h, res)
             if h.startswith("realty/auction"):
                 scan(h, cards, res, auc_last() or lm, {"sd": auc_ctx(), "auction": 1})
                 continue
@@ -1019,8 +1024,8 @@ def main():
     res["ok"] = not res["fail"]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("문장 %d개 · 재계산·대조로 확인 %d · 규칙 없음 %d · 틀림 %d · 주의 %d · 해설 없는 그래프 %d" % (
-        res["sentences"], res["verified"], res["unchecked"], len(res["fail"]), len(res["warn"]), len(res["no_reading"])))
+    print("문장 %d개 · 재계산·대조로 확인 %d · 규칙 없음 %d · 틀림 %d · 주의 %d · 해설 없는 그래프 %d · 보기 설정 조합 %d" % (
+        res["sentences"], res["verified"], res["unchecked"], len(res["fail"]), len(res["warn"]), len(res["no_reading"]), res.get("views", 0)))
     for f in res["fail"][:30]:
         print("틀림:", f["page"], "|", f["card"], "|", f["why"])
     for w in res["warn"][:30]:
@@ -1028,6 +1033,56 @@ def main():
     for n in res["no_reading"][:30]:
         print("해설 없음:", n)
     sys.exit(1 if res["fail"] else 0)
+
+
+VCOLLECT = """async (i) => {
+  const cs = [...document.querySelectorAll('[data-gv]')].filter(c => c.offsetParent && c.__gv);
+  if (i >= cs.length) return null;
+  const c = cs[i], h = c.querySelector('h4, h3'), out = { title: h ? h.textContent.trim() : '', runs: [] };
+  const combos = GBQ.vcombos(c);
+  for (const st of combos) {
+    const rec = await GBQ.vtest(c, st);
+    const box = c.querySelector(':scope > .gv-out .gi-read');
+    out.runs.push({ st, rec, lines: box ? [...box.querySelectorAll('li')].map(l => l.textContent.replace(/\u00a0/g, ' ')) : [],
+      label: (c.querySelector('.qc-v') || {}).textContent || '', svg: !!c.querySelector(':scope > .gv-out svg, :scope > .gv-out table') });
+  }
+  await GBQ.vtest(c, null);
+  return out;
+}"""
+
+
+def vscan(pg, page, res):
+    """보기 설정 대표 조합: 화면 문장을 기록(원계열·인구·전국 값)만으로 따로 다시 만든 문장과 글자 그대로 맞춘다"""
+    i = 0
+    while True:
+        try:
+            r = pg.evaluate(VCOLLECT, i)
+        except Exception as e:  # noqa: BLE001
+            res["warn"].append({"page": page, "card": "#%d" % i, "why": "보기 설정 조합 실패: " + str(e)[:160]})
+            break
+        if r is None:
+            break
+        i += 1
+        res.setdefault("views", 0)
+        for run in r["runs"]:
+            res["views"] += 1
+            tag = page + " [보기 " + "·".join("%s=%s" % (k, v) for k, v in run["st"].items() if v not in ("", None, [], 0)) + "]"
+            if not run["rec"]:
+                res["fail"].append({"page": tag, "card": r["title"], "line": "", "why": "보기 설정으로 그리지 못함"})
+                continue
+            if not run["svg"]:
+                res["fail"].append({"page": tag, "card": r["title"], "line": "", "why": "보기 설정 그래프·표 없음"})
+            if not run["lines"]:
+                res["no_reading"].append(tag + " | " + r["title"])
+                continue
+            okn, bad = UCK.vcheck(run["rec"], run["lines"])
+            res["sentences"] += len(run["lines"])
+            res["verified"] += okn
+            for b in bad:
+                res["fail"].append({"page": tag, "card": r["title"], "line": "", "why": b})
+            for line in run["lines"]:
+                if BAD_TXT.search(line):
+                    res["fail"].append({"page": tag, "card": r["title"], "line": line, "why": "빈 값이나 어색한 조사"})
 
 
 def scan(page, cards, res, lm, rctx=None):

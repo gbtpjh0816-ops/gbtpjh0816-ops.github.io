@@ -66,6 +66,10 @@ def rv(rule, a):
     return tot(a) / len(a)
 
 
+def pkey(y, q, u):
+    return "%d%02d" % (y, q) if u == "M" else "%dQ%d" % (y, q) if u == "Q" else "%dH%d" % (y, q) if u == "H" else str(y)
+
+
 def plab(y, q, u):
     return "%d년 %d월" % (y, q) if u == "M" else "%d년 %d분기" % (y, q) if u == "Q" else "%d년 %s" % (y, "상반기" if q == 1 else "하반기") if u == "H" else "%d년" % y
 
@@ -122,7 +126,7 @@ def agg(r):
                     nu += B[k] * M[k]
                     de += M[k]
             return nu / de if de else None
-        if rule == "pop":  # 바로 전 기간 대비(다 찬 기간끼리)
+        if rule in ("pop", "popd"):  # 바로 전 기간 대비(다 찬 기간끼리): 증감률 또는 증감(popd)
             if len(sl) < len(slots(q, u, nat)):
                 return None
             pq, py = q - 1, y
@@ -132,6 +136,8 @@ def agg(r):
             if not c or not p:
                 return None
             pw = rv(br, p)
+            if rule == "popd":
+                return rv(br, c) - pw
             return (rv(br, c) / pw - 1) * 100 if pw else None
         a = pick(M, y, sl)
         return rv(rule, a) if a else None
@@ -149,14 +155,15 @@ def agg(r):
             G[gk] = (y, q, [])
             order.append(gk)
         G[gk][2].append(s)
-    end = rule == "end" or (rule in ("yoy", "yoyd", "pop") and br == "end")
-    A = {"u": u, "v": [], "lab": [], "full": [], "pv": [], "py": [], "pyl": []}
+    end = rule == "end" or (rule in ("yoy", "yoyd", "pop", "popd") and br == "end")
+    A = {"u": u, "t": [], "v": [], "lab": [], "full": [], "pv": [], "py": [], "pyl": []}
     for gk in order:
         y, q, sl = G[gk]
         full = len(sl) >= len(slots(q, u, nat))
         v = cl(val(y, sl, q))
         if v is None:
             continue
+        A["t"].append(pkey(y, q, u))
         A["v"].append(v)
         A["full"].append(full)
         A["lab"].append(plab(y, q, u) + ("" if full else "(" + sl_txt(sl, nat, end) + ")"))
@@ -288,3 +295,180 @@ def check(reg, lines):
         if got != e:
             bad.append("단위 %s 재계산과 다름: 화면 '%s' / 다시 만든 문장 '%s'" % (reg["s"][0]["u"] if reg["s"] else "?", got, e))
     return len(exp) - len(bad), bad
+
+
+# ───────── 보기 설정(지표·보기 방식·값 변환·비교·정렬)으로 바꾼 카드: 화면(assets/site.js vtf·vread·vrread)과 따로 다시 계산 ─────────
+def _tf(rec, L):
+    """한 계열을 고른 단위로 묶고 값 변환(1년 전·전기 대비는 원값 수준끼리, 지수는 기준 시점, 누적은 고른 기간 처음부터)"""
+    tf, rule = rec["tf"], L.get("rule") or rec["rule"]
+    r = {"t": L["t"], "v": L["v"], "nat": rec["nat"], "u": rec["u"], "rule": rule, "a": rec.get("a"), "b": rec.get("b")}
+    if L.get("bt"):
+        r.update({"bt": L["bt"], "bv": L["bv"], "br": L.get("br") or "avg"})
+    if tf in ("yoy", "pop", "yoyd", "popd"):
+        r.update({"rule": tf, "bt": L["t"], "bv": L["v"], "br": rule})
+    A = agg(r)
+    out = {"t": [], "lab": [], "v": [], "full": []}
+
+    def put(j, v):
+        if v is None or not math.isfinite(v):
+            return
+        out["t"].append(A["t"][j]); out["lab"].append(A["lab"][j]); out["v"].append(cl(v)); out["full"].append(A["full"][j])
+    n = len(A["v"])
+    if tf == "idx":
+        bi = A["t"].index(rec["bk"]) if rec.get("bk") in A["t"] else -1
+        if bi < 0 or not A["full"][bi] or not A["v"][bi] > 0:
+            return out
+        for i in range(n):
+            put(i, A["v"][i] / A["v"][bi] * 100)
+    elif tf == "cum":
+        chg = rec["type"] == "chg"
+        acc = 1.0 if chg else 0.0
+        for i in range(n):
+            acc = acc * (1 + A["v"][i] / 100) if chg else acc + A["v"][i]
+            put(i, (acc - 1) * 100 if chg else acc)
+    elif tf == "pc":
+        P = L.get("pop")
+        if not P:
+            return out
+        for i in range(n):
+            y = int(str(A["t"][i])[:4])
+            pv = P["v"][P["y"].index(y)] if y in P["y"] else None
+            put(i, A["v"][i] / pv * rec["pc"] if pv else None)
+    elif tf == "nr":
+        X = L.get("nr")
+        if not X:
+            return out
+        NA = agg({"t": X["t"], "v": X["v"], "nat": rec["nat"], "u": rec["u"], "rule": rec["rule"], "a": rec.get("a"), "b": rec.get("b")})
+        nm = dict(zip(NA["t"], NA["v"]))
+        for i in range(n):
+            put(i, A["v"][i] / nm[A["t"][i]] * 100 if nm.get(A["t"][i]) else None)
+    else:
+        for i in range(n):
+            put(i, A["v"][i])
+    return out
+
+
+def _share(lines):
+    ks = {}
+    for L in lines:
+        for k, v in zip(L["t"], L["v"]):
+            ks.setdefault(k, []).append(v)
+    out = []
+    for L in lines:
+        o = {"t": [], "lab": [], "v": [], "full": [], "name": L["name"]}
+        for i, k in enumerate(L["t"]):
+            a = ks[k]
+            if len(a) != len(lines):
+                continue
+            tot = 0.0
+            for x in a:
+                tot += x
+            if not tot > 0:
+                continue
+            o["t"].append(k); o["lab"].append(L["lab"][i]); o["v"].append(cl(L["v"][i] / tot * 100)); o["full"].append(L["full"][i])
+        out.append(o)
+    return out
+
+
+def _rank_lines(items, o):
+    it = [x for x in items if x["v"] is not None and math.isfinite(x["v"])]
+    if len(it) < 3:
+        return []
+    d, u = o["d"], o["unit"]
+    srt = sorted(it, key=lambda x: -urd(x["v"], d))
+    k = min(3, len(srt) - 1)
+    out = [o["lab"] + " 기준 " + o["what"] + " 상위는 " + ", ".join(x["name"] + "(" + fmt(x["v"], d) + u + ")" for x in srt[:k])
+           + ", 가장 낮은 곳은 " + srt[-1]["name"] + "(" + fmt(srt[-1]["v"], d) + u + ")"]
+    me = next((x for x in srt if str(x["k"]) == str(o["focus"])), None)
+    if me:
+        mv = urd(me["v"], d)
+        pos = sum(1 for x in srt if urd(x["v"], d) > mv) + 1
+        tie = any(x is not me and urd(x["v"], d) == mv for x in srt)
+        out.append(jo(me["name"], "은", "는") + " " + str(len(srt)) + "곳 가운데 " + ("공동 " if tie else "") + str(pos) + "위(" + fmt(me["v"], d) + u + ")")
+    return out
+
+
+def vexpect(rec):
+    """보기 설정 카드 기록 → 화면이 적어야 할 그래프 읽기 문장(굵게 ** 는 뺌)"""
+    kind = rec["kind"]
+    if kind == "xs":
+        tf, items = rec["tf"], rec["items"]
+        tot = rec["total"] if rec.get("total") is not None else None
+        if tot is None:
+            tot = 0.0
+            for x in items:
+                tot += x["v"]
+        vals = []
+        for x in items:
+            v = x["v"]
+            if tf == "share":
+                v = v / tot * 100 if tot > 0 else None
+            elif tf == "nr":
+                v = v / rec["natV"] * 100 if rec.get("natV") else None
+            elif tf == "pc":
+                v = v / x["pop"] * rec["pc"] if x.get("pop") else None
+            elif tf == "yoy":
+                v = (v / x["pv"] - 1) * 100 if x.get("pv") is not None and x["pv"] > 0 and v >= 0 else None
+            elif tf == "yoyd":
+                v = v - x["pv"] if x.get("pv") is not None else None
+            vals.append({"k": x["k"], "name": x["name"], "v": None if v is None else cl(v)})
+        return _rank_lines(vals, rec)
+    if kind == "rank":
+        vals = []
+        for x in rec["items"]:
+            L = _tf(rec, {"t": x["t"], "v": x["v"], "pop": x.get("pop"), "nr": x.get("nr")})
+            if rec["K"] in L["t"]:
+                vals.append({"k": x["k"], "name": x["name"], "v": L["v"][L["t"].index(rec["K"])]})
+        return _rank_lines(vals, rec)
+    raw = []
+    for L in rec["lines"]:
+        o = _tf(rec, L)
+        o.update({"name": L["name"], "lu": L.get("lu"), "ld": L.get("ld")})
+        raw.append(o)
+    lines = _share(raw) if rec["tf"] == "share" else raw
+    lines = [L for i, L in enumerate(lines) if L["v"] or i == 0]
+    out = []
+    for i, L in enumerate(lines[:5]):
+        n = len(L["v"])
+        u = L.get("lu") if L.get("lu") is not None else rec["unit"]
+        d = int(L["ld"]) if L.get("ld") is not None else int(rec["d"])
+        if not n:
+            continue
+        s = L["lab"][-1] + " " + jo(L["name"], "은", "는") + " **" + fmt(L["v"][-1], d) + u + "**"
+        out.append(ro(s) + " " + uchg(rec["rk"], L["v"][-1], L["v"][0], d, "고른 기간 첫 시점 " + L["lab"][0], u) if i == 0 and n > 1 else s + "임")
+    L0 = lines[0] if lines else None
+    if L0 is not None:
+        u = L0.get("lu") if L0.get("lu") is not None else rec["unit"]
+        d = int(L0["ld"]) if L0.get("ld") is not None else int(rec["d"])
+        if len(L0["v"]) >= 3:
+            ix = im = 0
+            for j, x in enumerate(L0["v"]):
+                if urd(x, d) > urd(L0["v"][ix], d):
+                    ix = j
+                if urd(x, d) < urd(L0["v"][im], d):
+                    im = j
+            out.append("고른 기간(" + rec["span"] + ") " + L0["name"] + " 최고는 " + L0["lab"][ix] + " " + fmt(L0["v"][ix], d) + u + ", 최저는 " + L0["lab"][im] + " " + fmt(L0["v"][im], d) + u)
+        if len(lines) >= 2 and L0["v"] and not rec.get("nocmp"):
+            K, KL, it = L0["t"][-1], L0["lab"][-1], []
+            for L in lines:
+                if K in L["t"]:
+                    it.append({"name": L["name"], "v": L["v"][L["t"].index(K)], "d": int(L["ld"]) if L.get("ld") is not None else int(rec["d"])})
+            if len(it) >= 2:
+                srt = sorted(it, key=lambda x: -urd(x["v"], x["d"]))
+                A1, Z1, w = srt[0], srt[-1], "곳" if rec.get("cmp") else "것"
+                if urd(A1["v"], A1["d"]) != urd(Z1["v"], Z1["d"]):
+                    out.append(KL + " 기준 가장 높은 " + w + "은 " + A1["name"] + "(" + fmt(A1["v"], A1["d"]) + rec["unit"] + "), 가장 낮은 " + w + "은 " + Z1["name"] + "(" + fmt(Z1["v"], Z1["d"]) + rec["unit"] + ")")
+    return [x.replace("**", "") for x in out]
+
+
+def vcheck(rec, lines):
+    """(맞은 문장 수, 틀림 이유 목록): 화면 문장은 다시 만든 문장과 글자 그대로, 같은 수만큼"""
+    exp = vexpect(rec)
+    bad = []
+    for i, e in enumerate(exp):
+        got = lines[i] if i < len(lines) else None
+        if got != e:
+            bad.append("보기 설정(%s·%s) 재계산과 다름: 화면 '%s' / 다시 만든 문장 '%s'" % (rec.get("kind"), rec.get("tf"), got, e))
+    if len(lines) > len(exp):
+        bad.append("보기 설정(%s·%s) 화면 문장이 더 많음: %s" % (rec.get("kind"), rec.get("tf"), " / ".join(lines[len(exp):])))
+    return len(exp) - len([b for b in bad if "재계산과 다름" in b]), bad
