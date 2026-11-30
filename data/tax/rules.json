@@ -1,0 +1,1372 @@
+{
+ "meta": {
+  "title": "부동산 세금 계산기 법령 기준표",
+  "basis": "2026-11-30",
+  "checked": "2026-11-30",
+  "scope": "기준일 현재 시행 중인 법령과 공포된 개정 법령을 반영. 국회 심의 중인 정부 개정안은 공포 후 반영.",
+  "taxYear": 2026,
+  "notice": "참고용 모의계산입니다. 실제 세액은 감면·특례·개별 사실관계에 따라 달라지므로 위택스·홈택스 또는 세무 전문가에게 확인하십시오."
+ },
+ "laws": {
+  "local": {
+   "name": "지방세법",
+   "version": "법률 제21308호(2025. 12. 31. 일부개정)",
+   "effective": "2026-07-01",
+   "url": "https://www.law.go.kr/법령/지방세법"
+  },
+  "localD": {
+   "name": "지방세법 시행령",
+   "version": "대통령령 제36736호(2026. 9. 30. 일부개정)",
+   "effective": "2026-10-01",
+   "url": "https://www.law.go.kr/법령/지방세법시행령"
+  },
+  "special": {
+   "name": "지방세특례제한법",
+   "version": "법률 제21738호(2026. 6. 2. 타법개정)",
+   "effective": "2026-06-02",
+   "url": "https://www.law.go.kr/법령/지방세특례제한법"
+  },
+  "rural": {
+   "name": "농어촌특별세법",
+   "version": "법률 제21611호",
+   "effective": "2026-05-12",
+   "url": "https://www.law.go.kr/법령/농어촌특별세법"
+  },
+  "ruralD": {
+   "name": "농어촌특별세법 시행령",
+   "version": "현행본",
+   "effective": "",
+   "url": "https://www.law.go.kr/법령/농어촌특별세법시행령"
+  },
+  "income": {
+   "name": "소득세법",
+   "version": "법률 제21221호(2025. 12. 23. 일부개정)",
+   "effective": "2026-07-01",
+   "url": "https://www.law.go.kr/법령/소득세법"
+  },
+  "incomeD": {
+   "name": "소득세법 시행령",
+   "version": "대통령령 제36737호(2026. 9. 30. 일부개정)",
+   "effective": "2026-10-01",
+   "url": "https://www.law.go.kr/법령/소득세법시행령"
+  },
+  "cre": {
+   "name": "종합부동산세법",
+   "version": "법률 제21224호(2025. 12. 23. 일부개정)",
+   "effective": "2026-01-01",
+   "url": "https://www.law.go.kr/법령/종합부동산세법"
+  },
+  "creD": {
+   "name": "종합부동산세법 시행령",
+   "version": "대통령령 제36739호(2026. 9. 30. 일부개정)",
+   "effective": "2026-10-01",
+   "url": "https://www.law.go.kr/법령/종합부동산세법시행령"
+  },
+  "broker": {
+   "name": "공인중개사법 시행규칙",
+   "version": "국토교통부령 제1611호(2026. 8. 11. 일부개정)",
+   "effective": "2026-08-28",
+   "url": "https://www.law.go.kr/법령/공인중개사법시행규칙"
+  },
+  "gbOrd": {
+   "name": "경상북도 주택의 중개보수 등에 관한 조례",
+   "version": "경상북도조례 제5192호(2024. 12. 30. 일부개정)",
+   "effective": "2025-01-01",
+   "url": "https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2004189"
+  },
+  "housing": {
+   "name": "주택법",
+   "version": "현행본",
+   "effective": "",
+   "url": "https://www.law.go.kr/법령/주택법"
+  }
+ },
+ "params": [
+  {
+   "id": "acq.std.inheritFarm",
+   "tab": "acq",
+   "label": "상속 취득 표준세율(농지)",
+   "value": 0.023,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제1호가목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.std.inherit",
+   "tab": "acq",
+   "label": "상속 취득 표준세율(농지 외)",
+   "value": 0.028,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제1호나목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.std.gift",
+   "tab": "acq",
+   "label": "무상취득(상속 외) 표준세율",
+   "value": 0.035,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.std.original",
+   "tab": "acq",
+   "label": "원시취득(신축 등) 표준세율",
+   "value": 0.028,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제3호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.std.otherFarm",
+   "tab": "acq",
+   "label": "그 밖의 원인(매매 등) 취득 표준세율(농지)",
+   "value": 0.03,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제7호가목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.std.other",
+   "tab": "acq",
+   "label": "그 밖의 원인(매매 등) 취득 표준세율(농지 외 토지·건물)",
+   "value": 0.04,
+   "unit": "rate",
+   "law": "local",
+   "article": "제11조제1항제7호나목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.house.tiers",
+   "tab": "acq",
+   "label": "주택 유상거래 세율(6억원 이하 1%, 6억원 초과 9억원 이하 산식, 9억원 초과 3%)",
+   "value": {
+    "low": 600000000,
+    "high": 900000000,
+    "rLow": 0.01,
+    "rHigh": 0.03,
+    "mid": "(취득당시가액 × 2/3억원 − 3) × 1/100, 세율은 백분율 소수점 넷째 자리까지(다섯째 자리 반올림)"
+   },
+   "unit": "tier",
+   "law": "local",
+   "article": "제11조제1항제8호",
+   "checked": "2026-11-30",
+   "verified": "원문(산식은 여수시 「2026 알아두면 유익한 지방세 안내」로 대조)",
+   "xref": "https://www.yeosu.go.kr/contents/7316/tax_2026.pdf"
+  },
+  {
+   "id": "acq.heavy.base",
+   "tab": "acq",
+   "label": "중과기준세율",
+   "value": 0.02,
+   "unit": "rate",
+   "law": "local",
+   "article": "제6조제19호",
+   "checked": "2026-11-30",
+   "verified": "공식 안내(여수시 「2026 알아두면 유익한 지방세 안내」)",
+   "xref": "https://www.yeosu.go.kr/contents/7316/tax_2026.pdf"
+  },
+  {
+   "id": "acq.heavy.corp",
+   "tab": "acq",
+   "label": "법인 주택 유상취득 중과(제11조제1항제7호나목 세율 + 중과기준세율의 400%)",
+   "value": 0.12,
+   "unit": "rate",
+   "law": "local",
+   "article": "제13조의2제1항제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.heavy.m8",
+   "tab": "acq",
+   "label": "1세대 2주택(조정대상지역)·1세대 3주택(조정대상지역 외) 중과(4% + 중과기준세율의 200%)",
+   "value": 0.08,
+   "unit": "rate",
+   "law": "local",
+   "article": "제13조의2제1항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.heavy.m12",
+   "tab": "acq",
+   "label": "1세대 3주택 이상(조정대상지역)·4주택 이상(조정대상지역 외) 중과(4% + 중과기준세율의 400%)",
+   "value": 0.12,
+   "unit": "rate",
+   "law": "local",
+   "article": "제13조의2제1항제3호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.heavy.gift",
+   "tab": "acq",
+   "label": "조정대상지역 주택 무상취득 중과(4% + 중과기준세율의 400%)",
+   "value": 0.12,
+   "unit": "rate",
+   "law": "local",
+   "article": "제13조의2제2항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.heavy.giftMin",
+   "tab": "acq",
+   "label": "무상취득 중과 대상 시가표준액 하한(1세대 1주택자의 주택을 배우자·직계존비속이 무상취득하면 제외)",
+   "value": 300000000,
+   "unit": "won",
+   "law": "localD",
+   "article": "제28조의6",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.heavy.cheap",
+   "tab": "acq",
+   "label": "다주택 중과 제외 주택 시가표준액(수도권 1억원 이하, 수도권 밖 2억원 이하, 정비구역·사업시행구역 주택 제외)",
+   "value": {
+    "capital": 100000000,
+    "other": 200000000
+   },
+   "unit": "won2",
+   "law": "localD",
+   "article": "제28조의2제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.temp2",
+   "tab": "acq",
+   "label": "일시적 2주택 기간(종전 주택 처분 기한)",
+   "value": {
+    "years": 3,
+    "adjAdjYears": 2,
+    "from": "2026-10-01",
+    "contractBefore": "2026-08-26"
+   },
+   "unit": "temp2",
+   "law": "localD",
+   "article": "제28조의5제1항",
+   "checked": "2026-11-30",
+   "verified": "원문(2026. 10. 1. 시행 개정문: 종전·신규 주택이 모두 조정대상지역이면 2년)"
+  },
+  {
+   "id": "acq.inherit1h",
+   "tab": "acq",
+   "label": "상속으로 1가구 1주택이 되는 주택: 표준세율에서 중과기준세율을 뺀 세율",
+   "value": 0.008,
+   "unit": "rate",
+   "law": "local",
+   "article": "제15조제1항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.edu",
+   "tab": "acq",
+   "label": "지방교육세(취득세분): (표준세율 − 2%) × 20%, 주택 유상거래는 해당 세율 × 50% × 20%, 제13조의2 중과는 (4% − 2%) × 20%",
+   "value": {
+    "rate": 0.2,
+    "houseHalf": 0.5
+   },
+   "unit": "edu",
+   "law": "local",
+   "article": "제151조제1항제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.rural",
+   "tab": "acq",
+   "label": "농어촌특별세(취득세분): 표준세율을 2%로 적용해 산출한 취득세액 × 10%",
+   "value": 0.1,
+   "unit": "rate",
+   "law": "rural",
+   "article": "제5조제1항제6호",
+   "checked": "2026-11-30",
+   "verified": "원문(한국법제연구원 영문 번역본 2025. 1. 1. 시행본으로 대조)"
+  },
+  {
+   "id": "acq.ruralExempt",
+   "tab": "acq",
+   "label": "농어촌특별세 비과세 서민주택: 「주택법」 제2조제6호 국민주택 규모 이하 주거용 건물과 부속토지",
+   "value": true,
+   "unit": "flag",
+   "law": "ruralD",
+   "article": "법 제4조제9호·제11호, 영 제4조제5항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "acq.ruralCut",
+   "tab": "acq",
+   "label": "농어촌특별세(감면분): 감면받은 취득세액 × 20%(서민주택 감면분은 비과세)",
+   "value": 0.2,
+   "unit": "rate",
+   "law": "rural",
+   "article": "제5조제1항제1호, 제4조제9호",
+   "checked": "2026-11-30",
+   "verified": "원문(한국법제연구원 영문 번역본으로 대조)"
+  },
+  {
+   "id": "acq.first",
+   "tab": "acq",
+   "label": "생애최초 주택 구입 취득세 감면: 본인(대한민국 국민)·배우자 무주택, 본인 거주 목적, 취득당시가액 12억원 이하, 2028. 12. 31.까지 취득",
+   "value": {
+    "until": "2028-12-31",
+    "maxValue": 1200000000,
+    "small": 3000000,
+    "other": 2000000,
+    "smallArea": 60,
+    "smallValue": 300000000,
+    "smallValueCapital": 600000000
+   },
+   "unit": "first",
+   "law": "special",
+   "article": "제36조의3(법률 제21309호로 개정, 2026. 1. 1. 시행)",
+   "since": "2026-01-01",
+   "checked": "2026-11-30",
+   "verified": "원문(개정문)"
+  },
+  {
+   "id": "tr.basic",
+   "tab": "tr",
+   "label": "양도소득 기본세율(종합소득세율)",
+   "value": [
+    {
+     "upTo": 14000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.06
+    },
+    {
+     "upTo": 50000000,
+     "base": 840000,
+     "over": 14000000,
+     "rate": 0.15
+    },
+    {
+     "upTo": 88000000,
+     "base": 6240000,
+     "over": 50000000,
+     "rate": 0.24
+    },
+    {
+     "upTo": 150000000,
+     "base": 15360000,
+     "over": 88000000,
+     "rate": 0.35
+    },
+    {
+     "upTo": 300000000,
+     "base": 37060000,
+     "over": 150000000,
+     "rate": 0.38
+    },
+    {
+     "upTo": 500000000,
+     "base": 94060000,
+     "over": 300000000,
+     "rate": 0.4
+    },
+    {
+     "upTo": 1000000000,
+     "base": 174060000,
+     "over": 500000000,
+     "rate": 0.42
+    },
+    {
+     "upTo": null,
+     "base": 384060000,
+     "over": 1000000000,
+     "rate": 0.45
+    }
+   ],
+   "unit": "brackets",
+   "law": "income",
+   "article": "제55조제1항, 제104조제1항제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.short",
+   "tab": "tr",
+   "label": "단기 보유 세율(주택·조합원입주권: 1년 미만 70%, 2년 미만 60% / 분양권: 1년 미만 70%, 1년 이상 60% / 그 밖의 토지·건물: 1년 미만 50%, 2년 미만 40%)",
+   "value": {
+    "houseLt1": 0.7,
+    "houseLt2": 0.6,
+    "presaleLt1": 0.7,
+    "presale": 0.6,
+    "otherLt1": 0.5,
+    "otherLt2": 0.4
+   },
+   "unit": "short",
+   "law": "income",
+   "article": "제104조제1항제1호~제3호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.unreg",
+   "tab": "tr",
+   "label": "미등기양도자산 세율(장기보유특별공제·기본공제 배제)",
+   "value": 0.7,
+   "unit": "rate",
+   "law": "income",
+   "article": "제104조제1항제10호, 제95조제2항, 제103조제1항제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.nonbiz",
+   "tab": "tr",
+   "label": "비사업용 토지: 기본세율 + 10%p",
+   "value": 0.1,
+   "unit": "ratep",
+   "law": "income",
+   "article": "제104조제1항제8호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.heavy",
+   "tab": "tr",
+   "label": "조정대상지역 주택 중과: 1세대 2주택 기본세율 + 20%p, 1세대 3주택 이상 + 30%p(장기보유특별공제 배제, 보유 2년 미만이면 단기세율과 비교해 큰 세액)",
+   "value": {
+    "add2": 0.2,
+    "add3": 0.3
+   },
+   "unit": "heavy",
+   "law": "income",
+   "article": "제104조제7항, 제95조제2항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.grace",
+   "tab": "tr",
+   "label": "다주택 중과 한시 배제(보유 2년 이상 주택을 2022. 5. 10.~2026. 5. 9. 양도). 2026. 5. 10. 양도분부터 중과. 경과규정: 2026. 5. 9.까지 매매계약·계약금 수령(토지거래허가구역은 허가 신청) 후 계약일부터 4개월(시행령 별표 지역 6개월) 이내 양도",
+   "value": {
+    "from": "2022-05-10",
+    "to": "2026-05-09",
+    "minHold": 2,
+    "transitMonths": 4,
+    "transitMonthsTable": 6
+   },
+   "unit": "grace",
+   "law": "incomeD",
+   "article": "제167조의3제1항제12호의2, 제167조의10제1항제12호의2",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.ltd1",
+   "tab": "tr",
+   "label": "장기보유특별공제 표1(보유 3년 이상, 3년 6%에서 1년마다 2%p, 15년 이상 30%)",
+   "value": {
+    "minYears": 3,
+    "start": 0.06,
+    "step": 0.02,
+    "max": 0.3
+   },
+   "unit": "ltd1",
+   "law": "income",
+   "article": "제95조제2항 표1",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.ltd2",
+   "tab": "tr",
+   "label": "장기보유특별공제 표2(1세대 1주택, 보유기간 중 거주 2년 이상): 보유 3년 이상 연 4%(최대 40%) + 거주 2년 이상 3년 미만 8%(보유 3년 이상에 한정)·3년 이상 연 4%(최대 40%)",
+   "value": {
+    "minHold": 3,
+    "holdStep": 0.04,
+    "holdMax": 0.4,
+    "res2": 0.08,
+    "resStep": 0.04,
+    "resMax": 0.4,
+    "minRes": 2
+   },
+   "unit": "ltd2",
+   "law": "income",
+   "article": "제95조제2항 표2, 영 제159조의4",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.deduct",
+   "tab": "tr",
+   "label": "양도소득 기본공제(연 1회, 미등기 제외)",
+   "value": 2500000,
+   "unit": "won",
+   "law": "income",
+   "article": "제103조제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.high",
+   "tab": "tr",
+   "label": "1세대 1주택 비과세 고가주택 기준(양도가액)",
+   "value": 1200000000,
+   "unit": "won",
+   "law": "incomeD",
+   "article": "제156조제1항, 제160조제1항",
+   "checked": "2026-11-30",
+   "verified": "원문(안분 산식은 재정경제부 「2026 세법개정안」 설명 예시와 대조)",
+   "xref": "https://mofe.go.kr/2026/taxlaw.do"
+  },
+  {
+   "id": "tr.exempt",
+   "tab": "tr",
+   "label": "1세대 1주택 비과세 보유요건 2년(취득 당시 조정대상지역 주택은 보유기간 중 거주 2년 이상)",
+   "value": {
+    "hold": 2,
+    "resAdj": 2
+   },
+   "unit": "exempt",
+   "law": "incomeD",
+   "article": "제154조제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.temp2",
+   "tab": "tr",
+   "label": "일시적 2주택 비과세 처분기한: 3년(종전·신규 주택 모두 조정대상지역이면 2년, 2026. 8. 4. 이후 신규주택 취득분)",
+   "value": {
+    "years": 3,
+    "adjAdjYears": 2,
+    "from": "2026-08-04"
+   },
+   "unit": "temp2",
+   "law": "incomeD",
+   "article": "제155조제1항",
+   "since": "2026-10-01",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "tr.local",
+   "tab": "tr",
+   "label": "양도소득 개인지방소득세 세율(소득세 세율의 10분의 1)",
+   "value": 0.1,
+   "unit": "rate",
+   "law": "local",
+   "article": "제103조의3",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.fmv",
+   "tab": "prop",
+   "label": "재산세 공정시장가액비율(토지·건축물 70%, 주택 60%)",
+   "value": {
+    "landBldg": 0.7,
+    "house": 0.6
+   },
+   "unit": "fmv",
+   "law": "localD",
+   "article": "제109조제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.fmv1",
+   "tab": "prop",
+   "label": "2026년도 1세대 1주택 공정시장가액비율(시가표준액 3억원 이하 43%, 6억원 이하 44%, 6억원 초과 45%)",
+   "value": [
+    {
+     "upTo": 300000000,
+     "rate": 0.43
+    },
+    {
+     "upTo": 600000000,
+     "rate": 0.44
+    },
+    {
+     "upTo": null,
+     "rate": 0.45
+    }
+   ],
+   "unit": "fmvTiers",
+   "law": "localD",
+   "article": "제109조제1항제2호 단서",
+   "since": "2026-06-01",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.cap",
+   "tab": "prop",
+   "label": "주택 과세표준상한율: 과세표준상한액 = 직전 연도 시가표준액 × 공정시장가액비율 + 올해 과세표준 × 5%",
+   "value": 0.05,
+   "unit": "rate",
+   "law": "localD",
+   "article": "법 제110조제3항, 영 제109조의2",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.house",
+   "tab": "prop",
+   "label": "주택 재산세 표준세율",
+   "value": [
+    {
+     "upTo": 60000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.001
+    },
+    {
+     "upTo": 150000000,
+     "base": 60000,
+     "over": 60000000,
+     "rate": 0.0015
+    },
+    {
+     "upTo": 300000000,
+     "base": 195000,
+     "over": 150000000,
+     "rate": 0.0025
+    },
+    {
+     "upTo": null,
+     "base": 570000,
+     "over": 300000000,
+     "rate": 0.004
+    }
+   ],
+   "unit": "brackets",
+   "law": "local",
+   "article": "제111조제1항제3호나목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.house1",
+   "tab": "prop",
+   "label": "1세대 1주택 특례세율(시가표준액 9억원 이하, 2026. 12. 28.까지 성립하는 납세의무)",
+   "value": {
+    "maxValue": 900000000,
+    "until": "2026-12-28",
+    "brackets": [
+     {
+      "upTo": 60000000,
+      "base": 0,
+      "over": 0,
+      "rate": 0.0005
+     },
+     {
+      "upTo": 150000000,
+      "base": 30000,
+      "over": 60000000,
+      "rate": 0.001
+     },
+     {
+      "upTo": 300000000,
+      "base": 120000,
+      "over": 150000000,
+      "rate": 0.002
+     },
+     {
+      "upTo": null,
+      "base": 420000,
+      "over": 300000000,
+      "rate": 0.0035
+     }
+    ]
+   },
+   "unit": "house1",
+   "law": "local",
+   "article": "제111조의2제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.bldg",
+   "tab": "prop",
+   "label": "건축물 재산세 표준세율(그 밖의 건축물 0.25%, 지정지역 공장 0.5%, 골프장·고급오락장 4%)",
+   "value": {
+    "general": 0.0025,
+    "factory": 0.005,
+    "luxury": 0.04
+   },
+   "unit": "bldg",
+   "law": "local",
+   "article": "제111조제1항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.landComp",
+   "tab": "prop",
+   "label": "토지 종합합산과세대상 세율",
+   "value": [
+    {
+     "upTo": 50000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.002
+    },
+    {
+     "upTo": 100000000,
+     "base": 100000,
+     "over": 50000000,
+     "rate": 0.003
+    },
+    {
+     "upTo": null,
+     "base": 250000,
+     "over": 100000000,
+     "rate": 0.005
+    }
+   ],
+   "unit": "brackets",
+   "law": "local",
+   "article": "제111조제1항제1호가목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.landSep",
+   "tab": "prop",
+   "label": "토지 별도합산과세대상 세율",
+   "value": [
+    {
+     "upTo": 200000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.002
+    },
+    {
+     "upTo": 1000000000,
+     "base": 400000,
+     "over": 200000000,
+     "rate": 0.003
+    },
+    {
+     "upTo": null,
+     "base": 2800000,
+     "over": 1000000000,
+     "rate": 0.004
+    }
+   ],
+   "unit": "brackets",
+   "law": "local",
+   "article": "제111조제1항제1호나목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.landSplit",
+   "tab": "prop",
+   "label": "토지 분리과세대상 세율(전·답·과수원·목장용지·임야 0.07%, 골프장·고급오락장용 4%, 그 밖 0.2%)",
+   "value": {
+    "farm": 0.0007,
+    "luxury": 0.04,
+    "other": 0.002
+   },
+   "unit": "split",
+   "law": "local",
+   "article": "제111조제1항제1호다목",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.urban",
+   "tab": "prop",
+   "label": "재산세 도시지역분(과세표준 × 0.14%, 조례로 0.23% 이내 조정 가능)",
+   "value": 0.0014,
+   "unit": "rate",
+   "law": "local",
+   "article": "제112조제1항·제2항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.edu",
+   "tab": "prop",
+   "label": "지방교육세(재산세분): 재산세액(도시지역분 제외) × 20%",
+   "value": 0.2,
+   "unit": "rate",
+   "law": "local",
+   "article": "제151조제1항제6호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.fire",
+   "tab": "prop",
+   "label": "지역자원시설세(소방분) 건축물 세율(과세표준: 재산세 과세표준, 주택은 건축물 부분)",
+   "value": [
+    {
+     "upTo": 6000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.0004
+    },
+    {
+     "upTo": 13000000,
+     "base": 2400,
+     "over": 6000000,
+     "rate": 0.0005
+    },
+    {
+     "upTo": 26000000,
+     "base": 5900,
+     "over": 13000000,
+     "rate": 0.0006
+    },
+    {
+     "upTo": 39000000,
+     "base": 13700,
+     "over": 26000000,
+     "rate": 0.0008
+    },
+    {
+     "upTo": 64000000,
+     "base": 24100,
+     "over": 39000000,
+     "rate": 0.001
+    },
+    {
+     "upTo": null,
+     "base": 49100,
+     "over": 64000000,
+     "rate": 0.0012
+    }
+   ],
+   "unit": "brackets",
+   "law": "local",
+   "article": "제146조제3항·제4항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "prop.burden",
+   "tab": "prop",
+   "label": "재산세 세부담 상한(직전 연도 세액 상당액의 150%, 주택은 적용 안 함)",
+   "value": 1.5,
+   "unit": "times",
+   "law": "local",
+   "article": "제122조",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.deduct",
+   "tab": "cre",
+   "label": "주택분 종합부동산세 공제금액(1세대 1주택자 12억원, 그 밖의 자 9억원, 제9조제2항제3호 세율 적용 법인 0원)",
+   "value": {
+    "one": 1200000000,
+    "general": 900000000,
+    "corp": 0
+   },
+   "unit": "deduct",
+   "law": "cre",
+   "article": "제8조제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.fmv",
+   "tab": "cre",
+   "label": "종합부동산세 공정시장가액비율(주택)",
+   "value": 0.6,
+   "unit": "rate",
+   "law": "creD",
+   "article": "제2조의4제1항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.rate2",
+   "tab": "cre",
+   "label": "주택분 세율(2주택 이하)",
+   "value": [
+    {
+     "upTo": 300000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.005
+    },
+    {
+     "upTo": 600000000,
+     "base": 1500000,
+     "over": 300000000,
+     "rate": 0.007
+    },
+    {
+     "upTo": 1200000000,
+     "base": 3600000,
+     "over": 600000000,
+     "rate": 0.01
+    },
+    {
+     "upTo": 2500000000,
+     "base": 9600000,
+     "over": 1200000000,
+     "rate": 0.013
+    },
+    {
+     "upTo": 5000000000,
+     "base": 26500000,
+     "over": 2500000000,
+     "rate": 0.015
+    },
+    {
+     "upTo": 9400000000,
+     "base": 64000000,
+     "over": 5000000000,
+     "rate": 0.02
+    },
+    {
+     "upTo": null,
+     "base": 152000000,
+     "over": 9400000000,
+     "rate": 0.027
+    }
+   ],
+   "unit": "brackets",
+   "law": "cre",
+   "article": "제9조제1항제1호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.rate3",
+   "tab": "cre",
+   "label": "주택분 세율(3주택 이상)",
+   "value": [
+    {
+     "upTo": 300000000,
+     "base": 0,
+     "over": 0,
+     "rate": 0.005
+    },
+    {
+     "upTo": 600000000,
+     "base": 1500000,
+     "over": 300000000,
+     "rate": 0.007
+    },
+    {
+     "upTo": 1200000000,
+     "base": 3600000,
+     "over": 600000000,
+     "rate": 0.01
+    },
+    {
+     "upTo": 2500000000,
+     "base": 9600000,
+     "over": 1200000000,
+     "rate": 0.02
+    },
+    {
+     "upTo": 5000000000,
+     "base": 35600000,
+     "over": 2500000000,
+     "rate": 0.03
+    },
+    {
+     "upTo": 9400000000,
+     "base": 110600000,
+     "over": 5000000000,
+     "rate": 0.04
+    },
+    {
+     "upTo": null,
+     "base": 286600000,
+     "over": 9400000000,
+     "rate": 0.05
+    }
+   ],
+   "unit": "brackets",
+   "law": "cre",
+   "article": "제9조제1항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.corp",
+   "tab": "cre",
+   "label": "법인 주택분 세율(2주택 이하 2.7%, 3주택 이상 5.0%, 공제 0원·세부담상한 미적용)",
+   "value": {
+    "le2": 0.027,
+    "ge3": 0.05
+   },
+   "unit": "corp",
+   "law": "cre",
+   "article": "제9조제2항제3호, 제8조제1항, 제10조",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.age",
+   "tab": "cre",
+   "label": "1세대 1주택자 연령별 세액공제(만 60세 이상 20%, 65세 이상 30%, 70세 이상 40%)",
+   "value": [
+    {
+     "min": 60,
+     "rate": 0.2
+    },
+    {
+     "min": 65,
+     "rate": 0.3
+    },
+    {
+     "min": 70,
+     "rate": 0.4
+    }
+   ],
+   "unit": "steps",
+   "law": "cre",
+   "article": "제9조제6항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.hold",
+   "tab": "cre",
+   "label": "1세대 1주택자 보유기간별 세액공제(5년 이상 20%, 10년 이상 40%, 15년 이상 50%)",
+   "value": [
+    {
+     "min": 5,
+     "rate": 0.2
+    },
+    {
+     "min": 10,
+     "rate": 0.4
+    },
+    {
+     "min": 15,
+     "rate": 0.5
+    }
+   ],
+   "unit": "steps",
+   "law": "cre",
+   "article": "제9조제8항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.creditCap",
+   "tab": "cre",
+   "label": "연령별·보유기간별 세액공제 합계 한도",
+   "value": 0.8,
+   "unit": "rate",
+   "law": "cre",
+   "article": "제9조제5항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.propDeduct",
+   "tab": "cre",
+   "label": "공제할 재산세액 = 주택분 재산세 부과세액 × (종부세 과세표준 × 재산세 공정시장가액비율 × 재산세 표준세율) ÷ 주택을 합산해 재산세 표준세율로 계산한 재산세 상당액",
+   "value": {
+    "topRate": 0.004
+   },
+   "unit": "formula",
+   "law": "creD",
+   "article": "법 제9조제3항, 영 제4조의3제1항",
+   "checked": "2026-11-30",
+   "verified": "원문(산식 구조는 조세심판원 조심2019부2877 결정문으로 대조, 분자의 표준세율은 공제 대상 구간이 속하는 최고세율 구간 0.4%로 적용)",
+   "xref": "https://www.olta.re.kr/explainInfo/authoInterpretationDetail.do?num=60085585"
+  },
+  {
+   "id": "cre.burden",
+   "tab": "cre",
+   "label": "세부담 상한(재산세 + 종부세 상당액이 직전 연도의 150% 초과분 없음, 제9조제2항제3호 법인 제외)",
+   "value": 1.5,
+   "unit": "times",
+   "law": "cre",
+   "article": "제10조",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "cre.rural",
+   "tab": "cre",
+   "label": "농어촌특별세(종부세분): 납부할 종합부동산세액 × 20%",
+   "value": 0.2,
+   "unit": "rate",
+   "law": "rural",
+   "article": "제5조제1항제8호",
+   "checked": "2026-11-30",
+   "verified": "원문(한국법제연구원 영문 번역본으로 대조)"
+  },
+  {
+   "id": "brk.sale",
+   "tab": "brk",
+   "label": "주택 매매·교환 중개보수 상한요율·한도액",
+   "value": [
+    {
+     "lt": 50000000,
+     "rate": 0.006,
+     "cap": 250000
+    },
+    {
+     "lt": 200000000,
+     "rate": 0.005,
+     "cap": 800000
+    },
+    {
+     "lt": 900000000,
+     "rate": 0.004,
+     "cap": null
+    },
+    {
+     "lt": 1200000000,
+     "rate": 0.005,
+     "cap": null
+    },
+    {
+     "lt": 1500000000,
+     "rate": 0.006,
+     "cap": null
+    },
+    {
+     "lt": null,
+     "rate": 0.007,
+     "cap": null
+    }
+   ],
+   "unit": "brk",
+   "law": "broker",
+   "article": "제20조제1항, 별표 1",
+   "checked": "2026-11-30",
+   "verified": "보조(별표 1 수치는 국가법령정보센터 별표 파일 대신 법령 사본으로 확인, 2021. 10. 19. 신설 표기)"
+  },
+  {
+   "id": "brk.lease",
+   "tab": "brk",
+   "label": "주택 임대차 등 중개보수 상한요율·한도액",
+   "value": [
+    {
+     "lt": 50000000,
+     "rate": 0.005,
+     "cap": 200000
+    },
+    {
+     "lt": 100000000,
+     "rate": 0.004,
+     "cap": 300000
+    },
+    {
+     "lt": 600000000,
+     "rate": 0.003,
+     "cap": null
+    },
+    {
+     "lt": 1200000000,
+     "rate": 0.004,
+     "cap": null
+    },
+    {
+     "lt": 1500000000,
+     "rate": 0.005,
+     "cap": null
+    },
+    {
+     "lt": null,
+     "rate": 0.006,
+     "cap": null
+    }
+   ],
+   "unit": "brk",
+   "law": "broker",
+   "article": "제20조제1항, 별표 1",
+   "checked": "2026-11-30",
+   "verified": "보조(별표 1 수치는 법령 사본으로 확인)"
+  },
+  {
+   "id": "brk.officetel",
+   "tab": "brk",
+   "label": "오피스텔(전용 85㎡ 이하, 전용 입식 부엌·수세식 화장실·목욕시설) 상한요율: 매매·교환 0.5%, 임대차 등 0.4%",
+   "value": {
+    "sale": 0.005,
+    "lease": 0.004,
+    "area": 85
+   },
+   "unit": "otl",
+   "law": "broker",
+   "article": "제20조제4항제1호, 별표 2",
+   "checked": "2026-11-30",
+   "verified": "조문 원문 + 별표 2 수치는 법령 사본으로 확인(2021. 10. 19. 개정 표기)"
+  },
+  {
+   "id": "brk.other",
+   "tab": "brk",
+   "label": "주택·오피스텔 외 중개대상물(토지·상가 등): 거래금액의 0.9% 이내 협의",
+   "value": 0.009,
+   "unit": "rate",
+   "law": "broker",
+   "article": "제20조제4항제2호",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "brk.conv",
+   "tab": "brk",
+   "label": "임대차 거래금액: 보증금 + 월 차임 × 100(합계가 5천만원 미만이면 월 차임 × 70)",
+   "value": {
+    "mult": 100,
+    "multLow": 70,
+    "low": 50000000
+   },
+   "unit": "conv",
+   "law": "broker",
+   "article": "제20조제5항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  },
+  {
+   "id": "brk.mixed",
+   "tab": "brk",
+   "label": "주택 면적이 건축물의 2분의 1 이상이면 주택 요율 적용",
+   "value": 0.5,
+   "unit": "ratio",
+   "law": "broker",
+   "article": "제20조제6항",
+   "checked": "2026-11-30",
+   "verified": "원문"
+  }
+ ],
+ "adjusted": {
+  "label": "조정대상지역(주택법 제63조의2제1항제1호, 국토교통부 지정)",
+  "checked": "2026-11-30",
+  "sources": [
+   {
+    "t": "국토교통부 「주택시장 안정화 대책」(2025. 10. 15. 발표, 2025. 10. 16. 효력)",
+    "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156722073"
+   },
+   {
+    "t": "국토교통부 「동탄·기흥·구리 3곳 투기과열지구·조정대상지역 지정」(2026. 6. 30. 발표, 2026. 7. 1. 효력)",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967354"
+   }
+  ],
+  "areas": [
+   {
+    "sido": "서울특별시",
+    "capital": true,
+    "since": "2025-10-16",
+    "list": [
+     "종로구",
+     "중구",
+     "성동구",
+     "광진구",
+     "동대문구",
+     "중랑구",
+     "성북구",
+     "강북구",
+     "도봉구",
+     "노원구",
+     "은평구",
+     "서대문구",
+     "마포구",
+     "양천구",
+     "강서구",
+     "구로구",
+     "금천구",
+     "영등포구",
+     "동작구",
+     "관악구",
+     "강동구"
+    ]
+   },
+   {
+    "sido": "서울특별시",
+    "capital": true,
+    "since": "2025-10-16 이전부터 지정 유지",
+    "list": [
+     "강남구",
+     "서초구",
+     "송파구",
+     "용산구"
+    ]
+   },
+   {
+    "sido": "경기도",
+    "capital": true,
+    "since": "2025-10-16",
+    "list": [
+     "과천시",
+     "광명시",
+     "성남시 분당구",
+     "성남시 수정구",
+     "성남시 중원구",
+     "수원시 영통구",
+     "수원시 장안구",
+     "수원시 팔달구",
+     "안양시 동안구",
+     "용인시 수지구",
+     "의왕시",
+     "하남시"
+    ]
+   },
+   {
+    "sido": "경기도",
+    "capital": true,
+    "since": "2026-07-01",
+    "list": [
+     "화성시 동탄구",
+     "용인시 기흥구",
+     "구리시"
+    ]
+   }
+  ],
+  "others": [
+   {
+    "id": "gg",
+    "name": "경기도 그 밖의 시·군·구",
+    "capital": true
+   },
+   {
+    "id": "ic",
+    "name": "인천광역시",
+    "capital": true
+   },
+   {
+    "id": "dg",
+    "name": "대구광역시",
+    "capital": false
+   },
+   {
+    "id": "gb",
+    "name": "경상북도",
+    "capital": false
+   },
+   {
+    "id": "etc",
+    "name": "그 밖의 비수도권 지역",
+    "capital": false
+   }
+  ]
+ },
+ "pending": [
+  {
+   "t": "2026년 세법개정안(재정경제부, 2026. 8.): 종합부동산세 공제·세율 체계, 양도소득세 장기보유특별공제의 거주기간 중심 개편, 2027~2028년 다주택 중과 한시 완화 등. 국회 심의 중으로 공포 전까지 반영하지 않음.",
+   "url": "https://mofe.go.kr/2026/taxlaw.do"
+  },
+  {
+   "t": "재산세 1세대 1주택 특례세율(지방세법 제111조의2)은 2026. 12. 28.까지 성립하는 납세의무, 1세대 1주택 공정시장가액비율(영 제109조) 단서는 2026년도분에 한해 규정됨. 2027년도분은 개정 시 반영.",
+   "url": ""
+  }
+ ]
+}
