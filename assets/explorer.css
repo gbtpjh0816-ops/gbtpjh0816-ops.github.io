@@ -166,6 +166,9 @@
   .ex-step { padding: 12px 14px; }
   .exg, .ex-dsl { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .exg-card { padding: 14px 15px 12px; }
+  .ex-home .exg-d { display: none; } /* 홈: 질문만 짧게(설명은 탐색기 화면에) */
+  .ex-home .exg-card { gap: 6px; padding: 12px 14px 10px; }
+  .ex-home .exg-q { font-size: 0.98rem; }
   .ex-panel { padding: 14px 12px 14px; border-radius: 14px; }
   .ex-opts { padding: 12px; }
   .ex-orow { gap: 10px 16px; }
