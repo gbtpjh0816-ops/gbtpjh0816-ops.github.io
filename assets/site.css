@@ -901,6 +901,9 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .src-sub { margin: 34px 0 12px; font-size: 1.1rem; }
 .src-table td small { color: var(--muted); font-size: 0.8rem; }
 .src-table td:first-child { white-space: nowrap; }
+/* 자동 갱신 현황: 첫 칸(자료 설명)이 길어 줄바꿈하고, 짧은 칸(방식·마지막 반영)은 한 줄로 */
+#src-cycle td:first-child { white-space: normal; word-break: keep-all; }
+#src-cycle th, #src-cycle td:nth-child(2), #src-cycle td:nth-child(4) { white-space: nowrap; }
 .src-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--muted); font-size: 0.92rem; }
 
 /* 인사말 */
