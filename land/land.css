@@ -14,7 +14,7 @@
   --f-display: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --head-h: 52px; --panel-w: 392px;
-  --au: #6B3FA0; --po: #0F766E;
+  --au: #6B3FA0; --po: #0F766E; --bn: #9D174D; --bn-ink: #FFFFFF;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -28,7 +28,7 @@
     --act: linear-gradient(180deg, #A4CDE6 0%, #86B9D6 58%, #6EA2C1 100%); --act-ink: #0E141A;
     --act-sh: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(134, 185, 214, 0.5);
     --tray: linear-gradient(180deg, #1C2631 0%, #131B23 100%);
-    --au: #C3A6EE; --po: #5EC8BE;
+    --au: #C3A6EE; --po: #5EC8BE; --bn: #EC6A9A; --bn-ink: #0E141A;
     color-scheme: dark;
   }
 }
@@ -42,7 +42,7 @@
   --act: linear-gradient(180deg, #A4CDE6 0%, #86B9D6 58%, #6EA2C1 100%); --act-ink: #0E141A;
   --act-sh: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(134, 185, 214, 0.5);
   --tray: linear-gradient(180deg, #1C2631 0%, #131B23 100%);
-  --au: #C3A6EE; --po: #5EC8BE;
+  --au: #C3A6EE; --po: #5EC8BE; --bn: #EC6A9A; --bn-ink: #0E141A;
   color-scheme: dark;
 }
 html[data-fs="l"] { font-size: 112.5%; }
@@ -193,6 +193,7 @@ svg { flex: none; }
 .ld-legend .lg-circ i.c-sat svg { width: 10px; height: 10px; color: var(--k); }
 .ld-legend .lg-circ i.c-sat.au { --k: var(--au); }
 .ld-legend .lg-circ i.c-sat.po { --k: var(--po); }
+.ld-legend .lg-circ i.c-sat.bn { --k: var(--bn); }
 .ld-legend i.lpw { width: 16px; height: 11px; border-radius: 3px; }
 .ld-legend i.lpw.few { background: var(--surface); border: 1.2px dashed var(--muted); box-shadow: none; }
 :root[data-theme="dark"] .ld-legend .lg-row i:not(.ic):not(.c-sat):not(.few) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
@@ -459,6 +460,7 @@ svg { flex: none; }
 .sat b { font-weight: 700; color: var(--ink); }
 .sat.au { --k: var(--au); }
 .sat.po { --k: var(--po); }
+.sat.bn { --k: var(--bn); }
 .sat:hover { transform: scale(1.08); }
 .sat.cell { opacity: 0.9; border-width: 1.5px; font-size: 10px; }
 .sat.cell:hover { opacity: 1; }
@@ -718,3 +720,33 @@ details.fold > .rmc, details.fold > .lauc { margin: 0 8px 8px; }
 .ld-pop .psel select { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 5px 6px; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .ld-pop .hint.err { color: var(--danger); font-weight: 700; }
 .ld-pop .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── 분양·임대 공고(청약홈·LH): 짙은 산딸기색(밝은 화면) · 분홍(어두운 화면). 분양은 채움, 임대는 테두리, 토지·상가는 옅은 바탕 — 늘 글자와 함께 ── */
+.bnm { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--bn); color: var(--bn-ink); font: 700 11.5px/1.2 var(--f-body); border: 1.5px solid var(--surface); box-shadow: 0 6px 12px -6px rgba(0,0,0,.5); cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bnm svg { width: 13px; height: 13px; }
+.bnm.n { padding: 3px 10px; }
+.bnm.ap { background: var(--surface); color: var(--bn); border: 1.5px dashed var(--bn); }
+.bnt { display: inline-block; font-style: normal; font-size: 10px; font-weight: 700; line-height: 15px; padding: 0 6px; border-radius: 6px; background: var(--bn); color: var(--bn-ink); white-space: nowrap; vertical-align: 1px; }
+.bnt.k-1 { background: var(--surface); color: var(--bn); box-shadow: inset 0 0 0 1.5px var(--bn); }
+.bnt.k-2, .bnt.k-3 { background: color-mix(in srgb, var(--bn) 14%, var(--surface)); color: var(--bn); }
+.ld-legend .bnt { margin-right: 2px; }
+.st-grid label .sw.bn-sw { background: var(--bn); color: var(--bn-ink); }
+.lauc.lbun { border-color: color-mix(in srgb, var(--bn) 35%, var(--line)); }
+.lauc.lbun .tblfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lauc.lbun .tblfoot .lnk { font-size: 0.74rem; }
+.lauc.lbun .tblfoot .note { flex-basis: 100%; margin: 0; }
+.lauc.lbun > .note { margin: 2px 4px 4px; font-size: 0.74rem; }
+.card.bun h4 { gap: 6px; }
+.card.bun h4 span .bnt { margin-right: 2px; }
+.bn-det { margin: 4px 0 2px; }
+.bn-det .sk { height: 40px; }
+.bn-h { display: block; font-size: 0.74rem; margin: 8px 0 3px; color: var(--ink); }
+.bn-tw { max-height: 190px; overflow: auto; border: 1px solid var(--line2); border-radius: 8px; }
+.bn-tw table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.bn-tw th { position: sticky; top: 0; background: var(--surface); font-weight: 600; color: var(--muted); text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.bn-tw td { padding: 3px 6px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+.bn-tw td.num { text-align: right; }
+.bn-files { margin-top: 6px; gap: 10px; }
+.bn-files .lnk { font-size: 0.74rem; }
+.card.bun .src { font-size: 10.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
+.bpop { max-width: min(360px, calc(100vw - 40px)); max-height: 420px; }
