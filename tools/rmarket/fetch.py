@@ -172,14 +172,23 @@ def k_periods(org, tbl):
     for x in prd if isinstance(prd, list) else []:
         se = x.get("PRD_SE")
         code = {"월": "M", "분기": "Q", "반기": "H", "년": "Y", "연": "Y"}.get(se, se)
-        out[code] = (str(x.get("STRT_PRD_DE", "")).replace(".", ""), str(x.get("END_PRD_DE", "")).replace(".", ""))
+        out[code] = (pnorm(x.get("STRT_PRD_DE", "")), pnorm(x.get("END_PRD_DE", "")))
     return out
+
+
+def pnorm(p):
+    """'2013 1/4' → '201301', '2024.06' → '202406'."""
+    p = str(p).strip()
+    m = re.match(r"(\d{4})\s*(\d)/(\d)$", p)
+    if m:
+        return "%s%02d" % (m.group(1), int(m.group(2)))
+    return re.sub(r"[^0-9]", "", p)
 
 
 COLS = ["PRD_DE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT"]
 
 
-def k_table(org, tbl, prd, desc, only=None):
+def k_table(org, tbl, prd, desc, only=None, key=None):
     """표 하나를 공표 첫 시점부터 모두 받아 CSV(.gz)와 분류표(_meta.json)로 저장한다."""
     objs, names, codes, items = k_objs(org, tbl)
     per = k_periods(org, tbl)
@@ -189,7 +198,11 @@ def k_table(org, tbl, prd, desc, only=None):
     order = ["ALL"] * len(objs)
     for o, sel in (only or {}).items():
         if o in objs:
-            order[objs.index(o)] = "+".join(sel)
+            k = objs.index(o)
+            if sel == "@top":
+                sel = [i[1] for i in items if i[0] == o and not i[3]]
+            order[k] = "+".join(sel)
+            codes[k] = list(sel)
     step = {"M": 60, "Q": 40, "H": 20, "Y": 30}[prd]  # 처음 나눌 시점 수
     rows, i, ib = [], pidx(a, prd), pidx(b, prd)
     while i <= ib:
@@ -206,7 +219,8 @@ def k_table(org, tbl, prd, desc, only=None):
         seen.add(key)
         out.append(rec)
     out.sort(key=lambda r: (r[5::2], r[1], r[0]))
-    p = OUT / ("kosis_%s_%s.csv.gz" % (tbl, prd))
+    key = key or "%s_%s" % (tbl, prd)
+    p = OUT / ("kosis_%s.csv.gz" % key)
     with gz_wt(p) as f:
         w = csv.writer(f)
         w.writerow(cols)
@@ -222,7 +236,7 @@ def k_table(org, tbl, prd, desc, only=None):
         meta["source"] = so[0] if isinstance(so, list) and so else so
     except Exception:  # noqa: BLE001
         pass
-    (OUT / ("kosis_%s_%s_meta.json" % (tbl, prd))).write_text(json.dumps(meta, ensure_ascii=False, indent=0), encoding="utf-8")
+    (OUT / ("kosis_%s_meta.json" % key)).write_text(json.dumps(meta, ensure_ascii=False, indent=0), encoding="utf-8")
     prds = sorted({r[0] for r in out})
     return {"desc": desc, "rows": len(out), "first": prds[0] if prds else None, "last": prds[-1] if prds else None, "objs": meta["objs"], "range": [a, b], "bytes": p.stat().st_size}
 
@@ -370,17 +384,33 @@ def fetch():
     cfg = json.loads((ROOT / "tools" / "rmarket" / "tables.json").read_text(encoding="utf-8"))
     only = os.environ.get("ONLY", "").split()
     for t in cfg.get("kosis", []):
-        key = "%s_%s" % (t["tbl"], t["prd"])
+        key = t.get("key") or "%s_%s" % (t["tbl"], t["prd"])
         if only and t["tbl"] not in only and key not in only:
             continue
         try:
-            LOG["tables"][key] = k_table(t["org"], t["tbl"], t["prd"], t["desc"], t.get("only"))
+            LOG["tables"][key] = k_table(t["org"], t["tbl"], t["prd"], t["desc"], t.get("only"), key)
         except Exception as e:  # noqa: BLE001
             LOG["tables"][key] = {"desc": t["desc"], "error": safe(e)}
         print(" ", key, json.dumps(LOG["tables"][key], ensure_ascii=False)[:400], flush=True)
     if cfg.get("ecos") and ECOS and (not only or "ecos" in only):
         E = {"built": NOW.strftime("%Y-%m-%d"), "series": {}}
         for s in cfg["ecos"]:
+            if s.get("regions"):  # 지역 계열: 항목 목록의 지역 분류 코드마다
+                its = [i for i in e_items(s["stat"]) if i.get("GRP_NAME") == s["regions"] and i.get("CYCLE") == s["cyc"]]
+                reg = {}
+                for i in its:
+                    try:
+                        r = e_series(s["stat"], s["cyc"], *[c if c != "{R}" else i["ITEM_CODE"] for c in s["codes"]])
+                        if r["t"]:
+                            reg[i["ITEM_NAME"].strip()] = {"code": i["ITEM_CODE"], "t": r["t"], "v": r["v"]}
+                            unit, table = r["unit"], r["table"]
+                    except Exception as e:  # noqa: BLE001
+                        LOG["tables"]["ecos_" + s["key"] + "_" + i["ITEM_CODE"]] = {"error": safe(e)}
+                if reg:
+                    E["series"][s["key"]] = {"name": s["name"], "stat": s["stat"], "codes": s["codes"], "cyc": s["cyc"], "unit": unit, "table": table, "regions": reg}
+                LOG["tables"]["ecos_" + s["key"]] = {"regions": len(reg)}
+                print(" ecos", s["key"], len(reg), flush=True)
+                continue
             try:
                 r = e_series(s["stat"], s["cyc"], *s["codes"])
                 if r["t"]:
