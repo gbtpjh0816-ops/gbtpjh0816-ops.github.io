@@ -80,9 +80,10 @@
   function file(code, t) {
     var k = code + '/' + t;
     if (!FILES[k]) FILES[k] = fetch('data/rtms/sgg/' + code + '/' + t + '.json?v=' + VER + '&b=' + encodeURIComponent((SUM && SUM.built) || ''), { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete FILES[k]; throw e; });
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { GOT[k] = j; return j; }).catch(function (e) { delete FILES[k]; throw e; });
     return FILES[k];
   }
+  var GOT = {}; // 받은 시군구 파일(코드/유형 → 자료)
   function sggOf(code) { var s = (SUM && SUM.sgg || []).filter(function (x) { return x.code === code; })[0]; return s || null; }
   function full(code) { var s = sggOf(code); return !s ? code : s.sido === '세종' ? s.name : s.sido + ' ' + s.name; } // 전국에 같은 이름(중구·고성군 등)이 있어 시도를 붙임
   function sidoOf(code) { var s = sggOf(code); return s ? s.sido : ''; }
@@ -261,7 +262,39 @@
     var top = el('div', 'card-top'); top.appendChild(el('h4', null, title)); c.appendChild(top);
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
+    if (HOOK) HOOK(c, title);
     return c;
+  }
+  /* ── 조회(assets/site.js GBQ): 시도·시군구·기간 ── */
+  var Q = window.GBQ, HOOK = null, CUR = null, SCRQ = null, PROW = null;
+  function sdFull(sd) { var f = sidoFull(sd); return f === sd && Q ? Q.full(sd) : f; }
+  function sggLab(code) { var s = sggOf(code); return !s ? code : s.sido === '세종' ? sdFull('세종') : sdFull(s.sido) + ' ' + s.name; }
+  function sggOpts(sd) { return SUM.sgg.filter(function (x) { return x.sido === sd; }).map(function (x) { return [x.code, x.name]; }); }
+  function qKey() { return 'realty-' + cur + '-' + (st.sub[cur] || ''); }
+  function cardId(title) {
+    var t = String(title || ''), s = sggOf(st.sgg), names = [sggLab(st.sgg), full(st.sgg)];
+    if (s) names.push(sidoFull(s.sido), s.sido, s.name);
+    names.filter(Boolean).sort(function (a, b) { return b.length - a.length; }).forEach(function (x) { t = t.split(x).join('@'); });
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function rqcard(c, title) { // 카드마다: 시도·시군구(+ 그래프 기간을 쓰는 카드는 기간)
+    if (!Q || !CUR) return;
+    var id = cardId(title), per = /^(월별 거래|전용면적별|법정동별|전세·월세 거래|전세 보증금)/.test(id), cmp = /시군구 비교$|^시도별 비교$/.test(id), rec = /^최근 거래 목록$/.test(id);
+    var scr = SCRQ || { sgg: st.sgg, y0: st.y0, y1: st.y1, range: st.range }, ts = CUR.ts, sd = sidoOf(st.sgg);
+    var w = winIdx(ts), ya = +ts[Math.max(0, w[0])].slice(0, 4), yb = +ts[Math.max(0, w[1])].slice(0, 4);
+    var f = [{ k: 'sd', label: '시도', opts: sidoList().map(function (o) { return [o.name, sdFull(o.name)]; }), v: sd },
+      { k: 's', label: '시군구', optsOf: function (v) { return sggOpts(v.sd); }, v: st.sgg }];
+    var base = { sd: sidoOf(scr.sgg), s: scr.sgg }, parts = [sggLab(st.sgg) + (cmp ? ' 강조' : '')];
+    if (per) {
+      var save = { y0: st.y0, y1: st.y1, range: st.range }; st.y0 = scr.y0; st.y1 = scr.y1; st.range = scr.range;
+      var wb = winIdx(ts), ba = +ts[Math.max(0, wb[0])].slice(0, 4), bb = +ts[Math.max(0, wb[1])].slice(0, 4); st.y0 = save.y0; st.y1 = save.y1; st.range = save.range;
+      var ys = Q.years(+ts[0].slice(0, 4), +ts[ts.length - 1].slice(0, 4));
+      f.push({ k: 'y0', label: '기간', opts: ys, v: ya, lo: 'y1', aria: '시작 연도' }, { k: 'y1', opts: ys, v: yb, hi: 'y0', join: true, aria: '끝 연도' });
+      base.y0 = String(ba); base.y1 = String(bb); parts.push(winLab(ts, w));
+    } else if (!rec) parts.push('최근 12개월');
+    else parts.push('최근 3개월 계약');
+    parts.push(TY[CUR.t].nm);
+    Q.card(c, { key: qKey(), id: id, title: title, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { var y = window.scrollY; show(cur); window.scrollTo(0, y); } });
   }
   function chartBox(c) { var b = el('div', 'chart'); c.appendChild(b); return b; }
   function legend(c, items) {
@@ -799,7 +832,9 @@
   /* ── 틀 ─────────────────────────────────── */
   function show(param) {
     root = root || $('#realty-root'); if (!root) return;
-    param = (param || '').split('/')[0];
+    var raw = param || '';
+    param = raw.split('/')[0];
+    KIT.raw = raw;
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0) param = 'apt';
     cur = param;
     var tabName = TABS.filter(function (x) { return x[0] === param; })[0][1], tt = $('#realty-title'); if (tt) tt.textContent = tabName;
@@ -811,7 +846,7 @@
       return;
     }
     if (!SUM) {
-      load().then(function () { if (cur === param) show(param); }, function () {
+      load().then(function () { if (cur === param) show(raw); }, function () {
         root.textContent = ''; root.appendChild(tabsNav(param)); var body = el('div', 'ec-body'); root.appendChild(body);
         pending(body, param, SUBS[param].map(function (x) { return x[0]; }));
       });
@@ -821,7 +856,17 @@
     if (!subs.some(function (x) { return x[0] === t; })) t = subs[0][0];
     if (!has(t)) { var ok = subs.filter(function (x) { return has(x[0]); })[0]; if (ok && !st.sub['_' + param]) t = ok[0]; }
     st.sub[param] = t;
+    var miss = '';
+    if (Q) { // 주소의 s=(시군구)·r=(시도), 없으면 마지막으로 고른 시도
+      var hq = Q.hq(raw), g = Q.reg.get(), wantSd = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
+      if (hq.s && sggOf(hq.s)) st.sgg = hq.s;
+      else if (wantSd && wantSd !== sidoOf(st.sgg)) {
+        var f0 = SUM.sgg.filter(function (x) { return x.sido === wantSd; })[0];
+        if (f0) st.sgg = f0.code; else miss = Q.full(wantSd) + ' 실거래 자료는 아직 받지 못했습니다. 지금 볼 수 있는 시도: ' + sidoList().map(function (o) { return o.full || o.name; }).join('·');
+      }
+    }
     var code = sggOf(st.sgg) ? st.sgg : '47113'; st.sgg = code;
+    if (Q && !miss) { Q.reg.set(sidoOf(code)); Q.hset('realty/' + param, { r: Q.code(sidoOf(code)) || sidoOf(code), s: code }); }
     var nm = full(code);
     root.setAttribute('data-type', t); root.setAttribute('data-sgg', code); // 해설 자동 검증(tools/check/verify_readings.py)이 읽음
     root.textContent = '';
@@ -832,25 +877,34 @@
     var lab0 = el('label', 'rt-pick'); lab0.appendChild(el('span', 'ec-bar-l', '시도'));
     var sel0 = el('select', 'ec-sel'); sel0.setAttribute('aria-label', '시도 고르기');
     sidoList().forEach(function (o) { var op = el('option', null, o.full || o.name); op.value = o.name; if (o.name === sd0) op.selected = true; sel0.appendChild(op); });
-    sel0.addEventListener('change', function () { var f = SUM.sgg.filter(function (s) { return s.sido === sel0.value; })[0]; if (f) { st.sgg = f.code; st.q = ''; show(cur); } });
+    sel0.addEventListener('change', function () { var f = SUM.sgg.filter(function (s) { return s.sido === sel0.value; })[0]; if (f) { st.sgg = f.code; st.q = ''; if (Q) Q.reg.set(f.sido); show(cur); } });
     lab0.appendChild(sel0); tb.appendChild(lab0);
     var lab = el('label', 'rt-pick'); lab.appendChild(el('span', 'ec-bar-l', '시군구'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '시군구 고르기');
     SUM.sgg.filter(function (s) { return s.sido === sd0; }).forEach(function (s) { var o = el('option', null, s.name); o.value = s.code; if (s.code === code) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { st.sgg = sel.value; st.q = ''; show(cur); });
+    sel.addEventListener('change', function () { st.sgg = sel.value; st.q = ''; if (Q) Q.reg.set(sidoOf(sel.value)); show(cur); });
     lab.appendChild(sel); tb.appendChild(lab);
     if (subs.length > 1) chips(tb, subs.map(function (x) { return [x[0], x[1]]; }), t, function (v) { st.sub[param] = v; st.sub['_' + param] = 1; show(cur); }, '유형');
     var mapA = el('a', 'rt-map', '지도에서 보기'); mapA.href = 'land/#' + t + '/' + code; mapA.title = full(code) + ' ' + TY[t].nm + ' 거래를 지도에서 봅니다'; tb.appendChild(mapA);
-    body.appendChild(tb);
+    var cond = el('div', 'ec-cond rt-cond'); cond.appendChild(tb); body.appendChild(cond);
+    if (miss) { var mn = el('p', 'qc-n rt-miss'); mn.appendChild(el('span', null, miss)); cond.appendChild(mn); }
+    PROW = el('div', 'ec-bar-top rt-per'); PROW.hidden = true; cond.appendChild(PROW);
+    if (Q) Q.bar(tb, { key: qKey(), before: mapA, apply: function () { Q.reg.set(sidoOf(st.sgg)); var y = window.scrollY; show(cur); window.scrollTo(0, y); },
+      describe: function () { return Q.lab(sggLab(st.sgg), TY[st.sub[cur]] ? TY[st.sub[cur]].nm : '', CUR && CUR.ts ? winLab(CUR.ts, winIdx(CUR.ts)) : ''); } });
     if (!has(t)) { pending(body, param, [t], failNote(t)); return; }
     body.appendChild(coverage(t));
     var holder = el('div', 'ec-body'); body.appendChild(holder);
     holder.appendChild(el('p', 'note', nm + ' 자료를 불러오는 중입니다.'));
-    var want = cur + '|' + code + '|' + t;
-    file(code, t).then(function (F) {
+    var want = cur + '|' + code + '|' + t, ovs = Q ? Q.ov(qKey()) : {}, more = [];
+    Object.keys(ovs).forEach(function (k) { var c = ovs[k].s; if (c && c !== code && sggOf(c) && more.indexOf(c) < 0) more.push(c); }); // 카드에서 따로 고른 시군구 자료도 함께
+    Promise.all([file(code, t)].concat(more.map(function (c) { return file(c, t).catch(function () { return null; }); }))).then(function (all) {
+      var F = all[0];
       if (cur + '|' + st.sgg + '|' + st.sub[cur] !== want) return;
       holder.textContent = '';
       draw(holder, F, t, nm, code);
+      if (Q) Q.ghost(qKey(), holder, function (g) { var c2 = st.sgg, F2 = GOT[c2 + '/' + t]; if (F2) draw(g, F2, t, full(c2), c2); },
+        function (v) { var sv = { sgg: st.sgg, y0: st.y0, y1: st.y1, range: st.range }; SCRQ = sv; if (v.s && sggOf(v.s)) st.sgg = v.s; if (v.y0 != null || v.y1 != null) { st.y0 = +(v.y0 != null ? v.y0 : v.y1); st.y1 = +(v.y1 != null ? v.y1 : v.y0); }
+          return function () { st.sgg = sv.sgg; st.y0 = sv.y0; st.y1 = sv.y1; st.range = sv.range; SCRQ = null; }; });
     }, function () { holder.textContent = ''; holder.appendChild(el('p', 'note', nm + ' 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
   }
   function failNote(t) {
@@ -859,7 +913,8 @@
   }
   function tabsNav(param) {
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '부동산 실거래 화면');
-    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0]; if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
+    var rq = Q && SUM && sggOf(st.sgg) ? '/r=' + encodeURIComponent(Q.code(sidoOf(st.sgg)) || sidoOf(st.sgg)) + (param === 'auction' ? '' : '/s=' + st.sgg) : '';
+    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     return tabs;
   }
   function coverage(t) {
@@ -872,18 +927,23 @@
     return p;
   }
   function draw(holder, F, t, nm, code) {
+    var ts = months(F), yy = [+ts[0].slice(0, 4), +ts[ts.length - 1].slice(0, 4)], ghosting = Q && Q.ghosting();
+    CUR = { ts: ts, t: t };
     var rent = isRent(t), hero = rent ? heroRent(holder, F, t, nm) : heroTrade(holder, F, t, nm);
-    var ts = months(F), yy = [+ts[0].slice(0, 4), +ts[ts.length - 1].slice(0, 4)];
-    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); holder.appendChild(pb);
+    var pb = !ghosting && PROW && PROW.isConnected ? PROW : el('div', 'ec-bar-top');
+    pb.textContent = ''; pb.hidden = false; pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); if (pb !== PROW) holder.appendChild(pb);
     var cards = el('div', 'chart-grid ec-grid'); holder.appendChild(cards);
     function redraw() { var y = window.scrollY; show(cur); window.scrollTo(0, y); }
     rangeBar(pb, redraw, yy);
+    HOOK = rqcard;
+    try {
     if (rent) { rentCountCard(cards, F, t, nm); rentPriceCard(cards, F, t, nm); }
     else { monthlyCard(cards, F, t, nm, redraw); bandCard(cards, F, t, nm); }
     catCard(cards, F, t, nm);
     dongCard(cards, F, t, nm);
     var cmpT = cmpCard(cards, t, code);
     recentCard(cards, F, t, nm);
+    } finally { HOOK = null; }
     if (window.GBX && GBX.reportButton) GBX.reportButton(holder, '이 화면을 보고서로 저장(한글, 그래프·해설 포함)', function () {
       return GBX.pageReport({ title: nm + ' ' + TY[t].nm + ' 실거래 동향(' + ym(F.done) + ' 기준)', sub: '국토교통부 실거래가 공개 자료(계약일 기준), 그래프 기간 ' + winLab(ts, winIdx(ts)), root: cards,
         lead: [{ h: nm + ' ' + TY[t].nm + ' 요약', lines: hero._read || [], src: srcLine(t).replace(/^자료:\s*/, '') }],
@@ -902,5 +962,5 @@
   window.GBT = { show: show, kit: KIT };
   // site.js가 먼저 화면을 띄운 경우
   var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
-  if (h === 'realty' || h.indexOf('realty/') === 0) show(h.split('/')[1] || '');
+  if (h === 'realty' || h.indexOf('realty/') === 0) show(h.slice(7)); // 탭과 주소 조건(r=·s=)까지
 })();

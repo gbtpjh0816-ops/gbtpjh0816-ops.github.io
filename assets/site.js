@@ -929,8 +929,8 @@
     function full(x) { var r = row(x); return r ? r[2] : String(x || ''); }
     /* 메뉴를 옮겨도 이어 쓰는 시도(이 창에서만, 저장소를 못 쓰면 메모리만) */
     var memReg = '';
-    function regGet() { var v = memReg; try { v = sessionStorage.getItem('gbq-reg') || v; } catch (e) { /* 저장소 없음 */ } return code(v); }
-    function regSet(x) { var c = code(x); if (!c) return; memReg = c; try { sessionStorage.setItem('gbq-reg', c); } catch (e) { /* 저장소 없음 */ } }
+    function regGet() { var v = memReg; try { v = sessionStorage.getItem('gbq-reg') || v; } catch (e) { /* 저장소 없음 */ } return code(v) || String(v || ''); }
+    function regSet(x) { var c = code(x) || String(x || '').trim(); if (!c) return; memReg = c; try { sessionStorage.setItem('gbq-reg', c); } catch (e) { /* 저장소 없음 */ } } // 코드가 없는 지역(전남광주 등)은 이름 그대로
     /* 주소 조각: '#econ/region/r=37/s=47111' → {r:'37', s:'47111'} */
     function hq(param) {
       var o = {}; String(param || '').split('/').forEach(function (p) { var m = /^([a-z]{1,3})=(.*)$/.exec(p); if (m) { try { o[m[1]] = decodeURIComponent(m[2]); } catch (e) { o[m[1]] = m[2]; } } });

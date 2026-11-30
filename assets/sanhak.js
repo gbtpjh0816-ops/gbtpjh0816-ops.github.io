@@ -1322,9 +1322,9 @@
     cur = param;
     if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '산학연 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
     if (param === 'uni' && !UA) { loadUni().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '대학알리미 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
-    if (Q && (raw.indexOf('/') > 0 || !regInit)) { // 주소의 r=(시도) → 지역, 없으면 다른 메뉴에서 고른 시도
-      var hq = Q.hq(raw), want = hq.r ? Q.short(hq.r) : (!regInit && Q.reg.get() && Q.reg.get() !== '00' ? Q.short(Q.reg.get()) : '');
-      if (want && KK().indexOf(want) >= 0) st.reg = want;
+    if (Q) { // 주소의 r=(시도) → 지역, 없으면(메뉴에서 들어옴) 마지막으로 고른 시도
+      var hq = Q.hq(raw), g = Q.reg.get(), want = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
+      if (want && KK().indexOf(want) >= 0) { st.reg = want; Q.reg.set(want); }
       regInit = true;
     }
     if (Q) Q.hset('sanhak' + (param ? '/' + param : ''), { r: Q.code(st.reg) || st.reg });

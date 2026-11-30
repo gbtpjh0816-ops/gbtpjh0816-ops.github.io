@@ -2186,6 +2186,9 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .ec-cond .q-st { margin: 2px 0 0; }
 .ec-cond .ec-bar-top > .q-go { margin-left: auto; }
 .ec-kwrap { display: grid; gap: 10px; }
+.ec-cond .rt-bar-top > .q-go { margin-left: 4px; }
+.rt-cond .rt-miss { margin: 0; }
+.rt-cond .rt-per:empty { display: none; }
 .ec-calc-f > .q-go { justify-self: start; margin-left: calc(4.5em + 10px); }
 .ec-hero-t > .qc { margin: 2px 0 4px; }
 @media (max-width: 560px) { .ec-cond { padding: 12px; } .ec-calc-f > .q-go { margin-left: 0; justify-self: stretch; } }

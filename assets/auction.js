@@ -79,7 +79,9 @@
     var M = A.m, n = M.months.length, i = n - 1, sd = st.sd, x = mrow(sd, i), K1 = K;
     var h = el('section', 'ec-hero rt-hero'), ht = el('div', 'ec-hero-t');
     ht.appendChild(el('p', 'ec-eyebrow', '공매(온비드) · 압류재산 · ' + K1.ym(M.months[i]) + ' 기준'));
-    ht.appendChild(el('h3', null, fullSd(sd) + ' 압류재산 공매'));
+    var h3 = el('h3', null, fullSd(sd) + ' 압류재산 공매'); ht.appendChild(h3);
+    if (Q) Q.card(ht, { host: h, after: h3, key: 'auction', id: 'hero', title: '요약과 핵심 지표', fields: [{ k: 'sd', label: '시도', opts: M.regions.map(function (x) { return [x, fullSd(x)]; }), v: sd }], base: { sd: SCRS || st.sd },
+      label: Q.lab(fullSd(sd), K1.ym(M.months[i]) + ' 기준'), redraw: K.redraw });
     var L = [];
     if (x) {
       L.push(K1.ym(M.months[i]) + ' ' + fullSd(sd) + ' 압류재산 공매 입찰은 ' + K1.fmt(x[0]) + '건, 낙찰은 ' + K1.fmt(x[1]) + '건' + (x[0] ? '으로 낙찰률 ' + K1.fmt(x[2], 1) + '%입니다.' : '입니다.'));
@@ -109,7 +111,7 @@
 
   function sidoCard(cards) {
     var M = A.m, i = M.months.length - 1, K1 = K, m = MET.filter(function (x) { return x[0] === st.m; })[0] || MET[0];
-    var c = K1.card(cards, '시도별 비교(최근 12개월)', K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]) + ' 압류재산 공매를 시도별로 모았습니다. 건수와 참가자 수는 열두 달을 더했고, 낙찰률은 낙찰 ÷ 입찰, 경쟁률은 입찰 참가자 ÷ 낙찰입니다. 낙찰가율은 달마다 공표된 값(낙찰 물건마다의 낙찰가율 평균)을 낙찰 건수로 가중 평균한 열두 달 낙찰 물건 평균입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
+    var c = acard(cards, '시도별 비교(최근 12개월)', K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]) + ' 압류재산 공매를 시도별로 모았습니다. 건수와 참가자 수는 열두 달을 더했고, 낙찰률은 낙찰 ÷ 입찰, 경쟁률은 입찰 참가자 ÷ 낙찰입니다. 낙찰가율은 달마다 공표된 값(낙찰 물건마다의 낙찰가율 평균)을 낙찰 건수로 가중 평균한 열두 달 낙찰 물건 평균입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
     K1.chips(c, MET.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.m = v; K1.redraw(); }, '비교 지표');
     var rows = M.regions.map(function (sd) { var s = sum12(sd, i); return s && s.months === 12 && s[m[0]] != null && (m[0] === 'bid' || s.win > 0) ? { sd: sd, s: s } : null; }).filter(Boolean);
     var vals = rows.map(function (x) { return { label: x.sd + (x.s.win < 10 && m[0] !== 'bid' && m[0] !== 'win' ? ' (낙찰 ' + K1.fmt(x.s.win) + '건)' : ''), v: x.s[m[0]], hi: x.sd === st.sd, sd: x.sd, tip: [['입찰', K1.fmt(x.s.bid) + '건'], ['낙찰', K1.fmt(x.s.win) + '건']] }; })
@@ -140,7 +142,7 @@
 
   function monthCard(cards) {
     var M = A.m, K1 = K, sd = st.sd, n = M.months.length;
-    var c = K1.card(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 달마다 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균)입니다. 낙찰이 없는 달은 선이 끊깁니다.', true);
+    var c = acard(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 달마다 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균)입니다. 낙찰이 없는 달은 선이 끊깁니다.', true);
     K1.legend(c, [['낙찰', 'a', 'bar'], ['낙찰되지 않은 입찰', 'b', 'bar'], ['낙찰가율(오른쪽 눈금)', 'k']]);
     var bidN = [], winN = [], ra = [];
     for (var i = 0; i < n; i++) { var x = mrow(sd, i); bidN.push(x ? Math.max(0, (x[0] || 0) - (x[1] || 0)) : 0); winN.push(x ? x[1] || 0 : 0); ra.push(x && rateOk(x, 'ra') && x[1] ? x[6] : null); }
@@ -166,7 +168,7 @@
     var K1 = K, ys = U.years, y = st.usgY && ys.indexOf(st.usgY) >= 0 ? st.usgY : ys[ys.length - 1], yi = ys.indexOf(y);
     var hd = U.head.slice(2), ia = hd.indexOf('낙찰가율(감정가 대비 낙찰가)'), ib = hd.indexOf('경쟁률(낙찰자수 대비 입찰 참가자수)');
     if (ia < 0) ia = 3; if (ib < 0) ib = 6;
-    var c = K1.card(cards, '용도별 낙찰가율(전국, 연도별)', y + '년 온비드 공매(전국)를 용도별로 본 감정가 대비 낙찰가율입니다. 굵은 이름은 대분류(주거용·비주거용 건물, 토지 등)이고, 그 아래는 세부 용도입니다. 연도를 바꿔 볼 수 있습니다.', true);
+    var c = acard(cards, '용도별 낙찰가율(전국, 연도별)', y + '년 온비드 공매(전국)를 용도별로 본 감정가 대비 낙찰가율입니다. 굵은 이름은 대분류(주거용·비주거용 건물, 토지 등)이고, 그 아래는 세부 용도입니다. 연도를 바꿔 볼 수 있습니다.', true);
     var bar = el('div', 'rt-ctl'), lab = el('label', 'rt-pick'); lab.appendChild(el('span', null, '연도'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '연도 고르기');
     ys.slice().reverse().forEach(function (yy) { var o = el('option', null, yy + '년'); o.value = yy; if (yy === y) o.selected = true; sel.appendChild(o); });
@@ -191,7 +193,7 @@
     var K1 = K, hd = R.head.slice(2), ia = hd.findIndex(function (h) { return /낙찰가율/.test(h) && /감정/.test(h); }), keys = R.keys;
     if (ia < 0) return;
     var key = keys.filter(function (k) { return k === st.sd || k.indexOf(st.sd) === 0; })[0] || keys[0], ys = R.years;
-    var c = K1.card(cards, '연도별 낙찰가율(' + ys[0] + '~' + ys[ys.length - 1] + '년)', '온비드 공매를 지역별로 해마다 모은 공표 통계입니다(' + key + ', 감정가 대비 낙찰가율). 시도는 맨 위에서 고릅니다.', true);
+    var c = acard(cards, '연도별 낙찰가율(' + ys[0] + '~' + ys[ys.length - 1] + '년)', '온비드 공매를 지역별로 해마다 모은 공표 통계입니다(' + key + ', 감정가 대비 낙찰가율). 시도는 맨 위에서 고릅니다.', true);
     var v = ys.map(function (y, j) { var z = R.v[key][j]; return z && z[ia] ? z[ia] : null; }), tv = R.v['전체'] || R.v['합계'] || null;
     K1.legend(c, [[key, 'a']].concat(tv && key !== '전체' ? [['전체', 'k']] : []));
     K1.chart(K1.chartBox(c), { t: ys, lab: function (y) { return y + '년'; }, tick: K1.yTick, dots: true, lines: [{ name: key, v: v, cls: 'a', d: 2, unit: '%' }].concat(tv && key !== '전체' ? [{ name: '전체', v: ys.map(function (y, j) { var z = tv[j]; return z && z[ia] ? z[ia] : null; }), cls: 'k', d: 2, unit: '%' }] : []), aria: key + ' 연도별 낙찰가율' });
@@ -212,7 +214,7 @@
     var go = function () {
       var G = AP && AP.st_rg && AP.st_rg['0021']; holder.remove(); if (!G || !G.y.p.length) return;
       var ys = G.y.p, keys = G.keys, key = keys.filter(function (k) { return k.indexOf(st.sd) >= 0; })[0] || '전체';
-      var c = K1.card(cards, '압류재산 공매 장기 흐름(' + ys[0] + '~' + ys[ys.length - 1] + '년)', '한국자산관리공사가 오픈API로 내는 캠코 압류재산 지역별 입찰 통계입니다. 지역은 공표 구분(' + keys.filter(function (k) { return k !== '전체'; }).length + '개 지역) 그대로이고, ' + key + ' 기준입니다(올해는 지금까지).', true);
+      var c = acard(cards, '압류재산 공매 장기 흐름(' + ys[0] + '~' + ys[ys.length - 1] + '년)', '한국자산관리공사가 오픈API로 내는 캠코 압류재산 지역별 입찰 통계입니다. 지역은 공표 구분(' + keys.filter(function (k) { return k !== '전체'; }).length + '개 지역) 그대로이고, ' + key + ' 기준입니다(올해는 지금까지).', true);
       K1.legend(c, [['낙찰 건수', 'a', 'bar'], ['감정가 대비 낙찰가율(오른쪽 눈금)', 'k']]);
       var vv = G.y.v[key] || [];
       K1.chart(K1.chartBox(c), { t: ys, lab: function (y) { return y + '년'; }, tick: K1.yTick, bars: [{ name: '낙찰', v: vv.map(function (z) { return z ? z[1] : 0; }), cls: 'a' }], lines: [{ name: '낙찰가율', v: vv.map(function (z) { return z && z[8] ? z[8] : null; }), cls: 'k', d: 2, unit: '%' }], bu: '건', aria: key + ' 압류재산 공매 연도별' });
@@ -235,37 +237,39 @@
   /* 진행 중인 물건 */
   function itemsCard(cards) {
     var K1 = K, holder = el('div', 'rt-wait'); cards.appendChild(holder);
-    var c = K1.card(cards, '진행 중인 공매 물건', '', true); holder.remove();
+    var c = acard(cards, '진행 중인 공매 물건', '', true); holder.remove();
     var sub = c.querySelector('.sub') || el('p', 'sub'); c.insertBefore(sub, c.children[1] || null);
     var body = el('div', 'ec-body'); c.appendChild(body);
     body.appendChild(el('p', 'note', '물건 목록을 불러오는 중입니다.'));
-    var go = function () {
+    var sdQ = st.sd, ovr = !!SCRS && SCRS !== st.sd; // 카드에서 따로 고른 시도로 그릴 때도 받은 뒤 같은 시도를 쓴다
+    var go = function (IT) {
       body.textContent = '';
       var C = IT.cols, ix = {}; C.forEach(function (k, i) { ix[k] = i; });
-      var sd = st.sd, mine = IT.rows, sale = mine.filter(function (x) { return x[ix.dsps] === '매각'; }), sdn = (sd === '광주' || sd === '전남') ? '전남광주통합특별시' : fullSd(sd);
+      var sd = sdQ, mine = IT.rows, sale = mine.filter(function (x) { return x[ix.dsps] === '매각'; }), sdn = (sd === '광주' || sd === '전남') ? '전남광주통합특별시' : fullSd(sd);
       sub.textContent = sdn + '에서 온비드로 공매 중인 부동산 ' + K1.fmt(mine.length) + '건(' + IT.asof + ' 받음)입니다. 압류재산·국유재산·신탁 등 재산 유형을 모두 넣었고, 지번은 지번 고유번호(PNU)에서, 없으면 물건명에서 읽었습니다. 줄을 누르면 회차별 입찰 일정이 나옵니다. 입찰 일정·가격은 온비드에서 다시 확인하세요.' + (sd === '광주' || sd === '전남' ? ' 2026년 7월 통합 뒤 물건은 전남광주통합특별시로 모았습니다.' : '');
       // 시군구 고르기
       var sgs = {}; mine.forEach(function (x) { var k = x[ix.sgg5] || '', nm = x[ix.sgg] || '미상'; sgs[k] = sgs[k] || { nm: nm, n: 0 }; sgs[k].n++; });
       var keys = Object.keys(sgs).sort(function (a, b) { return sgs[b].n - sgs[a].n || (a < b ? -1 : 1); });
-      if (st.sgg && !sgs[st.sgg]) st.sgg = '';
+      var sg0 = ovr ? '' : st.sgg; // 시도를 따로 고른 카드는 시도 전체
+      if (sg0 && !sgs[sg0]) { sg0 = ''; st.sgg = ''; }
       var ctl = el('div', 'rt-ctl'), lab = el('label', 'rt-pick'); lab.appendChild(el('span', null, '시군구'));
       var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '시군구 고르기');
       var o0 = el('option', null, sdn + ' 전체 (' + K1.fmt(mine.length) + '건)'); o0.value = ''; sel.appendChild(o0);
-      keys.forEach(function (k) { var o = el('option', null, sgs[k].nm + ' (' + K1.fmt(sgs[k].n) + '건)'); o.value = k; if (k === st.sgg) o.selected = true; sel.appendChild(o); });
-      sel.addEventListener('change', function () { st.sgg = sel.value; K1.redraw(); }); lab.appendChild(sel); ctl.appendChild(lab);
-      if (st.sgg) { var a = el('a', 'rt-map', '지도에서 보기'); a.href = 'land/#apt/' + st.sgg; a.title = K1.J(sgs[st.sgg].nm, '을', '를') + ' 부동산 지도에서 봅니다(지도의 공매 표시로 물건 위치를 볼 수 있습니다)'; ctl.appendChild(a); }
+      keys.forEach(function (k) { var o = el('option', null, sgs[k].nm + ' (' + K1.fmt(sgs[k].n) + '건)'); o.value = k; if (k === sg0) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { st.sgg = sel.value; K1.redraw(); }); lab.appendChild(sel); if (!ovr) ctl.appendChild(lab);
+      if (sg0) { var a = el('a', 'rt-map', '지도에서 보기'); a.href = 'land/#apt/' + sg0; a.title = K1.J(sgs[sg0].nm, '을', '를') + ' 부동산 지도에서 봅니다(지도의 공매 표시로 물건 위치를 볼 수 있습니다)'; ctl.appendChild(a); }
       body.appendChild(ctl);
-      var list = st.sgg ? mine.filter(function (x) { return x[ix.sgg5] === st.sgg; }) : mine;
+      var list = sg0 ? mine.filter(function (x) { return x[ix.sgg5] === sg0; }) : mine;
       var us = {}; list.forEach(function (x) { if (x[ix.dsps] !== '매각') return; var k = x[ix.usgM] || '미상'; us[k] = (us[k] || 0) + 1; });
       var rows = Object.keys(us).map(function (k) { return { label: k, v: us[k] }; }).sort(function (a, b) { return b.v - a.v; });
       if (rows.length) rows[0].hi = true;
       K1.hbars(K1.chartBox(body), rows, { fmt: function (v) { return K1.fmt(v) + '건'; }, name: '매각 물건', aria: '용도별 진행 중 공매 물건' });
-      var L = [], nm0 = st.sgg ? sgs[st.sgg].nm : sdn, sl = list.filter(function (x) { return x[ix.dsps] === '매각'; });
+      var L = [], nm0 = sg0 ? sgs[sg0].nm : sdn, sl = list.filter(function (x) { return x[ix.dsps] === '매각'; });
       L.push(nm0 + ' 공매 진행 물건은 ' + K1.fmt(list.length) + '건' + (list.length !== sl.length ? '(매각 ' + K1.fmt(sl.length) + '건, 임대 ' + K1.fmt(list.length - sl.length) + '건)' : ''));
       if (rows.length) L.push('매각 물건이 가장 많은 용도는 ' + rows[0].label + '(' + K1.fmt(rows[0].v) + '건)' + (rows.length > 1 ? ', 다음은 ' + rows[1].label + '(' + K1.fmt(rows[1].v) + '건)' : ''));
       var lr = sl.map(function (x) { return x[ix.lrate]; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
       if (lr.length >= 5) { var md = lr.length % 2 ? lr[(lr.length - 1) / 2] : (lr[lr.length / 2 - 1] + lr[lr.length / 2]) / 2; L.push('최저입찰가가 공개된 매각 물건 ' + K1.fmt(lr.length) + '건의 감정가 대비 최저입찰가 중위값은 ' + K1.fmt(md, 1) + '%'); }
-      if (!st.sgg && keys.length > 1) L.push('물건이 가장 많은 시군구는 ' + keys.slice(0, 3).map(function (k) { return sgs[k].nm + '(' + K1.fmt(sgs[k].n) + '건)'; }).join(', '));
+      if (!sg0 && keys.length > 1) L.push('물건이 가장 많은 시군구는 ' + keys.slice(0, 3).map(function (k) { return sgs[k].nm + '(' + K1.fmt(sgs[k].n) + '건)'; }).join(', '));
       K1.read(body, L);
       // 목록
       var bar = el('div', 'rt-ctl'), inp = el('input', 'rt-q'); inp.type = 'search'; inp.placeholder = '물건명·읍면동·지번·용도로 찾기'; inp.setAttribute('aria-label', '공매 물건 찾기'); inp.value = st.q; inp.autocomplete = 'off';
@@ -311,16 +315,16 @@
       csvAsync(dl, '전국 물건 CSV', '전국_온비드_공매_진행물건_' + IT.asof, function () { return (LEAN ? Promise.resolve(LEAN) : get('data/rtms/auction_items.json')).then(function (d) { LEAN = d; var cols = d.cols || Object.keys(d.fields); var rows = (d.items || []).map(function (r) { return Array.isArray(r) ? r : cols.map(function (k) { return r[k]; }); }).filter(function (r) { return r[cols.indexOf('kind')] !== '정부재산'; }); return { head: cols.map(function (k) { return d.fields[k] || k; }), rows: rows }; }); });
       src(body, SRC_IT + '·「부동산 물건상세 조회서비스」(15157247, 주소). 물건명·주소는 공고 그대로이며 소유자 등 개인 정보는 없습니다');
     };
-    (A.items_files ? detail('items', st.sd) : Promise.reject(new Error('none'))).then(function (d) {
-      if (!d) { body.textContent = ''; body.appendChild(el('p', 'note ec-none', fullSd(st.sd) + '에는 지금 온비드로 공매 중인 부동산 물건이 없습니다.')); src(body, SRC_IT); return; }
-      IT = d; go(); }, function () { body.textContent = ''; body.appendChild(el('p', 'note ec-none', '진행 중인 물건 목록은 한국자산관리공사 오픈API로 받아 매주 새로 정리합니다. 첫 자료가 들어오면 이 자리에 시군구별 물건 수와 목록이 나타납니다.')); src(body, SRC_IT); });
+    (A.items_files ? detail('items', sdQ) : Promise.reject(new Error('none'))).then(function (d) {
+      if (!d) { body.textContent = ''; body.appendChild(el('p', 'note ec-none', fullSd(sdQ) + '에는 지금 온비드로 공매 중인 부동산 물건이 없습니다.')); src(body, SRC_IT); return; }
+      IT = d; go(d); }, function () { body.textContent = ''; body.appendChild(el('p', 'note ec-none', '진행 중인 물건 목록은 한국자산관리공사 오픈API로 받아 매주 새로 정리합니다. 첫 자료가 들어오면 이 자리에 시군구별 물건 수와 목록이 나타납니다.')); src(body, SRC_IT); });
   }
 
   /* 최근 12개월 낙찰 */
   function winsCard(cards) {
     var R = A.res; if (!R || !R.months || !R.months.length) return;
     var K1 = K, sd = st.sd, n = R.months.length, a = Math.max(0, n - 12);
-    var c = K1.card(cards, '시군구별 낙찰(최근 12개월, 입찰 결과)', K1.ym(R.months[a]) + '~' + K1.ym(R.months[n - 1]) + ' 개찰된 매각 물건 회차를 온비드 입찰 결과에서 시군구별로 모았습니다(재산 유형 전부). 낙찰률은 낙찰 ÷ 개찰 회차(낙찰+유찰), 낙찰가율은 낙찰된 회차마다의 감정가 대비 낙찰가율을 평균한 값(한국자산관리공사 공표 통계와 같은 방식)입니다. 시군구는 물건명의 주소 앞부분으로 나눴습니다.', true);
+    var c = acard(cards, '시군구별 낙찰(최근 12개월, 입찰 결과)', K1.ym(R.months[a]) + '~' + K1.ym(R.months[n - 1]) + ' 개찰된 매각 물건 회차를 온비드 입찰 결과에서 시군구별로 모았습니다(재산 유형 전부). 낙찰률은 낙찰 ÷ 개찰 회차(낙찰+유찰), 낙찰가율은 낙찰된 회차마다의 감정가 대비 낙찰가율을 평균한 값(한국자산관리공사 공표 통계와 같은 방식)입니다. 시군구는 물건명의 주소 앞부분으로 나눴습니다.', true);
     var rows = [];
     Object.keys(R.sgg).forEach(function (k) {
       var p = k.split('|'); if (p[0] !== sd) return;
@@ -401,7 +405,7 @@
       holder.remove(); var R = RK; if (!R || !R.lists) return;
       var keys = Object.keys(R.names).filter(function (k) { return R.lists[k] && R.lists[k].length; }); if (!keys.length) return;
       if (keys.indexOf(st.rk) < 0) st.rk = keys[0];
-      var c = K1.card(cards, '많이 본·관심·저감률 상위 공매 물건(전국)', ymd(String(R.asof).replace(/-/g, '')) + ' 기준 온비드 순위 물건(부동산)입니다. 조회수 상위는 온비드에서 많이 본 물건, 관심 물건 상위는 관심 물건으로 많이 담긴 물건, 저감률 상위는 최저입찰가가 감정가보다 많이 낮아진 물건입니다. 순위는 한국자산관리공사가 정한 그대로입니다. 막대는 감정가 대비 최저입찰가(%)입니다.', true);
+      var c = acard(cards, '많이 본·관심·저감률 상위 공매 물건(전국)', ymd(String(R.asof).replace(/-/g, '')) + ' 기준 온비드 순위 물건(부동산)입니다. 조회수 상위는 온비드에서 많이 본 물건, 관심 물건 상위는 관심 물건으로 많이 담긴 물건, 저감률 상위는 최저입찰가가 감정가보다 많이 낮아진 물건입니다. 순위는 한국자산관리공사가 정한 그대로입니다. 막대는 감정가 대비 최저입찰가(%)입니다.', true);
       K1.chips(c, keys.map(function (k) { return [k, R.names[k]]; }), st.rk, function (v) { st.rk = v; K1.redraw(); }, '순위 종류');
       var L0 = R.lists[st.rk], I = { sn: 0, name: 1, sido: 2, sgg: 3, use: 4, prpt: 5, dsps: 6, appr: 7, min: 8, lr: 9, fr: 10, st: 11, en: 12, stt: 13, id: 14 };
       var bars = L0.filter(function (x) { return x[I.lr] != null; }).map(function (x) { return { label: x[I.sn] + '위 ' + cut([x[I.sido], x[I.sgg]].filter(Boolean).join(' ') || x[I.name], 14) + ' · ' + cut(x[I.use], 8), v: x[I.lr], tip: [['물건명', cut(x[I.name], 40)], ['감정가', won(x[I.appr])], ['최저입찰가', x[I.min] == null ? '비공개' : won(x[I.min])]] }; });
@@ -428,7 +432,7 @@
     var G = A.gov; if (!G || !G.counts) return;
     var K1 = K, sd = st.sd, gm = st.gm || '0003', cn = G.counts;
     var regs = Object.keys(cn).filter(function (k) { var v = cn[k]; return Object.keys(v).some(function (c) { return v[c] > 0; }); });
-    var c = K1.card(cards, '정부재산(국유일반재산) 매각·대부 검토 대상', (G.asof ? ymd(String(G.asof).replace(/-/g, '')) + ' 기준 ' : '') + '한국자산관리공사가 관리하는 국유일반재산을 관리 상태별로 센 시도별 건수입니다. 매각(입찰) 검토·대부(입찰) 검토 재산은 앞으로 매각·대부 입찰에 나올 수 있는 재산이며, 아래 목록에서 지번·지목·면적을 볼 수 있습니다. 막대를 누르면 그 시도로 바뀝니다.', true);
+    var c = acard(cards, '정부재산(국유일반재산) 매각·대부 검토 대상', (G.asof ? ymd(String(G.asof).replace(/-/g, '')) + ' 기준 ' : '') + '한국자산관리공사가 관리하는 국유일반재산을 관리 상태별로 센 시도별 건수입니다. 매각(입찰) 검토·대부(입찰) 검토 재산은 앞으로 매각·대부 입찰에 나올 수 있는 재산이며, 아래 목록에서 지번·지목·면적을 볼 수 있습니다. 막대를 누르면 그 시도로 바뀝니다.', true);
     K1.chips(c, GST.map(function (x) { return [x[0], x[1]]; }).concat([['all', '전체']]), gm, function (v) { st.gm = v; K1.redraw(); }, '관리 상태');
     var val = function (k) { var v = cn[k] || {}; return gm === 'all' ? Object.keys(v).reduce(function (s2, x) { return s2 + (v[x] || 0); }, 0) : (v[gm] || 0); };
     var lab = gm === 'all' ? '전체 관리 재산' : (GST.filter(function (x) { return x[0] === gm; })[0] || [0, ''])[1];
@@ -468,7 +472,7 @@
     var K1 = K, holder = el('div'); cards.appendChild(holder);
     var go = function () {
       holder.remove(); var P = PB; if (!P || !P.rows || !P.rows.length) return;
-      var c = K1.card(cards, '온비드 부동산 공고 목록(전국)', (P.asof ? ymd(String(P.asof).replace(/-/g, '')) + ' 받음 · ' : '') + '개찰일이 ' + ymd(P.from) + '~' + ymd(P.to) + '인 부동산 공매 공고입니다. 막대는 재산 유형별 공고 수입니다. 공고명은 공고 그대로이고, 기관은 기관으로 보이는 이름만 적었습니다.', true);
+      var c = acard(cards, '온비드 부동산 공고 목록(전국)', (P.asof ? ymd(String(P.asof).replace(/-/g, '')) + ' 받음 · ' : '') + '개찰일이 ' + ymd(P.from) + '~' + ymd(P.to) + '인 부동산 공매 공고입니다. 막대는 재산 유형별 공고 수입니다. 공고명은 공고 그대로이고, 기관은 기관으로 보이는 이름만 적었습니다.', true);
       var R = P.rows, pi = {}; R.forEach(function (x) { var k = x[4] || '미상'; pi[k] = (pi[k] || 0) + 1; });
       var bars = Object.keys(pi).map(function (k) { return { label: k, v: pi[k] }; }).sort(function (a, b) { return b.v - a.v || (a.label < b.label ? -1 : 1); }); if (bars.length) bars[0].hi = true;
       K1.hbars(K1.chartBox(c), bars, { fmt: function (v) { return K1.fmt(v) + '건'; }, name: '공고', aria: '재산 유형별 공고 수' });
@@ -492,14 +496,29 @@
     box.appendChild(ht); body.appendChild(box);
   }
 
+  /* ── 조회(assets/site.js GBQ): 시도 조건, 카드마다 조건 띠 ── */
+  var Q = window.GBQ, SCRS = null;
+  var AMODE = [[/^시도별 비교|^정부재산/, 'hl'], [/^용도별 낙찰가율/, 'nat', '이 자료(온비드 용도별 통계분석)는 전국 단위로만 공표됩니다'],
+    [/^많이 본·관심·저감률/, 'nat', '이 순위는 온비드가 전국 단위로만 공개합니다'], [/^온비드 부동산 공고 목록/, 'nat', '공고 목록에는 소재지 항목이 없어 전국으로 보여 줍니다']];
+  function acard(parent, title, sub, wide) {
+    var c = K.card(parent, title, sub, wide);
+    if (!Q || !A || !A.m) return c;
+    var nmF = fullSd(st.sd), id = String(title).split(nmF).join('@').replace(/\s+/g, ' ').trim(), m = AMODE.filter(function (x) { return x[0].test(id); })[0], mode = m ? m[1] : 'reg';
+    var regs = A.m.regions.map(function (sd) { return [sd, fullSd(sd)]; });
+    Q.card(c, { key: 'auction', id: id, title: title, fields: mode === 'nat' ? [] : [{ k: 'sd', label: '시도', opts: regs, v: st.sd }], base: { sd: SCRS || st.sd },
+      label: mode === 'nat' ? '전국' : mode === 'hl' ? nmF + ' 강조' : nmF, note: m && m[2] ? m[2] : '', redraw: K.redraw });
+    return c;
+  }
   function draw(body) {
     var sel = el('div', 'ec-bar-top rt-bar-top'), lab = el('label', 'rt-pick'); lab.appendChild(el('span', 'ec-bar-l', '시도'));
     var s = el('select', 'ec-sel'); s.setAttribute('aria-label', '시도 고르기');
     var regs = A.m ? A.m.regions : Object.keys(SDN);
     if (regs.indexOf(st.sd) < 0) st.sd = regs.indexOf('경북') >= 0 ? '경북' : regs[0];
     regs.forEach(function (sd) { var o = el('option', null, fullSd(sd)); o.value = sd; if (sd === st.sd) o.selected = true; s.appendChild(o); });
-    s.addEventListener('change', function () { st.sd = s.value; st.sgg = ''; st.q = ''; st.qw = ''; K.redraw(); });
-    lab.appendChild(s); sel.appendChild(lab); body.appendChild(sel);
+    s.addEventListener('change', function () { st.sd = s.value; st.sgg = ''; st.q = ''; st.qw = ''; if (Q) Q.reg.set(st.sd); K.redraw(); });
+    lab.appendChild(s); sel.appendChild(lab);
+    var cond = el('div', 'ec-cond rt-cond'); cond.appendChild(sel); body.appendChild(cond);
+    if (Q) Q.bar(sel, { key: 'auction', apply: function () { Q.reg.set(st.sd); K.redraw(); }, describe: function () { return fullSd(st.sd); } });
     var cov = el('p', 'rt-cov'); cov.appendChild(el('b', null, '공매(온비드)'));
     cov.appendChild(document.createTextNode(' · 한국자산관리공사 공표 통계와 공개 물건 자료 · 압류재산 시도별 월간 통계 ' + (A.m ? K.ym(A.m.months[0]) + '~' + K.ym(A.m.months[A.m.months.length - 1]) : '') + ' · 법원경매는 공개 자료(오픈API·파일)가 없어 넣지 않았습니다'));
     body.appendChild(cov);
@@ -523,13 +542,24 @@
     });
   }
 
+  function regIn() { // 주소의 r=(시도), 없으면 마지막으로 고른 시도
+    if (!Q || !A || !A.m) return;
+    var hq = Q.hq(K.raw || ''), g = Q.reg.get(), want = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
+    if (want === '광주' || want === '전남') want = A.m.regions.indexOf(want) >= 0 ? want : '전남광주';
+    if (want && A.m.regions.indexOf(want) >= 0 && want !== st.sd) { st.sd = want; st.sgg = ''; st.q = ''; st.qw = ''; }
+    Q.reg.set(st.sd); Q.hset('realty/auction', { r: Q.code(st.sd) || st.sd });
+  }
+  function drawAll(body) {
+    regIn(); draw(body);
+    if (Q) Q.ghost('auction', body, draw, function (v) { var s0 = st.sd, g0 = st.sgg; SCRS = s0; if (v.sd) { st.sd = v.sd; st.sgg = ''; } return function () { st.sd = s0; st.sgg = g0; SCRS = null; }; });
+  }
   function show(body, kit) {
     K = kit;
     var root = document.getElementById('realty-root');
     if (root) root.setAttribute('data-auction', '1');
-    if (A) { draw(body); return; }
+    if (A) { drawAll(body); return; }
     body.appendChild(el('p', 'note', '공매 자료를 불러오는 중입니다.'));
-    load().then(function () { body.textContent = ''; draw(body); }, function () { body.textContent = ''; pendingBox(body); });
+    load().then(function () { body.textContent = ''; drawAll(body); }, function () { body.textContent = ''; pendingBox(body); });
   }
   window.GBA = { show: show };
   // realty.js 가 먼저 공매 탭을 열었으면 다시 그린다

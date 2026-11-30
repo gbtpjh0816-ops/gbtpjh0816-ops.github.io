@@ -380,13 +380,13 @@
   function regFromHash(raw) { // 주소의 r=(시도 코드나 이름) → 이 메뉴의 지역. 주소에 없으면 다른 메뉴에서 고른 시도를 이어 쓴다
     if (!Q) return;
     var q = Q.hq(raw), r = q.r ? (Q.code(q.r) ? Q.short(q.r) : q.r) : '';
-    if (!r && !regInit) { var g = Q.reg.get(); if (g && g !== '00') r = Q.short(g); }
+    if (!r) { var g = Q.reg.get(); if (g && g !== '00') r = Q.short(g); } // 주소에 지역이 없으면(메뉴에서 들어옴) 마지막으로 고른 시도
     regInit = true;
-    if (r && D && D.reg.hh_loan.regions[r] && r !== '전국') st.reg = r;
+    if (r && D && D.reg.hh_loan.regions[r] && r !== '전국') { st.reg = r; Q.reg.set(r); }
   }
   function condBar(body, key, rows, describe) { // 화면 조건 묶음(지역·기간) + 끝에 「조회」
     var w = el('div', 'ec-cond'); rows.forEach(function (r) { if (r) w.appendChild(r); }); body.appendChild(w);
-    if (Q) Q.bar(rows[rows.length - 1], { key: key, apply: function () { if (Q.code(st.reg)) Q.reg.set(st.reg); qre(); }, describe: describe });
+    if (Q) Q.bar(rows[rows.length - 1], { key: key, apply: function () { Q.reg.set(st.reg); qre(); }, describe: describe });
     return w;
   }
 
@@ -1217,7 +1217,7 @@
     st.preg = pcode(st.reg);
     var LT = PR.snap.t[0], R0 = st.preg, nm = PR.sh[R0], mk = st.pmap, mname = inm(mk), in17 = R0 !== 'T19';
     var pregs = regOpts(PR.regions.filter(function (r) { return r[0] !== 'T10'; }).map(function (r) { return r[2]; }));
-    function go(c) { st.preg = c; st.reg = PR.sh[c]; if (Q && Q.code(st.reg)) Q.reg.set(st.reg); keepY(function () { show('prices'); }); }
+    function go(c) { st.preg = c; st.reg = PR.sh[c]; if (Q) Q.reg.set(st.reg); keepY(function () { show('prices'); }); }
     // 0. 지역 고르기 + 그래프 기간 + 조회(화면 맨 위)
     var pick = el('div', 'ec-reg');
     pick.appendChild(el('span', 'ec-bar-l', '지역'));
@@ -1295,7 +1295,7 @@
       cards.textContent = ''; bar.textContent = '';
       var tA = pser(R0, '0'), tN = pser('T10', '0'), yA = yoy(tA), yN = yoy(tN), G = window.GBR;
       bar.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(bar, function () { keepY(draw); }, spanYears([tA, tN]));
-      if (Q) Q.bar(bar, { key: 'econ-prices', apply: function () { if (Q.code(st.reg)) Q.reg.set(st.reg); qre(); }, describe: function () { return Q.lab(fullNm(st.reg), perLab(spanYears([tA, tN]))); } });
+      if (Q) Q.bar(bar, { key: 'econ-prices', apply: function () { Q.reg.set(st.reg); qre(); }, describe: function () { return Q.lab(fullNm(st.reg), perLab(spanYears([tA, tN]))); } });
 
       // 2. 고른 시도와 전국 상승률
       withQ('econ-prices', 'c1', function () {
@@ -1568,7 +1568,7 @@
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0) param = '';
     cur = param;
     if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '한국은행 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
-    if (raw.indexOf('/') > 0 || !regInit) regFromHash(raw);
+    regFromHash(raw);
     if (param === 'region' || param === 'prices') econHash(param);
     root.textContent = '';
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '경제 동향 화면');
