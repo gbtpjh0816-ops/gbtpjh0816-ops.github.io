@@ -485,7 +485,7 @@
 
     // 권역 → 성장엔진 → 핵심 품목(흐름도)
     var bs = el('div', 'x5-sec'); B.appendChild(bs);
-    head(bs, 'i-grid', '권역 → 성장엔진 → 핵심 품목', '엔진을 누르면 공고 붙임1의 정의와 핵심 품목이 나옵니다');
+    head(bs, 'i-grid', '권역 → 성장엔진 → 핵심 품목', '엔진을 누르면 공고 붙임1의 정의와 핵심 품목이 나옵니다. 권역은 색이 잘 구별되도록 서남권·중부권·대경권·동남권·전북·강원·제주 순으로 놓았습니다(공고 본문 순서와 다름)');
     var fb = mfold(bs, '성장엔진 25개 전체 보기');
     var board = el('div', 'x5-board'); fb.appendChild(board);
     var rb = el('div', 'x5-read'); bs.appendChild(rb);
