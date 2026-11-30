@@ -659,9 +659,9 @@
     Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
   }
   var SCRK = null;
-  function labHook(key, fn) { XQ = function (c, id) { var x = fn(id); if (x) lq(c, key, x[0], x[1]); }; }
+  function labHook(key, fn) { XQ = function (c, id) { var x = fn(id); if (x) qlabel(c, key, x[0], x[1]); }; }
   function sharedSido(ok) { var g = Q && Q.reg.get(); return g && BY[g] && BY[g].level === 1 && (!ok || ok(g)) ? g : null; } // 마지막으로 고른 시도
-  function lq(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [] }); } // 조건 표시(카드 안 고르기는 그대로)
+  function qlabel(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [] }); } // 조건 표시(카드 안 고르기는 그대로)
   function topBar(body, key, o) { // 화면 조건 줄(시도·시군구 + 조회): o {sd, s, sido: 전국 포함 여부, onSd(id), onS(id), apply(), describe()}
     var row = el('div', 'rx-pick tm-pick'); row.setAttribute('role', 'search'); row.setAttribute('aria-label', '지역 고르기');
     var l1 = el('label'); l1.appendChild(el('span', null, '시도')); var s1 = el('select'); l1.appendChild(s1); row.appendChild(l1);
@@ -4222,7 +4222,7 @@
       var hold = el('div', 'rx-cmp-body'); cc.appendChild(hold);
       st.vs = '5g3t'; st.cmp = KW.slice(); drawCompare(hold, KW.slice());
       var sp5 = spanOf('00'), lab5 = Q ? Q.lab('5극3특 8개 권역·17개 시도', sp5 ? Q.span(sp5[0], sp5[1]) : '') : '';
-      Array.prototype.forEach.call(body.querySelectorAll(':scope > .chart-card'), function (c5) { lq(c5, '5g3t', lab5, c5.id === 'rx-map' ? '권역이나 시도를 누르면 그 지역 분석 화면으로 넘어갑니다' : ''); });
+      Array.prototype.forEach.call(body.querySelectorAll(':scope > .chart-card'), function (c5) { qlabel(c5, '5g3t', lab5, c5.id === 'rx-map' ? '권역이나 시도를 누르면 그 지역 분석 화면으로 넘어갑니다' : ''); });
       document.title = '5극3특 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     });
   }
@@ -5703,11 +5703,11 @@
       popDesCard(grid);
       popTable(grid, R, ids);
       var scN = pp.scope === '00' ? '전국 시군구' : BY[pp.scope].name + ' 시군구', selN = fullName(BY[pp.sel]);
-      lq($('#pp-map'), 'pop', Q ? Q.lab(scN, PM[pp.mm].t, selN + ' 강조') : '');
-      lq($('#pp-quad'), 'pop', Q ? Q.lab('전국 시군구', selN + ' 강조') : '');
-      lq($('#pp-detail'), 'pop', selN);
-      lq($('#pp-des'), 'pop', '전국 지정 목록');
-      lq($('#pp-table'), 'pop', Q ? Q.lab('전국 228개 시군구', selN + ' 강조') : '');
+      qlabel($('#pp-map'), 'pop', Q ? Q.lab(scN, PM[pp.mm].t, selN + ' 강조') : '');
+      qlabel($('#pp-quad'), 'pop', Q ? Q.lab('전국 시군구', selN + ' 강조') : '');
+      qlabel($('#pp-detail'), 'pop', selN);
+      qlabel($('#pp-des'), 'pop', '전국 지정 목록');
+      qlabel($('#pp-table'), 'pop', Q ? Q.lab('전국 228개 시군구', selN + ' 강조') : '');
       document.title = '인구·지역소멸 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
