@@ -7,7 +7,7 @@
 
   var BASE = 'data/region/';
   var IDX = null, KSIC = null, BY = {}, FILES = {}, REQ = {};
-  var st = { rid: null, ds: null, node: '0', si: 1, mm: 'lq', lvl: null, cmp: null, cds: null, clv: 1, span: 5, vs: null, mapLvl: 1, y0: null, y1: null };
+  var st = { rid: null, ds: null, node: '0', si: 1, mm: 'lq', lvl: null, cmp: null, cds: null, clv: 1, span: 5, vs: null, mapLvl: 1, y0: null, y1: null, lper: 'p0' };
   var DS = {
     est: { name: '전국사업체조사', org: '국가데이터처', tbl: 'DT_1K52F01', series: ['사업체수', '종사자수'], unit: ['개', '명'],
       scope: '1인 이상 모든 사업체 · 산업 세세분류까지' },
@@ -633,7 +633,8 @@
     if (onlySgg) return [{ k: 'sd', label: '시도', opts: tops.filter(function (x) { return x[0] !== '00' && !isGroup(BY[x[0]]); }), v: top }, { k: 's', label: '시군구', optsOf: function (v) { return kidsOpts(v).slice(1); }, v: r.level === 2 ? r.id : '' }];
     return [{ k: 'sd', label: '시도', opts: tops, v: top }, { k: 's', label: '시군구', optsOf: kidsOpts, v: r.level === 2 ? r.id : '' }];
   }
-  var XPER = /^rx-(ind|kpi|trend|long|port|peer)$/, YPRE = [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
+  var LONGLAB = ''; // 20년 추이 카드의 그래프 기간(카드 자체 기간 줄)
+  var XPER = /^rx-(ind|kpi|trend|port|peer)$/, YPRE = [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
   function xqcard(c, id) { // 지역 화면 카드마다: 지역(+ 기간을 쓰는 카드는 분석 기간)
     if (!Q || !id || st.page !== 'region') return;
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1; // 같은 id 카드(상장기업 두 장 등)
@@ -654,7 +655,8 @@
         if (sb) base.per = scr.y0 == null && scr.y1 == null ? 'p' + scr.span : sb[0] + '-' + sb[1];
         parts.push(Q.span(sp[0], sp[1]));
       }
-    } else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
+    } else if (id === 'rx-long') parts.push(LONGLAB);
+    else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
     else if (id === 'rx-stats') parts.push('지표마다 최근 연도');
     Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
   }
@@ -1115,13 +1117,22 @@
     var allY = [];
     fams.forEach(function (f) { f.segs.forEach(function (sg) { allY = allY.concat(sg.years); }); });
     var ya = Math.min.apply(null, allY), yb = Math.max.apply(null, allY);
+    var LY = []; for (var ly = ya; ly <= yb; ly++) LY.push(String(ly));
+    var lw = yWin(LY, st.lper), la = +LY[lw[0]], lb = +LY[lw[1]];
+    LONGLAB = la === lb ? la + '년' : la + '~' + lb + '년';
     var c = card(grid, 'rx-long', '20년 추이: ' + kname(st.node, st.ds), ya + '~' + yb + '년 · 기준이 바뀐 해는 점선 · 옛 기준(회색)과 지금 기준(색)을 잇지 않고 나란히', true);
+    perRow(c, LY, st.lper, function (v) { st.lper = v; rerender('rx-long'); }); // 그래프 기간(처음은 자료 전체)
     var srcs = [], allRead = [];
-    fams.forEach(function (f) {
+    fams.forEach(function (f0) {
+      var f = { key: f0.key, title: f0.title, note: f0.note, brk: f0.brk, segs: f0.segs.map(function (sg) { // 고른 기간의 해만(표·CSV는 모든 해)
+        var ix = []; sg.years.forEach(function (yy, i) { if (yy >= la && yy <= lb) ix.push(i); });
+        return { label: sg.label, cls: sg.cls, years: ix.map(function (i) { return sg.years[i]; }), row: sg.row.map(function (r0) { return ix.map(function (i) { return r0 ? r0[i] : null; }); }), all: sg };
+      }).filter(function (sg) { return sg.years.length; }) };
+      if (!f.segs.length) return;
       var si = f.key === 'mmc' ? st.si : Math.min(st.si, 1), D = DS[f.key];
       var sub = el('div', 'long-fam'); c.appendChild(sub);
       sub.appendChild(el('h4', 'long-h', f.title + ' · ' + D.series[si] + '(' + D.unit[si] + ')'));
-      legend(sub, f.segs.map(function (sg) { return ['line ' + sg.cls, sg.label + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년']; }));
+      legend(sub, f0.segs.map(function (sg) { return ['line ' + sg.cls, sg.label + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년']; }));
       chartBox(sub, function (box) { longChart(box, f, si, fullName(r) + ' ' + kname(st.node, st.ds) + ' ' + f.title + ' ' + D.series[si] + ' 20년 추이'); });
       (function () { // 그래프 읽기: 기준마다 따로(기준이 다른 해끼리는 견주지 않는다)
         var L = [];
@@ -1136,15 +1147,15 @@
       })();
       sub.appendChild(el('p', 'note', f.note + '.'));
       var ys = [];
-      f.segs.forEach(function (sg) { sg.years.forEach(function (y) { if (ys.indexOf(y) < 0) ys.push(y); }); });
+      f0.segs.forEach(function (sg) { sg.years.forEach(function (y) { if (ys.indexOf(y) < 0) ys.push(y); }); });
       ys.sort();
-      var head = ['연도'].concat(f.segs.map(function (sg) { return sg.label; }));
-      var rowOf = function (y, raw) { return [String(y)].concat(f.segs.map(function (sg) { var i = sg.years.indexOf(y); var x = i < 0 ? null : sg.row[si][i]; return raw ? (i < 0 ? '' : x) : (i < 0 ? '' : x == null ? '–' : fmt(x)); })); };
+      var head = ['연도'].concat(f0.segs.map(function (sg) { return sg.label; }));
+      var rowOf = function (y, raw) { return [String(y)].concat(f0.segs.map(function (sg) { var i = sg.years.indexOf(y); var x = i < 0 ? null : sg.row[si][i]; return raw ? (i < 0 ? '' : x) : (i < 0 ? '' : x == null ? '–' : fmt(x)); })); };
       table(sub, head, ys.map(function (y) { return { cells: rowOf(y, false) }; }));
       var foot = el('div', 'rx-foot'); sub.appendChild(foot);
       csvButton(foot, fullName(r) + '_' + kname(st.node, st.ds) + '_' + D.name + '_20년', head, function () { return ys.map(function (y) { return rowOf(y, true); }); });
       var fy0 = Math.min.apply(null, ys), fy1 = Math.max.apply(null, ys);
-      srcs.push(D.org + ' 「' + D.name + '」 ' + fy0 + '~' + fy1 + '년(' + f.segs.map(function (sg) { return sg.label.split(' · ')[0] + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년'; }).join(', ') + ')');
+      srcs.push(D.org + ' 「' + D.name + '」 ' + fy0 + '~' + fy1 + '년(' + f0.segs.map(function (sg) { return sg.label.split(' · ')[0] + ' ' + sg.years[0] + '~' + sg.years[sg.years.length - 1] + '년'; }).join(', ') + ')');
     });
     src(c, '자료: ' + srcs.join(', ') + '. 옛 기준 값은 국가통계포털이 공표한 그대로이며, 지역 경계는 지금 시군구 기준(통합된 옛 시군은 더함).');
     rmeta(c, '옛 기준과 지금 기준을 잇지 않고 나란히 표시, 기준이 바뀐 해는 점선', srcs.join(', '), yb);
