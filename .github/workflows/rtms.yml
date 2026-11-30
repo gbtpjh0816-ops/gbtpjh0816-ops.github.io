@@ -60,14 +60,19 @@ jobs:
               print("0")')
           if [ -n "$EV" ]; then
             if [ "$HAVE" = "1" ]; then
-              if [ "$EV" = "47 * * * *" ]; then M=skip
-              else
-                # 아직 다 받지 못한 유형이 있으면 이어 받기, 다 받았으면 월요일에만 갱신
-                M=$(python3 -c 'import json, datetime
-          s = json.load(open("data/rtms/summary.json", encoding="utf-8"))
+              # 예전(대구·경북 32곳) 집계만 있으면(시도 묶음 sido 가 없음) 언제든 전국 받기를 시작한다.
+              # 전국 집계가 있으면: 매시 확인은 건너뛰고, 매일 05:37 에 아직 다 받지 못한 유형이 있으면 이어 받기, 다 받았으면 월요일에만 갱신
+              M=$(python3 -c 'import json, datetime, sys
+          try:
+              s = json.load(open("data/rtms/summary.json", encoding="utf-8"))
+          except (OSError, ValueError):
+              s = {}
+          if not s.get("sido"):
+              print("full"); sys.exit()
+          if sys.argv[1] == "47 * * * *":
+              print("skip"); sys.exit()
           inc = [t for t, v in (s.get("types") or {}).items() if (v.get("got") or {}).get("all") and v["got"]["done"] < v["got"]["all"]]
-          print("full" if inc or not s.get("types") else ("update" if datetime.datetime.utcnow().weekday() == 6 else "skip"))')
-              fi
+          print("full" if inc or not s.get("types") else ("update" if datetime.datetime.utcnow().weekday() == 6 else "skip"))' "$EV")
             else
               M=$(python3 - <<'PY'
           import os, urllib.parse, urllib.request, xml.etree.ElementTree as ET
