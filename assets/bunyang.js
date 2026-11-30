@@ -105,6 +105,7 @@
     if ((it.locs || [])[0] && it.locs[0].addr) ex.push('공고 주소 ' + it.locs[0].addr + (it.locs.length > 1 ? ' 외 ' + (it.locs.length - 1) + '곳' : ''));
     if (it.org) ex.push('사업주체 ' + it.org); if (it.cons) ex.push('시공 ' + it.cons); if (it.tel) ex.push('문의 ' + it.tel);
     if (it.flags) ex.push(it.flags.join('·'));
+    if (it.lh && it.lh.pr) ex.push('LH ' + (it.lh.pk || '평균분양가') + ' ' + wr(it.lh.pr));
     if (it.cmp && it.cmp.hh) ex.push('1순위 접수 ' + K.fmt(it.cmp.req) + '건 · 일반공급 ' + K.fmt(it.cmp.hh) + '세대(' + K.fmt(it.cmp.req / it.cmp.hh, 2) + '대 1)');
     if (ex.length) td.appendChild(el('p', null, ex.join(' · ')));
     var hold = el('div'); hold.appendChild(el('p', 'note', '공급 표를 불러오는 중입니다.')); td.appendChild(hold);
@@ -136,6 +137,7 @@
       if (x.files && x.files.length) { var fa = el('p'); x.files.slice(0, 3).forEach(function (f, i) { if (i) fa.appendChild(document.createTextNode(' · ')); var a = el('a', null, f[0] + ' ↗'); a.href = f[1]; a.target = '_blank'; a.rel = 'noopener'; fa.appendChild(a); }); hold.appendChild(fa); }
     });
     var ob = el('a', 'btn rt-oblink', (it.src === 'ch' ? '청약홈' : 'LH청약플러스') + '에서 원문 공고 보기 ↗'); ob.href = it.url; ob.target = '_blank'; ob.rel = 'noopener'; td.appendChild(ob);
+    if (it.lh && it.lh.url) { var o2 = el('a', 'btn rt-oblink', 'LH청약플러스 공고 ↗'); o2.href = it.lh.url; o2.target = '_blank'; o2.rel = 'noopener'; o2.style.marginLeft = '8px'; td.appendChild(o2); }
   }
 
   function listCard(cards, all) {

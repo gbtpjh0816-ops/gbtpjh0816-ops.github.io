@@ -2647,6 +2647,7 @@
     if (it.pr) dlRow(dl, it.pk, wonRange(it.pr), it.src === 'ch' && it.kind === '분양' ? '주택형별 최고' : '');
     if (it.dep) dlRow(dl, '임대보증금', wonRange(it.dep));
     if (it.rent) dlRow(dl, '월임대료', wonRange(it.rent));
+    if (it.lh && it.lh.pr) dlRow(dl, 'LH ' + (it.lh.pk || '평균분양가'), wonRange(it.lh.pr), 'LH 공급정보');
     if (d.pb) dlRow(dl, '모집공고일', ymdDot(d.pb));
     if (d.rs || d.re) dlRow(dl, '청약 접수', d.re === '9999-12-31' ? '상시' : [ymdDot(d.rs), ymdDot(d.re)].filter(Boolean).join(' ~ '), it.st2 === '접수 예정' ? dTxt(d.rs) + ' 시작' : it.st2 === '접수 중' ? (dTxt(d.re) === '오늘' ? '오늘 마감' : dTxt(d.re)) : '');
     if (d.wn) dlRow(dl, '당첨자 발표', ymdDot(d.wn), d.wn >= BUN.today ? dTxt(d.wn) : '');
@@ -2697,7 +2698,8 @@
     var link = el('a', 'btn', '원문 공고 보기'); link.href = it.url; link.target = '_blank'; link.rel = 'noopener'; link.appendChild(svgUse('i-ext'));
     link.title = (it.src === 'ch' ? '한국부동산원 청약홈' : 'LH청약플러스') + '의 이 공고 화면';
     var ac = el('div', 'acts'); ac.appendChild(link); c.appendChild(ac);
-    c.appendChild(el('p', 'src', bunSrcTxt([it.src]).replace(/ · 접수 마감.*$/, '') + ' · 신청 전 원문 공고 확인 필요'));
+    if (it.lh && it.lh.url) { var l2 = el('a', 'btn', 'LH청약플러스 공고'); l2.href = it.lh.url; l2.target = '_blank'; l2.rel = 'noopener'; l2.appendChild(svgUse('i-ext')); l2.title = '같은 공고의 LH청약플러스 화면(청약 신청은 LH청약플러스)'; ac.appendChild(l2); }
+    c.appendChild(el('p', 'src', bunSrcTxt(it.lh ? ['ch', 'lh'] : [it.src]).replace(/ · 접수 마감.*$/, '') + ' · 신청 전 원문 공고 확인 필요'));
     return c;
   }
   var bpop = null;

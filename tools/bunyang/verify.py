@@ -118,6 +118,11 @@ for r in rows("lh_list"):
     exp["lh-%s-%s-%s" % k] = {"st": s, "kind": kind, "hh": hh or None, "pr": [min(prs), max(prs)] if prs else None, "url": (r.get("DTL_URL") or "").replace("&amp;", "&")}
 
 got = {it["id"]: it for it in J["items"]}
+for it in J["items"]:  # 청약홈 공고에 합친 LH 같은 공고(build.py dedupe): 진행 중이었는지만 보고 비교에서 뺌
+    if it.get("lh"):
+        if it["lh"]["id"] not in exp:
+            print("합친 LH 공고가 진행 중이 아님:", it["lh"]["id"])
+        exp.pop(it["lh"]["id"], None)
 bad = []
 for i in sorted(set(exp) | set(got)):
     e, g = exp.get(i), got.get(i)

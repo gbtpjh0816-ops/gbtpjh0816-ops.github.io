@@ -591,6 +591,40 @@ def dump(p, obj):
     return True
 
 
+def name_keys(s):
+    """공고·단지 이름에서 견줄 낱말(한글·숫자 두 자 이상, 흔한 낱말 뺌)."""
+    stop = {"공공분양", "분양", "주택", "입주자", "모집공고", "모집", "공고", "추가", "정정공고", "신혼희망타운", "아파트", "블록", "단지", "행복주택", "국민임대", "공공임대", "예비입주자", "잔여세대", "무순위"}
+    toks = re.findall(r"[가-힣A-Za-z0-9]{2,}", re.sub(r"\[.*?\]|\(.*?\)", " ", s or ""))
+    return {t for t in toks if t not in stop}
+
+
+def dedupe(ch, lh, chd, lhd):
+    """LH 공공분양·신혼희망타운 공고는 청약홈에도 같은 공고가 올라온다. 같은 시군구·같은 접수 기간이고 단지 이름 낱말이 겹치면
+    청약홈 공고 하나로 두고(경쟁률·주택형 표가 있음), LH 공고 주소·평균분양가는 그 공고에 덧붙인다."""
+    keep, dup = [], 0
+    for it in lh:
+        hit = None
+        if it["kind"] == "분양":
+            sg = {x.get("sgg") for x in it["locs"] if x.get("sgg")}
+            nk = name_keys(it["name"]) | set().union(*[name_keys(x.get("nm")) for x in it["locs"]] or [set()])
+            for c in ch:
+                if c["kind"] != "분양" or not sg & {x.get("sgg") for x in c["locs"]}:
+                    continue
+                same = (c["dt"].get("rs") and c["dt"].get("rs") == it["dt"].get("rs")) or (c["dt"].get("re") and c["dt"].get("re") == it["dt"].get("re"))
+                if same and len(nk & name_keys(c["name"])) >= 1:
+                    hit = c
+                    break
+        if hit:
+            hit["lh"] = {"id": it["id"], "url": it["url"], "name": it["name"], "pr": it.get("pr"), "pk": it.get("pk")}
+            chd[hit["id"]]["lh"] = lhd[it["id"]].get("lh")
+            if lhd[it["id"]].get("files"):
+                chd[hit["id"]]["files"] = lhd[it["id"]]["files"]
+            dup += 1
+            continue
+        keep.append(it)
+    return keep, dup
+
+
 def main():
     A = Addr()
     built = datetime.now(KST).isoformat(timespec="seconds")
@@ -601,6 +635,7 @@ def main():
     asof = (lg.get("run") or "")[:16].replace("T", " ")
     ch, chd = build_ch(A)
     lh, lhd = build_lh(A)
+    lh, dup = dedupe(ch, lh, chd, lhd)
     all_items, details, dropped = [], {}, {"ch": 0, "lh": 0}
     for it in ch + lh:
         s = status(it["dt"], it.get("ss", ""))
@@ -651,12 +686,12 @@ def main():
                 sdn[x["sgg"][:2]] = A.sido.get(x["sgg"][:2], "")
         if it.get("sd"):
             sdn[it["sd"]] = A.sido.get(it["sd"], "")
-    out = {"built": built, "asof": asof, "today": TODAY, "src": {"ch": SRC_CH, "lh": SRC_LH}, "n": len(all_items), "counts": counts, "dropped_ended": dropped,
+    out = {"built": built, "asof": asof, "today": TODAY, "src": {"ch": SRC_CH, "lh": SRC_LH}, "n": len(all_items), "counts": counts, "dropped_ended": dropped, "merged_lh": dup,
            "det": sorted(det_files), "sdn": dict(sorted(sdn.items())), "sggn": dict(sorted(sggn.items())), "items": all_items,
            "notes": ["접수 마감일이 지났고 계약 기간도 끝났거나(계약 일정이 없으면 접수 마감일) 공고 상태가 마감인 공고는 뺐습니다.",
                      "위치는 공고의 주소 글자를 법정동 코드표와 맞춰 시군구·읍면동만 정했습니다."]}
     ch_ = dump(OUT / "bunyang.json", out)
-    print(json.dumps({"items": len(all_items), "counts": counts, "dropped": dropped, "det": det_files, "changed": ch_,
+    print(json.dumps({"items": len(all_items), "counts": counts, "dropped": dropped, "merged_lh": dup, "det": det_files, "changed": ch_,
                       "no_sgg": sum(1 for it in all_items if not any(x.get("sgg") for x in it["locs"])),
                       "no_dong": sum(1 for it in all_items if not any(x.get("dong") for x in it["locs"]))}, ensure_ascii=False))
 
