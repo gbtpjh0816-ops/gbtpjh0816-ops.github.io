@@ -368,7 +368,7 @@ for key, nm, unit, rule, kind, yrs, stat in [
         ("pop", "주민등록인구(연말)", "명", "end", "amount", PM["years"], PM["src"]["pop"]),
         ("netY", "순이동 인구(전입 − 전출)", "명", "sum", "signed", [str(y) for y in PM["netYears"]], PM["src"]["mig"]),
         ("birthS", "출생아 수", "명", "sum", "amount", birth_years, PM["src"]["birth"])]:
-    add(id="pop." + key, nm=nm, cat="인구", org=stat.split(" ")[0].split("·")[0], stat=stat, u=unit, f="Y", rule=rule, k=kind, d=0, lv=["전국", "시도", "시군구"],
+    add(id="pop." + key, nm=nm, cat="인구", org=stat.split(" ")[0], stat=stat.split(" ", 1)[1], u=unit, f="Y", rule=rule, k=kind, d=0, lv=["전국", "시도", "시군구"],
         p=[yrs[0], yrs[-1]], mem=pop_mem, read={"f": "data/pop/pop.json", "t": "pop", "k": key, "y": yrs}, page="#analysis/pop", tags="인구 지역소멸 " + nm)
 P1 = [("tfr", "합계출산율", "명", "birth", 3, "birth"), ("old", "고령인구 비율(65세 이상)", "%", "old", 1, "kosis_idx"), ("agingIdx", "노령화지수", "", "aging", 1, "aging"),
       ("median", "중위연령", "세", "aging", 1, "aging"), ("vacant", "미거주 주택(빈집) 비율", "%", "vacant", 1, "kosis_idx"), ("fin", "재정자립도", "%", "fin", 2, "kosis_idx"),
@@ -384,7 +384,7 @@ for key, nm, unit, pk, d, sk in P1:
     else:
         pkey, f = per, "M"
     vals = [v.get(key) for v in POP["r"].values() if isinstance(v.get(key), (int, float))]
-    add(id="pop1." + key, nm=nm, cat="인구", org=PM["src"][sk].split(" ")[0].split("·")[0], stat=PM["src"][sk], u=unit or "지수", f=f, rule="end",
+    add(id="pop1." + key, nm=nm, cat="인구", org=PM["src"][sk].split(" ")[0], stat=PM["src"][sk].split(" ", 1)[1] + ("의 연령별 인구로 계산" if key == "idx" else ""), u=unit or "지수", f=f, rule="end",
         k="rate" if unit == "%" else ("price" if key in ("f2039", "p65") else "di"), d=d, lv=["전국", "시도", "시군구"], p=[pkey, pkey], mem=pop_mem,
         read={"f": "data/pop/pop.json", "t": "pop1", "k": key, "p": pkey}, page="#analysis/pop", tags="인구 지역소멸 " + nm,
         note="한 시점 자료라 지도·막대·표로 봄" + (". 0.2 미만 소멸고위험, 0.2~0.5 소멸위험 진입(한국고용정보원 산식)" if key == "idx" else ""))
@@ -421,11 +421,16 @@ ip = SH["innopolis"]
 src = SM["innopolis"]
 IPU = {"입주 기관 수": ("개", "end"), "기업 수": ("개", "end"), "코스닥 등록기업": ("개", "end"), "기업부설연구소": ("개", "end"), "기업 매출액(억)": ("억 원", "sum"),
        "매출 100억 이상 기업 수": ("개", "end"), "총 연구개발비(억)": ("억 원", "sum"), "인력현황(명)": ("명", "end"), "기술이전 건수": ("건", "sum"), "기술이전료(백만원)": ("백만 원", "sum")}
+IPN = {"입주 기관 수": "입주 기관 수", "기업 수": "입주 기업 수", "코스닥 등록기업": "코스닥 등록기업 수", "기업부설연구소": "기업부설연구소 수", "인력현황(명)": "인력(전체)",
+       "인력_연구원(명)_박사": "연구원(박사)", "인력_연구원(명)_석사": "연구원(석사)", "인력_연구원(명)_학사 이하": "연구원(학사 이하)", "인력_연구원(명)_소계": "연구원(전체)",
+       "인력_생산_관리직(명)": "생산·관리직 인력", "국내특허_출원(당해년도)": "국내특허 출원(그해)", "국내특허_등록(누적)": "국내특허 등록(누적)",
+       "국제특허_출원(당해년도)": "국제특허 출원(그해)", "국제특허_등록(누적)": "국제특허 등록(누적)", "연구소기업_등록(누적)": "연구소기업 등록(누적)",
+       "연구소기업_운영": "운영 중인 연구소기업 수", "첨단기술 기업_지정(누적)": "첨단기술기업 지정(누적)", "첨단기술 기업_운영": "운영 중인 첨단기술기업 수"}
 for ci, col in enumerate(ip["cols"]):
     if ci == 0:
         continue
     unit, rule = IPU.get(col, ("명" if "(명)" in col else "건" if "특허" in col else "개", "end"))
-    nm = re.sub(r"\((억|명|백만원)\)", "", col).replace("_", " ").replace("(명)", "").strip()
+    nm = IPN.get(col) or re.sub(r"\((억|명|백만원)\)", "", col).replace("_", " ").replace("(명)", "").strip()
     yrs = [str(r[0]) for r in ip["rows"] if r[ci] is not None]
     if len(yrs) < 2:
         continue
@@ -443,7 +448,8 @@ for ci, col in enumerate(un["cols"]):
     if ci < 2 or col == "기타":
         continue
     yrs = sorted({str(r[0]) for r in un["rows"]})
-    add(id="sh.uni.%d" % ci, nm="대학 " + col, cat="혁신", org=src["org"], stat=src["stat"] + "(공공데이터포털)", u="개", f="Y", rule="end", k="amount", d=0,
+    add(id="sh.uni.%d" % ci, nm={"대학 내 기업부설 연구소 수": "대학 내 기업부설연구소 수", "창업보육센터 입주기업 수": "대학 창업보육센터 입주기업 수",
+                                  "창업보육센터 제외 입주기업 수": "대학 내 입주기업 수(창업보육센터 제외)", "총계": "대학 내 연구소·입주기업 총계"}.get(col, "대학 " + col), cat="혁신", org=src["org"], stat=src["stat"] + "(공공데이터포털)", u="개", f="Y", rule="end", k="amount", d=0,
         lv=["대학 구분"], p=[yrs[0], yrs[-1]], mem=["g:" + g for g in gs], dim="대학 구분", mi={"g:" + g: g for g in gs},
         read={"f": "data/sanhak/sanhak.json", "t": "uni", "c": ci}, page="#sanhak/rnd", tags="대학 산학협력 입주기업 창업보육 연구소")
 
@@ -495,7 +501,9 @@ add(id="auc.bidder", nm="온비드 입찰 참가자 수(월별)", cat="부동산
 
 # ═════════ 정리·쓰기 ═════════
 CAT_ORDER = ["경제", "산업", "인구", "부동산", "혁신", "무역"]
+UNORM = {"천불": "천 달러", "십억원": "십억 원", "연%": "연 %", "만원": "만 원"}  # 단위 띄어쓰기를 사이트 표기로
 for d in DS:
+    d["u"] = UNORM.get(d.get("u"), d.get("u"))
     d.setdefault("mem", ["00"])
     for k in [k for k, v in d.items() if v is None]:
         del d[k]
