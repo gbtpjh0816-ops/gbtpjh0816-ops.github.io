@@ -1259,6 +1259,7 @@
       if (end) return b + w + ' 말';
       return a === b ? a + w : sl.length === b - a + 1 ? a + '~' + b + w : sl.join('·') + w;
     }
+    function cl(v) { return v == null ? null : Math.round(v * 1e9) / 1e9; } // 소수 계산 찌꺼기(91.74999…)를 지워 반올림이 실제 값(91.75 → 91.8)대로 되게
     function rv(rule, a) {
       if (!a.length) return null;
       if (rule === 'sum') return a.reduce(function (x, y) { return x + y; }, 0);
@@ -1290,15 +1291,15 @@
         G[gk].sl.push(sl);
       });
       order.forEach(function (gk) {
-        var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = valAt(g.y, sl);
+        var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = cl(valAt(g.y, sl));
         if (v == null) return;
         var end = rule === 'end' || (rule === 'yoy' && br === 'end');
         out.t.push(pkey(g.y, g.q, u)); out.v.push(v); out.full.push(full); out.n.push(sl.length);
         out.lab.push(plab(g.y, g.q, u) + (full ? '' : '(' + slTxt(sl, nat, end) + ')'));
         out.m.push(g.y * 12 + UM[u] * (g.q - 1));
         var pq = g.q - 1, pyr = g.y; if (pq < 1) { pq = 12 / UM[u]; pyr--; }
-        out.pv.push(full && u !== 'Y' ? valAt(pyr, slotsOf(pq, u, nat)) : null);
-        out.py.push(valAt(g.y - 1, sl));
+        out.pv.push(full && u !== 'Y' ? cl(valAt(pyr, slotsOf(pq, u, nat))) : null);
+        out.py.push(cl(valAt(g.y - 1, sl)));
         out.pyl.push(full ? plab(g.y - 1, g.q, u) : (g.y - 1) + '년 ' + slTxt(sl, nat, end));
       });
       return out;

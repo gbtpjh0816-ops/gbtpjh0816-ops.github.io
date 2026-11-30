@@ -21,6 +21,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rmarket_check as RMK  # noqa: E402  부동산 경기지표 화면 재계산 규칙
+import unit_check as UCK  # noqa: E402  단위(분기·반기·연)로 묶은 그래프 해설 재계산
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("BASE", "http://127.0.0.1:8765/")
@@ -34,6 +35,7 @@ PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi
 PAGES += ["rmarket", "rmarket/price", "rmarket/land", "rmarket/deal", "rmarket/supply", "rmarket/commercial", "rmarket/finance"]  # 부동산 경기지표(국가통계포털·한국은행)
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
+UNITS = os.environ.get("UNITS", "Q H Y").split()  # 단위를 고를 수 있는 화면은 이 단위마다 다시 열어 본다(빈 값이면 건너뜀)
 ECON_REGIONS = ["서울", "대구", "부산"]
 RM_REGIONS = ["22", "11", ("sgg",)]  # 부동산 경기지표: 기본(경북) 말고 더 볼 지역(대구·서울, 경북 시군구 하나)  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
 
@@ -43,7 +45,8 @@ COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filte
     .concat([...c.querySelectorAll('.cmp-bar')].map(b => [...b.children].map(x => x.textContent.trim())))
     .concat([...c.querySelectorAll('.fc-cr')].map(b => [...b.children].map(x => x.textContent.trim())));
   return { title: h ? h.textContent.trim() : '', lines: g ? [...g.querySelectorAll('li')].map(l => l.textContent.replace(/\\u00a0/g, ' ')) : null, // 줄바꿈 막는 빈칸(숫자·단위 붙이기)은 보통 빈칸으로
-           chart: !!c.querySelector('.chart svg, .map-box svg'), rows };
+           chart: !!c.querySelector('.chart svg, .map-box svg'), rows,
+           gq: c.__gbqu || null, uo: !!c.querySelector('.qc-f select[aria-label^="시점 단위"]') || !!document.querySelector('.q-unit select') };
 })"""
 
 
@@ -926,8 +929,8 @@ def main():
         errs_js = []
         pg.on("pageerror", lambda e: errs_js.append(str(e)))
 
-        def visit(h, label=None):
-            pg.goto(BASE + "?check=1#" + h, wait_until="networkidle")
+        def visit(h, label=None, unit=None):
+            pg.goto(BASE + "?check=1" + ("&u=" + unit if unit else "") + "#" + h, wait_until="networkidle")
             pg.wait_for_timeout(2500)
             return pg.evaluate(COLLECT)
 
@@ -941,6 +944,19 @@ def main():
         for h, _ in jobs:
             cards = visit(h)
             res["pages"].append(h)
+            if any(c.get("uo") for c in cards):  # 단위(분기·반기·연)를 바꿔 다시 열고, 묶은 값 해설을 따로 다시 계산해 맞춰 본다
+                for un in UNITS:
+                    try:
+                        pg.goto("about:blank")
+                        uc = visit(h, unit=un)
+                        res["pages"].append(h + "[" + un + "]")
+                        if not any(c.get("gq") for c in uc):
+                            res["warn"].append({"page": h, "card": "", "why": "단위 %s: 묶은 그래프가 없음" % un})
+                        scan(h + "[" + un + "]", uc, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else ({"sd": auc_ctx(), "auction": 1} if h.startswith("realty/auction") else None))
+                    except Exception as e:  # noqa: BLE001
+                        res["warn"].append({"page": h, "card": "", "why": "단위 %s 열기 실패: %s" % (un, str(e)[:120])})
+                pg.goto("about:blank")
+                cards = visit(h)
             if h.startswith("realty/auction"):
                 scan(h, cards, res, auc_last() or lm, {"sd": auc_ctx(), "auction": 1})
                 continue
@@ -1020,7 +1036,15 @@ def scan(page, cards, res, lm, rctx=None):
                 res["no_reading"].append(page + " | " + c["title"])
             continue
         ctx = {}  # 지역 물가: 같은 카드 앞 문장에서 읽은 분류·시점
-        for line in c["lines"]:
+        lines = c["lines"]
+        if c.get("gq"):  # 단위로 묶은 그래프: 앞쪽 문장은 원계열을 따로 묶어 다시 만든 문장과 글자 그대로 맞아야 한다
+            okn, bad = UCK.check(c["gq"], lines)
+            res["sentences"] += okn + len(bad)
+            res["verified"] += okn
+            for b in bad:
+                res["fail"].append({"page": page, "card": c["title"], "line": "", "why": b})
+            lines = lines[okn + len(bad):]
+        for line in lines:
             res["sentences"] += 1
             errs = []
             if BAD_TXT.search(line):
