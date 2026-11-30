@@ -40,6 +40,8 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   poi_hira     건강보험심사평가원 전국 병의원 및 약국 현황(파일)
   poi_stores   소상공인시장진흥공단 상가(상권)정보(파일) — 필요한 열만, 행은 모두
   poi_probe    후보 자료 찾기(검색 결과·자료 화면·표준 오픈API 응답, 목록만)
+  bunyang_probe  청약홈·LH 분양·임대 공고 오픈API 5종 명세·응답 모양(scripts/fetch_bunyang.py, 목록만)
+  bunyang        청약홈·LH 분양·임대 공고(scripts/fetch_bunyang.py) → data/raw/place/bunyang/
 """
 import csv
 import gzip
@@ -1224,6 +1226,13 @@ def job_onbid(mode):
     LOG["jobs"].setdefault(k, {}).update(result=r)
 
 
+def job_bunyang(mode):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_bunyang  # noqa: E402
+    r = fetch_bunyang.probe() if mode == "probe" else fetch_bunyang.run()
+    LOG["jobs"].setdefault("bunyang_" + mode if mode != "run" else "bunyang", {}).update(result=r)
+
+
 # ── 한국부동산원 아파트 매매가격지수(국가통계포털): 표 찾기 ──
 HPI_PROBE = ["아파트 매매가격지수", "아파트 매매 가격지수 시군구", "주택가격동향조사 아파트 매매가격지수", "매매가격지수 아파트 지역별", "주간 아파트 매매가격지수", "월간 아파트 매매가격지수"]
 
@@ -2299,6 +2308,8 @@ RUN = {
     "onbid_probe3": lambda: job_onbid("probe3"),
     "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
     "hpi_probe": job_hpi_probe,
+    "bunyang_probe": lambda: job_bunyang("probe"),
+    "bunyang": lambda: job_bunyang("run"),
     "poi_probe": job_poi_probe,
     "poi_pages": job_poi_pages,
     "poi_lawd": lambda: _poi_one("lawd", "15063424"),
