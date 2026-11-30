@@ -985,19 +985,19 @@ def main():
             if h.startswith("rmarket"):  # 부동산 경기지표: 화면 조회 줄에서 다른 시도·경북 시군구를 고르고 '조회'
                 for reg in RM_REGIONS:
                     try:
-                        sel1 = ".rm-qbar .qf select:nth-of-type(1)"
+                        sel1, sel2 = ".rm-qbar select[aria-label='시도']", ".rm-qbar select[aria-label='시군구']"  # 화면 조회 줄(사이트 공통 GBQ.bar)
                         if reg[0] == "sgg":
                             pg.select_option(sel1, "37")
                             pg.wait_for_timeout(300)
-                            if not pg.query_selector(".rm-qbar .qf select:nth-of-type(2)"):
+                            if not pg.query_selector(sel2):
                                 continue
-                            opts = pg.eval_on_selector(".rm-qbar .qf select:nth-of-type(2)", "s => [...s.options].map(o => o.value).filter(Boolean)")
+                            opts = pg.eval_on_selector(sel2, "s => [...s.options].map(o => o.value).filter(Boolean)")
                             if not opts:
                                 continue
-                            pg.select_option(".rm-qbar .qf select:nth-of-type(2)", opts[min(len(opts) - 1, 3)])
+                            pg.select_option(sel2, opts[min(len(opts) - 1, 3)])
                         else:
                             pg.select_option(sel1, reg)
-                        pg.click(".rm-qbar .qbtn.primary")
+                        pg.click(".rm-qbar .q-go")
                         pg.wait_for_timeout(1500)
                         scan(h + "(" + str(reg) + ")", pg.evaluate(COLLECT), res, lm)
                     except Exception as e:  # noqa: BLE001

@@ -1065,7 +1065,8 @@
         var mkPer = function (fd, pw) { // 기간 칸(단위를 바꾸면 그 단위에 맞는 빠른 단추로 다시 만든다)
           pw.textContent = ''; if (fd.label) pw.appendChild(el('span', null, fd.label));
           var pv = String(vals[fd.k] || ''), pm = /^p(\d+)$/.exec(pv), ab = pm ? [] : pv.split('-');
-          var w = period(pw, { ts: fd.ts, freq: fd.freq, a: ab[0], b: ab[1], pre: pm ? +pm[1] : null, presets: fd.presets, range: fd.range, compact: true, u: fd.uk ? vals[fd.uk] : fd.u,
+          var cu = fd.uk ? vals[fd.uk] : fd.u; // presetsOf·rangeOf: 화면이 단위에 맞춘 빠른 단추를 직접 줄 때(분기 자료를 달 수로 고르는 화면 등)
+          var w = period(pw, { ts: fd.ts, freq: fd.freq, a: ab[0], b: ab[1], pre: pm ? +pm[1] : null, presets: fd.presetsOf ? fd.presetsOf(cu) : fd.presets, range: fd.rangeOf ? fd.rangeOf(cu) : fd.range, compact: true, u: fd.presetsOf ? null : cu,
             onChange: function (v) { vals[fd.k] = v.pre != null ? 'p' + v.pre : v.a + '-' + v.b; } });
           if (w) { var g = w.get(); vals[fd.k] = g.pre != null ? 'p' + g.pre : g.a + '-' + g.b; }
         };
@@ -1278,9 +1279,14 @@
       function put(map, ser) { (ser.t || []).forEach(function (k, i) { var p = kp(k, nat), x = ser.v[i]; if (p && x != null && isFinite(x)) map[p.y * 100 + p.s] = +x; }); }
       put(M, s); if (o.base) put(B, o.base);
       function pick(map, y, sl) { var a = []; for (var i = 0; i < sl.length; i++) { var x = map[y * 100 + sl[i]]; if (x == null) return null; a.push(x); } return a; }
-      function valAt(y, sl) {
+      function valAt(y, sl, q) {
         if (!sl.length) return null;
-        if (rule === 'yoy') { var c = pick(B, y, sl), p = pick(B, y - 1, sl); if (!c || !p) return null; var pv = rv(br, p); return pv ? (rv(br, c) / pv - 1) * 100 : null; }
+        if (rule === 'yoy' || rule === 'yoyd') { var c = pick(B, y, sl), p = pick(B, y - 1, sl); if (!c || !p) return null; var pv = rv(br, p); return rule === 'yoyd' ? rv(br, c) - pv : pv ? (rv(br, c) / pv - 1) * 100 : null; }
+        if (rule === 'pop') { // 바로 전 기간 대비(다 찬 기간끼리)
+          if (sl.length < slotsOf(q, u, nat).length) return null;
+          var pq = q - 1, py = y; if (pq < 1) { pq = 12 / UM[u]; py--; }
+          var c2 = pick(B, y, sl), p2 = pick(B, py, slotsOf(pq, u, nat)); if (!c2 || !p2) return null; var pw = rv(br, p2); return pw ? (rv(br, c2) / pw - 1) * 100 : null;
+        }
         var a = pick(M, y, sl); return a ? rv(rule, a) : null;
       }
       var A = o.a != null ? kp(o.a, nat) : null, Z = o.b != null ? kp(o.b, nat) : null, ia = A ? A.y * 100 + A.s : -1, iz = Z ? Z.y * 100 + Z.s : 1e9;
@@ -1291,15 +1297,15 @@
         G[gk].sl.push(sl);
       });
       order.forEach(function (gk) {
-        var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = cl(valAt(g.y, sl));
+        var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = cl(valAt(g.y, sl, g.q));
         if (v == null) return;
-        var end = rule === 'end' || (rule === 'yoy' && br === 'end');
+        var end = rule === 'end' || (/^(yoy|yoyd|pop)$/.test(rule) && br === 'end');
         out.t.push(pkey(g.y, g.q, u)); out.v.push(v); out.full.push(full); out.n.push(sl.length);
         out.lab.push(plab(g.y, g.q, u) + (full ? '' : '(' + slTxt(sl, nat, end) + ')'));
         out.m.push(g.y * 12 + UM[u] * (g.q - 1));
         var pq = g.q - 1, pyr = g.y; if (pq < 1) { pq = 12 / UM[u]; pyr--; }
-        out.pv.push(full && u !== 'Y' ? cl(valAt(pyr, slotsOf(pq, u, nat))) : null);
-        out.py.push(cl(valAt(g.y - 1, sl)));
+        out.pv.push(full && u !== 'Y' ? cl(valAt(pyr, slotsOf(pq, u, nat), pq)) : null);
+        out.py.push(cl(valAt(g.y - 1, sl, g.q)));
         out.pyl.push(full ? plab(g.y - 1, g.q, u) : (g.y - 1) + '년 ' + slTxt(sl, nat, end));
       });
       return out;
@@ -1309,8 +1315,11 @@
       var w = UN[u];
       if (rule === 'sum') return (u === 'Y' ? '연간' : w) + ' 합계';
       if (rule === 'end') return (u === 'Y' ? '연말' : w + '말') + ' 기준';
-      if (rule === 'cum') return (u === 'Y' ? '연간' : w) + ' 누적 변동률';
-      if (rule === 'yoy') return (br === 'end' ? (u === 'Y' ? '연말' : w + '말') + ' ' + (bn || '값') : (u === 'Y' ? '연평균' : w + ' 평균') + (bn ? ' ' + bn : '')) + '의 1년 전 대비';
+      if (rule === 'cum') return (u === 'Y' ? '연간' : w) + ' 누적 ' + (bn || '변동률');
+      var bp = br === 'end' ? (u === 'Y' ? '연말' : w + '말') + ' ' + (bn || '값') : br === 'sum' ? (u === 'Y' ? '연간' : w) + ' 합계' : (u === 'Y' ? '연평균' : w + ' 평균') + (bn ? ' ' + bn : ''); // 견주는 바탕 값
+      if (rule === 'yoy') return bp + '의 1년 전 대비';
+      if (rule === 'yoyd') return bp + '의 1년 전 대비 증감';
+      if (rule === 'pop') return bp + '의 ' + (u === 'Y' ? '전년' : '전 ' + w) + ' 대비';
       return u === 'Y' ? '연평균' : w + ' 평균';
     }
     /* 카드 이름표: '분기 · 분기 합계', 계열마다 묶는 방법이 다르면 '분기 · 수출 분기 합계, 무역수지 분기 합계' */
@@ -1326,7 +1335,7 @@
        list [{name, A(agg 결과), d, unit, kind: 'amount'(증가·감소 %)|'price'(상승·하락 %)|'rate'(%p)|'index'(p)}], o {span, max} */
     function ufmt(n, d) { return window.GBR ? window.GBR.fmt(n, d) : fmt(n, d); }
     function urd(x, d) { var p = Math.pow(10, d || 0), a = Math.round(Math.abs(x) * p + 1e-9) / p; return x < 0 ? -a : a; }
-    function ukind(x) { return x.kind || (x.unit === '%' || x.A.rule === 'yoy' || x.A.rule === 'cum' ? 'rate' : x.A.rule === 'sum' || x.A.rule === 'end' ? 'amount' : 'price'); }
+    function ukind(x) { return x.kind || (x.unit === '%' || x.A.rule === 'yoy' || x.A.rule === 'cum' || x.A.rule === 'pop' ? 'rate' : x.A.rule === 'yoyd' ? 'diff' : x.A.rule === 'sum' || x.A.rule === 'end' ? 'amount' : 'price'); }
     function uchg(kind, a, b, d, word, u) {
       var J = window.GBR || { jo: function (w, x) { return w + x; } };
       if (b == null) return '';

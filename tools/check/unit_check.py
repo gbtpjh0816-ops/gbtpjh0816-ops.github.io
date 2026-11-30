@@ -101,15 +101,28 @@ def agg(r):
             out.append(mp[y * 100 + s])
         return out
 
-    def val(y, sl):
+    def val(y, sl, q):
         if not sl:
             return None
-        if rule == "yoy":
+        if rule in ("yoy", "yoyd"):
             c, p = pick(B, y, sl), pick(B, y - 1, sl)
             if not c or not p:
                 return None
             pv = rv(br, p)
+            if rule == "yoyd":
+                return rv(br, c) - pv
             return (rv(br, c) / pv - 1) * 100 if pv else None
+        if rule == "pop":  # 바로 전 기간 대비(다 찬 기간끼리)
+            if len(sl) < len(slots(q, u, nat)):
+                return None
+            pq, py = q - 1, y
+            if pq < 1:
+                pq, py = 12 // UM[u], y - 1
+            c, p = pick(B, y, sl), pick(B, py, slots(pq, u, nat))
+            if not c or not p:
+                return None
+            pw = rv(br, p)
+            return (rv(br, c) / pw - 1) * 100 if pw else None
         a = pick(M, y, sl)
         return rv(rule, a) if a else None
 
@@ -126,12 +139,12 @@ def agg(r):
             G[gk] = (y, q, [])
             order.append(gk)
         G[gk][2].append(s)
-    end = rule == "end" or (rule == "yoy" and br == "end")
+    end = rule == "end" or (rule in ("yoy", "yoyd", "pop") and br == "end")
     A = {"u": u, "v": [], "lab": [], "full": [], "pv": [], "py": [], "pyl": []}
     for gk in order:
         y, q, sl = G[gk]
         full = len(sl) >= len(slots(q, u, nat))
-        v = cl(val(y, sl))
+        v = cl(val(y, sl, q))
         if v is None:
             continue
         A["v"].append(v)
@@ -140,8 +153,8 @@ def agg(r):
         pq, pyr = q - 1, y
         if pq < 1:
             pq, pyr = 12 // UM[u], y - 1
-        A["pv"].append(cl(val(pyr, slots(pq, u, nat))) if full and u != "Y" else None)
-        A["py"].append(cl(val(y - 1, sl)))
+        A["pv"].append(cl(val(pyr, slots(pq, u, nat), pq)) if full and u != "Y" else None)
+        A["py"].append(cl(val(y - 1, sl, q)))
         A["pyl"].append(plab(y - 1, q, u) if full else "%d년 %s" % (y - 1, sl_txt(sl, nat, end)))
     return A
 
