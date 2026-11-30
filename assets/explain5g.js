@@ -141,8 +141,9 @@
   function build5(body) {
     var F = frame(body, '5g3t', '정책 해설 · 5극3특', '5극3특이란', '5개 초광역권과 3개 특별자치도를 단위로 한 국가균형성장 전략 · 국정과제 49');
     var B = F.body, sec = F.sec;
-    var hero = el('div', 'x5-hero'); B.appendChild(hero);
-    var L = el('div', 'x5-def'); hero.appendChild(L);
+    var hero = el('div', 'x5-hero x5-hero3'); B.appendChild(hero);
+    var L = el('div', 'x5-def x5-ha'); hero.appendChild(L);
+    var L2 = el('div', 'x5-def x5-hb'); // 휴대폰에서는 지도 아래로
     var lead = el('p', 'x5-lead');
     rich(lead, '수도권 일극 체제에서 벗어나 **5개 초광역권(5극)**과 **3개 특별자치도(3특)**를 단위로 경제권·생활권과 행정·재정 기반을 다시 설계하는 국가균형성장 전략입니다.');
     lead.appendChild(tag('lmc')); L.appendChild(lead);
@@ -150,7 +151,7 @@
     [['5', '초광역권', '수도권·동남권·대경권·중부권·호남권'], ['3', '특별자치도', '강원·전북·제주'], ['11', '전략과제', '경제권·생활권·추진기반 3대 분야'], ['144', '세부과제', '설계도(2025.9.30.)']].forEach(function (x) {
       var k = el('div', 'x5-kpi'); k.appendChild(el('b', null, x[0])); k.appendChild(el('span', null, x[1])); k.appendChild(el('small', null, x[2])); kp.appendChild(k);
     });
-    var ul = el('ul', 'x5-pts'); L.appendChild(ul);
+    var ul = el('ul', 'x5-pts'); L2.appendChild(ul);
     [
       ['**국정과제 49** 「‘5극3특’과 중소도시 균형성장」: 국정목표 3 「모두가 잘사는 균형성장」의 과제(2025.9.16. 국무회의 확정)', ['vision', 'opm']],
       ['**목표**: 잠재성장률 3% 이상, 비수도권 지역내총생산(GRDP) 비중 50% 이상', 'lmc'],
@@ -159,11 +160,11 @@
     ].forEach(function (x) { var li = rich(el('li'), x[0]); li.appendChild(tag(x[1])); ul.appendChild(li); });
 
     // 지도(권역 도식)
-    var fig = el('figure', 'x5-map'); hero.appendChild(fig);
+    var fig = el('figure', 'x5-map'); hero.appendChild(fig); hero.appendChild(L2);
     var mb = el('div', 'x5-mapbox'); fig.appendChild(mb);
     var cap = el('figcaption', 'x5-leg'); fig.appendChild(cap);
-    var l1 = el('span'); var s1 = el('i', 'x5-sw'); s1.style.setProperty('--c', 'var(--g-3)'); l1.appendChild(s1); l1.appendChild(document.createTextNode('초광역권(5극)')); cap.appendChild(l1);
-    var l2 = el('span'); var s2 = el('i', 'x5-sw sp'); s2.style.setProperty('--c', 'var(--g-6)'); l2.appendChild(s2); l2.appendChild(document.createTextNode('특별자치도(3특, 빗금)')); cap.appendChild(l2);
+    var l1 = el('span'); var s1 = el('i', 'x5-sw'); s1.style.setProperty('--c', 'var(--viz-axis)'); l1.appendChild(s1); l1.appendChild(document.createTextNode('초광역권(5극)')); cap.appendChild(l1);
+    var l2 = el('span'); var s2 = el('i', 'x5-sw sp'); s2.style.setProperty('--c', 'var(--viz-axis)'); l2.appendChild(s2); l2.appendChild(document.createTextNode('특별자치도(3특, 빗금)')); cap.appendChild(l2);
     cap.appendChild(el('span', 'x5-leg-n', '권역을 누르면 그 권역 분석으로 이동'));
     getJ('data/region/map/kr.json').then(function (geo) { drawMap5(mb, geo); }).catch(function () { mb.appendChild(el('p', 'note', '지도를 불러오지 못했습니다.')); });
 
@@ -174,7 +175,7 @@
     G8.forEach(function (g) {
       var a = el('a', 'x5-g' + (g.k ? ' sp' : '')); a.href = '#analysis/' + g.id; a.style.setProperty('--c', 'var(--g-' + g.c + ')');
       var h = el('div', 'x5-g-h'); h.appendChild(el('b', null, g.n)); h.appendChild(el('span', 'x5-tag', g.k ? '특별자치도' : '초광역권')); a.appendChild(h);
-      a.appendChild(el('span', 'x5-g-m', g.m.join('·')));
+      a.appendChild(el('span', 'x5-g-m', g.full || g.m.join('·')));
       a.appendChild(el('span', 'x5-g-e', g.ge ? '성장엔진 ' + g.ge + '개' + (g.gn ? '(공고상 ‘' + g.gn + '’)' : '') : '성장엔진 지정 대상 아님'));
       if (g.note) a.appendChild(el('span', 'x5-g-n', g.note));
       a.setAttribute('aria-label', g.n + '(' + g.m.join('·') + ') 분석으로 이동');
@@ -254,7 +255,11 @@
     box.textContent = ''; box.appendChild(svg);
     try { // 빈 바다를 잘라 지도를 크게
       var bb = gg.getBBox();
-      if (bb.width > 100) { var pd = 14; svg.setAttribute('viewBox', [Math.floor(bb.x - pd), Math.floor(bb.y - pd), Math.ceil(bb.width + pd * 2 + 40), Math.ceil(bb.height + pd * 2)].join(' ')); }
+      if (bb.width > 100) {
+        var pd = 14, vw = Math.ceil(bb.width + pd * 2 + 40), vh = Math.ceil(bb.height + pd * 2);
+        svg.setAttribute('viewBox', [Math.floor(bb.x - pd), Math.floor(bb.y - pd), vw, vh].join(' '));
+        box.style.aspectRatio = vw + ' / ' + vh;
+      }
     } catch (e) { /* 그대로 */ }
   }
 
@@ -280,9 +285,8 @@
     var cr = el('div', 'x5-crit'); R.appendChild(cr);
     [['i-data', '기업의 투자계획', '메가프로젝트 등 기업투자'], ['i-region', '지방의 산업 여건', '지역의 강점'], ['i-chart', '미래 성장잠재력', '잠재력'], ['i-layers', '국가 산업정책과 정합성', '국가 전략']].forEach(function (c, i) {
       var t = el('div', 'x5-c'); var ic = el('i'); ic.appendChild(icon(c[0])); t.appendChild(ic);
-      var tx = el('div'); tx.appendChild(el('span', 'x5-c-n', '기준 ' + (i + 1))); tx.appendChild(el('b', null, c[1])); tx.appendChild(el('small', null, '발표 자료 표현: ' + c[2])); t.appendChild(tx); cr.appendChild(t);
+      var tx = el('div'); tx.appendChild(el('span', 'x5-c-n', '기준 ' + (i + 1))); tx.appendChild(el('b', null, c[1])); t.appendChild(tx); cr.appendChild(t);
     });
-    R.appendChild(el('p', 'x5-crit-f', '발표 자료 표현은 산업통상부 2026.8.26. 「권역별 성장엔진 선정(안)」의 4대 기준 문구입니다.'));
 
     // 선정에서 공고까지
     var ps = el('div', 'x5-sec'); B.appendChild(ps);
@@ -290,7 +294,7 @@
     var st = el('ol', 'x5-steps'); ps.appendChild(st);
     [
       ['2025.9.', '지방정부 수요 제출', 'm0826'],
-      ['이후', '중앙-지방정부 100여 회 협의, 600여 개 기업·지역 전문가 의견 수렴', 'm0826'],
+      ['2025.9.~2026.8.', '중앙-지방정부 100여 회 협의, 600여 개 기업·지역 전문가 의견 수렴', 'm0826'],
       ['2026.8.26.', '제10회 중앙지방협력회의(대통령 주재)에서 발표', 'm0826'],
       ['2026.9.1.', '지방시대위원회 심의·의결', 'notice'],
       ['2026.9.7.', '지방주도 성장엔진 협의회 출범, 육성계획 수립 가이드라인 발표', 'm0907'],
@@ -393,12 +397,20 @@
   }
   function boardRead(sec, into, D) {
     var all = [], n3 = [];
-    D.regions.forEach(function (r) { r.engines.forEach(function (e) { all.push({ r: r.name, n: e.n, k: e.k, i: e.items.length }); if (e.items.length !== 4) n3.push(r.name + ' ' + e.n); }); });
+    var jo = window.GBR ? window.GBR.jo : function (w, a) { return w + a; };
+    D.regions.forEach(function (r) { r.engines.forEach(function (e) { all.push({ r: r.name, n: e.n, k: e.k, i: e.items.length }); if (e.items.length !== 4) n3.push({ r: r.name, n: e.n }); }); });
+    var n3t = '';
+    if (n3.length) {
+      var same = n3.every(function (x) { return x.r === n3[0].r; });
+      var nm = n3.map(function (x) { return same ? x.n : x.r + ' ' + x.n; });
+      n3t = (same ? n3[0].r + '의 ' : '') + (nm.length === 2 ? jo(nm[0], '과', '와') + ' ' + nm[1] : nm.join(', '));
+      n3t = jo(n3t, '은', '는');
+    }
     var items = all.reduce(function (t, x) { return t + x.i; }, 0);
     var mx = all.slice().sort(function (a, b) { return b.k - a.k; })[0], mn = all.slice().sort(function (a, b) { return a.k - b.k; })[0];
     var ru = D.regions.map(function (r) { return { n: r.name, v: r.uniq }; }).sort(function (a, b) { return b.v - a.v; });
     var lines = [
-      '25개 엔진의 핵심 품목 분야는 모두 **' + items + '개**' + (n3.length ? '이며, ' + n3.join('·') + '는 3개씩, 나머지 ' + (all.length - n3.length) + '개 엔진은 4개씩' : ''),
+      '25개 엔진의 핵심 품목 분야는 모두 **' + items + '개**' + (n3.length ? '이며, ' + n3t + ' 3개씩, 나머지 ' + (all.length - n3.length) + '개 엔진은 4개씩' : ''),
       '업종코드가 가장 많은 엔진은 ' + mx.r + ' ' + mx.n + '(' + mx.k + '개), 가장 적은 엔진은 ' + mn.r + ' ' + mn.n + '(' + mn.k + '개)',
       '권역별 고유 업종코드는 ' + ru.slice(0, 3).map(function (x) { return x.n + '(' + x.v + '개)'; }).join(', ') + ' 순으로 많고, 가장 적은 곳은 ' + ru[ru.length - 1].n + '(' + ru[ru.length - 1].v + '개)'
     ];
@@ -426,6 +438,7 @@
       '.x5-fold:hover{border-color:var(--accent)}.x5-fold:focus-visible,.x5 a:focus-visible,.x5 summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
       '.x5-body{display:grid;gap:22px;min-width:0}',
       '.x5-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:start}',
+      '.x5-hero3{grid-template-areas:"a m" "b m";row-gap:0}.x5-hero3 .x5-ha{grid-area:a}.x5-hero3 .x5-hb{grid-area:b}.x5-hero3 .x5-map{grid-area:m;align-self:center}',
       '.x5-lead{margin:0 0 14px;font-size:1rem;line-height:1.75;text-wrap:pretty}',
       '.x5-s{display:inline;margin-left:6px;font-size:.72rem;font-weight:500;color:var(--muted);white-space:normal}',
       '.x5-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}',
@@ -525,16 +538,17 @@
       '.x5-formula{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:14px;border-radius:12px;background:var(--accent-soft)}',
       '.x5-fm-l{font-weight:700;font-size:.95rem}',
       '.x5-frac{display:inline-grid;text-align:center;font-size:.86rem;line-height:1.5}.x5-frac .u{padding:0 6px 4px;border-bottom:1.5px solid var(--ink)}.x5-frac .o{padding:4px 6px 0}',
-      '.x5-tbw{overflow-x:auto}.x5-tb{width:100%;border-collapse:collapse;font-size:.86rem}.x5-tb caption{text-align:left;font-size:.8rem;font-weight:700;color:var(--muted);padding:0 0 6px}',
+      '.x5-tbw{overflow-x:auto}.x5-tb{width:100%;min-width:0;border-collapse:collapse;font-size:.86rem}.x5-tb tbody th{background:none;letter-spacing:0;color:var(--ink);font-size:.86rem}.x5-tb tr:last-child th,.x5-tb tr:last-child td{border-bottom:0}.x5-tb caption{text-align:left;font-size:.8rem;font-weight:700;color:var(--muted);padding:0 0 6px}',
       '.x5-tb th,.x5-tb td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.x5-tb thead th{font-size:.78rem;color:var(--muted)}.x5-tb tbody th{white-space:nowrap;font-weight:700;width:5em}',
       '.x5-p{margin:0;font-size:.86rem;line-height:1.65}',
       '@media (max-width:1000px){.x5-board{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.x5-steps li:nth-child(3n)::after{display:none}}',
-      '@media (max-width:860px){.x5-hero{grid-template-columns:minmax(0,1fr)}.x5-grp{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-tl{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-tl li::before,.x5-tl li:nth-child(5n)::before{right:-12px}.x5-tl li:nth-child(2n)::before,.x5-tl li:last-child::before{right:0}.x5-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-f:nth-child(2n)::after{display:none}}',
+      '@media (max-width:860px){.x5-hero{grid-template-columns:minmax(0,1fr)}.x5-hero3{grid-template-areas:"a" "m" "b";row-gap:18px}.x5-mapbox{max-width:360px}.x5-grp{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-tl{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-tl li::before,.x5-tl li:nth-child(5n)::before{right:-12px}.x5-tl li:nth-child(2n)::before,.x5-tl li:last-child::before{right:0}.x5-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-f:nth-child(2n)::after{display:none}}',
       '@media (max-width:560px){.x5{padding:18px 16px 14px;border-radius:16px;gap:16px}.x5-top{flex-wrap:wrap}.x5-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.x5-board{grid-template-columns:minmax(0,1fr)}',
       '.x5-tl{grid-template-columns:minmax(0,1fr);gap:0}.x5-tl li{padding:0 0 16px 24px}.x5-tl li::before,.x5-tl li:nth-child(n)::before{left:5px;right:auto;top:14px;bottom:0;width:2px;height:auto}.x5-tl li:last-child::before{display:none}.x5-tl li::after{top:3px}',
       '.x5-steps{grid-template-columns:minmax(0,1fr)}.x5-steps li{grid-template-columns:22px auto minmax(0,1fr);column-gap:10px;align-items:baseline}.x5-steps li .n{grid-row:span 3;align-self:start}.x5-steps li .w,.x5-steps li .s{grid-column:2/-1}.x5-steps li::after,.x5-steps li:nth-child(n)::after{display:block;right:auto;left:22px;top:auto;bottom:-8px;transform:rotate(135deg)}.x5-steps li:last-child::after{display:none}',
       '.x5-flow{grid-template-columns:minmax(0,1fr);gap:14px}.x5-f::after,.x5-f:nth-child(n)::after{display:block;right:auto;left:50%;top:auto;bottom:-11px;transform:translateX(-50%) rotate(135deg)}.x5-f:last-child::after{display:none}',
-      '.x5-crit{grid-template-columns:minmax(0,1fr)}.x5-dl{grid-template-columns:minmax(0,1fr)}.x5-dl dt{border-bottom:0;padding-bottom:0}}',
+      '.x5-crit{gap:6px}.x5-c{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px}.x5-c>i{width:30px;height:30px}.x5-c b{font-size:.84rem}',
+      '.x5-steps{gap:8px}.x5-steps li{padding:9px 10px}.x5-dl{grid-template-columns:minmax(0,1fr)}.x5-dl dt{border-bottom:0;padding-bottom:0}}',
       '@media (prefers-reduced-motion:reduce){.x5-g,.x5-mg path,.x5-e>summary::before{transition:none}}'
     ].join('\n');
     document.head.appendChild(s);
