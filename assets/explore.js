@@ -633,7 +633,7 @@
     if (onlySgg) return [{ k: 'sd', label: '시도', opts: tops.filter(function (x) { return x[0] !== '00' && !isGroup(BY[x[0]]); }), v: top }, { k: 's', label: '시군구', optsOf: function (v) { return kidsOpts(v).slice(1); }, v: r.level === 2 ? r.id : '' }];
     return [{ k: 'sd', label: '시도', opts: tops, v: top }, { k: 's', label: '시군구', optsOf: kidsOpts, v: r.level === 2 ? r.id : '' }];
   }
-  var XPER = /^rx-(ind|kpi|trend|long|port|peer)$/;
+  var XPER = /^rx-(ind|kpi|trend|long|port|peer)$/, YPRE = [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
   function xqcard(c, id) { // 지역 화면 카드마다: 지역(+ 기간을 쓰는 카드는 분석 기간)
     if (!Q || !id || st.page !== 'region') return;
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1; // 같은 id 카드(상장기업 두 장 등)
@@ -649,9 +649,9 @@
       var sp = spanOf(), sv = { y0: st.y0, y1: st.y1, span: st.span }; st.y0 = scr.y0; st.y1 = scr.y1; st.span = scr.span;
       var sb = spanOf(scr.rid); st.y0 = sv.y0; st.y1 = sv.y1; st.span = sv.span;
       if (sp) {
-        var ys = sp[2].slice().reverse().map(function (y) { return [y, y + '년']; });
-        f.push({ k: 'y0', label: '기간', opts: ys, v: sp[0], lo: 'y1', aria: '시작 연도' }, { k: 'y1', opts: ys, v: sp[1], hi: 'y0', join: true, aria: '끝 연도' });
-        if (sb) { base.y0 = String(sb[0]); base.y1 = String(sb[1]); }
+        var yl = sp[2], nY = yl.length;
+        f.push({ k: 'per', label: '기간', type: 'period', ts: yl.map(String), freq: 'Y', presets: YPRE, range: function (v) { return v ? [Math.max(0, nY - 1 - v), nY - 1] : [0, nY - 1]; }, v: sp[0] + '-' + sp[1] });
+        if (sb) base.per = sb[0] + '-' + sb[1];
         parts.push(Q.span(sp[0], sp[1]));
       }
     } else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
@@ -695,7 +695,9 @@
     Q.ghost('rx', body, function (g) { render(g); }, function (v) {
       var sv = { rid: st.rid, y0: st.y0, y1: st.y1, span: st.span, ds: st.ds, node: st.node, si: st.si }; SCRX = sv;
       var id = v.s || v.sd; if (id && BY[id] && FILES[id]) st.rid = id;
-      if (v.y0 != null || v.y1 != null) { var a = +(v.y0 != null ? v.y0 : v.y1), b = +(v.y1 != null ? v.y1 : v.y0), sp = spanOf(); if (a > b) { var t = a; a = b; b = t; } st.y0 = a; st.y1 = sp && b === sp[2][sp[2].length - 1] ? null : b; st.span = Math.max(1, b - a); }
+      var pv = v.per, pq = pv && /^p(\d+)$/.exec(pv), sp = spanOf();
+      if (pq && sp) { var yE = sp[2][sp[2].length - 1]; if (+pq[1]) { st.y0 = null; st.y1 = null; st.span = +pq[1]; } else { st.y0 = sp[2][0]; st.y1 = null; st.span = Math.max(1, yE - sp[2][0]); } }
+      else if (pv) { var ab = pv.split('-'), a = +ab[0], b = +ab[1]; if (a > b) { var t = a; a = b; b = t; } st.y0 = a; st.y1 = sp && b === sp[2][sp[2].length - 1] ? null : b; st.span = Math.max(1, b - a); }
       return function () { st.rid = sv.rid; st.y0 = sv.y0; st.y1 = sv.y1; st.span = sv.span; st.ds = sv.ds; st.node = sv.node; st.si = sv.si; SCRX = null; };
     });
   }
@@ -728,7 +730,7 @@
     body.textContent = '';
     XQ = xqcard; XSEEN = {};
     try { renderIn(body, r, R0, ghost); } finally { XQ = null; }
-    if (!ghost) ghostRegion(body);
+    if (!ghost) { ghostRegion(body); if (Q) { var hy = yHash(), hb = '#analysis/' + st.rid; if (location.hash.indexOf(hb) === 0 && location.hash.indexOf('/c=') < 0) try { history.replaceState(null, '', hb + hy); } catch (e) { /* 무시 */ } } }
   }
   function renderIn(body, r, R0, ghost) {
     var avail = ORDER[r.level].filter(function (k) { return R0[k]; });
@@ -1977,8 +1979,12 @@
   function setCmpHash() {
     if (st.vs === '5g3t') return;
     var h = st.vs ? '#analysis/vs-' + st.vs + '/' + (st.cmp || []).join(',')
-      : '#analysis/' + st.rid + (st.cmp && st.cmp.length > 1 ? '/c=' + st.cmp.filter(function (id) { return id !== st.rid; }).join(',') : '');
+      : '#analysis/' + st.rid + (st.cmp && st.cmp.length > 1 ? '/c=' + st.cmp.filter(function (id) { return id !== st.rid; }).join(',') : '') + yHash();
     try { history.replaceState(null, '', h); } catch (e) { /* 주소만 못 바꿀 뿐 */ }
+  }
+  function yHash() { // 분석 기간을 주소에(기본 '최근 5년'이면 넣지 않음)
+    if (st.page !== 'region' || (st.y0 == null && st.y1 == null && st.span === 5)) return '';
+    var sp = spanOf(); return sp ? '/y=' + sp[0] + '-' + sp[1] : '';
   }
   function compareCard(body, r) {
     if (r.level === 0) return;
@@ -2227,29 +2233,15 @@
     var wrap = el('div', 'rx-spanbox'); if (!ghost) wrap.id = 'rx-span';
     var row = el('div', 'rx-span');
     row.appendChild(el('span', 'rx-lvl-l', '분석 기간'));
-    var s0 = el('select'), s1 = el('select'); s0.setAttribute('aria-label', '시작 연도'); s1.setAttribute('aria-label', '끝 연도');
-    ys.forEach(function (y) { s0.appendChild(new Option(y + '년', y)); s1.appendChild(new Option(y + '년', y)); });
-    s0.value = String(start); s1.value = String(end);
-    function apply(y0, y1) {
-      if (y0 > y1) { var t = y0; y0 = y1; y1 = t; }
-      st.y1 = y1 === yMax ? null : y1; st.y0 = y0; st.span = Math.max(1, y1 - y0);
-      rerender('rx-span');
-    }
-    s0.addEventListener('change', function () { apply(+s0.value, +s1.value); });
-    s1.addEventListener('change', function () { apply(+s0.value, +s1.value); });
-    var l0 = el('label', 'rx-sel short'); l0.appendChild(s0); row.appendChild(l0);
-    row.appendChild(el('span', 'rx-lvl-l', '~'));
-    var l1 = el('label', 'rx-sel short'); l1.appendChild(s1); row.appendChild(l1);
-    var quick = el('div', 'rx-seg'); quick.setAttribute('role', 'group'); quick.setAttribute('aria-label', '최근 기간 바로 고르기');
-    [1, 3, 5, 10, 20].forEach(function (n) {
-      var b = el('button', null, '최근 ' + n + '년'); b.type = 'button';
-      var can = end - n >= ys[0];
-      b.setAttribute('aria-pressed', can && start === end - n ? 'true' : 'false');
-      if (!can) { b.disabled = true; b.title = ys[0] + '년부터 자료가 있어 고를 수 없습니다'; }
-      b.addEventListener('click', function () { st.y1 = null; st.y0 = null; st.span = n; rerender('rx-span'); });
-      quick.appendChild(b);
-    });
-    row.appendChild(quick);
+    // 분석 기간: 최근 1년(한 해 변화)~자료 전체, 직접 고르기·두 손잡이 막대(assets/site.js GBQ.period)
+    var curPre = st.y0 == null ? st.span : (st.y0 === ys[0] && end === yMax ? 0 : null);
+    if (Q) Q.period(row, { ts: ys.map(String), freq: 'Y', a: String(start), b: String(end), pre: curPre, presets: YPRE, range: function (v) { var n = ys.length; return v ? [Math.max(0, n - 1 - v), n - 1] : [0, n - 1]; },
+      onChange: function (v) {
+        if (v.pre != null) { if (v.pre) { st.y0 = null; st.y1 = null; st.span = v.pre; } else { st.y0 = ys[0]; st.y1 = null; st.span = Math.max(1, yMax - ys[0]); } }
+        else { var y0 = +v.a, y1 = +v.b; st.y1 = y1 === yMax ? null : y1; st.y0 = y0; st.span = Math.max(1, y1 - y0); }
+        rerender('rx-span');
+      } });
+    var quick = null;
     wrap.appendChild(row);
     var yr = function (k) { var y = IDX.years[k] || []; if (!y.length || !(R0[k] || st.page === '5g3t')) return null; var i0 = w0(y), i1 = endIdx(y); return (DS[k] ? DS[k].name : '수출') + ' ' + y[i0] + '→' + y[i1]; };
     var txt = ['est', 'mmc', 'moel', 'gbs', 'trade'].map(yr).filter(Boolean).join(' · ');
@@ -6162,6 +6154,8 @@
         st.vs = null;
         if (!BY[id]) id = st.rid || '00';
         var cq = parts.filter(function (x) { return x.indexOf('c=') === 0; })[0];
+        var yq = parts.filter(function (x) { return /^y=\d{4}-\d{4}$/.test(x); })[0]; // 주소의 분석 기간
+        if (yq) { var ya = +yq.slice(2, 6), yb = +yq.slice(7, 11); if (ya > yb) { var yt = ya; ya = yb; yb = yt; } st.y0 = ya; st.y1 = yb; st.span = Math.max(1, yb - ya); }
         if (cq) st.cmp = [id].concat(cq.slice(2).split(',').filter(function (x) { return BY[x] && x !== id; })).slice(0, 6);
         else if (st.rid !== id) st.cmp = null;
         var r = BY[id];
