@@ -137,7 +137,7 @@
       if (o.sellDate < o.acqDate) return { err: '양도일이 취득일보다 앞섭니다.' };
       var hold = fullYears(o.acqDate, o.sellDate), res = Math.max(0, Math.floor(+o.res || 0));
       var gain = sell - buy - cost;
-      step(S, '양도차익', '양도가액 ' + n(sell) + ' − 취득가액 ' + n(buy) + ' − 필요경비 ' + n(cost), gain, '소득세법 제95조제1항');
+      step(S, '양도차익', '양도가액 ' + n(sell) + ' − 취득가액 ' + n(buy) + ' − 필요경비 ' + n(cost), gain, '소득세법 제96조·제97조');
       step(S, '보유기간', o.acqDate + ' ~ ' + o.sellDate + ' (만 ' + hold + '년)', hold, '소득세법 제95조제4항, 제104조제2항');
       if (gain <= 0) { step(S, '합계', '양도차익이 없어 낼 세금 없음', 0, ''); return { total: 0, items: [['양도소득세', 0], ['지방소득세', 0]], steps: S, notes: N }; }
       var isHouse = o.asset === 'house', taxable = gain, oneOk = false, high = v('tr.high'), ex = v('tr.exempt');
