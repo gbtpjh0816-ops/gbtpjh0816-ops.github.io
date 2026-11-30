@@ -37,7 +37,7 @@ D = Path(os.environ.get("RTMS_DIR") or ROOT / "data" / "rtms")  # 시험할 때�
 RAW = D / "raw"
 GEO = D / "geo"
 KST = timezone(timedelta(hours=9))
-BUDGET = int(float(os.environ.get("RTMS_BUDGET_MB", "450")) * 1024 * 1024)  # data/rtms 전체(원자료·기록 제외) 크기 한도
+BUDGET = int(float(os.environ.get("RTMS_BUDGET_MB", "300")) * 1024 * 1024)  # data/rtms 전체(원자료·기록 제외) 크기 한도 — 사이트 전체가 GitHub Pages 1GB 안에 넉넉히 들도록
 FILE_MAX = 18 * 1024 * 1024
 RECENT_SPLIT = int(float(os.environ.get("RTMS_SPLIT_MB", "4")) * 1024 * 1024)  # 이보다 큰 지도 파일은 최근 2년과 그 앞 기간으로 나눈다(write_geo)
 RECENT_FROM = int(os.environ.get("RTMS_RECENT_FROM") or datetime.now(timezone(timedelta(hours=9))).year - 1)

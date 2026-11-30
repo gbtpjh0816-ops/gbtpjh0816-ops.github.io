@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,25 +35,34 @@ NOTES = ("국토교통부 부동산 실거래가 12종(공공데이터포털 오
          "sh_rent 단독/다가구 전월세, offi 오피스텔 매매, offi_rent 오피스텔 전월세, land 토지 매매, nrg 상업업무용 매매, indu 공장·창고 등 매매.")
 
 
-def gh(*args, check=True, capture=True):
-    r = subprocess.run(["gh"] + list(args), capture_output=capture, text=True)
-    if check and r.returncode != 0:
-        raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), (r.stderr or "")[:300]))
-    return r.stdout if capture else ""
+def gh(*args, check=True, capture=True, tries=4):
+    """gh 명령. 잠깐의 연결 오류로 받은 자료를 잃지 않게 몇 번 다시 해 본다."""
+    for i in range(tries):
+        r = subprocess.run(["gh"] + list(args), capture_output=capture, text=True)
+        if r.returncode == 0 or not check:
+            return r.stdout if capture else ""
+        if i + 1 < tries:
+            time.sleep(10 * (i + 1))
+    raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), (r.stderr or "")[:300]))
 
 
 def assets():
     try:
-        j = json.loads(gh("release", "view", TAG, "--json", "assets"))
+        j = json.loads(gh("release", "view", TAG, "--json", "assets", tries=1))
     except RuntimeError:
         return None
     return {a["name"]: a for a in j.get("assets") or []}
 
 
 def ensure():
-    if assets() is None:
-        gh("release", "create", TAG, "--title", "부동산 실거래가 원자료(국토교통부, 전국)", "--notes", NOTES, "--latest=false")
-    return assets() or {}
+    """보관용 Release 가 없으면 만든다. 여러 유형 작업이 거의 같은 때 만들려고 겹쳐도(이미 있음 오류) 이어 간다."""
+    for i in range(6):
+        a = assets()
+        if a is not None:
+            return a
+        gh("release", "create", TAG, "--title", "부동산 실거래가 원자료(국토교통부, 전국)", "--notes", NOTES, "--latest=false", check=False)
+        time.sleep(5 + 5 * i)
+    raise RuntimeError("Release %s 를 만들거나 찾지 못함" % TAG)
 
 
 def sha(p):

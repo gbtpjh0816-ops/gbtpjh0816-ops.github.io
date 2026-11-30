@@ -166,6 +166,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -u scripts/rtms_release.py push ${{ matrix.type }}
+      - name: 보관하지 못했을 때 작업 보관 파일로(7일)
+        if: ${{ failure() && env.ON_MAIN == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtms-rescue-${{ matrix.type }}-${{ github.run_id }}
+          path: data/rtms/raw/${{ matrix.type }}
+          if-no-files-found: ignore
+          retention-days: 7
       - name: 받기 기록 저장
         if: ${{ always() && env.ON_MAIN == 'true' }}
         env:
@@ -211,7 +219,13 @@ jobs:
           P=""; for p in data/rtms/summary.json data/rtms/sgg data/rtms/geo data/rtms/fetch_log.json data/rtms/manifest.json data/rtms/release.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
           bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" $P
           # 예전(대구·경북 시절) 방식으로 저장소에 올라 있던 원자료는 Release 자산으로 옮겨졌으므로 저장소에서 지운다
+          # 보관 자산에 그 유형 자료가 올라간 것을 확인한 유형만 지운다(옮기지 못한 유형은 다음 실행에서 다시 옮김)
           if git ls-files data/rtms/raw | grep -q .; then
-            rm -rf data/rtms/raw
+            python -u scripts/rtms_release.py list
+            for t in $(python3 -c 'import json, re
+          got = {re.match(r"^([a-z_]+?)_\d{4}", a["name"]).group(1) for a in json.load(open("data/rtms/release.json", encoding="utf-8"))["assets"]}
+          print(" ".join(sorted(got)))'); do
+              [ -d "data/rtms/raw/$t" ] && git ls-files "data/rtms/raw/$t" | grep -q . && rm -rf "data/rtms/raw/$t" && echo "저장소에서 뺌: $t"
+            done
             bash scripts/push_data.sh "부동산 실거래가 원자료를 Release 자산(rtms-raw)으로 옮김" data/rtms/raw
           fi
