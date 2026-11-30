@@ -1464,7 +1464,11 @@
         VSP[f[0]] = o;
       });
     }
-    function vdef(sp) { return { m: sp.m || (sp.ms[0] && sp.ms[0].k), g: sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t: sp.t || 'raw', b: '', c: vmulti(sp, vms(sp, sp.m || (sp.ms[0] && sp.ms[0].k))) ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg); }), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
+    function vdef(sp) { // 처음 보기: 화면이 정한 값(그 단위·지표로 쓸 수 없는 값이면 원값 — 처음 보기는 늘 화면이 그린 그대로)
+      var m0 = vms(sp, sp.m || (sp.ms[0] && sp.ms[0].k)), g0 = sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t0 = sp.t || 'raw';
+      if (vtfs(sp, m0).indexOf(t0) < 0) t0 = 'raw';
+      if (vviews(sp, m0).map(function (x) { return x[0]; }).indexOf(g0) < 0) g0 = sp.kind === 'xs' ? 'rank' : 'line';
+      return { m: m0.k, g: g0, t: t0, b: '', c: vmulti(sp, m0) || sp.kind !== 'ts' ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg) && (sp.regs || []).some(function (r) { return String(r[0]) === x; }); }).slice(0, 4), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
     function vms(sp, k) { return sp.ms.filter(function (m) { return m.k === k; })[0] || sp.ms[0]; }
     function vmulti(sp, m) { return !!(m.multi || m.parts); } // 계열이 여럿인 지표(비교 지역을 더하지 않음)
     function vtfs(sp, m) { // 이 지표로 쓸 수 있는 값 변환(지표 종류와 자료가 있는 것만)
@@ -1930,7 +1934,7 @@
       out.appendChild(el('p', 'gv-cap', items.length + '개 ' + (sp.unitWord || '지역') + ' · ' + (st.s === 'a' ? '작은 값부터' : st.s === 'k' ? '이름순' : '큰 값부터') + (st.n ? ' 상위 ' + Math.min(st.n, items.length) + '개' : ' 전체')));
       var shown = vsort(items, st.s, st.n);
       if (st.g === 'table') {
-        vtable(out, ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')].concat(st.t === 'raw' ? [] : [m.name + (m.unit ? '(' + m.unit + ')' : '')]),
+        vtable(out, ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')].concat(st.t === 'raw' ? [] : [(m.short || m.name) + (m.unit ? '(' + m.unit + ')' : '')]),
           shown.map(function (x) { var rk = vsort(items, 'd', 0).indexOf(x) + 1; return { on: !!x.slot, cells: [String(rk), x.name, ufmt(x.v, U.d)].concat(st.t === 'raw' ? [] : [ufmt(x.raw, m.d == null ? 0 : m.d)]) }; }), 2);
       } else { var bx = el('div', 'chart gv-chart'); out.appendChild(bx); vrank(bx, shown, { d: U.d, unit: U.u, what: what, rawName: st.t === 'raw' ? '' : m.name, rawD: m.d == null ? 0 : m.d, rawU: m.unit || '', aria: AT + ' ' + what }); }
       var ITEM = !/(지역|시도|시군|시군구|권역|곳)$/.test(sp.unitWord || '지역'); // 업종·품목처럼 장소가 아닌 것은 '것·개'
@@ -1939,7 +1943,7 @@
       c.__gv_tbl = { head: ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')], widths: [1, 3, 3], rows: vsort(items, 'd', 0).map(function (x, i) { return [String(i + 1), x.name, ufmt(x.v, U.d) + U.u]; }) };
       c.__gvcsv = function () {
         vcsv((G_title(c) || m.name) + '_' + AT + (st.t === 'raw' ? '' : '_' + vtfShort(st.t, m, sp).replace(/[()%]/g, '')), [['지표: ' + m.name + ' · 값: ' + tfl + ' · 기준: ' + AT + (st.t === 'pc' ? ' · 인구: ' + PY + '년 ' + POPSRC : '') + (st.t === 'share' ? ' · 합계: ' + r6(tot) : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ': ' + r6(m.natV) : '') + (m.src ? ' · 자료: ' + m.src.replace(/^자료\s*:\s*/, '') : '')],
-          ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : ''), m.name + (m.unit ? '(' + m.unit + ')' : '')].concat(st.t === 'pc' ? ['인구(명)'] : st.t === 'yoy' || st.t === 'yoyd' ? ['1년 전 값'] : [])],
+          ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : ''), (m.short || m.name) + (m.unit ? '(' + m.unit + ')' : '')].concat(st.t === 'pc' ? ['인구(명)'] : st.t === 'yoy' || st.t === 'yoyd' ? ['1년 전 값'] : [])],
           vsort(items, 'd', 0).map(function (x, i) { var r = recs.filter(function (y) { return y.k === x.k; })[0]; return [i + 1, x.name, r6(x.v), r6(x.raw)].concat(st.t === 'pc' ? [r.pop] : st.t === 'yoy' || st.t === 'yoyd' ? [r6(r.pv)] : []); }));
       };
       vfoot(c, out, m, function () { c.__gvcsv(); }, G_title(c) || m.name, st.t === 'pc' ? '인구: ' + PY + '년 ' + POPSRC + '.' : '');
