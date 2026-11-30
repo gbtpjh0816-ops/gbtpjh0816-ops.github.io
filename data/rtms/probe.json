@@ -1,23 +1,874 @@
 {
- "run": "2026-11-29T22:02:47.837006+09:00",
- "key_form": null,
+ "run": "2026-11-30T21:38:57.834432+09:00",
+ "key_form": "비밀값을 그대로 씀",
  "types": {
   "apt": {
    "name": "아파트 매매",
+   "ok": true,
+   "path": "RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev",
+   "total": 305,
+   "fields": [
+    "aptDong",
+    "aptNm",
+    "aptSeq",
+    "bonbun",
+    "bubun",
+    "buildYear",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "excluUseAr",
+    "floor",
+    "jibun",
+    "landCd",
+    "landLeaseholdGbn",
+    "rgstDate",
+    "roadNm",
+    "roadNmBonbun",
+    "roadNmBubun",
+    "roadNmCd",
+    "roadNmSeq",
+    "roadNmSggCd",
+    "roadNmbCd",
+    "sggCd",
+    "slerGbn",
+    "umdCd",
+    "umdNm"
+   ],
+   "sample": {
+    "aptDong": "",
+    "aptNm": "한화진넥스빌",
+    "aptSeq": "11680-249",
+    "bonbun": "0706",
+    "bubun": "0020",
+    "buildYear": "2001",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "51,000",
+    "dealDay": "1",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "excluUseAr": "51.08",
+    "floor": "9",
+    "jibun": "706-20",
+    "landCd": "1",
+    "landLeaseholdGbn": "N",
+    "rgstDate": "25.02.28",
+    "roadNm": "언주로86길",
+    "roadNmBonbun": "00011",
+    "roadNmBubun": "00000",
+    "roadNmCd": "4166619",
+    "roadNmSeq": "01",
+    "roadNmSggCd": "11680",
+    "roadNmbCd": "0",
+    "sggCd": "11680",
+    "slerGbn": "개인",
+    "umdCd": "10100",
+    "umdNm": "역삼동"
+   },
+   "first": "200509",
+   "page_test": {
+    "asked": 5000,
+    "got": 238,
+    "total": 238
+   }
+  },
+  "apt_rent": {
+   "name": "아파트 전월세",
+   "ok": true,
+   "path": "RTMSDataSvcAptRent/getRTMSDataSvcAptRent",
+   "total": 1729,
+   "fields": [
+    "aptNm",
+    "aptSeq",
+    "buildYear",
+    "contractTerm",
+    "contractType",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "deposit",
+    "excluUseAr",
+    "floor",
+    "jibun",
+    "monthlyRent",
+    "preDeposit",
+    "preMonthlyRent",
+    "roadnm",
+    "roadnmbcd",
+    "roadnmbonbun",
+    "roadnmbubun",
+    "roadnmcd",
+    "roadnmseq",
+    "roadnmsggcd",
+    "sggCd",
+    "umdNm",
+    "useRRRight"
+   ],
+   "sample": {
+    "aptNm": "선경1차(1동-7동)",
+    "aptSeq": "11680-211",
+    "buildYear": "1983",
+    "contractTerm": "",
+    "contractType": "",
+    "dealDay": "21",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "deposit": "90,000",
+    "excluUseAr": "84.35",
+    "floor": "4",
+    "jibun": "506",
+    "monthlyRent": "160",
+    "preDeposit": "",
+    "preMonthlyRent": "",
+    "roadnm": "삼성로 151",
+    "roadnmbcd": "0",
+    "roadnmbonbun": "00151",
+    "roadnmbubun": "00000",
+    "roadnmcd": "3122005",
+    "roadnmseq": "4",
+    "roadnmsggcd": "11680",
+    "sggCd": "11680",
+    "umdNm": "대치동",
+    "useRRRight": ""
+   },
+   "first": "201101",
+   "page_test": {
+    "asked": 5000,
+    "got": 1153,
+    "total": 1153
+   }
+  },
+  "apt_silv": {
+   "name": "아파트 분양권전매",
+   "ok": true,
+   "path": "RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade",
+   "total": 4,
+   "fields": [
+    "aptNm",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "excluUseAr",
+    "floor",
+    "jibun",
+    "ownershipGbn",
+    "sggCd",
+    "sggNm",
+    "slerGbn",
+    "umdNm"
+   ],
+   "sample": {
+    "aptNm": "청담 르엘",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "572,784",
+    "dealDay": "4",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "excluUseAr": "111.8014",
+    "floor": "16",
+    "jibun": "134-18",
+    "ownershipGbn": "입",
+    "sggCd": "11680",
+    "sggNm": "강남구",
+    "slerGbn": "개인",
+    "umdNm": "청담동"
+   },
+   "first": "200706",
+   "page_test": {
+    "asked": 5000,
+    "got": 1,
+    "total": 1
+   }
+  },
+  "rh": {
+   "name": "연립다세대 매매",
+   "ok": true,
+   "path": "RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2",
+   "total": 44,
+   "fields": [
+    "buildYear",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "excluUseAr",
+    "floor",
+    "houseType",
+    "jibun",
+    "landAr",
+    "mhouseNm",
+    "rgstDate",
+    "sggCd",
+    "slerGbn",
+    "umdNm"
+   ],
+   "sample": {
+    "buildYear": "1993",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "36,000",
+    "dealDay": "31",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "excluUseAr": "36.75",
+    "floor": "2",
+    "houseType": "다세대",
+    "jibun": "1176-1",
+    "landAr": "16.88",
+    "mhouseNm": "삼우파크",
+    "rgstDate": "25.02.28",
+    "sggCd": "11680",
+    "slerGbn": "개인",
+    "umdNm": "개포동"
+   },
+   "alt": {
+    "RTMSDataSvcRHTrade2": 44,
+    "RTMSDataSvcRHTrade": "결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceRespon"
+   },
+   "first": "200601",
+   "page_test": {
+    "asked": 5000,
+    "got": 159,
+    "total": 159
+   }
+  },
+  "rh_rent": {
+   "name": "연립다세대 전월세",
+   "ok": true,
+   "path": "RTMSDataSvcRHRent/getRTMSDataSvcRHRent",
+   "total": 581,
+   "fields": [
+    "buildYear",
+    "contractTerm",
+    "contractType",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "deposit",
+    "excluUseAr",
+    "floor",
+    "houseType",
+    "jibun",
+    "mhouseNm",
+    "monthlyRent",
+    "preDeposit",
+    "preMonthlyRent",
+    "sggCd",
+    "umdNm",
+    "useRRRight"
+   ],
+   "sample": {
+    "buildYear": "2022",
+    "contractTerm": "",
+    "contractType": "",
+    "dealDay": "21",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "deposit": "2,000",
+    "excluUseAr": "21.23",
+    "floor": "4",
+    "houseType": "다세대",
+    "jibun": "57-1",
+    "mhouseNm": "하우트리스",
+    "monthlyRent": "120",
+    "preDeposit": "",
+    "preMonthlyRent": "",
+    "sggCd": "11680",
+    "umdNm": "논현동",
+    "useRRRight": ""
+   },
+   "first": "201101",
+   "page_test": {
+    "asked": 5000,
+    "got": 498,
+    "total": 498
+   }
+  },
+  "sh": {
+   "name": "단독/다가구 매매",
+   "ok": true,
+   "path": "RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade",
+   "total": 5,
+   "fields": [
+    "buildYear",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "houseType",
+    "jibun",
+    "plottageAr",
+    "sggCd",
+    "slerGbn",
+    "totalFloorAr",
+    "umdNm"
+   ],
+   "sample": {
+    "buildYear": "1974",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "1,520,000",
+    "dealDay": "29",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 마포구",
+    "houseType": "단독",
+    "jibun": "2**",
+    "plottageAr": "463.5",
+    "sggCd": "11680",
+    "slerGbn": "개인",
+    "totalFloorAr": "324.69",
+    "umdNm": "논현동"
+   },
+   "first": "200511",
+   "page_test": {
+    "asked": 5000,
+    "got": 25,
+    "total": 25
+   }
+  },
+  "sh_rent": {
+   "name": "단독/다가구 전월세",
+   "ok": true,
+   "path": "RTMSDataSvcSHRent/getRTMSDataSvcSHRent",
+   "total": 469,
+   "fields": [
+    "buildYear",
+    "contractTerm",
+    "contractType",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "deposit",
+    "houseType",
+    "monthlyRent",
+    "preDeposit",
+    "preMonthlyRent",
+    "sggCd",
+    "totalFloorAr",
+    "umdNm",
+    "useRRRight"
+   ],
+   "sample": {
+    "buildYear": "",
+    "contractTerm": "",
+    "contractType": "",
+    "dealDay": "11",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "deposit": "1,000",
+    "houseType": "다가구",
+    "monthlyRent": "140",
+    "preDeposit": "",
+    "preMonthlyRent": "",
+    "sggCd": "11680",
+    "totalFloorAr": "35",
+    "umdNm": "역삼동",
+    "useRRRight": ""
+   },
+   "first": "201101",
+   "page_test": {
+    "asked": 5000,
+    "got": 465,
+    "total": 465
+   }
+  },
+  "offi": {
+   "name": "오피스텔 매매",
+   "ok": true,
+   "path": "RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade",
+   "total": 86,
+   "fields": [
+    "buildYear",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "excluUseAr",
+    "floor",
+    "jibun",
+    "offiNm",
+    "sggCd",
+    "sggNm",
+    "slerGbn",
+    "umdNm"
+   ],
+   "sample": {
+    "buildYear": "2018",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "27,000",
+    "dealDay": "30",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "excluUseAr": "22.001",
+    "floor": "8",
+    "jibun": "186-13",
+    "offiNm": "메트하임",
+    "sggCd": "11680",
+    "sggNm": "강남구",
+    "slerGbn": "개인",
+    "umdNm": "개포동"
+   },
+   "first": "200601",
+   "page_test": {
+    "asked": 5000,
+    "got": 163,
+    "total": 163
+   }
+  },
+  "offi_rent": {
+   "name": "오피스텔 전월세",
+   "ok": true,
+   "path": "RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent",
+   "total": 289,
+   "fields": [
+    "buildYear",
+    "contractTerm",
+    "contractType",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "deposit",
+    "excluUseAr",
+    "floor",
+    "jibun",
+    "monthlyRent",
+    "offiNm",
+    "preDeposit",
+    "preMonthlyRent",
+    "sggCd",
+    "sggNm",
+    "umdNm",
+    "useRRRight"
+   ],
+   "sample": {
+    "buildYear": "2014",
+    "contractTerm": "",
+    "contractType": "",
+    "dealDay": "25",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "deposit": "21,500",
+    "excluUseAr": "29.49",
+    "floor": "10",
+    "jibun": "662",
+    "monthlyRent": "15",
+    "offiNm": "강남 지웰홈스",
+    "preDeposit": "",
+    "preMonthlyRent": "",
+    "sggCd": "11680",
+    "sggNm": "강남구",
+    "umdNm": "자곡동",
+    "useRRRight": ""
+   },
+   "first": "201101",
+   "page_test": {
+    "asked": 5000,
+    "got": 278,
+    "total": 278
+   }
+  },
+  "land": {
+   "name": "토지 매매",
    "ok": false,
-   "error": "형식1: 결과코드 04 HTTP 에러",
-   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>HTTP_ERROR</errMsg>\n  <returnAuthMsg>HTTP 에러</returnAuthMsg>\n  <returnReasonCode>04</returnReasonCode>\n</cmmMsgHeader>\n</OpenAPI_ServiceResponse>\n"
+   "path": "RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade",
+   "error": "RTMSDataSvcLandTrade 형식1: 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+   "body": "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header><body><items><item><buildYear>2003</buildYear><contractTerm> </contractTerm><contractType> </contractType><dealDay>27</dealDay><dealMonth>4</dealMonth><dealYear>2021"
+  },
+  "nrg": {
+   "name": "상업업무용 매매",
+   "ok": true,
+   "path": "RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade",
+   "total": 77,
+   "fields": [
+    "buildYear",
+    "buildingAr",
+    "buildingType",
+    "buildingUse",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "floor",
+    "jibun",
+    "landUse",
+    "plottageAr",
+    "sggCd",
+    "sggNm",
+    "shareDealingType",
+    "slerGbn",
+    "umdNm"
+   ],
+   "sample": {
+    "buildYear": "1998",
+    "buildingAr": "396.48",
+    "buildingType": "일반",
+    "buildingUse": "제2종근린생활",
+    "buyerGbn": "개인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "710,000",
+    "dealDay": "2",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "floor": "",
+    "jibun": "2*",
+    "landUse": "제2종일반주거",
+    "plottageAr": "280",
+    "sggCd": "11680",
+    "sggNm": "강남구",
+    "shareDealingType": "",
+    "slerGbn": "개인",
+    "umdNm": "청담동"
+   },
+   "first": "200601",
+   "page_test": {
+    "asked": 5000,
+    "got": 173,
+    "total": 173
+   }
+  },
+  "indu": {
+   "name": "공장·창고 등 매매",
+   "ok": true,
+   "path": "RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade",
+   "total": 2,
+   "fields": [
+    "buildYear",
+    "buildingAr",
+    "buildingType",
+    "buildingUse",
+    "buyerGbn",
+    "cdealDay",
+    "cdealType",
+    "dealAmount",
+    "dealDay",
+    "dealMonth",
+    "dealYear",
+    "dealingGbn",
+    "estateAgentSggNm",
+    "floor",
+    "jibun",
+    "landUse",
+    "plottageAr",
+    "sggCd",
+    "sggNm",
+    "shareDealingType",
+    "slerGbn",
+    "umdNm"
+   ],
+   "sample": {
+    "buildYear": "2017",
+    "buildingAr": "72.5",
+    "buildingType": "집합",
+    "buildingUse": "공장",
+    "buyerGbn": "법인",
+    "cdealDay": "",
+    "cdealType": "",
+    "dealAmount": "75,000",
+    "dealDay": "31",
+    "dealMonth": "10",
+    "dealYear": "2024",
+    "dealingGbn": "중개거래",
+    "estateAgentSggNm": "서울 강남구",
+    "floor": "2",
+    "jibun": "649",
+    "landUse": "준주거",
+    "plottageAr": "",
+    "sggCd": "11680",
+    "sggNm": "강남구",
+    "shareDealingType": "",
+    "slerGbn": "개인",
+    "umdNm": "자곡동"
+   },
+   "first": "200601",
+   "page_test": {
+    "asked": 5000,
+    "got": 2,
+    "total": 2
+   }
   }
  },
- "gunwi": {},
- "diag": {
-  "http 주소": "결과코드 04 HTTP 에러",
-  "기본 머리글": "결과코드 04 HTTP 에러",
-  "안내서 예시(11110·201512)": "결과코드 04 HTTP 에러",
-  "10줄": "결과코드 04 HTTP 에러",
-  "가짜 키": "결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <ret | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
-  "아파트 매매(상세 아님)": "결과코드 HTTP HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errMsg>   <ret | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
-  "공장·창고 매매": "결과코드 04 HTTP 에러 | <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>HTTP_ERROR</errMsg>   <returnAuthMsg>HTTP 에러</returnAuthMsg>   <re",
-  "같은 키로 관세청": "HTTP 200 <?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><response><header><resultCode>00</resultCode><resultMsg>정상서비스.</resultMsg></header><body><items"
- }
+ "codes": {
+  "강원": {
+   "old": "42110",
+   "new": "51110",
+   "until": "202306",
+   "tests": {
+    "42110_202212": 0,
+    "42110_202307": 0,
+    "51110_202212": 135,
+    "51110_202307": 310
+   },
+   "policy": "new"
+  },
+  "전북": {
+   "old": "45111",
+   "new": "52111",
+   "until": "202401",
+   "tests": {
+    "45111_202307": 0,
+    "45111_202402": 0,
+    "52111_202307": 320,
+    "52111_202402": 349
+   },
+   "policy": "new"
+  },
+  "군위": {
+   "old": "47720",
+   "new": "27720",
+   "until": "202307",
+   "tests": {
+    "47720_202301": 0,
+    "47720_202308": 0,
+    "27720_202301": 0,
+    "27720_202308": 0
+   },
+   "policy": "both"
+  },
+  "세종": {
+   "old": "44730",
+   "new": "36110",
+   "until": "201207",
+   "tests": {
+    "44730_201201": 0,
+    "44730_201208": 0,
+    "36110_201201": 58,
+    "36110_201208": 84
+   },
+   "policy": "new"
+  },
+  "미추홀": {
+   "old": "28170",
+   "new": "28177",
+   "until": "201807",
+   "tests": {
+    "28170_201801": 0,
+    "28170_201808": 0,
+    "28177_201801": 273,
+    "28177_201808": 307
+   },
+   "policy": "new"
+  },
+  "광주": {
+   "old": "29110",
+   "new": "12210",
+   "until": "202606",
+   "tests": {
+    "29110_202512": 0,
+    "29110_202607": 0,
+    "12210_202512": 126,
+    "12210_202607": 142
+   },
+   "policy": "new"
+  },
+  "전남": {
+   "old": "46110",
+   "new": "12110",
+   "until": "202606",
+   "tests": {
+    "46110_202512": 0,
+    "46110_202607": 0,
+    "12110_202512": 214,
+    "12110_202607": 205
+   },
+   "policy": "new"
+  },
+  "인천 중구·동구": {
+   "old": "28110",
+   "new": "28125",
+   "until": "202606",
+   "tests": {
+    "28110_202512": 0,
+    "28110_202607": 0,
+    "28125_202512": 80,
+    "28125_202607": 74
+   },
+   "policy": "new"
+  },
+  "인천 동구": {
+   "old": "28140",
+   "new": "28125",
+   "until": "202606",
+   "tests": {
+    "28140_202512": 0,
+    "28140_202607": 0,
+    "28125_202512": 80,
+    "28125_202607": 74
+   },
+   "policy": "new"
+  },
+  "인천 서구": {
+   "old": "28260",
+   "new": "28275",
+   "until": "202606",
+   "tests": {
+    "28260_202512": 0,
+    "28260_202607": 0,
+    "28275_202512": 269,
+    "28275_202607": 279
+   },
+   "policy": "new"
+  },
+  "부천": {
+   "old": "41190",
+   "new": "41192",
+   "until": "202312",
+   "tests": {
+    "41190_202306": 0,
+    "41190_202401": 0,
+    "41192_202306": 238,
+    "41192_202401": 209
+   },
+   "policy": "new"
+  },
+  "화성": {
+   "old": "41590",
+   "new": "41591",
+   "until": "202602",
+   "tests": {
+    "41590_202508": 0,
+    "41590_202603": 0,
+    "41591_202508": 85,
+    "41591_202603": 159
+   },
+   "policy": "new"
+  },
+  "창원": {
+   "old": "48120",
+   "new": "48121",
+   "until": "201007",
+   "tests": {
+    "48120_201001": 0,
+    "48120_201008": 0,
+    "48121_201001": 156,
+    "48121_201008": 109
+   },
+   "policy": "new"
+  },
+  "마산": {
+   "old": "48160",
+   "new": "48125",
+   "until": "201007",
+   "tests": {
+    "48160_201001": 0,
+    "48160_201008": 0,
+    "48125_201001": 251,
+    "48125_201008": 139
+   },
+   "policy": "new"
+  },
+  "진해": {
+   "old": "48190",
+   "new": "48129",
+   "until": "201007",
+   "tests": {
+    "48190_201001": 0,
+    "48190_201008": 0,
+    "48129_201001": 348,
+    "48129_201008": 202
+   },
+   "policy": "new"
+  },
+  "여주": {
+   "old": "41730",
+   "new": "41670",
+   "until": "201309",
+   "tests": {
+    "41730_201303": 0,
+    "41730_201310": 0,
+    "41670_201303": 72,
+    "41670_201310": 74
+   },
+   "policy": "new"
+  },
+  "당진": {
+   "old": "44830",
+   "new": "44270",
+   "until": "201201",
+   "tests": {
+    "44830_201107": 0,
+    "44830_201202": 0,
+    "44270_201107": 299,
+    "44270_201202": 127
+   },
+   "policy": "new"
+  },
+  "청원": {
+   "old": "43710",
+   "new": "43111",
+   "until": "201407",
+   "tests": {
+    "43710_201401": 0,
+    "43710_201408": 0,
+    "43111_201401": 195,
+    "43111_201408": 168
+   },
+   "policy": "new"
+  },
+  "제주": {
+   "old": "50710",
+   "new": "50110",
+   "until": "200607",
+   "tests": {
+    "50710_200601": 0,
+    "50710_200608": 0,
+    "50110_200601": 183,
+    "50110_200608": 160
+   },
+   "policy": "new"
+  }
+ },
+ "sgg": 256
 }

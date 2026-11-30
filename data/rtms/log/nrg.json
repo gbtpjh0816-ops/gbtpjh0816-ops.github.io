@@ -1,16 +1,24 @@
 {
  "type": "nrg",
  "name": "상업업무용 매매",
- "mode": "update",
- "run": "2026-11-30T06:27:09.470890+09:00",
+ "mode": "full",
+ "run": "2026-12-01T01:57:21.505374+09:00",
  "first": "200601",
- "last": "202611",
+ "last": "202612",
  "page_rows": 1000,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "sgg": 256,
+ "calls": 9700,
+ "pairs_done": 9699,
+ "rows_new": 181958,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 04 HTTP 에러",
- "pairs_todo": 1660,
- "pairs_all": 8032
+ "stopped": "호출 한도(9700번)",
+ "pairs_todo": 56769,
+ "pairs_all": 64801,
+ "kept_old": [],
+ "coverage": {
+  "done": 17731,
+  "all": 64801,
+  "complete": false
+ },
+ "finished": "2026-12-01T03:25:17.225231+09:00"
 }
