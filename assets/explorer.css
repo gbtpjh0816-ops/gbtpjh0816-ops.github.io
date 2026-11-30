@@ -52,6 +52,7 @@
 .ex-q:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .ex-frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .ex-fsel { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--muted); min-width: 0; }
+.ex-fsel > span { white-space: nowrap; }
 .ex-fsel .ec-sel { max-width: 12em; }
 .ex-cnt { margin: 0 0 0 auto; font-size: 0.84rem; font-weight: 700; color: var(--accent); }
 .ex-dsl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -168,10 +169,15 @@
   .ex-panel { padding: 14px 12px 14px; border-radius: 14px; }
   .ex-opts { padding: 12px; }
   .ex-orow { gap: 10px 16px; }
+  .ex-per { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ex-per .qp-own { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .ex-per .qp-own .qp-l { grid-column: 1 / -1; }
+  .ex-per .qp-own .ec-sel { min-width: 0; width: 100%; }
   .ex-multi { grid-template-columns: minmax(0, 1fr); }
   .ex-mapgrid { grid-template-columns: minmax(0, 1fr); }
   .ex-cnt { margin-left: 0; width: 100%; }
-  .ex-fsel { flex: 1 1 calc(50% - 8px); }
+  .ex-fsel { flex: 1 1 100%; }
+  .ex-fsel > span { min-width: 4.6em; }
   .ex-fsel .ec-sel { max-width: none; flex: 1 1 auto; }
 }
 /* 휴대폰 전체 메뉴: 스마트 분석 아래 데이터 탐색기(파란 계열로 구분) */

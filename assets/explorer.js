@@ -489,7 +489,7 @@
   var PRESETS = [
     { id: 'apt', q: '경북과 대구의 아파트 가격 흐름 비교', d: '아파트 매매가격지수(2026년 6월=100)를 전국과 함께 월별로', org: '한국부동산원', v: 'line', o: { s: [['rm.sale_apt', '37'], ['rm.sale_apt', '22'], ['rm.sale_apt', '00']], p: 'p0' } },
     { id: 'expemp', q: '수출과 제조업 고용은 같이 움직였나', d: '경북 수출액과 제조업 종사자를 2016년 = 100 지수로', org: '관세청 · 국가데이터처', v: 'line', o: { s: [['trade.0', '37', 'T'], ['reg.mmc.1', '37', 'C']], x: 'idx', p: '2016-2025' } },
-    { id: 'cpirate', q: '물가와 금리의 20년', d: '소비자물가 상승률과 한국은행 기준금리를 한 축(%)에', org: '한국은행', v: 'line', o: { s: [['bok.cpi_yoy', '00'], ['bok.rate', '00']], p: 'p240' } },
+    { id: 'cpirate', q: '물가와 금리의 20년', d: '소비자물가 상승률과 한국은행 기준금리를 같은 축(%)에 월별로', org: '한국은행', v: 'line', o: { s: [['bok.cpi_yoy', '00'], ['bok.rate', '00']], p: 'p240' } },
     { id: 'sgg', q: '우리 시군구의 산업 구조는?', d: '구미시 주요 업종의 종사자 비중(전체 산업 = 100)', org: '고용노동부', v: 'bar', o: { s: [['reg.moel.1', '37050', 'C'], ['reg.moel.1', '37050', 'G'], ['reg.moel.1', '37050', 'F'], ['reg.moel.1', '37050', 'Q'], ['reg.moel.1', '37050', 'I']], x: 'share', v: 'bar', p: 'p0' } },
     { id: 'popdecl', q: '인구 감소 지역의 사업체 변화', d: '의성·청송·영양군과 경북 사업체 수를 2017년 = 100 지수로', org: '고용노동부', v: 'line', o: { s: [['reg.moel.0', '37520', '0'], ['reg.moel.0', '37530', '0'], ['reg.moel.0', '37540', '0'], ['reg.moel.0', '37', '0']], x: 'idx', p: 'p0' } },
     { id: 'gex', q: '5극3특 권역별 성장엔진 업종 집적도', d: '권역별 성장엔진 업종의 종사자·입지계수(산업테마 분석 화면)', org: '국가데이터처', v: 'map', h: '#analysis/theme/gex' },
@@ -528,7 +528,7 @@
   }
   function intro() {
     var w = el('div', 'ex-intro');
-    [['1', '자료 고르기', '경제·산업·인구·부동산·혁신·무역 ' + C.ds.length + '종에서 검색하고 + 로 넣기(최대 5개)'], ['2', '조건 정하기', '기간·단위(월~연)·값 변환(1년 전 대비·지수·누적·구성비)'], ['3', '보고 내려받기', '선·막대·표·17개 시도 지도, CSV·한글 보고서·링크 공유']].forEach(function (s) {
+    [['1', '자료 고르기', '경제·산업·인구·부동산·혁신·무역 ' + C.ds.length + '종에서 찾아 ‘그래프에 넣기’(최대 5개)'], ['2', '조건 정하기', '기간·단위(월~연)·값 변환(1년 전 대비·지수·누적·구성비)'], ['3', '보고 내려받기', '선·막대·표·17개 시도 지도, CSV·한글 보고서·링크 공유']].forEach(function (s) {
       var d = el('div', 'ex-step'); d.appendChild(el('span', 'ex-step-n', s[0])); var t = el('span'); t.appendChild(el('b', null, s[1])); t.appendChild(el('span', null, s[2])); d.appendChild(t); w.appendChild(d);
     });
     return w;
@@ -571,7 +571,7 @@
     B.cat.textContent = '';
     var h = el('div', 'ex-sec-h'); h.appendChild(el('h3', null, '자료 찾기'));
     var nS = C.ds.reduce(function (a, d) { return a + (d.n || 1); }, 0);
-    h.appendChild(el('p', null, '사이트가 공개하는 통계 ' + C.ds.length + '종(지역·업종·품목별 계열 ' + fmt(nS) + '개)입니다. + 를 누르면 그래프에 넣습니다(최대 ' + MAXS + '개).'));
+    h.appendChild(el('p', null, '사이트가 공개하는 통계 ' + C.ds.length + '종(지역·업종·품목별 계열 ' + fmt(nS) + '개)입니다. ‘그래프에 넣기’를 누르면 위 그래프에 더해집니다(최대 ' + MAXS + '개).'));
     B.cat.appendChild(h);
     var bar = el('div', 'ex-find ec-cond'); B.cat.appendChild(bar);
     var srow = el('div', 'ex-srow'), lab = el('label', 'ex-q'); lab.appendChild(svgUse('i-search'));
@@ -643,7 +643,7 @@
     if (!st.s.length) {
       var e = el('div', 'ex-empty'); e.appendChild(svgUse('i-chart'));
       var t = el('div'); t.appendChild(el('b', null, '그래프 만들기'));
-      t.appendChild(el('span', null, '위 질문을 누르거나 아래 자료 찾기에서 + 를 누르면 여기에 그래프가 만들어집니다. 같은 자료를 지역·업종만 바꿔 최대 5개까지 견줄 수 있습니다.'));
+      t.appendChild(el('span', null, '위 질문을 누르거나 아래 자료 찾기에서 ‘그래프에 넣기’를 누르면 여기에 그래프가 만들어집니다. 같은 자료를 지역·업종만 바꿔 최대 5개까지 견줄 수 있습니다.'));
       e.appendChild(t); B.build.appendChild(e); return;
     }
     var wrap = el('section', 'ex-panel'); B.build.appendChild(wrap);
