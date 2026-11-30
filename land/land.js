@@ -1461,7 +1461,9 @@
     if (PF[path]) return PF[path];
     PF[path] = getJSON(POI_BASE + path).then(function (d) {
       var c = {}; (d.cols || []).forEach(function (x, i) { c[x] = i; });
-      PFR[path] = (d.rows || []).map(function (r) { return { cat: cat, n: r[c.name], lat: +r[c.lat], lng: +r[c.lng], sub: c.sub != null ? r[c.sub] : '', addr: c.addr != null ? r[c.addr] : '', lv: c.level != null ? r[c.level] : '', line: c.line != null ? r[c.line] : '' }; }).filter(function (p) { return isFinite(p.lat) && isFinite(p.lng); });
+      // 상가 분류처럼 주소를 줄여 둔 파일(index.json cats.<분류>.addr === 'short')은 시군구 이름을 앞에 붙여 전체 주소로
+      var pre = (PIX.cats[cat] || {}).addr === 'short' && sgg && PIX.sgg[sgg] && PIX.sgg[sgg].n ? PIX.sgg[sgg].n + ' ' : '';
+      PFR[path] = (d.rows || []).map(function (r) { var a = c.addr != null ? r[c.addr] : ''; return { cat: cat, n: r[c.name], lat: +r[c.lat], lng: +r[c.lng], sub: c.sub != null ? r[c.sub] : '', addr: a && pre && a.indexOf(pre.trim()) !== 0 ? pre + a : a, lv: c.level != null ? r[c.level] : '', line: c.line != null ? r[c.line] : '' }; }).filter(function (p) { return isFinite(p.lat) && isFinite(p.lng); });
       return PFR[path];
     }, function () { PFR[path] = []; return []; });
     return PF[path];
@@ -1549,13 +1551,19 @@
             em.appendChild(el('b', null, '직선거리 ' + distTxt(r.d))); em.appendChild(el('br')); em.appendChild(document.createTextNode('500m ' + r.n5 + ' · 1km ' + r.n10 + '곳'));
             row.style.cursor = 'pointer'; row.title = '지도에서 보기';
             row.addEventListener('click', function () { map.panTo(new kakao.maps.LatLng(r.best.lat, r.best.lng)); infoPop(r.best, r.best.n, [ci.nm + (r.best.sub ? ' · ' + r.best.sub : ''), r.best.addr, '직선거리 ' + distTxt(r.d)], '자료: ' + ci.src); });
-          } else { row.appendChild(el('span', null, '직선거리 5km 안에 없음')); em.appendChild(document.createTextNode('500m 0 · 1km 0곳')); }
+          } else {
+            var gap = (PIX.cats[r.cat] || {}).gaps; // 원자료에 이 시군구 자료가 거의 없는 분류(예: 버스정류장)는 '없음'이라 하지 않는다
+            if (gap && P.sgg && gap[P.sgg] != null) { row.appendChild(el('span', null, '원자료에 이 시군구 자료가 거의 없음')); em.appendChild(document.createTextNode('확인 불가')); }
+            else { row.appendChild(el('span', null, '직선거리 5km 안에 없음')); em.appendChild(document.createTextNode('500m 0 · 1km 0곳')); }
+          }
           row.appendChild(em); list.appendChild(row);
         });
         hold.appendChild(list);
         var nf = el('div', 'tblfoot'); nf.appendChild(csvBtn('CSV 내려받기', function () { return (P.name || P.addr) + '_주변_생활시설'; }, function () { return ['분류', '종류', '가장 가까운 곳', '세부', '주소', '직선거리(m)', '500m 안(곳)', '1km 안(곳)']; }, function () { return res.map(function (r) { var ci = catInfo(r.cat); return [ci.g, ci.nm, r.best ? r.best.n : '', r.best ? r.best.sub : '', r.best ? r.best.addr : '', r.best ? Math.round(r.d) : '', r.n5, r.n10]; }); })); hold.appendChild(nf);
         var srcs = {}; cats.forEach(function (k) { var ci = catInfo(k); if (ci.src) srcs[ci.src + (ci.asof ? '(' + ci.asof + ' 기준)' : '')] = 1; });
         hold.appendChild(el('p', 'src', '자료: ' + Object.keys(srcs).join(' · ') + ' · 거리는 두 점 사이 직선거리(걷는 길이 아님)'));
+        var notes = cats.map(function (k) { var c2 = PIX.cats[k] || {}; return c2.note ? catInfo(k).nm + ': ' + c2.note : ''; }).filter(Boolean);
+        if (notes.length) hold.appendChild(el('p', 'src', '참고 — ' + notes.join(' / ')));
       });
     });
   }
