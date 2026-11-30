@@ -310,7 +310,20 @@ def parse_name(name, emd):
 
 
 ROUNDS = {}
-LEAN = ["id", "kind", "prpt", "dsps", "use", "name", "sido", "sgg", "sgg5", "dong", "jibun", "road", "area", "appr", "minbid", "start", "end", "rnd", "fails", "status", "org"]  # 지도 파일(18MB 안)
+LEAN = ["id", "kind", "prpt", "dsps", "use", "name", "sido", "sgg", "sgg5", "dong", "jibun", "road", "area", "appr", "minbid", "start", "end", "rnd", "fails", "status", "org", "url"]  # 지도 파일(18MB 안)
+
+
+ONBID_DTL = "https://www.onbid.co.kr/op/cltrpbancinf/cltrdtl/CltrDtlController/mvmnCltrDtl.do"
+
+
+def onbid_url(r):
+    """온비드 물건 상세 화면 주소(온비드 화면이 물건을 열 때 쓰는 값 그대로: 부동산 화면 묶음 0001, 재산 구분, 물건·공고·공매·공매조건 번호).
+    번호가 하나라도 없으면 빈 값(화면은 온비드 첫 화면으로 보냄)."""
+    q = [("cltrScrnGrpCd", "0001"), ("cltrPrptDivCd", (r.get("prptDivCd") or "").strip()), ("onbidCltrno", (r.get("onbidCltrno") or "").strip()),
+         ("onbidPbancNo", (r.get("onbidPbancNo") or "").strip()), ("pbctNo", (r.get("pbctNo") or "").strip()), ("pbctCdtnNo", (r.get("pbctCdtnNo") or "").strip())]
+    if not all(v and re.fullmatch(r"\d+", v) for _, v in q):
+        return ""
+    return ONBID_DTL + "?" + "&".join("%s=%s" % kv for kv in q)
 
 
 def items_build(asof):
@@ -333,7 +346,7 @@ def items_build(asof):
     # fails 유찰 횟수, use 용도, area 면적. 지도는 fields 의 설명을 이름표로 그대로 보여 주므로 설명은 읽는 말로, 값도 읽을 수 있는 꼴로 둔다.
     cols = ["id", "cltr", "pbanc", "prpt", "dsps", "usgM", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "addr", "road",
             "landA", "bldA", "area", "appr", "minbid", "lrate", "start", "end", "rnd", "fails", "status", "bidm", "evc", "flags", "org", "rqst",
-            "win", "wrate", "wdt", "wbid"]
+            "win", "wrate", "wdt", "wbid", "url"]
     out = []
     for no, rs in by.items():
         if not no:
@@ -398,7 +411,7 @@ def items_build(asof):
                     STAT.get(r.get("pbctStatCd", ""), r.get("pbctStatNm", "")), bidm, "" if evc in ("-", "None") else evc, flags,
                     org_ok(r.get("orgNm")), org_ok(r.get("rqstOrgNm")),
                     num(w.get("scfbAmt")) if w else None, num(w.get("apslPrcCtrsScfbPrcRto")) if w else None, dt_txt(w.get("cltrOpbdDt"))[:10] if w else "",
-                    num(w.get("vldBddrNope")) if w else None])
+                    num(w.get("vldBddrNope")) if w else None, onbid_url(r)])
     ci = {k: i for i, k in enumerate(cols)}
     out.sort(key=lambda x: (SIDO_ORDER.index(x[ci["sido"]]) if x[ci["sido"]] in SIDO_ORDER else 99, x[ci["sgg5"]] or "", x[0]))
     fields = {"id": "물건관리번호", "cltr": "온비드 물건번호", "pbanc": "온비드 공고번호", "prpt": "재산 유형", "dsps": "처분 방식",
@@ -408,7 +421,7 @@ def items_build(asof):
               "area": "면적(㎡)", "appr": "감정가(원)", "minbid": "최저입찰가(원)", "lrate": "감정가 대비 최저입찰가(%)",
               "start": "입찰 시작", "end": "입찰 마감", "rnd": "공매 회차", "fails": "유찰 횟수", "status": "진행 상태", "bidm": "입찰 방식", "evc": "명도 책임",
               "flags": "특이 사항", "org": "공고 기관", "rqst": "의뢰 기관",
-              "win": "낙찰가(원)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일", "wbid": "유효 입찰자 수(명)"}
+              "win": "낙찰가(원)", "wrate": "감정가 대비 낙찰가율(%)", "wdt": "개찰일", "wbid": "유효 입찰자 수(명)", "url": "온비드 물건 상세 주소"}
     notes = {"name": "공고 그대로(소유자 등 개인을 가리키는 말이 있으면 비움)", "sido": "짧은 이름(경북 등)", "sgg5": "지번 고유번호(PNU) 앞 5자리(없으면 소재지 이름으로 찾음), 지금 시군구 코드로 맞춤",
              "bjd": "지번 고유번호(PNU) 앞 10자리(없으면 읍면동 이름으로 찾음)", "jibun": "지번 고유번호(PNU)에서 읽음(없으면 물건명에서 지번 꼴일 때만), 산은 '산 '", "dong": "읍면동(리가 있으면 '읍면 리')",
              "bjd_src": "", "addr": "물건상세 조회서비스, 받은 물건만",
