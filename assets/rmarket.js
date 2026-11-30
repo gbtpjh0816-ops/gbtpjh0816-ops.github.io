@@ -1,4 +1,4 @@
-/* 부동산 경기지표: 한국부동산원·국토교통부·국토연구원(국가통계포털)과 한국은행(경제통계시스템) 공식 통계로
+/* 부동산 경기지표: 한국부동산원·국토교통부(국가통계포털)과 한국은행(경제통계시스템) 공식 통계로
    주택 가격·지가·거래·공급(미분양·주택건설)·상업용 부동산·금융과 심리를 지역·유형별로 보여 준다.
    자료는 data/rmarket/*.json(tools/rmarket/build.py, 매달 자동 갱신). 해설 문장은 숫자의 크기·방향·순위·연속 기간만 적고 전망·투자 판단은 적지 않는다. window.GBM */
 (function () {
@@ -788,7 +788,7 @@
     KP.forEach(function (k) { var s = setOf(k[0], k[1]); if (s && (!newest || s.last > newest)) newest = s.last; });
     var hd = el('section', 'ec-hero rm-hero rm-ov');
     var ht = el('div', 'ec-hero-t');
-    ht.appendChild(el('p', 'ec-eyebrow', '부동산 경기지표 · ' + (newest ? ymL(newest) : '') + '까지 공표분 · 한국부동산원·국토교통부·국토연구원·한국은행'));
+    ht.appendChild(el('p', 'ec-eyebrow', '부동산 경기지표 · ' + (newest ? ymL(newest) : '') + '까지 공표분 · 한국부동산원·국토교통부·한국은행'));
     ht.appendChild(el('h3', null, nm + ' 부동산 경기, 공식 통계로 한눈에'));
     ht.appendChild(el('p', 'ec-hero-p', '주택 가격·지가·거래량·미분양·공실률·금리·심리의 가장 최근 공표 값입니다. 고른 지역 값이 없는 지표(금리·전망 지수 등 전국 통계)는 전국 값을 보여 줍니다. 칸을 누르면 그 분야 화면으로 갑니다.'));
     var pick = el('div', 'ec-reg rm-reg'); pick.appendChild(el('span', 'ec-bar-l', '지역'));
@@ -808,7 +808,7 @@
     });
     sb.appendChild(ul); hd.appendChild(sb);
     hd._read = sig.map(function (x) { return x.t.replace(/\*\*/g, ''); });
-    hd.appendChild(el('p', 'src', '자료: 한국부동산원 「전국주택가격동향조사」·「지가변동률조사」·「부동산거래현황」·「상업용부동산 임대동향조사」, 국토교통부 「미분양주택현황」, 국토연구원 「부동산시장 소비심리지수」, 한국주택금융공사 「주택구입부담지수」(국가통계포털), 한국은행 「예금은행 가중평균금리」·「소비자동향조사」(경제통계시스템). 변화는 화면이 공표 값으로 계산했습니다.'));
+    hd.appendChild(el('p', 'src', '자료: 한국부동산원 「전국주택가격동향조사」·「지가변동률조사」·「부동산거래현황」·「상업용부동산 임대동향조사」, 국토교통부 「미분양주택현황」(국가통계포털), 한국은행 「예금은행 지역별 가계대출」·「예금은행 가중평균금리」·「소비자동향조사」(경제통계시스템). 변화는 화면이 공표 값으로 계산했습니다.'));
     // 검증용: 신호 문장도 '그래프 읽기'와 같은 규칙으로 모아 둔다
     var gr = el('div', 'gi-read rm-sig-read'); gr.hidden = true; var gul = el('ul'); hd._read.forEach(function (t) { gul.appendChild(el('li', null, t)); }); gr.appendChild(gul); hd.appendChild(gr);
     body.appendChild(hd);
@@ -834,7 +834,7 @@
       k[3].forEach(function (m) { rows.push({ cells: ['　' + dWord(set, m, 0).replace(/[+−]?0(\.0+)?%?(p)?$/, '').replace(/보다 $/, '보다(차이)').trim(), lab(lt)].concat(cmp.map(function (r) { var v = valAt(meas(k[0], k[1], r, m), lt); return v == null ? '–' : (m === 'y1d' ? sg(v, set.d) + (set.uu === '%' ? '%p' : '') : mFmt(set, m)(v)); })) }); });
     });
     fullTable(cards, { title: rn(R0) + '·' + cmp.slice(1).map(rn).join('·') + ' 주요 지표 비교', sub: '지표마다 가장 최근 공표 시점의 값입니다. 지역 값이 공표되지 않는 지표는 –로 둡니다.', head: head, rows: rows,
-      srcText: '자료: 국가통계포털(한국부동산원·국토교통부·국토연구원·한국주택금융공사), 한국은행 경제통계시스템',
+      srcText: '자료: 국가통계포털(한국부동산원·국토교통부), 한국은행 경제통계시스템',
       csv: ['부동산_경기지표_한눈에_' + cmp.map(rn).join('_'), ['분야', '지표', '단위', '시점'].concat(cmp.map(rn)), function () {
         var out = [];
         KP.forEach(function (k) { var set = setOf(k[0], k[1]); if (!set) return; var ss = cmp.map(function (r) { return ser(k[0], k[1], r); }); csvRows(ss, set.p).forEach(function (x) { out.push([TABS.filter(function (y) { return y[0] === k[0]; })[0][1], set.nm, set.u || '', x[0]].concat(x.slice(1))); }); });
