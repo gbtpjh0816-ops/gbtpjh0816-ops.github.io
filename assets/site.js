@@ -1043,7 +1043,8 @@
       lab.appendChild(el('b', 'qc-v', o.label || ''));
       if (own) lab.appendChild(el('span', 'qc-own', '이 항목만 따로'));
       q.appendChild(lab);
-      var fields = (o.fields || []).filter(function (f) { return f && ((f.opts && f.opts.length) || f.optsOf || (f.type === 'period' && f.ts && f.ts.length)); });
+      (o.fields || []).forEach(function (f) { if (f && f.type === 'unit' && !f.opts) { f.opts = uopts(f.nat || 'M', f.only); f.label = f.label || '단위'; f.aria = f.aria || '시점 단위(월·분기·반기·연)'; f.v = ueff(f.v, f.nat, f.only); } });
+      var fields = (o.fields || []).filter(function (f) { return f && ((f.opts && (f.type === 'unit' ? f.opts.length > 1 : f.opts.length)) || f.optsOf || (f.type === 'period' && f.ts && f.ts.length)); });
       var vals = {}; fields.forEach(function (f) { vals[f.k] = f.v == null ? '' : String(f.v); });
       if (fields.length) {
         var tg = el('button', 'qc-t'); tg.type = 'button'; tg.appendChild(el('span', null, '조건 바꾸기')); tg.appendChild(S('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' }));
@@ -1060,12 +1061,17 @@
           if (!hit && s.options.length) { s.selectedIndex = 0; vals[fd.k] = s.value; }
           s.disabled = s.options.length < 2;
         };
+        var pers = [];
+        var mkPer = function (fd, pw) { // 기간 칸(단위를 바꾸면 그 단위에 맞는 빠른 단추로 다시 만든다)
+          pw.textContent = ''; if (fd.label) pw.appendChild(el('span', null, fd.label));
+          var pv = String(vals[fd.k] || ''), pm = /^p(\d+)$/.exec(pv), ab = pm ? [] : pv.split('-');
+          var w = period(pw, { ts: fd.ts, freq: fd.freq, a: ab[0], b: ab[1], pre: pm ? +pm[1] : null, presets: fd.presets, range: fd.range, compact: true, u: fd.uk ? vals[fd.uk] : fd.u,
+            onChange: function (v) { vals[fd.k] = v.pre != null ? 'p' + v.pre : v.a + '-' + v.b; } });
+          if (w) { var g = w.get(); vals[fd.k] = g.pre != null ? 'p' + g.pre : g.a + '-' + g.b; }
+        };
         fields.forEach(function (fd) {
           if (fd.type === 'period') { // 기간: 빨리 고르기 + 시작·끝 + 두 손잡이 막대(값은 'p60'처럼 빠른 단추, 또는 '202101-202610')
-            var pw = el('div', 'qc-i qc-per'); if (fd.label) pw.appendChild(el('span', null, fd.label));
-            var pv = String(fd.v || ''), pm = /^p(\d+)$/.exec(pv), ab = pm ? [] : pv.split('-');
-            period(pw, { ts: fd.ts, freq: fd.freq, a: ab[0], b: ab[1], pre: pm ? +pm[1] : null, presets: fd.presets, range: fd.range, compact: true,
-              onChange: function (v) { vals[fd.k] = v.pre != null ? 'p' + v.pre : v.a + '-' + v.b; } });
+            var pw = el('div', 'qc-i qc-per'); pers.push([fd, pw]); mkPer(fd, pw);
             f.appendChild(pw); return;
           }
           var l = el('label', 'qc-i' + (fd.join ? ' join' : ''));
@@ -1077,6 +1083,7 @@
             var pk = fd.lo || fd.hi; // 시작·끝 연도: 거꾸로 고르면 짝을 같은 해로
             if (pk && sels[pk] && (fd.lo ? +vals[fd.k] > +vals[pk] : +vals[fd.k] < +vals[pk])) { vals[pk] = s.value; sels[pk].value = s.value; }
             fields.forEach(function (g) { if (g.optsOf && g !== fd) fill(g, sels[g.k]); });
+            if (fd.type === 'unit') pers.forEach(function (p) { if (p[0].uk === fd.k) mkPer(p[0], p[1]); });
           });
           l.appendChild(s); f.appendChild(l);
         });
@@ -1155,7 +1162,7 @@
     /* 기간 고르기(가장 짧은 기간 ~ 자료 전체): 빠른 단추 + 직접 고르기(시작·끝 칸과 두 손잡이 막대)
        o { ts: 시점 키 오름차순('YYYYMM'·'YYYYQn'·'YYYY'), freq: 'M'|'Q'|'Y', a, b: 지금 시작·끝 키, pre: 지금 빠른 단추 값(null이면 직접),
            presets: [[값, 이름]](없으면 주기에 맞춰), range(값) → [시작 칸, 끝 칸](없으면 끝에서 값만큼), onChange({a, b, pre}), compact: 카드 띠용 } */
-    function pkLab(k, f) { k = String(k); return f === 'M' ? k.slice(0, 4) + '.' + k.slice(4, 6) : f === 'Q' ? k.slice(0, 4) + '.' + k.slice(-1) + '분기' : k + '년'; }
+    function pkLab(k, f) { k = String(k); return f === 'M' ? k.slice(0, 4) + '.' + k.slice(4, 6) : f === 'Q' ? k.slice(0, 4) + '.' + (/^\d{6}$/.test(k) ? Math.ceil(+k.slice(4) / 3) : k.slice(-1)) + '분기' : f === 'H' ? k.slice(0, 4) + ' ' + (/^\d{6}$/.test(k) ? (+k.slice(4) <= 6 ? '상' : '하') : k.slice(-1) === '1' ? '상' : '하') + '반기' : k.slice(0, 4) + '년'; }
     function pkSpan(a, b, f) { if (a == null || b == null) return ''; if (String(a) === String(b)) return pkLab(a, f); return f === 'Y' ? a + '~' + b + '년' : pkLab(a, f) + '~' + pkLab(b, f); }
     function defPresets(f) {
       return f === 'M' ? [[3, '최근 3개월'], [6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '전체']]
@@ -1165,10 +1172,16 @@
     function period(parent, o) {
       var ts = (o.ts || []).map(String), n = ts.length, f = o.freq || 'M';
       if (!n) return null;
-      var P = (o.presets || defPresets(f)).filter(function (p) { return !p[0] || (o.range ? true : p[0] < n || p[0] === n); });
-      var rangeOf = o.range || function (v) { return v ? [Math.max(0, n - v), n - 1] : [0, n - 1]; };
+      var cu = o.u && UO.indexOf(o.u) > UO.indexOf(f) ? o.u : null; // 고른 단위가 자료 단위보다 길면 빠른 단추를 그 단위 경계에 맞춘다
+      var P = (o.presets || defPresets(f)).filter(function (p) { return !p[0] || (o.range || cu ? true : p[0] < n || p[0] === n); });
+      if (cu) P = upresets(P, cu, f);
+      var rangeOf = o.range || (cu ? urange(ts, cu, f) : function (v) { return v ? [Math.max(0, n - v), n - 1] : [0, n - 1]; });
       var ia = Math.max(0, ts.indexOf(String(o.a))), ib = ts.indexOf(String(o.b)); if (ib < 0) ib = n - 1; if (ia > ib) ia = ib;
       var pre = o.pre == null ? null : o.pre;
+      if (cu && pre != null && !P.some(function (p) { return +p[0] === +pre; })) { // 이 단위로는 시점이 하나뿐인 빠른 단추 → 그보다 긴 가장 짧은 단추
+        var up = P.filter(function (p) { return p[0] && p[0] >= pre; }).sort(function (a, b) { return a[0] - b[0]; })[0];
+        pre = up ? up[0] : 0;
+      }
       var w = el('div', 'qp' + (o.compact ? ' qp-c' : '')); w.setAttribute('role', 'group'); w.setAttribute('aria-label', '기간');
       var chipsEl = null, preSel = null;
       if (o.compact) {
@@ -1214,12 +1227,206 @@
       parent.appendChild(w);
       return { el: w, get: function () { return { a: ts[ia], b: ts[ib], pre: pre }; } };
     }
+    /* ───── 단위(월 → 분기 → 반기 → 연): 자료가 공표하는 가장 짧은 단위부터 연까지 ─────
+       묶는 방법(rule)은 화면마다 계열 정의에 적는다(화면이 짐작하지 않음).
+         'sum' 합계(거래량·금액·인허가 등 흐름) · 'end' 기말(잔액·재고·미분양 등 잔량) · 'avg' 평균(지수·금리·가격·비율)
+         'cum' 누적 변동률(월간 변동률의 (1+r) 곱 − 1) · 'yoy' 1년 전 대비 증감률(원계열 base 를 baseRule('avg'|'end')로 묶은 뒤 1년 전 같은 기간과 견줌)
+       자료 시점 키: 'YYYYMM'(월, 분기·반기 자료는 끝 달), 'YYYYQn', 'YYYYHn', 'YYYY'.
+       일부 달만 있는 기간(올해 1~9월 등)은 그대로 보이되 이름에 달을 적고(「2026년(1~9월)」), 1년 전과는 같은 달끼리만 견준다. */
+    var UN = { M: '월', Q: '분기', H: '반기', Y: '연' }, UO = 'MQHY', UM = { M: 1, Q: 3, H: 6, Y: 12 };
+    function units(nat, only) { var i = UO.indexOf(nat || 'M'); return UO.slice(i < 0 ? 0 : i).split('').filter(function (u) { return !only || only.indexOf(u) >= 0; }); }
+    function ueff(u, nat, only) { // 고른 단위 → 이 자료로 보일 수 있는 단위(자료보다 짧으면 자료 단위, 없는 단위면 그다음 긴 단위)
+      var L = units(nat, only); if (!L.length) return nat || 'M';
+      if (!u || UO.indexOf(u) < 0) return L[0];
+      for (var j = 0; j < L.length; j++) if (UO.indexOf(L[j]) >= UO.indexOf(u)) return L[j];
+      return L[L.length - 1];
+    }
+    function kp(k, nat) { // 시점 키 → {y, s: 그해 안 순번(자료 단위), e: 끝 달}
+      k = String(k); var m;
+      if ((m = /^(\d{4})(\d{2})$/.exec(k))) { var mo = +m[2]; return { y: +m[1], s: nat === 'Q' ? Math.ceil(mo / 3) : nat === 'H' ? (mo <= 6 ? 1 : 2) : mo, e: mo }; }
+      if ((m = /^(\d{4})\.?[Qq](\d)$/.exec(k))) return { y: +m[1], s: +m[2], e: 3 * m[2] };
+      if ((m = /^(\d{4})\.?[Hh](\d)$/.exec(k))) return { y: +m[1], s: +m[2], e: 6 * m[2] };
+      if ((m = /^(\d{4})$/.exec(k))) return { y: +m[1], s: 1, e: 12 };
+      return null;
+    }
+    function pOf(e, u) { return u === 'M' ? e : u === 'Q' ? Math.ceil(e / 3) : u === 'H' ? (e <= 6 ? 1 : 2) : 1; }
+    function slotsOf(q, u, nat) { var a = UM[u] * (q - 1) + 1, b = UM[u] * q, out = []; for (var s = 1; s <= 12 / UM[nat]; s++) { var e = s * UM[nat]; if (e >= a && e <= b) out.push(s); } return out; }
+    function pkey(y, q, u) { return u === 'M' ? y + (q < 10 ? '0' : '') + q : u === 'Q' ? y + 'Q' + q : u === 'H' ? y + 'H' + q : String(y); }
+    function plab(y, q, u) { return u === 'M' ? y + '년 ' + q + '월' : u === 'Q' ? y + '년 ' + q + '분기' : u === 'H' ? y + '년 ' + (q === 1 ? '상반기' : '하반기') : y + '년'; }
+    function slTxt(sl, nat, end) { // 자료가 있는 달(분기) → '1~9월', '10월 말'
+      var w = nat === 'Q' ? '분기' : nat === 'H' ? '반기' : '월', a = sl[0], b = sl[sl.length - 1];
+      if (nat === 'H') return (b === 1 ? '상반기' : '하반기') + (end ? ' 말' : '');
+      if (end) return b + w + ' 말';
+      return a === b ? a + w : sl.length === b - a + 1 ? a + '~' + b + w : sl.join('·') + w;
+    }
+    function rv(rule, a) {
+      if (!a.length) return null;
+      if (rule === 'sum') return a.reduce(function (x, y) { return x + y; }, 0);
+      if (rule === 'end') return a[a.length - 1];
+      if (rule === 'cum') return (a.reduce(function (x, y) { return x * (1 + y / 100); }, 1) - 1) * 100;
+      return a.reduce(function (x, y) { return x + y; }, 0) / a.length;
+    }
+    /* agg(s, o) o {nat, u, rule, base, baseRule, a, b(자료 시점 키, 그 안의 시점만 묶음)}
+       → {u, nat, rule, t:[기간 키], v, lab:[기간 이름], full, n, m:[기간 첫 달 번호(연×12+월−1)], pv:[전 기간 값(다 찬 기간끼리)], py:[1년 전 같은 기간(같은 달) 값], pyl} */
+    function agg(s, o) {
+      o = o || {};
+      var nat = o.nat || 'M', u = ueff(o.u, nat, o.only), rule = o.rule || 'avg', br = o.baseRule || 'avg';
+      var out = { u: u, nat: nat, rule: rule, baseRule: o.base ? br : null, t: [], v: [], lab: [], full: [], n: [], m: [], pv: [], py: [], pyl: [] };
+      if (!s || !s.t) return out;
+      var M = {}, B = {}, G = {}, order = [];
+      function put(map, ser) { (ser.t || []).forEach(function (k, i) { var p = kp(k, nat), x = ser.v[i]; if (p && x != null && isFinite(x)) map[p.y * 100 + p.s] = +x; }); }
+      put(M, s); if (o.base) put(B, o.base);
+      function pick(map, y, sl) { var a = []; for (var i = 0; i < sl.length; i++) { var x = map[y * 100 + sl[i]]; if (x == null) return null; a.push(x); } return a; }
+      function valAt(y, sl) {
+        if (!sl.length) return null;
+        if (rule === 'yoy') { var c = pick(B, y, sl), p = pick(B, y - 1, sl); if (!c || !p) return null; var pv = rv(br, p); return pv ? (rv(br, c) / pv - 1) * 100 : null; }
+        var a = pick(M, y, sl); return a ? rv(rule, a) : null;
+      }
+      var A = o.a != null ? kp(o.a, nat) : null, Z = o.b != null ? kp(o.b, nat) : null, ia = A ? A.y * 100 + A.s : -1, iz = Z ? Z.y * 100 + Z.s : 1e9;
+      Object.keys(M).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
+        if (id < ia || id > iz) return;
+        var y = Math.floor(id / 100), sl = id % 100, q = pOf(sl * UM[nat], u), gk = y * 100 + q;
+        if (!G[gk]) { G[gk] = { y: y, q: q, sl: [] }; order.push(gk); }
+        G[gk].sl.push(sl);
+      });
+      order.forEach(function (gk) {
+        var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = valAt(g.y, sl);
+        if (v == null) return;
+        var end = rule === 'end' || (rule === 'yoy' && br === 'end');
+        out.t.push(pkey(g.y, g.q, u)); out.v.push(v); out.full.push(full); out.n.push(sl.length);
+        out.lab.push(plab(g.y, g.q, u) + (full ? '' : '(' + slTxt(sl, nat, end) + ')'));
+        out.m.push(g.y * 12 + UM[u] * (g.q - 1));
+        var pq = g.q - 1, pyr = g.y; if (pq < 1) { pq = 12 / UM[u]; pyr--; }
+        out.pv.push(full && u !== 'Y' ? valAt(pyr, slotsOf(pq, u, nat)) : null);
+        out.py.push(valAt(g.y - 1, sl));
+        out.pyl.push(full ? plab(g.y - 1, g.q, u) : (g.y - 1) + '년 ' + slTxt(sl, nat, end));
+      });
+      return out;
+    }
+    function ruleLab(u, rule, br, bn) { // '분기 합계', '연말 기준', '연평균', '반기 누적 변동률'
+      if (u === 'M' || !u) return '';
+      var w = UN[u];
+      if (rule === 'sum') return (u === 'Y' ? '연간' : w) + ' 합계';
+      if (rule === 'end') return (u === 'Y' ? '연말' : w + '말') + ' 기준';
+      if (rule === 'cum') return (u === 'Y' ? '연간' : w) + ' 누적 변동률';
+      if (rule === 'yoy') return (br === 'end' ? (u === 'Y' ? '연말' : w + '말') + ' ' + (bn || '값') : (u === 'Y' ? '연평균' : w + ' 평균') + (bn ? ' ' + bn : '')) + '의 1년 전 대비';
+      return u === 'Y' ? '연평균' : w + ' 평균';
+    }
+    /* 카드 이름표: '분기 · 분기 합계', 계열마다 묶는 방법이 다르면 '분기 · 수출 분기 합계, 무역수지 분기 합계' */
+    function ulab(u, rules) {
+      if (!u || u === 'M') return '월';
+      var L = (rules || []).map(function (x) { return [x[0], ruleLab(u, x[1], x[2], x[3])]; }), d = {};
+      L.forEach(function (x) { d[x[1]] = 1; });
+      var ks = Object.keys(d).filter(Boolean);
+      return UN[u] + (ks.length === 1 ? ' · ' + ks[0] : ks.length ? ' · ' + L.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ') : '');
+    }
+    function uopts(nat, only) { return units(nat, only).map(function (u) { return [u, UN[u]]; }); }
+    /* 그래프 읽기(단위를 바꿨을 때): 기간마다 묶은 값으로 최근 기간·전 기간·1년 전 같은 기간·고른 기간 최고·최저
+       list [{name, A(agg 결과), d, unit, kind: 'amount'(증가·감소 %)|'price'(상승·하락 %)|'rate'(%p)|'index'(p)}], o {span, max} */
+    function ufmt(n, d) { return window.GBR ? window.GBR.fmt(n, d) : fmt(n, d); }
+    function urd(x, d) { var p = Math.pow(10, d || 0), a = Math.round(Math.abs(x) * p + 1e-9) / p; return x < 0 ? -a : a; }
+    function ukind(x) { return x.kind || (x.unit === '%' || x.A.rule === 'yoy' || x.A.rule === 'cum' ? 'rate' : x.A.rule === 'sum' || x.A.rule === 'end' ? 'amount' : 'price'); }
+    function uchg(kind, a, b, d, word, u) {
+      var J = window.GBR || { jo: function (w, x) { return w + x; } };
+      if (b == null) return '';
+      var bl = word + '(' + ufmt(b, d) + u + ')';
+      if ((kind === 'amount' || kind === 'price') && (b <= 0 || a < 0)) kind = 'diff'; // 0 이하 값끼리는 증감률 대신 차이
+      if (kind === 'amount' || kind === 'price') {
+        var p = (a / b - 1) * 100;
+        return urd(p, 1) === 0 ? J.jo(bl, '과', '와') + ' 같은 수준' : bl + ' 대비 ' + ufmt(Math.abs(p), 1) + '% ' + (p > 0 ? (kind === 'amount' ? '증가' : '상승') : (kind === 'amount' ? '감소' : '하락'));
+      }
+      var g = urd(urd(a, d) - urd(b, d), d);
+      if (kind === 'diff') return g === 0 ? J.jo(bl, '과', '와') + ' 같음' : bl + '보다 ' + ufmt(Math.abs(g), d) + u + ' ' + (g > 0 ? '증가' : '감소');
+      return g === 0 ? J.jo(bl, '과', '와') + ' 같음' : bl + '보다 ' + ufmt(Math.abs(g), d) + (kind === 'rate' ? '%p' : 'p') + ' ' + (g > 0 ? '상승' : '하락');
+    }
+    function uread(list, o) {
+      o = o || {};
+      var J = window.GBR, out = [];
+      if (!J) return out;
+      list.slice(0, o.max || 4).forEach(function (x, si) {
+        var A = x.A, n = A.v.length, d = x.d == null ? 1 : x.d, u = x.unit || '', kind = ukind(x), U = A.u;
+        if (!n) return;
+        var stepW = U === 'Q' ? '전 분기' : U === 'H' ? '전 반기' : U === 'M' ? '전월' : '전년', yW = U === 'Y' ? '전년' : U === 'M' ? '1년 전 같은 달' : '1년 전 같은 ' + UN[U];
+        var lf = -1; for (var i = n - 1; i >= 0; i--) if (A.full[i]) { lf = i; break; }
+        if (!A.full[n - 1]) { // 일부 달만 있는 마지막 기간: 1년 전 같은 달끼리만
+          var p0 = A.py[n - 1], s0 = A.lab[n - 1] + ' ' + J.jo(x.name, '은', '는') + ' **' + ufmt(A.v[n - 1], d) + u + '**';
+          out.push(p0 != null ? J.ro(s0) + ' ' + uchg(kind, A.v[n - 1], p0, d, '1년 전 같은 기간 ' + A.pyl[n - 1], u) : s0 + '임');
+        }
+        if (lf >= 0) {
+          var parts = [], s1 = A.lab[lf] + ' ' + J.jo(x.name, '은', '는') + ' **' + ufmt(A.v[lf], d) + u + '**';
+          if (U !== 'Y' && A.pv[lf] != null) parts.push(uchg(kind, A.v[lf], A.pv[lf], d, stepW, u));
+          if (A.py[lf] != null) parts.push(uchg(kind, A.v[lf], A.py[lf], d, yW, u));
+          parts = parts.filter(Boolean);
+          out.push(parts.length ? J.ro(s1) + ' ' + parts.join(', ') : s1 + '임');
+        }
+        if (si === 0) {
+          var F = []; for (var j = 0; j < n; j++) if (A.full[j]) F.push(j);
+          if (F.length >= 3) {
+            var ix = F[0], im = F[0];
+            F.forEach(function (j) { if (urd(A.v[j], d) > urd(A.v[ix], d)) ix = j; if (urd(A.v[j], d) < urd(A.v[im], d)) im = j; });
+            var part = A.full.filter(function (f) { return !f; }).length;
+            out.push('고른 기간(' + (o.span || '') + ') ' + (part ? '자료가 다 있는 ' + (U === 'Y' ? '해' : UN[U]) + ' ' + F.length + '개 가운데 ' : '') + x.name + ' 최고는 ' + A.lab[ix] + ' ' + ufmt(A.v[ix], d) + u + ', 최저는 ' + A.lab[im] + ' ' + ufmt(A.v[im], d) + u);
+          }
+        }
+      });
+      return out;
+    }
+    /* CSV(단위를 바꿨을 때): 첫 줄에 단위와 묶는 방법, 둘째 줄 열 이름, 그다음 기간마다 한 줄(자료 전체 기간) */
+    function ucsv(list, u) {
+      var ks = {}, lab = {}, maps = list.map(function (x) { var m = {}; x.A.t.forEach(function (k, i) { ks[k] = 1; lab[k] = x.A.lab[i]; m[k] = x.A.v[i]; }); return m; });
+      var head = ['단위: ' + UN[u] + ' · 묶는 방법: ' + list.map(function (x) { return x.name + ' ' + ruleLab(u, x.A.rule, x.A.baseRule, x.bn); }).join(', ') + ' · 일부 달만 있는 기간은 기간 이름 뒤 괄호에 그 달을 적음'];
+      var rows = [['기간', '기간 이름'].concat(list.map(function (x) { return x.name + (x.unit ? '(' + x.unit + ')' : ''); }))];
+      Object.keys(ks).sort().forEach(function (k) { rows.push([k, lab[k]].concat(maps.map(function (m) { return m[k] == null ? '' : Math.round(m[k] * 10000) / 10000; }))); });
+      return { head: head, rows: rows };
+    }
+    /* 자동 검증용 기록(카드마다): 화면이 쓴 원계열과 묶는 방법 → tools/check/verify_readings.py 가 따로 묶어 해설을 다시 만든다 */
+    function ureg(card, x, span) {
+      if (!card) return;
+      var R = card.__gbqu || (card.__gbqu = { span: span || '', s: [] });
+      if (span) R.span = span;
+      R.s.push({ name: x.name, u: x.A.u, nat: x.A.nat, rule: x.A.rule, br: x.A.baseRule, d: x.d == null ? 1 : x.d, unit: x.unit || '', kind: ukind(x), t: x.src.t, v: x.src.v, bt: x.base ? x.base.t : null, bv: x.base ? x.base.v : null, a: x.a || null, b: x.b || null });
+    }
+    function u0() { var m = /[?&#/]u=([MQHY])(?![A-Za-z])/.exec(location.search + location.hash); return m ? m[1] : ''; } // 주소에 적힌 단위(공유 링크·자동 검증)
+    /* 화면 조건 줄의 단위 고르기: o {v, nat, only, onChange(u)} */
+    function ubar(parent, o) {
+      var l = el('label', 'q-unit'); l.appendChild(el('span', 'ec-bar-l', '단위'));
+      var s = el('select', 'ec-sel'); s.setAttribute('aria-label', '시점 단위(월·분기·반기·연)');
+      uopts(o.nat || 'M', o.only).forEach(function (x) { var op = new Option(x[1], x[0]); if (x[0] === ueff(o.v, o.nat, o.only)) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { if (o.onChange) o.onChange(s.value); });
+      l.appendChild(s); parent.appendChild(l);
+      return s;
+    }
+    /* 단위에 맞춘 빠른 단추: 고른 단위로 2개 시점 이상 되는 것만(월 3개월·분기 6개월·반기 1년·연 3년부터) */
+    function upresets(P, u, freq) {
+      var k = UM[u] / UM[freq || 'M'];
+      if (!k || k <= 1) return P;
+      return P.filter(function (p) { return !p[0] || (p[0] % k === 0 && p[0] / k >= 2); });
+    }
+    function upre(pre, P, u, freq) { // 빠른 단추 값이 이 단위로는 시점 하나뿐이면 그보다 긴 가장 짧은 단추
+      if (pre == null || !u) return pre;
+      var L = upresets(P, u, freq); if (L.some(function (p) { return +p[0] === +pre; })) return pre;
+      var up = L.filter(function (p) { return p[0] && p[0] >= pre; }).sort(function (a, b) { return a[0] - b[0]; })[0];
+      return up ? up[0] : 0;
+    }
+    function urange(ts, u, freq) { // 빠른 단추 값(자료 단위 시점 수) → 고른 단위의 기간 경계에 맞춘 [시작 칸, 끝 칸]
+      var k = UM[u] / UM[freq || 'M'], n = ts.length;
+      return function (v) {
+        if (!v) return [0, n - 1];
+        if (!(k > 1)) return [Math.max(0, n - v), n - 1];
+        var L = kp(ts[n - 1], freq), q = pOf(L.e, u), y = L.y, cnt = v / k;
+        q -= cnt - 1; while (q < 1) { q += 12 / UM[u]; y--; }
+        var start = y * 100 + slotsOf(q, u, freq)[0];
+        for (var i = 0; i < n; i++) { var p = kp(ts[i], freq); if (p.y * 100 + p.s >= start) return [i, n - 1]; }
+        return [0, n - 1];
+      };
+    }
     function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
-      period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
+      period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
+      UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp };
   })();
   window.GBQ = GBQ;
 
