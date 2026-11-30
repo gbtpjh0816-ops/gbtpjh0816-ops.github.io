@@ -950,7 +950,10 @@ def main():
                         pg.goto("about:blank")
                         uc = visit(h, unit=un)
                         res["pages"].append(h + "[" + un + "]")
-                        scan(h + "[" + un + "]", uc, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else ({"sd": auc_ctx(), "auction": 1} if h.startswith("realty/auction") else None))
+                        if h.startswith("realty/auction"):
+                            scan(h + "[" + un + "]", uc, res, auc_last() or lm, {"sd": auc_ctx(), "auction": 1})
+                        else:
+                            scan(h + "[" + un + "]", uc, res, rt_last() or lm if h.startswith("realty") else lm, rt_ctx() if h.startswith("realty") else None)
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": h, "card": "", "why": "단위 %s 열기 실패: %s" % (un, str(e)[:120])})
                 pg.goto("about:blank")
