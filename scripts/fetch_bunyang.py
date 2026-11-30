@@ -8,7 +8,15 @@ GitHub 작업 환경에서 실행한다(인증키는 환경변수 DATA_GO_KR_KEY
   15057999 한국토지주택공사_분양임대공고별 상세정보 조회 서비스      apis.data.go.kr/B552555/lhLeaseNoticeDtlInfo1/getLeaseNoticeDtlInfo1
   15056765 한국토지주택공사 분양임대공고별 공급정보 조회 서비스      apis.data.go.kr/B552555/lhLeaseNoticeSplInfo1/getLeaseNoticeSplInfo1
 BUNYANG=probe 는 명세·응답 모양만 남긴다(data/raw/place/bunyang/probe.json).
+BUNYANG=run(기본 일): 받은 항목 이름 그대로 저장
+  청약홈  ch_<기능>.csv.gz   분양정보 5종(모집공고일이 최근 400일 안), 주택형별 상세 5종·경쟁률 6종·당첨가점·특별공급 신청현황(그 공고의 것만)
+  LH      lh_list.csv.gz     공고 목록(게시일 최근 400일 + 그 전 공고 가운데 마감 전·공고중·접수중·정정공고중)
+          lh_dtl.csv.gz      공고별 상세(일정·단지·계약 장소·첨부 등, 지금 진행 중인 공고만; 데이터셋 이름을 첫 열에)
+          lh_spl.csv.gz      공고별 공급정보(주택형·세대수·분양가·보증금·월임대료, 필지·예정가격 등, 진행 중인 공고만)
+          lh_labels.json     LH 응답의 데이터셋별 항목 한글 이름(응답의 …Nm 블록 그대로)
+  log.json                 부른 횟수·건수·받은 시각
 """
+import csv
 import gzip
 import io
 import json
@@ -329,6 +337,277 @@ def probe2():
     return {"calls": CALLS}
 
 
+# ───────── 매일 받기 ─────────
+# 청약홈 분양정보(상세) 기능 → (짧은 이름, 모집공고일 형식, 주택형별 상세 기능, 경쟁률 등 기능들)
+CH_OPS = [
+    ("getAPTLttotPblancDetail", "apt", "%Y-%m-%d", "getAPTLttotPblancMdl", ["getAPTLttotPblancCmpet", "getAptLttotPblancScore", "getAPTSpsplyReqstStus"]),
+    ("getUrbtyOfctlLttotPblancDetail", "urbty", "%Y-%m-%d", "getUrbtyOfctlLttotPblancMdl", ["getUrbtyOfctlLttotPblancCmpet"]),
+    ("getRemndrLttotPblancDetail", "remndr", "%Y-%m-%d", "getRemndrLttotPblancMdl", ["getRemndrLttotPblancCmpet", "getCancResplLttotPblancCmpet"]),
+    ("getPblPvtRentLttotPblancDetail", "pvtrent", "%Y%m%d", "getPblPvtRentLttotPblancMdl", ["getPblPvtRentLttotPblancCmpet"]),
+    ("getOPTLttotPblancDetail", "opt", "%Y%m%d", "getOPTLttotPblancMdl", ["getOPTLttotPblancCmpet"]),
+]
+CH_SHORT = {"getAPTLttotPblancMdl": "apt_mdl", "getUrbtyOfctlLttotPblancMdl": "urbty_mdl", "getRemndrLttotPblancMdl": "remndr_mdl",
+            "getPblPvtRentLttotPblancMdl": "pvtrent_mdl", "getOPTLttotPblancMdl": "opt_mdl", "getAPTLttotPblancCmpet": "apt_cmpet",
+            "getAptLttotPblancScore": "apt_score", "getAPTSpsplyReqstStus": "apt_spsply", "getUrbtyOfctlLttotPblancCmpet": "urbty_cmpet",
+            "getRemndrLttotPblancCmpet": "remndr_cmpet", "getCancResplLttotPblancCmpet": "canc_cmpet", "getPblPvtRentLttotPblancCmpet": "pvtrent_cmpet",
+            "getOPTLttotPblancCmpet": "opt_cmpet"}
+DAYS = int(os.environ.get("BUNYANG_DAYS", "400"))
+PER = 1000
+RUNLOG = {}
+
+
+def save_csv(name, rows, lead=()):
+    """행(사전) 목록 → name.csv.gz(UTF-8 BOM, 항목 이름 그대로, 처음 나온 순서). 같은 내용이면 다시 쓰지 않는다."""
+    head = list(lead)
+    for r in rows:
+        for k in r:
+            if k not in head:
+                head.append(k)
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(head)
+    for r in rows:
+        w.writerow(["" if r.get(k) is None else str(r.get(k)).replace("\r", "") for k in head])
+    data = ("﻿" + buf.getvalue()).encode("utf-8")
+    p = DIR / (name + ".csv.gz")
+    try:
+        if gzip.decompress(p.read_bytes()) == data:
+            return len(rows)
+    except OSError:
+        pass
+    with open(p, "wb") as f:
+        with gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as g:
+            g.write(data)
+    return len(rows)
+
+
+def ch_get(op, params):
+    svc = "ApplyhomeInfoCmpetRtSvc/v1/" if op in CH_CMPET else "ApplyhomeInfoDetailSvc/v1/"
+    for i in range(3):
+        st, j = call(CH, svc + op, params)
+        if isinstance(j, dict) and "data" in j:
+            return j
+        time.sleep(3 + 4 * i)
+    raise RuntimeError("%s %s %s" % (op, st, hide(str(j)[:300])))
+
+
+def ch_detail(op, fmt):
+    since = (NOW - timedelta(days=DAYS)).strftime(fmt)
+    rows, page = [], 1
+    while True:
+        j = ch_get(op, {"page": page, "perPage": PER, "cond[RCRIT_PBLANC_DE::GTE]": since})
+        d = j.get("data") or []
+        rows += d
+        if not d or len(rows) >= (j.get("matchCount") or 0) or page > 30:
+            break
+        page += 1
+    RUNLOG.setdefault("ch", {})[op] = {"since": since, "rows": len(rows), "match": j.get("matchCount"), "total": j.get("totalCount"), "pages": page}
+    return rows
+
+
+def hno(x):
+    try:
+        return int(str(x.get("HOUSE_MANAGE_NO") or "0"))
+    except ValueError:
+        return 0
+
+
+def ch_paged(op, want, fill_missing=False):
+    """주택형별·경쟁률 기능은 날짜 조건이 없다: 주택관리번호가 큰 것(최근)부터 쪽을 넘기며 필요한 공고 것만 남기고,
+    쪽의 가장 작은 번호가 필요한 번호보다 작아지면 멈춘다. 순서가 어긋나 빠진 공고는(주택형별만) 공고마다 따로 부른다."""
+    want = {str(w) for w in want if w}
+    if not want:
+        return []
+    lo = min(int(w) for w in want)
+    rows, page, seen_tot = [], 1, None
+    while True:
+        j = ch_get(op, {"page": page, "perPage": PER})
+        d = j.get("data") or []
+        seen_tot = j.get("totalCount")
+        rows += [r for r in d if str(r.get("HOUSE_MANAGE_NO")) in want]
+        if not d or min(hno(r) for r in d) < lo or page * PER >= (seen_tot or 0) or page > 80:
+            break
+        page += 1
+    got = {str(r.get("HOUSE_MANAGE_NO")) for r in rows}
+    miss = sorted(want - got)
+    extra = 0
+    if fill_missing and miss:
+        for w in miss[:400]:
+            j = ch_get(op, {"page": 1, "perPage": 200, "cond[HOUSE_MANAGE_NO::EQ]": w})
+            rows += j.get("data") or []
+            extra += 1
+    RUNLOG.setdefault("ch", {})[op] = {"rows": len(rows), "pages": page, "total": seen_tot, "want": len(want), "found_by_paging": len(got),
+                                      "missing_after_paging": len(miss), "single_calls": extra}
+    return rows
+
+
+def lh_get(path, params):
+    for i in range(3):
+        st, j = call(LH, path, params)
+        if isinstance(j, list):
+            return j
+        time.sleep(3 + 4 * i)
+    raise RuntimeError("%s %s %s" % (path, st, hide(str(j)[:300])))
+
+
+def lh_list_all():
+    """공고 목록: 게시일 최근 DAYS일(쪽 넘김) + 그 전에 게시돼 아직 마감 전·진행 중인 공고."""
+    t0 = NOW.strftime("%Y%m%d")
+    out, keys, q = [], set(), []
+
+    def take(items, tag):
+        n = 0
+        for it in items:
+            k = (it.get("PAN_ID"), it.get("CCR_CNNT_SYS_DS_CD"), it.get("UPP_AIS_TP_CD"), it.get("AIS_TP_CD"))
+            if k in keys:
+                continue
+            keys.add(k)
+            out.append(it)
+            n += 1
+        q.append([tag, len(items), n])
+
+    p = 1
+    while True:
+        j = lh_get("lhLeaseNoticeInfo1/lhLeaseNoticeInfo1", {"PG_SZ": PER, "PAGE": p, "PAN_ST_DT": (NOW - timedelta(days=DAYS)).strftime("%Y%m%d"), "PAN_ED_DT": t0})
+        it = lh_items(j)
+        take(it, "recent p%d" % p)
+        allc = int((it[0].get("ALL_CNT") if it else 0) or 0)
+        if not it or p * PER >= allc or p > 20:
+            break
+        p += 1
+    old_ed = (NOW - timedelta(days=DAYS + 1)).strftime("%Y%m%d")
+    j = lh_get("lhLeaseNoticeInfo1/lhLeaseNoticeInfo1", {"PG_SZ": PER, "PAGE": 1, "PAN_ST_DT": "20100101", "PAN_ED_DT": old_ed, "CLSG_ST_DT": t0, "CLSG_ED_DT": "99991231"})
+    it = lh_items(j)
+    # 마감일 조건이 먹지 않으면(전체가 나옴) 마감 전 것만 남긴다
+    take([x for x in it if (x.get("CLSG_DT") or "").replace(".", "") >= t0], "old clsg>=today (got %s)" % (it[0].get("ALL_CNT") if it else 0))
+    for ss in ("공고중", "접수중", "정정공고중"):
+        j = lh_get("lhLeaseNoticeInfo1/lhLeaseNoticeInfo1", {"PG_SZ": PER, "PAGE": 1, "PAN_ST_DT": "20100101", "PAN_ED_DT": old_ed, "PAN_SS": ss})
+        take(lh_items(j), "old " + ss)
+    RUNLOG.setdefault("lh", {})["list"] = {"rows": len(out), "queries": q}
+    return out
+
+
+def ymd(s):
+    """'2026.12.07', '20261207', '2026-12-07', '2026.12.07 10:00' → '20261207'(아니면 '')."""
+    m = re.search(r"(\d{4})[.\-]?(\d{2})[.\-]?(\d{2})", str(s or ""))
+    if not m or m.group(1) in ("9999",):
+        return "99991231" if m else ""
+    return m.group(1) + m.group(2) + m.group(3)
+
+
+LH_LIVE_SS = {"공고중", "접수중", "정정공고중"}
+
+
+def lh_dates(dtl):
+    """상세 응답 → 일정 칸에서 찾은 날짜(접수 끝·계약 끝 후보)."""
+    ends = []
+    for blk in dtl if isinstance(dtl, list) else []:
+        if not isinstance(blk, dict):
+            continue
+        for k, v in blk.items():
+            if not (k.startswith("dsSplScdl") and not k.endswith("Nm")) or not isinstance(v, list):
+                continue
+            for r in v:
+                for f in ("SBSC_ACP_CLSG_DT", "CTRT_ED_DT", "CLSG_DTTM", "PPR_ACP_CLSG_DT"):
+                    d = ymd(r.get(f))
+                    if d:
+                        ends.append(d)
+                for f in ("ACP_DTTM", "RQS_DTTM"):
+                    t = str(r.get(f) or "")
+                    if "~" in t:
+                        d = ymd(t.split("~")[-1])
+                        if d:
+                            ends.append(d)
+    return ends
+
+
+def lh_flat(resp, key):
+    """LH 응답(데이터셋 블록 목록) → 행 목록(데이터셋 이름·공고 열쇠를 앞에) + 한글 이름 블록."""
+    rows, labels = [], {}
+    for blk in resp if isinstance(resp, list) else []:
+        if not isinstance(blk, dict):
+            continue
+        for ds, v in blk.items():
+            if ds in ("dsSch", "resHeader") or not isinstance(v, list):
+                continue
+            if ds.endswith("Nm"):
+                if v and isinstance(v[0], dict):
+                    labels[ds[:-2]] = v[0]
+                continue
+            for i, r in enumerate(v):
+                if isinstance(r, dict):
+                    rows.append(dict({"PAN_ID": key[0], "CCR_CNNT_SYS_DS_CD": key[1], "UPP_AIS_TP_CD": key[2], "AIS_TP_CD": key[3], "SPL_INF_TP_CD": key[4], "DS": ds, "SEQ": i + 1}, **r))
+    return rows, labels
+
+
+def run():
+    DIR.mkdir(parents=True, exist_ok=True)
+    if not KEY:
+        raise SystemExit("DATA_GO_KR_KEY 없음")
+    t_start = datetime.now(KST)
+    files = {}
+    # 1) 청약홈
+    for op, short, fmt, mop, cops in CH_OPS:
+        det = ch_detail(op, fmt)
+        files["ch_" + short] = save_csv("ch_" + short, det)
+        want = {r.get("HOUSE_MANAGE_NO") for r in det}
+        files["ch_" + CH_SHORT[mop]] = save_csv("ch_" + CH_SHORT[mop], ch_paged(mop, want, fill_missing=True))
+        for cop in cops:
+            files["ch_" + CH_SHORT[cop]] = save_csv("ch_" + CH_SHORT[cop], ch_paged(cop, want))
+        print("CH", op, RUNLOG["ch"][op], flush=True)
+    # 2) LH 공고 목록 → 마감 전이거나 최근 150일 안에 마감한 공고는 상세를 보고(계약 일정), 진행 중이면 공급정보까지
+    lst = lh_list_all()
+    files["lh_list"] = save_csv("lh_list", lst)
+    t0 = NOW.strftime("%Y%m%d")
+    cut = (NOW - timedelta(days=150)).strftime("%Y%m%d")
+    cand = [x for x in lst if x.get("PAN_SS") in LH_LIVE_SS or not ymd(x.get("CLSG_DT")) or ymd(x.get("CLSG_DT")) >= cut]
+    dtl_rows, spl_rows, labels, live_n, err = [], [], {}, 0, []
+    for x in cand:
+        key = (x.get("PAN_ID"), x.get("CCR_CNNT_SYS_DS_CD"), x.get("UPP_AIS_TP_CD"), x.get("AIS_TP_CD"), x.get("SPL_INF_TP_CD"))
+        prm = {"SPL_INF_TP_CD": key[4], "CCR_CNNT_SYS_DS_CD": key[1], "PAN_ID": key[0], "UPP_AIS_TP_CD": key[2], "AIS_TP_CD": key[3]}
+        prm = {k: v for k, v in prm.items() if v not in (None, "")}
+        try:
+            d = lh_get("lhLeaseNoticeDtlInfo1/getLeaseNoticeDtlInfo1", prm)
+        except Exception as e:  # noqa: BLE001
+            err.append([key[0], "dtl", hide(e)[:160]])
+            continue
+        ends = lh_dates(d) + [ymd(x.get("CLSG_DT"))]
+        live = x.get("PAN_SS") in LH_LIVE_SS or max([e for e in ends if e] or [""]) >= t0
+        if not live:
+            continue
+        live_n += 1
+        r1, l1 = lh_flat(d, key)
+        dtl_rows += r1
+        for k, v in l1.items():
+            labels.setdefault("dtl:" + k, v)
+        try:
+            s = lh_get("lhLeaseNoticeSplInfo1/getLeaseNoticeSplInfo1", prm)
+            r2, l2 = lh_flat(s, key)
+            spl_rows += r2
+            for k, v in l2.items():
+                labels.setdefault("spl:" + k, v)
+        except Exception as e:  # noqa: BLE001
+            err.append([key[0], "spl", hide(e)[:160]])
+        time.sleep(0.05)
+    lead = ["PAN_ID", "CCR_CNNT_SYS_DS_CD", "UPP_AIS_TP_CD", "AIS_TP_CD", "SPL_INF_TP_CD", "DS", "SEQ"]
+    files["lh_dtl"] = save_csv("lh_dtl", dtl_rows, lead)
+    files["lh_spl"] = save_csv("lh_spl", spl_rows, lead)
+    lp = DIR / "lh_labels.json"
+    old = None
+    try:
+        old = json.loads(lp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    if labels and old != labels:
+        lp.write_text(json.dumps(labels, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
+    RUNLOG.setdefault("lh", {}).update(candidates=len(cand), live=live_n, dtl_rows=len(dtl_rows), spl_rows=len(spl_rows), errors=err[:30], n_err=len(err))
+    print("LH", json.dumps(RUNLOG["lh"], ensure_ascii=False)[:1500], flush=True)
+    log = {"run": t_start.isoformat(timespec="seconds"), "finished": datetime.now(KST).isoformat(timespec="seconds"), "days": DAYS,
+           "files": files, "calls": CALLS, "detail": RUNLOG}
+    (DIR / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"files": files, "calls": CALLS, "lh_live": live_n, "lh_err": len(err)}
+
+
 if __name__ == "__main__":
     mode = os.environ.get("BUNYANG", "probe")
-    print(probe() if mode == "probe" else probe2() if mode == "probe2" else "unknown mode")
+    print(probe() if mode == "probe" else probe2() if mode == "probe2" else run() if mode == "run" else "unknown mode")
