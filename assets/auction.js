@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var el = V.el;
-  var VER = '20261130b4';
+  var VER = '20261130b5';
   var A = null, IT = null, WN = null, AP = null, loading = null, K = null;
   var st = { sd: '경북', m: 'ra', sgg: '', q: '', qw: '', more: 100, moreW: 100, usgY: null, ld: 'm' };
   var SDN = { '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시', '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시', '울산': '울산광역시', '세종': '세종특별자치시',
@@ -282,8 +282,12 @@
     var go = function (IT) {
       body.textContent = '';
       var C = IT.cols, ix = {}; C.forEach(function (k, i) { ix[k] = i; });
-      var sd = sdQ, mine = IT.rows, sale = mine.filter(function (x) { return x[ix.dsps] === '매각'; }), sdn = (sd === '광주' || sd === '전남') ? '전남광주통합특별시' : fullSd(sd);
-      sub.textContent = sdn + '에서 온비드로 공매 중인 부동산 ' + K1.fmt(mine.length) + '건(' + IT.asof + ' 받음)입니다. 압류재산·국유재산·신탁 등 재산 유형을 모두 넣었고, 지번은 지번 고유번호(PNU)에서, 없으면 물건명에서 읽었습니다. 줄을 누르면 회차별 입찰 일정이 나옵니다. 입찰 일정·가격은 온비드에서 다시 확인하세요.' + (sd === '광주' || sd === '전남' ? ' 2026년 7월 통합 뒤 물건은 전남광주통합특별시로 모았습니다.' : '');
+      // 입찰 마감이 지난 물건(수의계약 가능 물건은 남김)과 끝난 물건은 목록에서 뺀다(지금 시각 기준, 한국 시각)
+      var kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+      var live = function (x) { var stt = String(x[ix.status] || ''); if (/입찰마감|개찰|낙찰|취소|중지|완료/.test(stt)) return false; if (stt === '수의계약가능') return true; var e = String(x[ix.end] || ''); return !e || e >= kst; };
+      var allRows = IT.rows, gone = allRows.filter(function (x) { return !live(x); }).length;
+      var sd = sdQ, mine = allRows.filter(live), sale = mine.filter(function (x) { return x[ix.dsps] === '매각'; }), sdn = (sd === '광주' || sd === '전남') ? '전남광주통합특별시' : fullSd(sd);
+      sub.textContent = sdn + '에서 온비드로 공매 중인 부동산 ' + K1.fmt(mine.length) + '건(' + IT.asof + ' 받음' + (gone ? ', 입찰 마감이 지난 ' + K1.fmt(gone) + '건 뺌' : '') + ')입니다. 압류재산·국유재산·신탁 등 재산 유형을 모두 넣었고, 지번은 지번 고유번호(PNU)에서, 없으면 물건명에서 읽었습니다. 줄을 누르면 회차별 입찰 일정이 나옵니다. 입찰 일정·가격은 온비드에서 다시 확인하세요.' + (sd === '광주' || sd === '전남' ? ' 2026년 7월 통합 뒤 물건은 전남광주통합특별시로 모았습니다.' : '');
       // 시군구 고르기
       var sgs = {}; mine.forEach(function (x) { var k = x[ix.sgg5] || '', nm = x[ix.sgg] || '미상'; sgs[k] = sgs[k] || { nm: nm, n: 0 }; sgs[k].n++; });
       var keys = Object.keys(sgs).sort(function (a, b) { return sgs[b].n - sgs[a].n || (a < b ? -1 : 1); });
@@ -326,6 +330,8 @@
         var lst = fl(); bd.textContent = '';
         lst.slice(0, shown).forEach(function (x) {
           var rr = el('tr', 'rt-row'); cells(x).forEach(function (v, i) { rr.appendChild(el('td', numC[i] ? 'num' : null, v == null ? '' : String(v))); }); bd.appendChild(rr);
+          var ou = ix.url != null && /^https:\/\/www\.onbid\.co\.kr\//.test(x[ix.url] || '') ? x[ix.url] : '';
+          if (ou) { var lc = rr.lastChild, la = el('a', 'rt-ob', '온비드 ↗'); la.href = ou; la.target = '_blank'; la.rel = 'noopener'; la.title = '온비드에서 이 물건 보기(새 창)'; la.addEventListener('click', function (e) { e.stopPropagation(); }); lc.appendChild(document.createTextNode(' ')); lc.appendChild(la); }
           rr.tabIndex = 0; rr.setAttribute('aria-expanded', 'false');
           var tog = function () {
             var nx = rr.nextSibling; if (nx && nx.className === 'rt-sub') { nx.remove(); rr.setAttribute('aria-expanded', 'false'); return; }
@@ -333,7 +339,7 @@
             td.appendChild(el('b', null, '회차별 입찰 일정(목록에 있는 회차 ' + K1.fmt(rd.length) + '개)'));
             var ul = el('ul'); rd.forEach(function (q) { ul.appendChild(el('li', null, (q[0] != null ? q[0] + '회차' : '회차 미상') + ' · ' + (q[1] || '?') + ' ~ ' + (q[2] || '?') + ' · 최저입찰가 ' + (q[3] == null ? '비공개' : won(q[3])) + (q[4] ? ' · ' + q[4] : ''))); });
             if (!rd.length) ul.appendChild(el('li', null, '회차 정보가 없습니다.'));
-            td.appendChild(ul); var ex = []; if (x[ix.bidm]) ex.push('입찰 방식 ' + x[ix.bidm]); if (x[ix.evc]) ex.push('명도 책임 ' + x[ix.evc]); if (x[ix.flags]) ex.push(x[ix.flags]); if (x[ix.org]) ex.push('공고 기관 ' + x[ix.org]); if (x[ix.rqst]) ex.push('의뢰 기관 ' + x[ix.rqst]); if (x[ix.road]) ex.push('도로명 ' + x[ix.road]);
+            td.appendChild(ul); if (ou) { var ob = el('a', 'btn rt-oblink', '온비드에서 이 물건 보기 ↗'); ob.href = ou; ob.target = '_blank'; ob.rel = 'noopener'; td.appendChild(ob); } var ex = []; if (x[ix.bidm]) ex.push('입찰 방식 ' + x[ix.bidm]); if (x[ix.evc]) ex.push('명도 책임 ' + x[ix.evc]); if (x[ix.flags]) ex.push(x[ix.flags]); if (x[ix.org]) ex.push('공고 기관 ' + x[ix.org]); if (x[ix.rqst]) ex.push('의뢰 기관 ' + x[ix.rqst]); if (x[ix.road]) ex.push('도로명 ' + x[ix.road]);
             if (ex.length) td.appendChild(el('p', null, ex.join(' · ')));
             sr.appendChild(td); bd.insertBefore(sr, rr.nextSibling); rr.setAttribute('aria-expanded', 'true');
           };
