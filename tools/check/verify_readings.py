@@ -19,6 +19,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rmarket_check as RMK  # noqa: E402  부동산 경기지표 화면 재계산 규칙
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("BASE", "http://127.0.0.1:8765/")
 OUT = ROOT / "data" / "check" / "readings.json"
@@ -28,9 +31,11 @@ PAGES = ["econ", "econ/region", "econ/prices", "analysis/00", "analysis/37", "an
 PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong", "analysis/smart"]
 PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc", "realty/auction"]  # 부동산 실거래(국토교통부, 전국), 공매(온비드)
 PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd", "sanhak/uni"]
+PAGES += ["rmarket", "rmarket/price", "rmarket/land", "rmarket/deal", "rmarket/supply", "rmarket/commercial", "rmarket/finance"]  # 부동산 경기지표(국가통계포털·한국은행)
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
-ECON_REGIONS = ["서울", "대구", "부산"]  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
+ECON_REGIONS = ["서울", "대구", "부산"]
+RM_REGIONS = ["22", "11", ("sgg",)]  # 부동산 경기지표: 기본(경북) 말고 더 볼 지역(대구·서울, 경북 시군구 하나)  # 지역 경기·금융·지역 물가 화면에서 기본(경북) 말고 더 볼 지역
 
 COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filter(c => c.offsetParent).map(c => {
   const h = c.querySelector('h4, h3'), g = c.querySelector('.gi-read');
@@ -961,6 +966,26 @@ def main():
                         scan(lab, pg.evaluate(COLLECT), res, rt_last() or lm, ctx)
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": rh, "card": "", "why": "유형·지역 선택 실패(%s, %s): %s" % (chip, sgg, e)})
+            if h.startswith("rmarket"):  # 부동산 경기지표: 화면 조회 줄에서 다른 시도·경북 시군구를 고르고 '조회'
+                for reg in RM_REGIONS:
+                    try:
+                        sel1 = ".rm-qbar .qf select:nth-of-type(1)"
+                        if reg[0] == "sgg":
+                            pg.select_option(sel1, "37")
+                            pg.wait_for_timeout(300)
+                            if not pg.query_selector(".rm-qbar .qf select:nth-of-type(2)"):
+                                continue
+                            opts = pg.eval_on_selector(".rm-qbar .qf select:nth-of-type(2)", "s => [...s.options].map(o => o.value).filter(Boolean)")
+                            if not opts:
+                                continue
+                            pg.select_option(".rm-qbar .qf select:nth-of-type(2)", opts[min(len(opts) - 1, 3)])
+                        else:
+                            pg.select_option(sel1, reg)
+                        pg.click(".rm-qbar .qbtn.primary")
+                        pg.wait_for_timeout(1500)
+                        scan(h + "(" + str(reg) + ")", pg.evaluate(COLLECT), res, lm)
+                    except Exception as e:  # noqa: BLE001
+                        res["warn"].append({"page": h, "card": "", "why": "지역 %s 선택 실패: %s" % (reg, str(e)[:120])})
             if h in ("econ/region", "econ/prices"):
                 for reg in ECON_REGIONS:
                     try:
@@ -1002,10 +1027,17 @@ def scan(page, cards, res, lm, rctx=None):
                 res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "빈 값이나 어색한 조사"}); continue
             for y, m in re.findall(r"(\d{4})년 (\d{1,2})월", line):
                 # 산학연 화면은 확인서 유효기간 종료일처럼 앞으로의 날짜가 원자료 값이라 이 점검에서 뺀다
+                if page.startswith("rmarket"):
+                    continue  # 부동산 경기지표는 아래 분기 점검과 함께 따로 본다
                 if t_of(y, m) > lm and not page.startswith(("analysis", "sanhak")):
                     res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "자료보다 늦은 달 %s" % t_of(y, m)})
+            if page.startswith("rmarket"):
+                for y, m, u in re.findall(r"(\d{4})년 (\d{1,2})(월|분기)", line):
+                    if RMK.tpos(y, m, u) > RMK.latest():
+                        res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "자료보다 늦은 시점 %s년 %s%s" % (y, m, u)})
             r1 = check_prices(line, errs, ctx) if page.startswith("econ/prices") else check_econ(line, errs) if page.startswith("econ") else \
-                check_auction(line, errs, rctx) if page.startswith("realty/auction") else check_realty(line, rctx, errs) if page.startswith("realty") else None
+                check_auction(line, errs, rctx) if page.startswith("realty/auction") else check_realty(line, rctx, errs) if page.startswith("realty") else \
+                RMK.check(line, ctx, errs) if page.startswith("rmarket") else None
             if r1 is False:
                 res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "; ".join(errs)}); continue
             okn, bad = check_rows(line, c["rows"])

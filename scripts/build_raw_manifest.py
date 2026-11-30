@@ -550,6 +550,7 @@ def updates():
         {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 26일·6일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
         {"what": "대학·산학협력: 대학알리미 학교 목록·지역별 공시 통계·산학협력 학교별 공시(한국대학교육협의회, 공공데이터포털 오픈API)", "how": A, "cycle": "매월 4일(학교별 값은 아직 받지 않은 이전 공시연도부터 하루 호출 한도 안에서 채우고, 남는 한도로 가장 최근 공시연도를 다시 받음)", "last": _date("data/raw/place/log_uni.json", "finished") if _date("data/raw/place/log_uni.json", "ok") else None},
+        {"what": "부동산 경기지표: 주택가격동향·지가·부동산거래·상업용 임대동향(한국부동산원), 미분양·주택건설실적(국토교통부), 주택 금융·전망(한국은행)", "how": A, "cycle": "매월 20일·29일", "last": _date("data/raw/rmarket/log.json", "finished")},
         {"what": "부동산 실거래가 12종(국토교통부, 전국 시군구)", "how": A, "cycle": ("가장 최근 달부터 거꾸로 받아 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일(최근 4개월 다시 받기)" if rt else "첫 자료는 국토교통부 서버에 인증키가 반영되는 대로(매시 확인) 가장 최근 달부터 받기 시작, 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일"), "last": rt},
         {"what": "공매(한국자산관리공사 온비드): 진행 중인 부동산 물건·입찰 결과·입찰 통계(오픈API), 지역별·용도별 통계(파일)", "how": A, "cycle": "매일(입찰 결과·통계), 매주 월요일(물건 목록 전체·통계 파일)", "last": _date("data/rtms/auction.json", "built")},
         {"what": "아파트 매매가격지수(한국부동산원 전국주택가격동향조사, 국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/rtms/hpi.json", "built")},
@@ -559,6 +560,45 @@ def updates():
         {"what": "상장기업 본사 소재지(금융감독원 전자공시 기업개황)", "how": M, "cycle": "수시 반영", "last": "2026년 11월 자료"},
         {"what": "전국 등록공장 현황(한국산업단지공단)", "how": M, "cycle": "공단이 해마다 내는 파일을 확인해 반영", "last": "2024년 12월 31일 기준"},
     ]
+
+
+RM_TAB = [("price", ("DT_30404_", "DT_40803_")), ("land", ("DT_PLCAHTUSE",)), ("deal", ("DT_408_2006_",)), ("supply", ("DT_MLTM_",)), ("commercial", ("DT_40801_",))]
+
+
+def rmarket_files():
+    """부동산 경기지표(tools/rmarket): 국가통계포털 원자료 표마다 한 줄, 한국은행 계열은 한 파일."""
+    out, d = [], ROOT / "data" / "raw" / "rmarket"
+    if not d.exists():
+        return out
+    for p in sorted(d.glob("kosis_*_meta.json")):
+        try:
+            m = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        g = p.with_name(p.name.replace("_meta.json", ".csv.gz"))
+        if not g.exists():
+            continue
+        n, head, per = period(g)
+        if n < 1:
+            continue
+        org = {"408": "한국부동산원", "116": "국토교통부"}.get(m.get("org"), "국가통계포털")
+        tab = next((t for t, pre in RM_TAB if m["tbl"].startswith(pre)), "")
+        rng = m.get("range") or ["", ""]
+        if m.get("prd") == "M" and len(rng[0]) == 6:
+            per = "%s년 %d월~%s년 %d월" % (rng[0][:4], int(rng[0][4:]), rng[1][:4], int(rng[1][4:]))
+        elif m.get("prd") == "Q" and len(rng[0]) == 6:
+            per = "%s년 %d분기~%s년 %d분기" % (rng[0][:4], int(rng[0][4:]), rng[1][:4], int(rng[1][4:]))
+        objs = " · ".join("%s %d개" % (o[1], o[2]) for o in m.get("objs") or [])
+        out.append({"path": str(g.relative_to(ROOT)), "org": org, "stat": m.get("tbl_nm") or m.get("desc"), "scope": "통계표 " + m["tbl"] + " · " + objs + " · 국가통계포털 원자료(한 줄에 값 하나)",
+                    "period": per, "rows": n, "cols": len(head), "bytes": g.stat().st_size, "name": "국가통계포털_" + g.name[len("kosis_"):-len(".csv.gz")], "grp": "부동산", "lic": LIC_KOSIS,
+                    "url": kosis_url(m["tbl"], m.get("org")), "page": "#rmarket/" + tab if tab else "#rmarket", "page_name": "부동산 경기지표", "sub": "부동산 경기지표"})
+    e = d / "ecos_long.csv.gz"
+    if e.exists():
+        n, head, per = period(e)
+        out.append({"path": str(e.relative_to(ROOT)), "org": "한국은행", "stat": "경제통계시스템(ECOS) 주택담보대출 금리·주택관련대출 잔액·주택가격전망CSI", "scope": "전국·시도(권역) 월별 · 받은 값 그대로(한 줄에 값 하나)",
+                    "period": per, "rows": n, "cols": len(head), "bytes": e.stat().st_size, "name": "한국은행_부동산금융", "grp": "부동산", "lic": LIC_BOK, "url": "https://ecos.bok.or.kr/",
+                    "page": "#rmarket/finance", "page_name": "부동산 경기지표", "sub": "부동산 경기지표"})
+    return out
 
 
 def main():
@@ -579,6 +619,7 @@ def main():
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic,
                       "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})
     files.extend(rtms_files())
+    files.extend(rmarket_files())
     files.extend(onbid_win_files())
     files.extend(poi_files())
     ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "생활 인프라", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]

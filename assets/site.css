@@ -2093,6 +2093,78 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
   .rt-hero .ec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ───────── 부동산 경기지표(assets/rmarket.js): 경제지표 화면의 카드·지도 모양을 그대로 쓰고 아래만 더한다 ───────── */
+.rmarket .chart .ec-l-g4, .rmarket .ec-spark .ec-l-g4 { stroke: var(--g-3); } .rmarket .chart .ec-l-g5 { stroke: var(--g-7); } .rmarket .chart .ec-l-g6 { stroke: var(--g-5); }
+.rmarket .chart .ec-l-g1 { stroke: var(--g-1); } .rmarket .chart .ec-l-g2 { stroke: var(--g-2); } .rmarket .chart .ec-l-g7 { stroke: var(--g-8); } .rmarket .ec-d-g7 { fill: var(--g-8); } .rmarket .legend i.ec-lg-g7 { background: var(--g-8); }
+.rmarket .ec-d-g4 { fill: var(--g-3); } .rmarket .ec-d-g5 { fill: var(--g-7); } .rmarket .ec-d-g6 { fill: var(--g-5); } .rmarket .ec-d-g1 { fill: var(--g-1); } .rmarket .ec-d-g2 { fill: var(--g-2); }
+.rmarket .legend i.ec-lg-k { background: repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 8px); }
+.rmarket .legend i.ec-lg-g4 { background: var(--g-3); } .rmarket .legend i.ec-lg-g5 { background: var(--g-7); } .rmarket .legend i.ec-lg-g6 { background: var(--g-5); }
+.rmarket .legend i.ec-lg-g1 { background: var(--g-1); } .rmarket .legend i.ec-lg-g2 { background: var(--g-2); }
+.rmarket .legend i { flex: none; }
+.rmarket .chart-card .card-top .ec-dls { margin-left: auto; }
+.rm-hero .ec-chips + .ec-chips { margin-top: 8px; }
+/* 조회 줄(qbar)과 조회 단추(qbtn): 고른 조건은 '조회'를 눌러야 반영 — 화면 줄은 크게, 카드 줄은 작게 */
+.qbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.qbar .qf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.qbar .qf-l { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+.qbar .ec-sel { max-width: 100%; }
+.qbtn { font: inherit; font-size: 0.86rem; font-weight: 700; padding: 7px 16px; border-radius: 10px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; white-space: nowrap; }
+.qbtn:hover { background: var(--accent-soft); }
+.qbtn.primary { background: var(--nav-act); color: var(--nav-act-ink); border-color: transparent; box-shadow: var(--nav-act-sh); padding: 9px 22px; font-size: 0.92rem; }
+.qbtn.primary:hover { filter: brightness(1.07); }
+.qbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rm-qbar { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 1px 0 var(--nav-hl) inset; scroll-margin-top: 120px; }
+.rm-hero .rm-qbar { margin: 6px 0 0; }
+.rm-qbar .qbtn.primary { margin-left: auto; }
+.qstat { flex-basis: 100%; margin: 0; font-size: 0.84rem; font-weight: 600; color: var(--accent); }
+.qstat:empty { display: none; }
+.qnote { flex-basis: 100%; margin: 0; font-size: 0.78rem; color: var(--muted); }
+.rm-qcard > .qlab { margin: -4px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.qbar-card { gap: 6px 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.qbar-card .ec-sel { font-size: 0.82rem; padding-top: 4px; padding-bottom: 4px; }
+.qbar-card .qbtn { padding: 5px 12px; font-size: 0.8rem; }
+.qtg { display: none; align-self: flex-start; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+@media (max-width: 560px) {
+  .rm-qcard > .qtg { display: inline-block; }
+  .rm-qcard > .qbar-card { display: none; }
+  .rm-qcard.q-open > .qbar-card { display: flex; }
+  .rm-qbar .qbtn.primary { margin-left: 0; width: 100%; }
+  .rm-qbar .ec-chips { gap: 4px; }
+}
+.rm-reg { flex-wrap: wrap; gap: 8px 10px; }
+.rm-reg .ec-sel { max-width: 100%; }
+.rm-reg-n { font-size: 0.8rem; color: var(--muted); }
+.rm-tbl { max-height: 560px; overflow: auto; }
+.rm-tbl table.mini { min-width: 100%; }
+.rm-tbl table.mini td, .rm-tbl table.mini th { white-space: nowrap; }
+.rm-tbl table.mini thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.rm-tbl table.mini tbody th { text-align: left; font-weight: 500; }
+.rm-tbl table.mini tr.rm-hi th, .rm-tbl table.mini tr.rm-hi td { background: var(--accent-soft); font-weight: 700; }
+.rmarket table.mini th.num { font-family: inherit; }
+.rm-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rm-kpis .ec-kpi { position: relative; }
+.rm-kpis .ec-kpi-v { font-size: 1.5rem; }
+.rm-kpi-go { justify-self: start; margin-top: 2px; font-size: 0.78rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.rm-kpi-go:hover { text-decoration: underline; }
+.rm-kpi-go::after { content: " →"; }
+.rm-sig { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+.rm-sig li { position: relative; padding: 9px 12px 9px 30px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); font-size: 0.88rem; line-height: 1.55; }
+.rm-sig li::before { content: ""; position: absolute; left: 12px; top: 1.05em; width: 9px; height: 9px; border-radius: 2px; background: var(--muted); }
+.rm-sig li.up::before { background: var(--viz-a); } .rm-sig li.dn::before { background: var(--viz-b); }
+.rm-sig li b { font-weight: 700; }
+.rm-sig-t { margin: 0 0 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+a.ec-more { display: inline-block; margin-top: 2px; font-size: 0.78rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+a.ec-more:hover { text-decoration: underline; }
+.rmarket .gi-read li, .rmarket .chart-card .sub, .rmarket .src, .rmarket .ec-kpi-d, .rm-sig li { text-wrap: pretty; }
+@media (max-width: 960px) { .rm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .rm-sig { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .rmarket .ec-tabs { overflow: visible; } .rmarket .ec-tab { padding: 9px 6px; font-size: 0.88rem; }
+  .rmarket .ec-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .rm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rm-kpis .ec-kpi-v { font-size: 1.25rem; }
+  .rm-reg .ec-sel { flex: 1 1 140px; }
+}
+
 /* ───────── 산학연 정보 분석(assets/sanhak.js): 경제지표 화면의 카드·단추 모양을 그대로 쓰고 아래만 더한다 ───────── */
 .nav-sub.three { width: 780px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 721px) and (max-width: 1000px) { .nav-sub.three { width: min(780px, calc(100vw - 32px)); } }
