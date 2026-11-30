@@ -517,7 +517,7 @@
   // 한 지역 여러 계열(유형·용도): o {series:[{name, s}], title, sub, unit, td, kind, set, csvName}
   function multiLine(cards, o) {
     var set = o.set, p = set.p, lab = labOf(p);
-    var list = o.series.filter(function (x) { return x.s && x.s.t.length; }).map(function (x, i) { return { name: x.name, t: x.s.t, v: x.s.v, cls: ['a', 'b', 'g4', 'g5', 'k', 'g6', 'g1', 'g2'][i] || 'k' }; });
+    var list = o.series.filter(function (x) { return x.s && x.s.t.length; }).map(function (x, i) { return { name: x.name, t: x.s.t, v: x.s.v, cls: ['a', 'b', 'g4', 'g5', 'k', 'g6', 'g1', 'g2', 'g7'][i] || 'k' }; });
     var c = card(cards, o.title, o.sub, o.wide);
     if (o.chips) o.chips.forEach(function (x) { chips(c, x[0], x[1], x[2], x[3]); });
     legend(c, list.map(function (s) { return [s.name, s.cls]; }));
@@ -1008,7 +1008,8 @@
       desc: '시도별 월간 지가변동률과 최근 12개월 누적 변동률입니다. 칸 아래 숫자는 전국과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '지표', opts: [['chg', '지가변동률'], ['idx', '지가지수']] }], def: { v: 'chg', mm: 'raw' }, idOf: function (pk) { return pk.v; },
       maps: [['raw', '이번 달'], ['cum12', '최근 12개월 누적']], barRaw: true, rankM: 'cum12',
-      types: [{ title: '용도지역별 지가변동률', sub: '같은 지역의 용도지역별 월간 지가변동률입니다(전국·시도 공표).', opts: [['use0', '주거지역'], ['use1', '상업지역'], ['use2', '공업지역'], ['use3', '녹지지역'], ['use4', '관리지역'], ['use5', '농림지역'], ['use6', '자연환경보전지역']] }] },
+      types: [{ title: '용도지역별 지가변동률', sub: '같은 지역의 용도지역별 월간 지가변동률입니다(전국·시도 공표). 관리지역은 2007년 7월부터 보전·생산·계획관리지역으로 나누어 공표됩니다.', opts: [['use0', '주거지역'], ['use1', '상업지역'], ['use2', '공업지역'], ['use3', '녹지지역'], ['use7', '보전관리지역'], ['use8', '생산관리지역'], ['use9', '계획관리지역'], ['use5', '농림지역'], ['use6', '자연환경보전지역']], wide: true },
+        { title: '이용상황별 지가변동률', sub: '같은 지역의 토지 이용상황별 월간 지가변동률입니다(전국·시도 공표).', opts: [['use12', '주거용'], ['use13', '상업용'], ['use15', '공업용'], ['use10', '전(밭)'], ['use11', '답(논)'], ['use14', '임야'], ['use16', '기타']], wide: true }] },
     deal: { cat: 'deal', title: '부동산 거래 동향', eyebrow: '거래 · 한국부동산원 부동산거래현황', sgg: true,
       desc: '시도별 거래량을 1년 전 같은 달과, 최근 12개월 합계를 그 전 12개월과 비교한 증감률입니다. 칸 아래 숫자는 전국과의 차이입니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '거래', auto: true }], def: { v: 'h_all', mm: 'y1' }, idOf: function (pk) { return pk.v; },

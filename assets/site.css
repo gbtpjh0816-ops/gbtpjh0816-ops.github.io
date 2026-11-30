@@ -2095,7 +2095,7 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 
 /* ───────── 부동산 경기지표(assets/rmarket.js): 경제지표 화면의 카드·지도 모양을 그대로 쓰고 아래만 더한다 ───────── */
 .rmarket .chart .ec-l-g4, .rmarket .ec-spark .ec-l-g4 { stroke: var(--g-3); } .rmarket .chart .ec-l-g5 { stroke: var(--g-7); } .rmarket .chart .ec-l-g6 { stroke: var(--g-5); }
-.rmarket .chart .ec-l-g1 { stroke: var(--g-1); } .rmarket .chart .ec-l-g2 { stroke: var(--g-2); }
+.rmarket .chart .ec-l-g1 { stroke: var(--g-1); } .rmarket .chart .ec-l-g2 { stroke: var(--g-2); } .rmarket .chart .ec-l-g7 { stroke: var(--g-8); } .rmarket .ec-d-g7 { fill: var(--g-8); } .rmarket .legend i.ec-lg-g7 { background: var(--g-8); }
 .rmarket .ec-d-g4 { fill: var(--g-3); } .rmarket .ec-d-g5 { fill: var(--g-7); } .rmarket .ec-d-g6 { fill: var(--g-5); } .rmarket .ec-d-g1 { fill: var(--g-1); } .rmarket .ec-d-g2 { fill: var(--g-2); }
 .rmarket .legend i.ec-lg-k { background: repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 8px); }
 .rmarket .legend i.ec-lg-g4 { background: var(--g-3); } .rmarket .legend i.ec-lg-g5 { background: var(--g-7); } .rmarket .legend i.ec-lg-g6 { background: var(--g-5); }

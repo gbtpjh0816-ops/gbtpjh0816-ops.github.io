@@ -38,6 +38,34 @@ NAT = {"전국", "전국계", "전국합계", "계", "합계", "총계"}
 JG = {"전남광주통합특별시", "전남광주"}  # 2026년 7월 출범(통합 뒤 값은 '19'로 둔다)
 
 
+# 사이트 지역 목록(시군구 이름): 표마다 줄여 쓴 이름('포항 남', '종로')을 같은 이름('포항시 남구', '종로구')으로 맞춘다
+try:
+    _IDX = json.loads((ROOT / "data" / "region" / "index.json").read_text(encoding="utf-8"))["regions"]
+except (OSError, ValueError, KeyError):
+    _IDX = []
+SGG_NAMES = defaultdict(set)
+for _r in _IDX:
+    if _r.get("level") == 2:
+        SGG_NAMES[_r.get("parent")].add(_r["name"])
+
+
+def norm_name(sido, name):
+    parts = name.split()
+    if not parts:
+        return name
+    have = SGG_NAMES.get(sido, set())
+    a = parts[0]
+    if a not in have:
+        for suf in ("시", "군", "구"):
+            if a + suf in have:
+                a += suf
+                break
+    rest = parts[1:]
+    if rest and a.endswith("시") and not rest[-1].endswith(("구", "군", "시", "동", "읍", "면")) and len(rest[-1]) <= 3:
+        rest[-1] += "구"
+    return " ".join([a] + rest)
+
+
 def clean(s):
     return re.sub(r"\s+", " ", (s or "").replace("　", " ")).strip()
 
@@ -110,7 +138,12 @@ def region_tree(meta, obj):
         if sd:
             # 시 아래 구는 '포항시 남구'처럼 시 이름을 붙인다
             par = nm.get(u, "")
-            show = n if (not par or par in SIDO_OF or u in out and out[u][3] == 1 or n.startswith(par.split()[0])) else par + " " + n
+            # 시 아래 구만 '포항시 남구'처럼 시 이름을 붙인다(권역 아래 구·시는 이름 그대로)
+            parn = norm_name(sd, par) if par and par not in SIDO_OF and not (u in out and out[u][3] in (0, 1)) else ""
+            show = par + " " + n if parn.endswith("시") and not n.startswith(par.split()[0]) else n
+            sib = c[:-1] + "0" if c.isdigit() and len(c) == 5 and c[-1] != "0" else None  # 행정구역 코드(5자리)
+            if sib and sib in nm and nm[sib].endswith("시") and not show.startswith(nm[sib]):
+                show = nm[sib] + " " + n
             out[c] = (None, show, sd, 2)
         else:
             out[c] = (None, n, None, 9)
@@ -177,8 +210,9 @@ def build_one(sd, cache):
         if lev in (0, 1):
             main[code] = ser
         elif lev == 2 and sd.get("sgg", True):
-            k = "%s_%s" % (sido, rc)
-            sgg[k] = ser
+            show = show if sd.get("raw_names") else norm_name(sido, show)  # 상권 이름은 그대로
+            k = "%s_%s" % (sido, show)  # 표가 달라도 같은 시군구는 같은 열쇠
+            sgg.setdefault(k, {}).update(ser)
             names[k] = [sido, show]
     return main, sgg, names
 
@@ -206,7 +240,8 @@ def build_two(sd, rows, meta):
                 pri[(code, t)] = rank
                 main.setdefault(code, {})[t] = v
         elif lev == 1 and sd.get("sgg", True):
-            k = "%s_%s" % (sido, r[b])
+            bn = norm_name(sido, bn)
+            k = "%s_%s" % (sido, bn)
             sgg.setdefault(k, {})[t] = v
             names[k] = [sido, bn]
     return main, sgg, names

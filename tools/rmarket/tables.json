@@ -233,9 +233,6 @@
    "prd": "M",
    "desc": "주택건설 분양실적(공동주택)",
    "only": {
-    "13101133605A": [
-     "13102133605A.0001"
-    ],
     "13101133605C": [
      "13102133605C.0001"
     ]
@@ -1226,6 +1223,216 @@
    "grp": "use"
   },
   {
+   "cat": "land",
+   "id": "use7",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "보전관리지역"
+   },
+   "nm": "보전관리지역 지가변동률",
+   "short": "보전관리지역",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use8",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "생산관리지역"
+   },
+   "nm": "생산관리지역 지가변동률",
+   "short": "생산관리지역",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use9",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "계획관리지역"
+   },
+   "nm": "계획관리지역 지가변동률",
+   "short": "계획관리지역",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use10",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "전"
+   },
+   "nm": "전 지가변동률",
+   "short": "전",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use11",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "답"
+   },
+   "nm": "답 지가변동률",
+   "short": "답",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use12",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "주거용"
+   },
+   "nm": "주거용 지가변동률",
+   "short": "주거용",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use13",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "상업용"
+   },
+   "nm": "상업용 지가변동률",
+   "short": "상업용",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use14",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "임야"
+   },
+   "nm": "임야 지가변동률",
+   "short": "임야",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use15",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "공업용"
+   },
+   "nm": "공업용 지가변동률",
+   "short": "공업용",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
+   "cat": "land",
+   "id": "use16",
+   "key": "DT_PLCAHTUSE_M_use",
+   "tbl": "DT_PLCAHTUSE",
+   "prd": "M",
+   "reg": "C1",
+   "fix": {
+    "C2_NM": "기타"
+   },
+   "nm": "기타 지가변동률",
+   "short": "기타",
+   "u": "%",
+   "uu": "%",
+   "k": "rate",
+   "d": 3,
+   "org": "한국부동산원",
+   "stat": "지가변동률조사",
+   "hide": true,
+   "grp": "use"
+  },
+  {
    "cat": "deal",
    "id": "h_all",
    "tbl": "DT_408_2006_S0057",
@@ -1250,12 +1457,12 @@
    "prd": "M",
    "reg": "C1",
    "fix": {
-    "ITM_NM": "동(호)수"
+    "ITM_NM": "호수"
    },
    "nm": "아파트 매매거래량",
    "short": "아파트 매매",
-   "u": "동(호)",
-   "uu": "동(호)",
+   "u": "호",
+   "uu": "호",
    "k": "amount",
    "d": 0,
    "org": "한국부동산원",
@@ -1617,6 +1824,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "오피스 공실률",
    "short": "오피스",
    "u": "%",
@@ -1641,6 +1849,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "fix": {
     "ITM_NM": "투자수익률"
    },
@@ -1659,6 +1868,7 @@
    "tbl": "DT_40801_N1201_06",
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "오피스 임대가격지수",
    "short": "오피스",
    "u": "",
@@ -1682,6 +1892,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "중대형 상가 공실률",
    "short": "중대형 상가",
    "u": "%",
@@ -1706,6 +1917,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "fix": {
     "ITM_NM": "투자수익률"
    },
@@ -1724,6 +1936,7 @@
    "tbl": "DT_40801_N2201_06",
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "중대형 상가 임대가격지수",
    "short": "중대형 상가",
    "u": "",
@@ -1747,6 +1960,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "소규모 상가 공실률",
    "short": "소규모 상가",
    "u": "%",
@@ -1771,6 +1985,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "fix": {
     "ITM_NM": "투자수익률"
    },
@@ -1789,6 +2004,7 @@
    "tbl": "DT_40801_N4201_06",
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "소규모 상가 임대가격지수",
    "short": "소규모 상가",
    "u": "",
@@ -1807,6 +2023,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "집합 상가 공실률",
    "short": "집합 상가",
    "u": "%",
@@ -1831,6 +2048,7 @@
    ],
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "fix": {
     "ITM_NM": "투자수익률"
    },
@@ -1849,6 +2067,7 @@
    "tbl": "DT_40801_N3201_06",
    "prd": "Q",
    "reg": "C1",
+   "raw_names": true,
    "nm": "집합 상가 임대가격지수",
    "short": "집합 상가",
    "u": "",
