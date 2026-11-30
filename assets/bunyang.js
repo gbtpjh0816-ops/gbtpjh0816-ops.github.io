@@ -42,6 +42,7 @@
   function dayN(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
   function dot(s) { return s ? s.slice(0, 4) + '.' + s.slice(5, 7) + '.' + s.slice(8, 10) : ''; }
   function md(s) { return s ? s.slice(5, 7) + '.' + s.slice(8, 10) : ''; }
+  function rng2(a, b) { return a && b && a === b ? md(a) : [md(a), md(b)].filter(Boolean).join('~'); }
   function dd(t, s) { var n = dayN(t, s); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : ''; }
   function when(it, t) {
     var s = it.st2, d = it.dt || {};
@@ -163,9 +164,9 @@
         var c1 = el('td'); c1.appendChild(el('em', 'bnt k-' + KINDS.indexOf(it.kind), it.kind)); c1.appendChild(document.createTextNode(' ' + it.type)); rr.appendChild(c1);
         rr.appendChild(el('td', 'bn-nm', it.name));
         rr.appendChild(el('td', 'bn-w', where(it)));
-        rr.appendChild(el('td', 'bn-w', [it.hh ? K.fmt(it.hh) + (it.kind === '토지' || it.kind === '상가' ? '' : '세대') : it.lots ? K.fmt(it.lots) + '필지' : '', ar(it.ar)].filter(Boolean).join(' · ') || '–'));
-        rr.appendChild(el('td', 'bn-w', price(it) || '–'));
-        rr.appendChild(el('td', 'bn-w', ['접수 ' + (d.re === '9999-12-31' ? '상시' : [md(d.rs), md(d.re)].filter(Boolean).join('~') || '–'), d.wn ? '발표 ' + md(d.wn) : '', d.cs || d.ce ? '계약 ' + [md(d.cs), md(d.ce)].filter(Boolean).join('~') : ''].filter(Boolean).join(' · ')));
+        rr.appendChild(el('td', 'bn-w', [it.hh ? K.fmt(it.hh) + (it.kind === '토지' || it.kind === '상가' ? '' : '세대') : it.lots ? K.fmt(it.lots) + '필지' : '', ar(it.ar)].filter(Boolean).join(' · ')));
+        rr.appendChild(el('td', 'bn-w', price(it)));
+        rr.appendChild(el('td', 'bn-w', ['접수 ' + (d.re === '9999-12-31' ? '상시' : rng2(d.rs, d.re) || '–'), d.wn ? '발표 ' + md(d.wn) : '', d.cs || d.ce ? '계약 ' + rng2(d.cs, d.ce) : ''].filter(Boolean).join(' · ')));
         var lc = el('td'), la = el('a', 'rt-ob', (it.src === 'ch' ? '청약홈' : 'LH') + ' ↗'); la.href = it.url; la.target = '_blank'; la.rel = 'noopener'; la.title = '원문 공고 보기(새 창)'; la.addEventListener('click', function (e) { e.stopPropagation(); }); lc.appendChild(la); rr.appendChild(lc);
         rr.tabIndex = 0; rr.setAttribute('aria-expanded', 'false');
         var tog = function () {

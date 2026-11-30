@@ -2726,7 +2726,13 @@
   }
   // 상자 위쪽이 지도 밖으로 나가면 지도를 내려 상자가 다 보이게(상세 표를 받은 뒤에도 한 번 더)
   function bunFit(d) {
-    function fit() { if (!d.isConnected) return; var r = d.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), top = m.top + 10, lim = r.top - top; if (lim < 0) map.panBy(0, Math.round(lim)); }
+    function fit() {
+      if (!d.isConnected) return;
+      var r = d.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), cb = $('#crumb'), ct = $('#ctl');
+      var top = Math.max(m.top + 10, cb && cb.offsetParent ? cb.getBoundingClientRect().bottom + 8 : 0), right = ct && ct.offsetParent ? ct.getBoundingClientRect().left - 8 : m.right - 8, left = m.left + 8;
+      var dy = r.top < top ? r.top - top : 0, dx = r.left < left ? r.left - left : r.right > right ? Math.min(r.right - right, r.left - left) : 0;
+      if (dx || dy) map.panBy(Math.round(dx), Math.round(dy));
+    }
     requestAnimationFrame(fit); setTimeout(fit, 900);
   }
   // 위치 찾기 주소: 공고 주소에서 '번지·일원·일대·블록' 같은 꼬리를 떼고, 못 찾으면 읍면동(대략 위치)

@@ -749,4 +749,4 @@ details.fold > .rmc, details.fold > .lauc { margin: 0 8px 8px; }
 .bn-files { margin-top: 6px; gap: 10px; }
 .bn-files .lnk { font-size: 0.74rem; }
 .card.bun .src { font-size: 10.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
-.bpop { max-width: min(360px, calc(100vw - 40px)); max-height: 420px; }
+.bpop { max-width: min(360px, calc(100vw - 84px)); max-height: min(420px, 58vh); }
