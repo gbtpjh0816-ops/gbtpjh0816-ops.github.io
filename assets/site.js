@@ -1522,12 +1522,12 @@
     function vstep(u) { return u === 'M' ? '전월' : u === 'Q' ? '전 분기' : u === 'H' ? '전 반기' : '전년'; }
     function pcl(m) { return m.pcl || (m.pc === 1 ? '1인당' : '인구 1만 명당'); }
     function vtfShort(t, m, sp) {
-      var pp = m.unit === '%' ? '%p' : m.type === 'pt' || !m.unit ? 'p' : m.unit, nn = sp.natName || '전국';
+      var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
       return { raw: '원값', yoy: '1년 전 대비(%)', pop: vstep(sp.u) + ' 대비(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', idx: '지수(기준=100)', r12: '12개월 합계', r12y: '12개월 합계 1년 전 대비(%)', r12c: '12개월 누적(%)',
         cum: m.type === 'chg' ? '누적 변동률(%)' : '누적 합계', share: '구성비(%)', pc: pcl(m), nr: nn + ' 대비(%)' }[t] || t;
     }
     function vtfLong(t, m, sp, bl) {
-      var pp = m.unit === '%' ? '%p' : m.type === 'pt' || !m.unit ? 'p' : m.unit, nn = sp.natName || '전국';
+      var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
       if (sp.kind === 'xs' && t === 'yoy') return '1년 전 대비 증감률(%)';
       return { raw: '원값', yoy: '1년 전 대비 증감률(%)', pop: vstep(sp.u) + ' 대비 증감률(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', r12: '최근 12개월 합계(그 달까지)', r12y: '최근 12개월 합계의 1년 전 대비 증감률(%)', r12c: '최근 12개월 누적 변동률(%)',
         idx: '지수(' + (bl || '기준 시점') + '=100)', cum: m.type === 'chg' ? '고른 기간 누적 변동률(%)' : '고른 기간 누적 합계', share: '구성비(%)', pc: pcl(m) + '(연말 주민등록인구로 나눔)', nr: nn + ' 대비 비율(%)' }[t] || t;
