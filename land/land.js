@@ -2713,7 +2713,7 @@
         d.appendChild(el('b', null, (title || '분양·임대 공고') + ' ' + fmt(arr.length) + '건'));
         d.appendChild(el('span', 'ap-s', '마감 가까운 순 · 누르면 자세히'));
         var ul = el('div', 'ap-l');
-        bunSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(bunTag(a)); r.appendChild(el('b', null, a.name)); r.appendChild(el('span', null, [a.type, bunPrice(a, true), bunWhen(a)].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(bunCard(a)); }); ul.appendChild(r); });
+        bunSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(bunTag(a)); r.appendChild(el('b', null, a.name)); r.appendChild(el('span', null, [a.type, bunPrice(a, true), bunWhen(a)].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(bunCard(a)); bunFit(d); }); ul.appendChild(r); });
         if (arr.length > 30) ul.appendChild(el('span', 'ap-s', '외 ' + fmt(arr.length - 30) + '건(지도를 확대하면 나뉨)'));
         d.appendChild(ul);
         d.appendChild(el('span', 'ap-src', bunSrcTxt()));
@@ -2722,10 +2722,16 @@
     list();
     ['pointerdown', 'wheel', 'touchstart', 'dblclick'].forEach(function (ev) { d.addEventListener(ev, function (e) { e.stopPropagation(); }); });
     bpop = new kakao.maps.CustomOverlay({ position: LL(pos), content: d, yAnchor: 1, zIndex: 4100, clickable: true }); bpop.setMap(map);
+    bunFit(d);
+  }
+  // 상자 위쪽이 지도 밖으로 나가면 지도를 내려 상자가 다 보이게(상세 표를 받은 뒤에도 한 번 더)
+  function bunFit(d) {
+    function fit() { if (!d.isConnected) return; var r = d.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), top = m.top + 10, lim = r.top - top; if (lim < 0) map.panBy(0, Math.round(lim)); }
+    requestAnimationFrame(fit); setTimeout(fit, 900);
   }
   // 위치 찾기 주소: 공고 주소에서 '번지·일원·일대·블록' 같은 꼬리를 떼고, 못 찾으면 읍면동(대략 위치)
   function bunAddr(x) {
-    var a = String(x.addr || '').replace(/\(.*?\)/g, ' ').replace(/(번지)?\s*(일원|일대|외\s*\d*\s*필지|외)\b.*$/, '').replace(/번지/g, '').replace(/\s+[A-Za-z0-9-]*BL\b.*$/i, '').replace(/\s+/g, ' ').trim();
+    var a = String(x.addr || '').replace(/\(.*?\)/g, ' ').replace(/(수원|고양|용인|창원|화성)특례시/, '$1시').replace(/(번지)?\s*(일원|일대|외\s*\d*\s*필지|외)(\s.*)?$/, '').replace(/번지/g, '').replace(/\s+[A-Za-z0-9-]*BL\b.*$/i, '').replace(/\s+/g, ' ').trim();
     return a;
   }
   function bunLocPos(x) { // {lat,lng,ap}: 주소 위치, 없으면 읍면동 위치(대략)
@@ -2809,7 +2815,7 @@
       }, 1600, 1);
     });
     want.sort(function (x, y) { return x.d - y.d; });
-    if (want.length) geoWant(gWant.concat(want.slice(0, 120)).slice(0, 600));
+    if (want.length) geoWant(want.slice(0, 120).concat(gWant).slice(0, 600)); // 공고는 수가 적어 먼저 찾음
   }
 
   /* ───────── 14-2. 산업단지(지역산업 겹쳐 보기): 국토교통부 「산업단지 경계도면」 ─────────
