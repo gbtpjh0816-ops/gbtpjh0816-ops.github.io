@@ -310,7 +310,7 @@ def parse_name(name, emd):
 
 
 ROUNDS = {}
-LEAN = ["id", "kind", "prpt", "dsps", "use", "name", "sido", "sgg", "sgg5", "dong", "bjd", "jibun", "road", "area", "appr", "minbid", "start", "end", "rnd", "fails", "status", "org"]
+LEAN = ["id", "kind", "prpt", "dsps", "use", "name", "sido", "sgg", "sgg5", "dong", "jibun", "road", "area", "appr", "minbid", "start", "end", "rnd", "fails", "status", "org"]  # 지도 파일(18MB 안)
 
 
 def items_build(asof):
@@ -609,10 +609,10 @@ def gov_build():
     items = [{k: v for k, v in x.items() if v not in (None, "")} for x in items]
     items.sort(key=lambda x: (SIDO_ORDER.index(x.get("sido")) if x.get("sido") in SIDO_ORDER else 99, x.get("sgg5", ""), x.get("dong", ""), x.get("jibun", ""), x.get("name", "")))
     seen = Counter()
-    for x in items:
-        base = ("국유 " if x["prpt"] == "국유일반재산" else "귀속 ") + x.get("name", "")
+    for x in items:  # 구별 이름: 국유 G·귀속 J + 법정동 코드(없으면 시군구 코드) + 지번(같은 곳이 여럿이면 #2 …)
+        base = ("G" if x["prpt"] == "국유일반재산" else "J") + (x.get("bjd") or x.get("sgg5") or "00000") + "-" + (x.get("jibun") or "").replace(" ", "")
         seen[base] += 1
-        x["id"] = base + ("" if seen[base] == 1 else " #%d" % seen[base])
+        x["id"] = base + ("" if seen[base] == 1 else "#%d" % seen[base])
     # 시도 × 관리상태 건수(전체 재산), 시도·시군구 × 상태 × 지목 건수·면적(매각·대부 검토 대상)
     cs = {}
     for r in cnt:
@@ -768,7 +768,7 @@ def main():
         for code, lst in by.items():
             dump(DET / ("gov_%s.json" % code), {"built": built, "asof": (G or {}).get("asof", ""), "src": (G or {}).get("src", ""), "items": lst})
         A["gov_files"] = sorted(by)
-        lean_items += [{k: it[k] for k in LEAN if k in it} for it in gitems]
+        lean_items += [{k: it[k] for k in LEAN if k in it and k != "name"} for it in gitems]  # 정부재산 물건명은 주소와 같아 지도 파일에서는 뺌
         out["gov_items"] = len(gitems)
     if lean_items:
         lean_f.update({"kind": "구분", "status": "진행 상태(정부재산은 관리 상태)"})

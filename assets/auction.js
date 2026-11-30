@@ -270,14 +270,15 @@
       // 목록
       var bar = el('div', 'rt-ctl'), inp = el('input', 'rt-q'); inp.type = 'search'; inp.placeholder = '물건명·읍면동·지번·용도로 찾기'; inp.setAttribute('aria-label', '공매 물건 찾기'); inp.value = st.q; inp.autocomplete = 'off';
       var cnt = el('span', 'rt-cnt'); bar.appendChild(inp); bar.appendChild(cnt); body.appendChild(bar);
-      var H = ['입찰 종료', '시군구', '읍면동', '지번', '물건명', '용도', '재산 유형', '감정가', '최저입찰가', '최저가율(%)', '유찰', '상태', '물건관리번호'];
+      var H = ['입찰 마감', '시군구', '읍면동', '지번', '물건명', '용도', '재산 유형', '감정가', '최저입찰가', '최저가율(%)', '유찰', '상태', '물건관리번호'];
       var wrap = el('div', 'mini-wrap rt-tbl'), tb = el('table', 'mini'), th = el('thead'), tr = el('tr');
       var numC = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0];
       H.forEach(function (h, i) { var e = el('th', numC[i] ? 'num' : null, h); e.scope = 'col'; tr.appendChild(e); }); th.appendChild(tr); tb.appendChild(th);
       var bd = el('tbody'); tb.appendChild(bd); wrap.appendChild(tb); body.appendChild(wrap);
       var more = el('button', 'rt-more', '더 보기'); more.type = 'button'; body.appendChild(more);
       var shown = st.more;
-      var sorted = list.slice().sort(function (a, b) { return (a[ix.end] || '9') < (b[ix.end] || '9') ? -1 : (a[ix.end] || '9') > (b[ix.end] || '9') ? 1 : (a[ix.id] < b[ix.id] ? -1 : 1); });
+      var now0 = String(IT.asof || ''), key = function (x) { var e = x[ix.end] || ''; return e && e >= now0 ? '0' + e : '1' + (e ? String(99999999999999 - +e.replace(/\D/g, '')) : '9'); }; // 마감 전 물건(마감 가까운 순) 먼저, 마감이 지난 물건(수의계약 등)은 최근 마감 순
+      var sorted = list.slice().sort(function (a, b) { var ka = key(a), kb = key(b); return ka < kb ? -1 : ka > kb ? 1 : (a[ix.id] < b[ix.id] ? -1 : 1); });
       function cells(x) { return [x[ix.end] || '미정', x[ix.sgg], x[ix.dong], x[ix.jibun], x[ix.name], [x[ix.usgM], x[ix.use] !== x[ix.usgM] ? x[ix.use] : ''].filter(Boolean).join(' > '), x[ix.prpt] + (x[ix.dsps] && x[ix.dsps] !== '매각' ? '(' + x[ix.dsps] + ')' : ''), won(x[ix.appr]), x[ix.minbid] == null ? '비공개' : won(x[ix.minbid]), x[ix.lrate] == null ? '–' : K1.fmt(x[ix.lrate], 1), x[ix.fails] == null ? '' : K1.fmt(x[ix.fails]), x[ix.status], x[ix.id]]; }
       function fl() { var q = st.q.replace(/\s+/g, ''); return !q ? sorted : sorted.filter(function (x) { return [x[ix.name], x[ix.dong], x[ix.jibun], x[ix.usgM], x[ix.use], x[ix.sgg], x[ix.id]].join(' ').replace(/\s+/g, '').indexOf(q) >= 0; }); }
       function fill() {
@@ -288,7 +289,7 @@
           var tog = function () {
             var nx = rr.nextSibling; if (nx && nx.className === 'rt-sub') { nx.remove(); rr.setAttribute('aria-expanded', 'false'); return; }
             var rd = (IT.rounds || {})[x[ix.id]] || [], sr = el('tr', 'rt-sub'), td = el('td'); td.colSpan = H.length;
-            td.appendChild(el('b', null, '회차별 입찰 일정(' + K1.fmt(rd.length) + '회차)'));
+            td.appendChild(el('b', null, '회차별 입찰 일정(목록에 있는 회차 ' + K1.fmt(rd.length) + '개)'));
             var ul = el('ul'); rd.forEach(function (q) { ul.appendChild(el('li', null, (q[0] != null ? q[0] + '회차' : '회차 미상') + ' · ' + (q[1] || '?') + ' ~ ' + (q[2] || '?') + ' · 최저입찰가 ' + (q[3] == null ? '비공개' : won(q[3])) + (q[4] ? ' · ' + q[4] : ''))); });
             if (!rd.length) ul.appendChild(el('li', null, '회차 정보가 없습니다.'));
             td.appendChild(ul); var ex = []; if (x[ix.bidm]) ex.push('입찰 방식 ' + x[ix.bidm]); if (x[ix.evc]) ex.push('명도 책임 ' + x[ix.evc]); if (x[ix.flags]) ex.push(x[ix.flags]); if (x[ix.org]) ex.push('공고 기관 ' + x[ix.org]); if (x[ix.rqst]) ex.push('의뢰 기관 ' + x[ix.rqst]); if (x[ix.road]) ex.push('도로명 ' + x[ix.road]);
