@@ -1618,11 +1618,11 @@
       var d = o.d, u = o.unit, it = items.filter(function (x) { return x.v != null && isFinite(x.v); });
       if (it.length < 3) return out;
       var srt = it.slice().sort(function (a, b) { return urd(b.v, d) - urd(a.v, d); }), k = Math.min(3, srt.length - 1);
-      out.push(o.lab + ' 기준 ' + o.what + ' 상위는 ' + srt.slice(0, k).map(function (x) { return x.name + '(' + ufmt(x.v, d) + u + ')'; }).join(', ') + ', 가장 낮은 곳은 ' + srt[srt.length - 1].name + '(' + ufmt(srt[srt.length - 1].v, d) + u + ')');
+      out.push(o.lab + ' 기준 ' + o.what + ' 상위는 ' + srt.slice(0, k).map(function (x) { return x.name + '(' + ufmt(x.v, d) + u + ')'; }).join(', ') + (o.item ? ', 가장 낮은 것은 ' : ', 가장 낮은 곳은 ') + srt[srt.length - 1].name + '(' + ufmt(srt[srt.length - 1].v, d) + u + ')');
       var me = srt.filter(function (x) { return String(x.k) === String(o.focus); })[0];
       if (me) { // 보이는 값(반올림)이 같으면 같은 순위(공동)
         var mv = urd(me.v, d), pos = srt.filter(function (x) { return urd(x.v, d) > mv; }).length + 1, tie = srt.some(function (x) { return x !== me && urd(x.v, d) === mv; });
-        out.push(J.jo(me.name, '은', '는') + ' ' + srt.length + '곳 가운데 **' + (tie ? '공동 ' : '') + pos + '위**(' + ufmt(me.v, d) + u + ')');
+        out.push(J.jo(me.name, '은', '는') + ' ' + srt.length + (o.item ? '개' : '곳') + ' 가운데 **' + (tie ? '공동 ' : '') + pos + '위**(' + ufmt(me.v, d) + u + ')');
       }
       return out;
     }
@@ -1825,7 +1825,7 @@
       var lines = st.t === 'share' ? vshare(raw).map(function (L, i) { L.src = raw[i].src; return L; }) : raw;
       lines = lines.filter(function (L, i) { return L.v.length || i === 0; });
       var mainName = RN[String(sp.reg)] || '', regLab = cmp ? codes.filter(Boolean).map(function (x) { return RN[x] || x; }).join('·') : mainName;
-      var tfl = vtfLong(st.t, m, sp, bl), uLab = ulab(sp.u, [[m.name, m.rule || 'avg']]);
+      var tfl = vtfLong(st.t, m, sp, bl), uLab = sp.u === sp.nat ? UN[sp.u] : ulab(sp.u, [[m.name, m.rule || 'avg']]); // 자료 단위 그대로면 단위 이름만
       G_label(c, lab(regLab, sp.span, uLab, m.short || m.name, st.t === 'raw' ? '' : vtfShort(st.t, m, sp)));
       var sub = el('p', 'sub gv-sub'); sub.textContent = m.name + (st.t === 'raw' ? '' : ' · ' + tfl) + (st.t === 'pc' ? ' · ' + POPSRC : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ' 값 = 100' : '') + (st.t === 'idx' ? ' · 기준 시점은 「데이터 고르기」에서 고릅니다' : '');
       out.appendChild(sub);
@@ -1921,8 +1921,9 @@
         vtable(out, ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')].concat(st.t === 'raw' ? [] : [m.name + (m.unit ? '(' + m.unit + ')' : '')]),
           shown.map(function (x) { var rk = vsort(items, 'd', 0).indexOf(x) + 1; return { on: !!x.slot, cells: [String(rk), x.name, ufmt(x.v, U.d)].concat(st.t === 'raw' ? [] : [ufmt(x.raw, m.d == null ? 0 : m.d)]) }; }), 2);
       } else { var bx = el('div', 'chart gv-chart'); out.appendChild(bx); vrank(bx, shown, { d: U.d, unit: U.u, what: what, rawName: st.t === 'raw' ? '' : m.name, rawD: m.d == null ? 0 : m.d, rawU: m.unit || '', aria: AT + ' ' + what }); }
-      var reads = vrread(items, { lab: AT, what: what, focus: sp.focus, d: U.d, unit: U.u });
-      c.__gbqv = { kind: 'xs', tf: st.t, d: U.d, unit: U.u, pc: m.pc || 0, py: PY, lab: AT, what: what, focus: String(sp.focus), total: m.total == null ? null : m.total, natV: m.natV == null ? null : m.natV, items: recs, read: null };
+      var ITEM = !/(지역|시도|시군|시군구|권역|곳)$/.test(sp.unitWord || '지역'); // 업종·품목처럼 장소가 아닌 것은 '것·개'
+      var reads = vrread(items, { lab: AT, what: what, focus: sp.focus, d: U.d, unit: U.u, item: ITEM });
+      c.__gbqv = { kind: 'xs', item: ITEM, tf: st.t, d: U.d, unit: U.u, pc: m.pc || 0, py: PY, lab: AT, what: what, focus: String(sp.focus), total: m.total == null ? null : m.total, natV: m.natV == null ? null : m.natV, items: recs, read: null };
       c.__gv_tbl = { head: ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')], widths: [1, 3, 3], rows: vsort(items, 'd', 0).map(function (x, i) { return [String(i + 1), x.name, ufmt(x.v, U.d) + U.u]; }) };
       c.__gvcsv = function () {
         vcsv((G_title(c) || m.name) + '_' + AT + (st.t === 'raw' ? '' : '_' + vtfShort(st.t, m, sp).replace(/[()%]/g, '')), [['지표: ' + m.name + ' · 값: ' + tfl + ' · 기준: ' + AT + (st.t === 'pc' ? ' · 인구: ' + PY + '년 ' + POPSRC : '') + (st.t === 'share' ? ' · 합계: ' + r6(tot) : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ': ' + r6(m.natV) : '') + (m.src ? ' · 자료: ' + m.src.replace(/^자료\s*:\s*/, '') : '')],

@@ -413,13 +413,13 @@ def _rank_lines(items, o):
     srt = sorted(it, key=lambda x: -urd(x["v"], d))
     k = min(3, len(srt) - 1)
     out = [o["lab"] + " 기준 " + o["what"] + " 상위는 " + ", ".join(x["name"] + "(" + fmt(x["v"], d) + u + ")" for x in srt[:k])
-           + ", 가장 낮은 곳은 " + srt[-1]["name"] + "(" + fmt(srt[-1]["v"], d) + u + ")"]
+           + (", 가장 낮은 것은 " if o.get("item") else ", 가장 낮은 곳은 ") + srt[-1]["name"] + "(" + fmt(srt[-1]["v"], d) + u + ")"]
     me = next((x for x in srt if str(x["k"]) == str(o["focus"])), None)
     if me:
         mv = urd(me["v"], d)
         pos = sum(1 for x in srt if urd(x["v"], d) > mv) + 1
         tie = any(x is not me and urd(x["v"], d) == mv for x in srt)
-        out.append(jo(me["name"], "은", "는") + " " + str(len(srt)) + "곳 가운데 " + ("공동 " if tie else "") + str(pos) + "위(" + fmt(me["v"], d) + u + ")")
+        out.append(jo(me["name"], "은", "는") + " " + str(len(srt)) + ("개" if o.get("item") else "곳") + " 가운데 " + ("공동 " if tie else "") + str(pos) + "위(" + fmt(me["v"], d) + u + ")")
     return out
 
 
