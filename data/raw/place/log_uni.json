@@ -1,7 +1,7 @@
 {
- "start": "2026-11-29T13:34:07.917571+00:00",
+ "start": "2026-11-29T21:09:41.497602+00:00",
  "errors": [],
- "codes": 1799,
+ "codes": 1820,
  "years": {
   "getComparisonPubYear": [
    "2023",
@@ -36,40 +36,58 @@
   "getGrndsPrcOperCstt": "school",
   "getCsptDsgnOperCstt": "school"
  },
- "coop_have": [],
+ "coop_have": [
+  "2025"
+ ],
+ "coop_redo": [
+  "2025"
+ ],
+ "coop_order": [
+  "2025",
+  "2024",
+  "2023"
+ ],
  "coop_years": {
   "getTcherStupSuptCstt": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getStdnStupSuptCstt": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getStupEdcSuptCstt": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getCntrctmjrInstOperCstt": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getOrdmthEdcCrseInstOper": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getGrndsPrcOperCstt": [
-   "2025"
+   "2025",
+   "2024"
   ],
   "getCsptDsgnOperCstt": [
-   "2025"
+   "2025",
+   "2024"
   ]
  },
+ "coop_fail": {},
  "coop_rows": {
-  "getTcherStupSuptCstt": 219,
-  "getStdnStupSuptCstt": 280,
-  "getStupEdcSuptCstt": 320,
-  "getCntrctmjrInstOperCstt": 122,
-  "getOrdmthEdcCrseInstOper": 123,
-  "getGrndsPrcOperCstt": 115507,
-  "getCsptDsgnOperCstt": 284
+  "getTcherStupSuptCstt": 26,
+  "getStdnStupSuptCstt": 26,
+  "getStupEdcSuptCstt": 26,
+  "getCntrctmjrInstOperCstt": 13,
+  "getOrdmthEdcCrseInstOper": 9,
+  "getGrndsPrcOperCstt": 392223,
+  "getCsptDsgnOperCstt": 25
  },
- "calls": 2699,
+ "calls": 5551,
  "ok": true,
- "finished": "2026-11-29T16:15:10.919643+00:00"
+ "finished": "2026-11-29T23:37:30.977826+00:00"
 }

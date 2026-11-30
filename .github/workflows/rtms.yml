@@ -1,23 +1,25 @@
 name: 부동산 실거래가 갱신
 
-# 국토교통부 부동산 실거래가(공공데이터포털)를 대구·경북 32개 시군구별로 받아 data/rtms 에 저장하고 화면용 집계를 만든다.
-# 인증키는 저장소 비밀값 DATA_GO_KR_KEY 에서 읽는다. 매주 월요일(최근 4개월 다시 받기 + 빠진 예전 달 채우기), 또는 직접 실행.
-# 유형마다 따로 작업을 돌려(한 번에 넷씩) 유형별 하루 호출 한도(개발 계정 10,000번) 안에서 받는다. 한도·시간에 걸려 멈춘 유형은
-# 받은 데까지 저장하고, 다시 full 로 돌리면 이어 받는다. 어느 가지(branch)에서 돌려도 자료는 main 의 자료에 이어 받아 main 에 올린다.
+# 국토교통부 부동산 실거래가 12종(공공데이터포털 오픈API)을 전국 시군구(data/rtms/sgg_codes.json, 법정동 시군구 코드)별로 받는다.
+# 인증키는 저장소 비밀값 DATA_GO_KR_KEY. 원자료(거래 한 건이 한 줄)는 GitHub Release "rtms-raw" 자산(scripts/rtms_release.py)에 두고,
+# 저장소에는 화면·지도용 집계(data/rtms/summary.json, sgg/, geo/)만 올린다.
+# 받는 순서: 가장 최근 달부터 거꾸로 각 유형의 공개 첫 달(아파트 매매 2006년 1월 …)까지. 유형마다 따로 작업을 돌려(한 번에 여섯씩 — 유형마다 한도가 따로라 서로 겹치지 않음)
+# 유형별 하루 호출 한도(개발 계정 10,000번) 안에서 받고, 한도·시간에 걸리면 받은 데까지 보관하고 다음 날 이어 받는다.
+# 일정: 매시 47분 — 아직 받은 자료가 없으면 서버가 인증키를 받아 주는지 한 번만 물어보고, 되면 확인(probe) 뒤 전체 받기를 시작한다.
+#       매일 05:37 — 아직 다 받지 못한 유형이 있으면 이어 받기(full), 다 받았으면 월요일에만 최근 4개월 + 빠진 달(update).
+# main 이 아닌 가지(branch)에서 돌리면 Release·main 에 아무것도 올리지 않고 결과는 작업 보관 파일로만 남긴다.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe(항목·첫 달 확인) / full(가장 이른 달부터, 이어 받기) / update(최근 4개월 + 빠진 달 일부) / build(받지 않고 집계만)"
+        description: "probe(항목·첫 달·예전 코드 확인) / full(최근 달부터 이어 받기) / update(최근 4개월 + 빠진 달 일부) / build(받지 않고 집계만)"
         default: update
       types:
         description: "받을 유형(빈칸이면 전부): apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
         default: ""
   schedule:
-    - cron: "37 20 * * 0"   # 매주 월요일 05:37(한국 시각)
-    # 매시 47분: 인증키가 국토교통부 실거래가 서버에 반영됐는지 한 번만 물어보고, 되면 그때 가장 이른 달부터 전체 받기를 시작한다.
-    # 이미 받은 자료가 있으면 아무것도 하지 않는다(수십 초 만에 끝남).
-    - cron: "47 * * * *"
+    - cron: "37 20 * * *"   # 매일 05:37(한국 시각)
+    - cron: "47 * * * *"    # 매시 47분: 첫 자료 전 준비 확인
 
 permissions:
   contents: write
@@ -26,17 +28,22 @@ concurrency:
   group: rtms
   cancel-in-progress: false
 
+env:
+  ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
       types: ${{ steps.p.outputs.types }}
       mode: ${{ steps.p.outputs.mode }}
+      probe: ${{ steps.p.outputs.probe }}
     steps:
       - uses: actions/checkout@v4
-        if: ${{ github.event.schedule == '47 * * * *' }}
-        with:
-          ref: main
+      - name: main 의 자료 가져오기
+        run: |
+          git fetch -q --depth=1 origin main
+          for f in data/rtms/summary.json data/rtms/manifest.json data/rtms/probe.json; do git checkout origin/main -- "$f" 2>/dev/null || true; done
       - id: p
         env:
           T: ${{ inputs.types }}
@@ -45,15 +52,30 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
           [ -z "$T" ] && T="apt apt_rent apt_silv rh rh_rent sh sh_rent offi offi_rent land nrg indu"
-          if [ "$EV" = "47 * * * *" ]; then
-            M=$(python3 - <<'PY'
-          import json, urllib.parse, urllib.request, xml.etree.ElementTree as ET, os
+          HAVE=$(python3 -c 'import json
           try:
               m = json.load(open("data/rtms/manifest.json", encoding="utf-8"))
-              if any((v or {}).get("rows") for v in (m.get("types") or {}).values()):
-                  print("skip"); raise SystemExit
+              print("1" if any((v or {}).get("rows") for v in (m.get("types") or {}).values()) else "0")
+          except Exception:
+              print("0")')
+          if [ -n "$EV" ]; then
+            if [ "$HAVE" = "1" ]; then
+              # 예전(대구·경북 32곳) 집계만 있으면(시도 묶음 sido 가 없음) 언제든 전국 받기를 시작한다.
+              # 전국 집계가 있으면: 매시 확인은 건너뛰고, 매일 05:37 에 아직 다 받지 못한 유형이 있으면 이어 받기, 다 받았으면 월요일에만 갱신
+              M=$(python3 -c 'import json, datetime, sys
+          try:
+              s = json.load(open("data/rtms/summary.json", encoding="utf-8"))
           except (OSError, ValueError):
-              pass
+              s = {}
+          if not s.get("sido"):
+              print("full"); sys.exit()
+          if sys.argv[1] == "47 * * * *":
+              print("skip"); sys.exit()
+          inc = [t for t, v in (s.get("types") or {}).items() if (v.get("got") or {}).get("all") and v["got"]["done"] < v["got"]["all"]]
+          print("full" if inc or not s.get("types") else ("update" if datetime.datetime.utcnow().weekday() == 6 else "skip"))' "$EV")
+            else
+              M=$(python3 - <<'PY'
+          import os, urllib.parse, urllib.request, xml.etree.ElementTree as ET
           k = os.environ["DATA_GO_KR_KEY"]; k = k if "%" in k else urllib.parse.quote(k, safe="")
           u = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=%s&LAWD_CD=47290&DEAL_YMD=202410&pageNo=1&numOfRows=1" % k
           try:
@@ -63,71 +85,123 @@ jobs:
           except Exception:
               print("skip")
           PY
-            )
-            echo "매시 확인 결과: $M"
+              )
+            fi
+            echo "일정 실행 판단: $M"
           fi
+          # 확인(probe) 결과가 없으면 받기 전에 먼저 확인한다
+          PR=$(python3 -c 'import json
+          try:
+              p = json.load(open("data/rtms/probe.json", encoding="utf-8"))
+              print("0" if any((v or {}).get("ok") for v in (p.get("types") or {}).values()) and p.get("codes") else "1")
+          except Exception:
+              print("1")')
+          [ "$M" = "probe" ] && PR=1
+          [ "$M" = "skip" ] || [ "$M" = "build" ] && PR=0
           echo "types=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].replace(",", " ").split()))' "$T")" >> "$GITHUB_OUTPUT"
           echo "mode=$M" >> "$GITHUB_OUTPUT"
+          echo "probe=$PR" >> "$GITHUB_OUTPUT"
 
   probe:
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'probe' }}
+    if: ${{ needs.plan.outputs.probe == '1' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: main 의 자료 가져오기
-        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms 2>/dev/null || true)
+      - name: main 의 지역 코드표
+        if: ${{ env.ON_MAIN == 'true' }}
+        run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms/sgg_codes.json 2>/dev/null || true)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 항목·첫 달 확인
+      - name: 항목·첫 달·한 번에 받는 줄 수·예전 지역 코드 확인
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           MODE: probe
-          TYPES: ${{ inputs.types }}
         run: python -u scripts/fetch_rtms.py
+      - name: 확인 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtms-probe-${{ github.run_id }}
+          path: data/rtms/probe.json
+          if-no-files-found: ignore
       - name: 확인 결과 저장
+        if: ${{ env.ON_MAIN == 'true' }}
         run: bash scripts/push_data.sh "부동산 실거래가 항목 확인 $(date -u +%Y-%m-%d)" data/rtms/probe.json
 
   fetch:
-    needs: plan
-    if: ${{ needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'build' && needs.plan.outputs.mode != 'skip' }}
+    needs: [plan, probe]
+    if: ${{ always() && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'build' && needs.plan.outputs.mode != 'skip' && needs.probe.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
         type: ${{ fromJSON(needs.plan.outputs.types) }}
     steps:
       - uses: actions/checkout@v4
-      - name: main 의 자료 가져오기(이어 받기)
+      - name: main 의 지역 코드표·확인 결과(와 예전 형식 원자료가 있으면 옮기려고 함께)
+        if: ${{ env.ON_MAIN == 'true' }}
         run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/rtms 2>/dev/null || true)
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.probe.result == 'success' && env.ON_MAIN != 'true' }}
+        with:
+          name: rtms-probe-${{ github.run_id }}
+          path: data/rtms
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 보관된 원자료 내려받기(이어 받기)
+        if: ${{ env.ON_MAIN == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -u scripts/rtms_release.py pull ${{ matrix.type }}
       - name: 실거래가 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           MODE: ${{ needs.plan.outputs.mode }}
           TYPES: ${{ matrix.type }}
-          BUDGET_MIN: "330"
+          BUDGET_MIN: "320"
         run: python -u scripts/fetch_rtms.py
-      - name: 받은 자료 저장
-        if: ${{ always() }}
+      - name: 원자료 보관(Release 자산)
+        if: ${{ always() && env.ON_MAIN == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -u scripts/rtms_release.py push ${{ matrix.type }}
+      - name: 보관하지 못했을 때 작업 보관 파일로(7일)
+        if: ${{ failure() && env.ON_MAIN == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtms-rescue-${{ matrix.type }}-${{ github.run_id }}
+          path: data/rtms/raw/${{ matrix.type }}
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: 받기 기록 저장
+        if: ${{ always() && env.ON_MAIN == 'true' }}
         env:
           T: ${{ matrix.type }}
           M: ${{ needs.plan.outputs.mode }}
         run: |
-          P=""; for p in "data/rtms/raw/$T" "data/rtms/log/$T.json"; do [ -e "$p" ] && P="$P $p"; done
-          if [ -n "$P" ]; then bash scripts/push_data.sh "부동산 실거래가 $T $(date -u +%Y-%m-%d) ($M)" $P; else echo "저장할 자료 없음"; fi
+          if [ -e "data/rtms/log/$T.json" ]; then bash scripts/push_data.sh "부동산 실거래가 $T $(date -u +%Y-%m-%d) ($M)" "data/rtms/log/$T.json"; else echo "저장할 기록 없음"; fi
+      - name: 시험 결과 보관(main 이 아닐 때)
+        if: ${{ always() && env.ON_MAIN != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtms-${{ matrix.type }}-${{ github.run_id }}
+          path: |
+            data/rtms/raw/${{ matrix.type }}
+            data/rtms/log/${{ matrix.type }}.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   build:
     needs: [plan, fetch]
-    if: ${{ always() && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'skip' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.plan.outputs.mode != 'probe' && needs.plan.outputs.mode != 'skip' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: main 의 자료 가져오기
@@ -135,9 +209,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 화면용 집계
+      - name: 보관된 원자료 내려받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -u scripts/rtms_release.py pull
+          python -u scripts/rtms_release.py list
+      - name: 화면·지도용 집계
         run: python -u scripts/build_rtms.py
       - name: 원자료 내려받기 목록
         run: python -u scripts/build_raw_manifest.py
-      - name: 집계 저장
-        run: bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" data/rtms/summary.json data/rtms/sgg data/rtms/fetch_log.json data/rtms/manifest.json data/region/raw-files.json
+      - name: 집계 저장(원자료는 Release 자산에만 두고 저장소에서는 뺌)
+        run: |
+          P=""; for p in data/rtms/summary.json data/rtms/sgg data/rtms/geo data/rtms/fetch_log.json data/rtms/manifest.json data/rtms/release.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
+          bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" $P
+          # 예전(대구·경북 시절) 방식으로 저장소에 올라 있던 원자료는 Release 자산으로 옮겨졌으므로 저장소에서 지운다
+          # 보관 자산에 그 유형 자료가 올라간 것을 확인한 유형만 지운다(옮기지 못한 유형은 다음 실행에서 다시 옮김)
+          if git ls-files data/rtms/raw | grep -q .; then
+            python -u scripts/rtms_release.py list
+            for t in $(python3 -c 'import json, re
+          got = {re.match(r"^([a-z_]+?)_\d{4}", a["name"]).group(1) for a in json.load(open("data/rtms/release.json", encoding="utf-8"))["assets"]}
+          print(" ".join(sorted(got)))'); do
+              [ -d "data/rtms/raw/$t" ] && git ls-files "data/rtms/raw/$t" | grep -q . && rm -rf "data/rtms/raw/$t" && echo "저장소에서 뺌: $t"
+            done
+            bash scripts/push_data.sh "부동산 실거래가 원자료를 Release 자산(rtms-raw)으로 옮김" data/rtms/raw
+          fi
