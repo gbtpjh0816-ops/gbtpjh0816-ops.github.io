@@ -108,10 +108,24 @@
   "rmarket/finance",
   "rmarket/finance[Q]",
   "rmarket/finance[H]",
-  "rmarket/finance[Y]"
+  "rmarket/finance[Y]",
+  "explorer/s=rm.sale_apt~37~!rm.sale_apt~22~!rm.sale_apt~00~/p=p0",
+  "explorer/s=rm.sale_apt~37~!rm.sale_apt~22~!rm.sale_apt~00~/p=p0[Q]",
+  "explorer/s=rm.sale_apt~37~!rm.sale_apt~22~!rm.sale_apt~00~/p=p0[H]",
+  "explorer/s=rm.sale_apt~37~!rm.sale_apt~22~!rm.sale_apt~00~/p=p0[Y]",
+  "explorer/s=trade.0~37~T!reg.mmc.1~37~C/p=2016-2025/x=idx",
+  "explorer/s=bok.cpi_yoy~00~!bok.rate~00~/p=p240",
+  "explorer/s=reg.moel.1~37050~C!reg.moel.1~37050~G!reg.moel.1~37050~F!reg.moel.1~37050~Q!reg.moel.1~37050~I/p=p0/x=share/v=bar",
+  "explorer/s=reg.moel.0~37520~0!reg.moel.0~37530~0!reg.moel.0~37540~0!reg.moel.0~37~0/p=p0/x=idx",
+  "explorer/s=bokr.dq_hh~37~/v=map",
+  "explorer/s=rm.h_apt~22~!rm.h_apt~37~/p=p0/u=Y/v=bar",
+  "explorer/s=rm.unsold~37~/v=map",
+  "explorer/s=bok.cm_010102~00~!bok.mpi~00~/p=p240/x=yoy",
+  "explorer/s=cpi.J_2231~37~/x=yoy/v=map",
+  "explorer/s=trade.0~37~85!trade.0~37~72!trade.0~37~87!trade.0~37~84!trade.0~37~90/p=p0"
  ],
- "sentences": 2710,
- "verified": 1558,
+ "sentences": 2764,
+ "verified": 1612,
  "unchecked": 1151,
  "fail": [
   {
@@ -126,6 +140,6 @@
   "analysis/theme/fchain | 시군구 지도: 부산광역시 한육우",
   "sanhak/uni | 학생 창업기업 공시연도별 흐름"
  ],
- "checked_at": "2026-11-30 21:47",
+ "checked_at": "2026-12-01 08:26",
  "ok": false
 }
