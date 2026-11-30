@@ -388,5 +388,6 @@
   var cnt = el('span', 'calc-n'); chips.appendChild(cnt);
   qi.addEventListener('input', apply);
   apply();
+  if (window.GBQ) window.GBQ.calcs(root); // 계산기마다 「조회」(assets/site.js)
   var head = document.querySelector('#calcs p'); if (head) head.textContent = '숫자를 바꾸면 결과가 바로 바뀝니다. 계산은 이 화면 안에서만 하고 어디에도 보내지 않습니다. 모두 ' + cards().length + '가지입니다.';
 })();

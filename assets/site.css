@@ -2264,6 +2264,15 @@ a.ec-more:hover { text-decoration: underline; }
 .ks-reg small { font-size: 0.76rem; color: var(--muted); }
 .rx-kwrap { display: grid; gap: 10px; margin-top: 14px; }
 html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
+.ia-regrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.tx-form > .q-go { grid-column: 1 / -1; justify-self: start; }
+.tx-form + .q-st { margin: 10px 0 0; }
+.ip-vh > .qc { margin: 2px 0 8px; }
+.ip-ctl .qc-go { align-self: center; }
+.calc .calc-go { align-self: flex-start; margin: 2px 0 4px; }
+.q-flash { animation: qcFlash 1.1s ease; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .q-flash { animation: none; } }
+@media (max-width: 560px) { .calc .calc-go { width: 100%; } }
 .rx-pick.tm-pick { position: static; margin: 16px 0 4px; }
 .rx-pick.tm-pick + .q-st { margin: 8px 2px 4px; }
 .rx-kwrap > .stats { margin-top: 0; }

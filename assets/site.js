@@ -1006,12 +1006,12 @@
       function run() {
         var cur = BARS[key] || b, had = clear(key), sig = '';
         try { sig = cur.o.describe ? cur.o.describe() : ''; } catch (e) { sig = ''; }
-        LAST[key] = { sig: sig, msg: (sig ? sig + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') };
+        LAST[key] = { sig: sig, msg: cur.o.msg ? cur.o.msg(sig) : (sig ? sig + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') };
         if (cur.o.before) try { cur.o.before(); } catch (e) { /* 무시 */ }
         var r = cur.o.apply ? cur.o.apply() : null;
         when(r, function () {
           var now = BARS[key] || cur;
-          if (now.o.describe) { try { var s2 = now.o.describe(); if (s2 !== sig) LAST[key] = { sig: s2, msg: (s2 ? s2 + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') }; } catch (e) { /* 무시 */ } }
+          if (now.o.describe) { try { var s2 = now.o.describe(); if (s2 !== sig) LAST[key] = { sig: s2, msg: now.o.msg ? now.o.msg(s2) : (s2 ? s2 + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') }; } catch (e) { /* 무시 */ } }
           say(now);
           requestAnimationFrame(function () { scrollToEl((now.o.target && now.o.target()) || firstAfter(now.st && now.st.isConnected ? now.st : now.row)); });
         });
@@ -1126,12 +1126,31 @@
       if (q) q.appendChild(n); else { var t = c.querySelector(':scope > .card-top'); c.insertBefore(n, t ? t.nextSibling : c.firstChild); }
       return n;
     }
+    /* 계산기 카드마다 「조회」: 입력 칸 아래 작은 조회 단추(누르거나 입력 칸에서 Enter) → 다시 계산하고 결과로 옮겨 잠깐 강조 */
+    function calcs(root) {
+      if (!root) return;
+      Array.prototype.forEach.call(root.querySelectorAll('.calc'), function (c) {
+        var fs = c.querySelector('.fields'), out = c.querySelector('[data-out], .out, .c-out, .cv-out'); if (!fs || c.querySelector('.calc-go')) return;
+        var b = el('button', 'qc-go calc-go'); b.type = 'button'; b.appendChild(svgIcon('i-search')); b.appendChild(el('span', null, '조회'));
+        b.setAttribute('aria-label', ((c.querySelector('h4') || {}).textContent || '계산기') + ' 조회');
+        fs.parentNode.insertBefore(b, fs.nextSibling);
+        var run = function () {
+          var i = fs.querySelector('input, select');
+          if (i) { i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }
+          var t = out || c;
+          var r = t.getBoundingClientRect(); if (r.top < headH() || r.bottom > window.innerHeight) scrollToEl(t);
+          t.classList.remove('q-flash'); void t.offsetWidth; t.classList.add('q-flash');
+        };
+        b.addEventListener('click', run);
+        fs.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); run(); } });
+      });
+    }
     function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
-      ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
+      calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
   })();
   window.GBQ = GBQ;
 

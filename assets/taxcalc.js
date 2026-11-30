@@ -571,6 +571,16 @@
     function go() { timer = null; try { last = run(F); } catch (e) { last = { err: '계산하지 못했습니다: ' + e.message }; } result(out, last, tab, title); mini.textContent = last && !last.err ? title.replace(/ 계산 결과.*$/, '') + ' 합계 ' + wonTxt(last.total) + ' · 계산 단계 보기' : '입력값을 확인해 주세요'; fit(); }
     form.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(go, 120); });
     form.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(go, 30); });
+    if (window.GBQ) { // 다른 메뉴에서 고른 시도(조정대상지역이 아닌 시도 전체)를 소재지 처음 값으로, 입력 칸 끝에 「조회」
+      var Q = window.GBQ, gf = Q.full(Q.reg.get());
+      var rs = F.region && F.region.el;
+      if (rs && rs.tagName === 'SELECT' && gf && /^non\|/.test(rs.value)) {
+        var op = Array.prototype.filter.call(rs.options, function (o) { return /^non\|/.test(o.value) && o.value.split('|')[2] === gf; })[0];
+        if (op && op.value !== rs.value) { rs.value = op.value; rs.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+      var tn = title.replace(/ 계산 결과$/, ''), tc = tn.charCodeAt(tn.length - 1), jo = tc >= 0xAC00 && tc <= 0xD7A3 && (tc - 0xAC00) % 28 ? '을' : '를';
+      Q.bar(form, { key: 'tax-' + tab, apply: function () { clearTimeout(timer); go(); }, target: function () { return oc; }, describe: function () { return Array.prototype.map.call(form.querySelectorAll('input, select, textarea'), function (x) { return x.type === 'checkbox' ? (x.checked ? 1 : 0) : x.value; }).join('|'); }, msg: function () { return tn + jo + ' 입력한 조건으로 조회했습니다'; } });
+    }
     go();
     var acts = el('div', 'tx-acts');
     var bc = el('button', 'btn ghost', '결과 복사'); bc.type = 'button';

@@ -289,7 +289,7 @@
   function regSelect(onchg) {
     var s = el('select'); s.setAttribute('aria-label', '지역');
     SC.forEach(function (c) { var op = el('option', null, SN[c]); op.value = c; if (c === st.reg) op.selected = true; s.appendChild(op); });
-    s.addEventListener('change', function () { st.reg = s.value; onchg(); refreshCards(); });
+    s.addEventListener('change', function () { st.reg = s.value; if (window.GBQ) GBQ.reg.set(st.reg); onchg(); refreshCards(); });
     return s;
   }
   function indSelect(onchg, opt) {
@@ -434,7 +434,7 @@
       go: ['#analysis/37', '분석 화면에서 업종을 세세분류까지 내려 보기'] },
 
     { id: 'diff', cat: 'base', abbr: '3가지', name: '통계마다 숫자가 다른 이유', q: '같은 지역 같은 업종인데 왜 종사자 수가 다른가',
-      head: function () { var t = D.three.filter(function (r) { return r.sido === '37' && r.year === YRS[YI]; })[0]; return [man(t.mmc) + '~' + man(t.est), '경북 제조업 종사자(명)']; },
+      head: function () { var sc = D.three.some(function (r) { return r.sido === st.reg; }) ? st.reg : '37', t = D.three.filter(function (r) { return r.sido === sc && r.year === YRS[YI]; })[0]; return [man(t.mmc) + '~' + man(t.est), SN[sc] + ' 제조업 종사자(명)' + (sc !== st.reg ? ' · 경북·대구만 준비' : '')]; }, // 고른 지역(세 통계 비교는 경북·대구만)
       def: '같은 지역, 같은 업종이라도 어느 통계를 쓰느냐에 따라 종사자 수가 다릅니다. 조사하는 사업체의 규모, 자영업자를 세는지, 공공행정을 넣는지가 서로 다르기 때문입니다. 그래서 한 지표 안에서는 한 가지 통계만 쓰고, 어느 통계로 계산했는지 반드시 함께 적습니다.',
       fx: function () {
         return '<table class="fxt"><tr><th>전국사업체조사</th><td>국가데이터처 · 종사자 1명 이상 모든 사업체(자영업자·무급가족 포함) · 산업 세세분류까지</td></tr>' +
@@ -853,8 +853,10 @@
     intro.innerHTML = '<p>카드를 누르면 그 지표의 <b>계산 구조</b>, <b>실제 수치로 한 계산</b>, <b>값 읽는 법</b>, <b>17개 시도 분포</b>, <b>주의할 점</b>이 반 페이지 크기로 펼쳐집니다. 카드의 숫자는 아래에서 고른 지역 기준입니다.</p>';
     var pick = el('label', 'ia-reg'); pick.appendChild(el('span', null, '기준 지역'));
     pick.appendChild(regSelect(function () { if (openId) renderPanel(openId); }));
-    intro.appendChild(pick);
+    var prow = el('div', 'ia-regrow'); prow.appendChild(pick); intro.appendChild(prow);
     host.appendChild(intro);
+    if (window.GBQ) GBQ.bar(prow, { key: 'ind', apply: function () { refreshCards(); if (openId) renderPanel(openId); }, describe: function () { return GBQ.full(st.reg); },
+      target: function () { return (openId && $('#ia-panel', host)) || $('.ia-card', host); } });
     CATS.forEach(function (c) {
       var sec = el('section', 'ia-cat'); sec.id = 'ia-' + c.id;
       var hd = el('div', 'ia-cat-h'); hd.appendChild(el('h3', null, c.name)); hd.appendChild(el('p', null, c.note)); sec.appendChild(hd);
@@ -935,6 +937,13 @@
       else if (k === 'hhi') ctl.appendChild(indSelect(redraw, { key: 'hhi', midOnly: true }));
     });
     vh.appendChild(ctl); R.appendChild(vh);
+    if (window.GBQ && (d.viz.ctl || []).length) { // 이 지표 그림의 조건 표시와 「조회」
+      var cs = d.viz.ctl, lab = [cs.indexOf('reg') >= 0 ? SN[st.reg] : '', cs.indexOf('ind') >= 0 ? iname(st.ind) : '', cs.indexOf('hhi') >= 0 ? iname(st.hhi) : ''];
+      GBQ.card(vh, { key: 'ind', id: id, label: GBQ.lab.apply(null, lab), fields: [], after: vh.querySelector('h4') });
+      var go = el('button', 'qc-go'); go.type = 'button'; go.textContent = '조회'; go.setAttribute('aria-label', d.viz.title + ' 조회');
+      go.addEventListener('click', function () { redraw(); var p = $('#ia-panel', host); if (p) { var q = p.querySelector('.qc'); if (q) { q.classList.remove('flash'); void q.offsetWidth; q.classList.add('flash'); } } });
+      ctl.appendChild(go);
+    }
     var cw = el('div', 'ip-charts'), box = el('div', 'chart'); cw.appendChild(box); R.appendChild(cw);
     g.appendChild(L1); g.appendChild(R); panel.appendChild(g);
     var take = '';
@@ -953,6 +962,8 @@
     host = host || document.getElementById('ind-atlas');
     if (!host) return;
     load().then(function () {
+      var g = window.GBQ && GBQ.reg.get(); // 다른 메뉴에서 고른 시도
+      if (g && SN[g] && g !== '00' && g !== st.reg) { st.reg = g; if (built) { refreshCards(); if (openId) renderPanel(openId); } }
       build();
       if (param && BY[param] && openId !== param) toggle(param, false);
     }).catch(function () { host.textContent = '지표 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });

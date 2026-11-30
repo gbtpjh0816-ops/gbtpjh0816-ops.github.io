@@ -4221,6 +4221,8 @@
       var hh = el('div', 'card-top'); hh.appendChild(el('h4', null, '권역별 업종 입지계수와 추이')); cc.appendChild(hh);
       var hold = el('div', 'rx-cmp-body'); cc.appendChild(hold);
       st.vs = '5g3t'; st.cmp = KW.slice(); drawCompare(hold, KW.slice());
+      var sp5 = spanOf('00'), lab5 = Q ? Q.lab('5극3특 8개 권역·17개 시도', sp5 ? Q.span(sp5[0], sp5[1]) : '') : '';
+      Array.prototype.forEach.call(body.querySelectorAll(':scope > .chart-card'), function (c5) { lq(c5, '5g3t', lab5, c5.id === 'rx-map' ? '권역이나 시도를 누르면 그 지역 분석 화면으로 넘어갑니다' : ''); });
       document.title = '5극3특 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     });
   }
