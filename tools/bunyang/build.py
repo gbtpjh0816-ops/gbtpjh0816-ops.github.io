@@ -611,6 +611,12 @@ def main():
         e = d.get("re") if d.get("re") and d.get("re") >= TODAY else d.get("ce") or "9999-12-31"
         return (e, it["name"])
     all_items.sort(key=endk)
+    try:  # 받은 자료가 지난번보다 크게 줄면(기관 서버 오류 등) 지난 자료를 그대로 둔다
+        old_n = json.loads((OUT / "bunyang.json").read_text(encoding="utf-8")).get("n") or 0
+    except (OSError, ValueError):
+        old_n = 0
+    if old_n >= 30 and len(all_items) < old_n * 0.4 and not os.environ.get("BUNYANG_FORCE"):
+        raise SystemExit("진행 중 공고 %d건 → %d건으로 크게 줄어 저장하지 않음" % (old_n, len(all_items)))
     by = {}
     for it in all_items:
         by.setdefault(it["sd"] or "00", {})[it["id"]] = details[it["id"]]
@@ -632,8 +638,16 @@ def main():
     for it in all_items:
         counts.setdefault(it["kind"], 0)
         counts[it["kind"]] += 1
+    sggn, sdn = {}, {}
+    for it in all_items:
+        for x in it["locs"]:
+            if x.get("sgg"):
+                sggn[x["sgg"]] = "세종특별자치시" if x["sgg"] == "36110" else A.sgg_name(x["sgg"])
+                sdn[x["sgg"][:2]] = A.sido.get(x["sgg"][:2], "")
+        if it.get("sd"):
+            sdn[it["sd"]] = A.sido.get(it["sd"], "")
     out = {"built": built, "asof": asof, "today": TODAY, "src": {"ch": SRC_CH, "lh": SRC_LH}, "n": len(all_items), "counts": counts, "dropped_ended": dropped,
-           "det": sorted(det_files), "items": all_items,
+           "det": sorted(det_files), "sdn": dict(sorted(sdn.items())), "sggn": dict(sorted(sggn.items())), "items": all_items,
            "notes": ["접수 마감일이 지났고 계약 기간도 끝났거나(계약 일정이 없으면 접수 마감일) 공고 상태가 마감인 공고는 뺐습니다.",
                      "위치는 공고의 주소 글자를 법정동 코드표와 맞춰 시군구·읍면동만 정했습니다."]}
     ch_ = dump(OUT / "bunyang.json", out)

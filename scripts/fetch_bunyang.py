@@ -589,6 +589,8 @@ def run():
         except Exception as e:  # noqa: BLE001
             err.append([key[0], "spl", hide(e)[:160]])
         time.sleep(0.05)
+    if not lst or len(err) > max(30, len(cand) // 4):  # 기관 서버 오류로 크게 비면 지난 자료를 그대로 둔다(이 단계가 실패하면 저장하지 않음)
+        raise RuntimeError("LH 목록 %d건, 상세 오류 %d건(후보 %d건) — 저장하지 않음" % (len(lst), len(err), len(cand)))
     lead = ["PAN_ID", "CCR_CNNT_SYS_DS_CD", "UPP_AIS_TP_CD", "AIS_TP_CD", "SPL_INF_TP_CD", "DS", "SEQ"]
     files["lh_dtl"] = save_csv("lh_dtl", dtl_rows, lead)
     files["lh_spl"] = save_csv("lh_spl", spl_rows, lead)

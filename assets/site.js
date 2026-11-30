@@ -745,7 +745,7 @@
           var z = new JSZip(), done = 0, d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
           var readme = ['박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) 원자료', '받은 날: ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' · 목록 기준일 ' + m.built, ''];
           return zf.reduce(function (p, f) {
-            return p.then(function () { return rawText(f.path); }).then(function (t) {
+            return p.then(function () { return f.parts && f.parts.length > 1 ? rawBlob(f).then(function (b) { return b.text(); }) : rawText(f.path); }).then(function (t) { // 여러 조각 자료는 한 CSV로 이어서
               z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + zf.length);
               readme.push(f.name + '.csv — ' + f.org + ' 「' + f.stat + '」 · ' + f.scope + ' · ' + (f.period || '') + ' · ' + fmt(f.rows) + '행');
             });
