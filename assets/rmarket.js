@@ -451,9 +451,9 @@
     function grp(g) { return g.map(function (x) { return x.name; }).join('·') + '(' + o.fmt(g[0].v) + ')'; }
     if (hiV !== loV) L.push('가장 높은 곳은 ' + grp(hiG) + ', 가장 낮은 곳은 ' + grp(loG));
     var me = its.filter(function (x) { return x.k === o.sel; })[0];
-    if (me) {
-      var rank = srt.filter(function (x) { return x.v > me.v; }).length + 1, ties = srt.filter(function (x) { return x.v === me.v; }).length;
-      L.push(jo(me.name, '은', '는') + ' ' + its.length + '개 시도 가운데 **' + rank + '위**(' + o.fmt(me.v) + (ties > 1 ? ', ' + ties + '곳 같은 값' : '') + ')');
+    if (me && natR != null) {
+      var g = rr(me.v - natR, o.d);
+      L.push(me.name + ' ' + RO(o.fmt(me.v)) + ' 전국' + (g === 0 ? '과 같음' : '보다 ' + fmt(Math.abs(g), o.d) + (o.diffU || '') + ' ' + (g > 0 ? '높음' : '낮음')));
     }
     return L;
   }
@@ -711,11 +711,11 @@
     var t5 = back(LT, p, 5 * yoyK(p));
     function row(r, ind) {
       var cells = [(ind ? '　' : '') + rn(r)];
-      ms.forEach(function (m) { var v = valAt(meas(cat, id, r, m), LT); cells.push(v == null ? '–' : mFmt(set, m)(v)); });
+      ms.forEach(function (m) { var v = valAt(meas(cat, id, r, m), LT); cells.push(v == null ? '–' : mUnit(set, m) === '%' ? mFmt(set, m)(v) : m === 'y1d' ? sg(v, set.d) : fmt(v, set.d)); });
       if (set.k === 'index') { var a = valAt(ser(cat, id, r), LT), b = valAt(ser(cat, id, r), t5); cells.push(a != null && b ? sg((a / b - 1) * 100, 2) + '%' : '–'); }
       return { cells: cells, hi: r === R0 };
     }
-    var head = ['지역'].concat(ms.map(function (m) { return m === 'raw' ? set.nm + (set.u ? '(' + set.u + ')' : '') : mName(set, m).replace(set.nm + ' ', ''); })).concat(set.k === 'index' ? ['5년 전 대비'] : []);
+    var head = ['지역'].concat(ms.map(function (m) { return m === 'raw' ? set.nm + (set.u ? '(' + set.u + ')' : '') : mName(set, m).replace(set.nm + ' ', '') + (mUnit(set, m) !== '%' && set.uu ? '(' + set.uu + ')' : ''); })).concat(set.k === 'index' ? ['5년 전 대비'] : []);
     var trows = trs.map(function (r) { return row(r, false); });
     if (subs.length) { trows.push({ cells: [FULLN[sd] + ' 시군구'].concat(head.slice(1).map(function () { return ''; })), hi: false }); subs.forEach(function (k) { trows.push(row(k, true)); }); }
     trows = trows.filter(function (x) { return x.cells.slice(1).some(function (y) { return y !== '–'; }) || /시군구$/.test(x.cells[0]); });
@@ -851,15 +851,17 @@
     var c = card(cards, o.title, o.sub, o.wide), lab = labOf(set.p);
     var list = [{ name: '전국', t: s.t, v: s.v, cls: 'b' }].concat(o.more || []);
     legend(c, list.map(function (x) { return [x.name, x.cls]; }));
-    tchart(chartBox(c), list, P({ unit: o.unit || '', td: set.d, aria: o.title, lab: lab, ref: set.ref != null ? [{ v: set.ref, label: set.refLab }] : null }));
+    var un = o.unit != null ? o.unit : set.uu || '';
+    tchart(chartBox(c), list, P({ unit: un, td: set.d, aria: o.title, lab: lab, ref: set.ref != null ? [{ v: set.ref }] : null }));
     src(c, srcOf(set, o.note));
     csvBtn(c, o.title, ['시점'].concat(list.map(function (x) { return x.name + ' ' + set.nm + (set.u ? '(' + set.u + ')' : ''); })), function () { return csvRows(list, set.p); });
-    var L = TR({ name: '전국 ' + set.nm, t: s.t, v: s.v, lab: lab, unit: o.unit || '', d: set.d, kind: set.k === 'amount' ? 'amount' : 'rate', step: '전월', yoy: 12, stepUnit: '개월', win: win(s), winLab: winLab(), ref: set.ref != null ? { v: set.ref, label: set.refLab } : null });
-    if (o.more && o.more[0] && window.GBR) L = L.concat(GBR.pair({ a: { name: o.more[0].name, t: o.more[0].t, v: o.more[0].v }, b: { name: '전국', t: s.t, v: s.v }, lab: lab, unit: o.unit || '', d: set.d, kind: 'rate', stepUnit: '개월', win: { a: win(o.more[0]), b: win(s) }, winLab: winLab() }).slice(0, 2));
+    var kd = set.k === 'amount' ? 'amount' : un === '' ? 'index' : 'rate';
+    var L = TR({ name: '전국 ' + set.nm, t: s.t, v: s.v, lab: lab, unit: un, d: set.d, kind: kd, step: '전월', yoy: 12, stepUnit: '개월', win: win(s), winLab: winLab(), ref: set.ref != null ? { v: set.ref, label: set.refLab } : null });
+    if (o.more && o.more[0] && window.GBR) L = L.concat(GBR.pair({ a: { name: o.more[0].name, t: o.more[0].t, v: o.more[0].v }, b: { name: '전국', t: s.t, v: s.v }, lab: lab, unit: un, d: set.d, kind: kd === 'index' ? 'index' : 'rate', stepUnit: '개월', win: { a: win(o.more[0]), b: win(s) }, winLab: winLab() }).slice(0, 2));
     read(c, L);
   }
   function financeExtra(cards, ctx) {
-    natLine(cards, 'mrate', { title: '예금은행 주택담보대출 금리(신규취급액 기준)', sub: '그달 새로 나간 주택담보대출의 가중평균 금리입니다(전국).', unit: '%' });
+    natLine(cards, 'mrate', { title: '예금은행 주택담보대출 금리(신규취급액 기준)', sub: '그달 새로 나간 주택담보대출의 가중평균 금리(연 %)입니다(전국).', unit: '%' });
     var rs = setOf('finance', 'hpcsi_r'), r0 = /^\d{2}$/.test(ctx.R0) ? ctx.R0 : '37', key = CSIR[r0] || r0, more = [];
     if (rs && !rs.r[key]) key = '대구경북';
     if (rs && rs.r[key]) { var sr = unpack(rs, rs.r[key]); more.push({ name: FULLN[key] || key, t: sr.t, v: sr.v, cls: 'a' }); }

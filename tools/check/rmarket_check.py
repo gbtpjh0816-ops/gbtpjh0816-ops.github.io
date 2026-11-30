@@ -267,7 +267,7 @@ def check(line, ctx, errs):
                         continue
                     S = meas(s, c, mm)
                     if S and t in S:
-                        vals[c] = q(S[t], d)
+                        vals[c] = S[t]  # 화면(GBR.rank)처럼 반올림 전 값으로 순위
                 me = next(iter(REG_NAMES[mm2.group(1)]))
                 if me in vals:
                     rank = 1 + sum(1 for v in vals.values() if v > vals[me])
