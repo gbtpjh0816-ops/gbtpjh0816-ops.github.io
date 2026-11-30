@@ -401,6 +401,7 @@
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
     pngButton(c);
+    if (XQ) XQ(c, id);
     return c;
   }
   function chartBox(c, draw) {
@@ -559,16 +560,112 @@
     IDX.regions.filter(isGroup).forEach(function (r) { og2.appendChild(new Option(r.name + '(' + r.members.map(function (m) { return BY[m].short; }).join('·') + ')', r.id)); });
     sido.appendChild(og1); sido.appendChild(og2);
     IDX.regions.forEach(function (r) { if (r.level) { var o = el('option'); o.value = fullName(r); list.appendChild(o); } });
-    sido.addEventListener('change', function () { go(sido.value); });
-    sgg.addEventListener('change', function () { go(sgg.value || sido.value); });
+    sido.addEventListener('change', function () { fillSgg(sido.value); if (st.page === 'vs' && st.vs === 'sgg' && BY[sido.value] && BY[sido.value].level !== 2) return; applyRegion(sido.value); });
+    sgg.addEventListener('change', function () { applyRegion(sgg.value || sido.value); });
     function pick() {
       var q = find.value.replace(/\s+/g, ''); if (!q) return;
       var hit = IDX.regions.filter(function (r) { return fullName(r).replace(/\s+/g, '') === q; })[0] ||
         IDX.regions.filter(function (r) { return r.level && (r.name.replace(/\s+/g, '').indexOf(q) === 0 || fullName(r).replace(/\s+/g, '').indexOf(q) >= 0); })[0];
-      if (hit) { find.value = ''; go(hit.id); }
+      if (hit) { find.value = ''; return applyRegion(hit.id); }
     }
     find.addEventListener('change', pick);
-    find.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pick(); } });
+    find.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pick(); } });
+    var pk = $('.rx-pick');
+    if (Q && pk) Q.bar(pk, { key: 'rx', apply: function () { // 화면 조건(지역·기간)을 이 화면 모든 항목에 다시 적용
+      var p = find.value.replace(/\s+/g, '') ? pick() : null;
+      if (p) return p;
+      return applyRegion(sgg.value || sido.value, true);
+    }, describe: rxDescribe, target: function () { var b = $('#rx-body'); return b && (b.querySelector('.rx-stats, .chart-card, .ks-ctl, .rx-cmp') || b); } });
+  }
+  /* ── 조회(assets/site.js GBQ) ── */
+  var Q = window.GBQ, XQ = null, SCRX = null, XSEEN = {};
+  function rxDescribe() {
+    if (st.page === 'ksic') return Q.lab(kst.rid === '00' ? '전국' : fullName(BY[kst.rid]), kLvName(kst.lv) || '', kst.y1 ? kst.y1 + '년' : '');
+    if (st.page === 'vs') return (st.cmp || []).map(function (id) { return BY[id] ? fullName(BY[id]) : id; }).join('·') + ' 비교';
+    if (st.page === 'smart') return SM.regs.length ? SM.regs.map(function (id) { return fullName(BY[id]); }).join('·') : '지역 미선택';
+    if (st.page === '5g3t') return '5극3특 권역·17개 시도';
+    var r = BY[st.rid]; if (!r) return '';
+    var sp = spanOf(); return Q.lab(r.id === '00' ? '전국' : fullName(r), sp ? Q.span(sp[0], sp[1]) : '');
+  }
+  function fillSgg(top) { // 시도만 바꿨을 때 시군구 목록(화면은 그대로)
+    var sgg = $('#rx-sgg'); if (!sgg || !BY[top] && top !== '00') return;
+    sgg.textContent = '';
+    if (top === '00') { sgg.appendChild(new Option('시도를 먼저 고르세요', '')); sgg.disabled = true; return; }
+    sgg.disabled = st.page === 'vs' && st.vs === 'sido';
+    sgg.appendChild(new Option(BY[top].name + ' 전체', ''));
+    if (isGroup(BY[top])) BY[top].members.forEach(function (m) { kidsOfRegion(m).forEach(function (k) { sgg.appendChild(new Option(BY[m].short + ' ' + k.name, k.id)); }); });
+    else kidsOfRegion(top).forEach(function (k) { sgg.appendChild(new Option(k.name, k.id)); });
+  }
+  function settled(test) { // 다시 그리기가 끝날 때까지(자료를 받는 동안 기다림)
+    return new Promise(function (res) { var n = 0; (function w() { var b = $('#rx-body'); if ((test() && b && !b.classList.contains('loading')) || ++n > 60) return setTimeout(res, 60); setTimeout(w, 80); })(); });
+  }
+  function applyRegion(id, force) { // 위 지역 고르기 → 지금 화면에 맞게(산업분류별 표·비교분석·스마트 분석은 그 화면 안에서 지역만 바꾼다)
+    if (!id || !BY[id]) return null;
+    var r = BY[id];
+    if (Q) Q.reg.set(r.level === 2 ? r.parent : r.id);
+    var h = null;
+    if (st.page === 'ksic') { kst.rid = id; kst.sel = null; h = 'analysis/ksic/' + id + '/' + kst.lv + '/' + kst.dae; }
+    else if (st.page === 'vs') {
+      var kind = st.vs, ok = kind === 'sido' ? (r.level === 1 || isGroup(r)) : r.level === 2; if (!ok) return null;
+      var ids = [id].concat((st.cmp || []).slice(1).filter(function (x) { return x !== id; })).slice(0, 6);
+      if (ids.length < 2) ids = [id].concat((st.cmp || []).filter(function (x) { return x !== id; })).slice(0, 6);
+      h = 'analysis/vs-' + kind + '/' + ids.join(',');
+    } else if (st.page === 'smart') {
+      SM.regs = [id].concat(SM.regs.slice(1).filter(function (x) { return x !== id; })).slice(0, 4); SM.act = r.level === 2 ? r.parent : id;
+      h = 'analysis/smart/' + encodeURIComponent(smQuery());
+    } else h = 'analysis/' + id;
+    if (location.hash === '#' + h || decodeURIComponent(location.hash) === '#' + decodeURIComponent(h)) { if (!force) return null; GBX.show(h.slice(9)); }
+    else location.hash = h;
+    return settled(function () { return st.page === 'ksic' ? kst.rid === id : st.page === 'vs' || st.page === 'smart' ? true : st.rid === id; });
+  }
+  function spanOf(rid) { // 분석 기간 [시작, 끝, 있는 해들](spanBar와 같은 규칙)
+    var R0 = FILES[rid || st.rid] || {}, all = {};
+    ['est', 'mmc', 'moel', 'gbs', 'trade'].forEach(function (k) { if (R0[k] || (st.page === '5g3t' && k !== 'gbs')) (IDX.years[k] || []).forEach(function (y) { all[y] = 1; }); });
+    var ys = Object.keys(all).map(Number).sort(function (a, b) { return a - b; });
+    if (!ys.length) return null;
+    var yMax = ys[ys.length - 1], end = st.y1 && st.y1 <= yMax ? st.y1 : yMax, start = st.y0 || Math.max(ys[0], end - st.span);
+    return [start, end, ys];
+  }
+  function regFields(rid, onlySgg) { // 카드 조건: 시도(권역 포함)·시군구
+    var r = BY[rid], top = r.level === 2 ? r.parent : r.id;
+    var tops = [['00', '전국']].concat(kidsOfRegion('00').map(function (x) { return [x.id, x.name]; }), IDX.regions.filter(isGroup).map(function (x) { return [x.id, x.name]; }));
+    var kidsOpts = function (v) { var t = v.sd; if (!t || t === '00' || !BY[t]) return []; var o = [['', BY[t].name + ' 전체']]; if (isGroup(BY[t])) BY[t].members.forEach(function (m) { kidsOfRegion(m).forEach(function (k) { o.push([k.id, BY[m].short + ' ' + k.name]); }); }); else kidsOfRegion(t).forEach(function (k) { o.push([k.id, k.name]); }); return o; };
+    if (onlySgg) return [{ k: 'sd', label: '시도', opts: tops.filter(function (x) { return x[0] !== '00' && !isGroup(BY[x[0]]); }), v: top }, { k: 's', label: '시군구', optsOf: function (v) { return kidsOpts(v).slice(1); }, v: r.level === 2 ? r.id : '' }];
+    return [{ k: 'sd', label: '시도', opts: tops, v: top }, { k: 's', label: '시군구', optsOf: kidsOpts, v: r.level === 2 ? r.id : '' }];
+  }
+  var XPER = /^rx-(ind|kpi|trend|long|port|peer)$/;
+  function xqcard(c, id) { // 지역 화면 카드마다: 지역(+ 기간을 쓰는 카드는 분석 기간)
+    if (!Q || !id || st.page !== 'region') return;
+    if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1; // 같은 id 카드(상장기업 두 장 등)
+    var r = BY[st.rid], scr = SCRX || { rid: st.rid, y0: st.y0, y1: st.y1, span: st.span }, sr = BY[scr.rid] || r;
+    var nm = r.id === '00' ? '전국' : fullName(r), parts = [], f, base = { sd: sr.level === 2 ? sr.parent : sr.id, s: sr.level === 2 ? sr.id : '' };
+    if (id === 'rx-src') { Q.card(c, { key: 'rx', id: id, label: nm + ' 화면의 자료', fields: [] }); return; }
+    if (id === 'rx-cmp') { Q.card(c, { key: 'rx', id: id, label: (st.cmp || [st.rid]).map(function (x) { return BY[x] ? fullName(BY[x]) : x; }).join('·'), fields: [] }); return; }
+    f = regFields(st.rid, id === 'rx-dong');
+    if (id === 'rx-map') parts.push(r.level === 0 ? '전국 5극3특·17개 시도' : (isGroup(r) ? r.name : BY[r.level === 2 ? r.parent : r.id].name) + ' 시군구' + (r.level === 2 ? '(' + r.name + ' 강조)' : ''));
+    else if (id === 'rx-peer') parts.push(nm + ' 강조');
+    else parts.push(nm);
+    if (XPER.test(id)) {
+      var sp = spanOf(), sv = { y0: st.y0, y1: st.y1, span: st.span }; st.y0 = scr.y0; st.y1 = scr.y1; st.span = scr.span;
+      var sb = spanOf(scr.rid); st.y0 = sv.y0; st.y1 = sv.y1; st.span = sv.span;
+      if (sp) {
+        var ys = sp[2].slice().reverse().map(function (y) { return [y, y + '년']; });
+        f.push({ k: 'y0', label: '기간', opts: ys, v: sp[0], lo: 'y1', aria: '시작 연도' }, { k: 'y1', opts: ys, v: sp[1], hi: 'y0', join: true, aria: '끝 연도' });
+        if (sb) { base.y0 = String(sb[0]); base.y1 = String(sb[1]); }
+        parts.push(Q.span(sp[0], sp[1]));
+      }
+    } else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
+    else if (id === 'rx-stats') parts.push('지표마다 최근 연도');
+    Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
+  }
+  function ghostRegion(body) { // 지역·기간을 따로 고른 카드만 그 조건으로 다시 그린다
+    if (!Q) return;
+    Q.ghost('rx', body, function (g) { render(g); }, function (v) {
+      var sv = { rid: st.rid, y0: st.y0, y1: st.y1, span: st.span, ds: st.ds, node: st.node, si: st.si }; SCRX = sv;
+      var id = v.s || v.sd; if (id && BY[id] && FILES[id]) st.rid = id;
+      if (v.y0 != null || v.y1 != null) { var a = +(v.y0 != null ? v.y0 : v.y1), b = +(v.y1 != null ? v.y1 : v.y0), sp = spanOf(); if (a > b) { var t = a; a = b; b = t; } st.y0 = a; st.y1 = sp && b === sp[2][sp[2].length - 1] ? null : b; st.span = Math.max(1, b - a); }
+      return function () { st.rid = sv.rid; st.y0 = sv.y0; st.y1 = sv.y1; st.span = sv.span; st.ds = sv.ds; st.node = sv.node; st.si = sv.si; SCRX = null; };
+    });
   }
   function syncPicker(r) {
     var sido = $('#rx-sido'), sgg = $('#rx-sgg');
@@ -590,12 +687,18 @@
 
   /* ───── 화면 그리기 ───── */
   var firstFirm = null;
-  function render() {
+  function render(bodyArg) {
+    var ghost = !!bodyArg;
     st.page = 'region'; st.vs = null;
-    if (ro) ro.disconnect();
+    if (ro && !ghost) ro.disconnect();
     var r = BY[st.rid], R0 = FILES[st.rid];
-    var body = $('#rx-body');
+    var body = bodyArg || $('#rx-body');
     body.textContent = '';
+    XQ = xqcard; XSEEN = {};
+    try { renderIn(body, r, R0, ghost); } finally { XQ = null; }
+    if (!ghost) ghostRegion(body);
+  }
+  function renderIn(body, r, R0, ghost) {
     var avail = ORDER[r.level].filter(function (k) { return R0[k]; });
     if (avail.indexOf(st.ds) < 0) { st.ds = avail[0] || null; st.node = '0'; st.si = 1; }
 
@@ -628,11 +731,11 @@
       body.appendChild(chips);
     }
     tiles(body, r);
-    spanBar(body);
-    markTabs(r);
+    spanBar(body, ghost);
+    if (!ghost) markTabs(r);
     mapCard(body, r);
     dongCard(body, r);
-    compareCard(body, r);
+    if (!ghost) compareCard(body, r);
 
     var jump = el('nav', 'rx-jump'); jump.setAttribute('aria-label', '이 화면 안 바로가기');
     body.appendChild(jump);
@@ -708,7 +811,8 @@
       s.appendChild(el('div', 'd', t[3]));
       box.appendChild(s);
     });
-    body.appendChild(box);
+    if (XQ) { var kw = el('div', 'rx-kwrap'); kw.appendChild(box); body.appendChild(kw); XQ(kw, 'rx-stats'); } // 핵심 지표 묶음도 조건 띠
+    else body.appendChild(box);
   }
 
   function dsSwitch(c, keepId) {
@@ -1588,6 +1692,7 @@
     var m = mapDs(!lvl0, key), D = DS[m.ds];
     var mm = m.node === '0' && st.mm === 'lq' ? 'size' : st.mm;
     h.appendChild(el('h4', null, lvl0 ? '지도로 고르기: 5극3특 권역과 17개 시도' : (grp ? r.name : BY[key].name) + ' 시군구 지도'));
+    if (XQ) XQ(wrap, 'rx-map');
     var ctl = el('div', 'rx-mapctl'); wrap.appendChild(ctl);
     // 분류 단계와 업종 고르기(지도 색)
     var nb = block(refId(m.ds), m.ds);
@@ -1847,6 +1952,7 @@
     if (r.level === 0) return;
     var c = el('section', 'chart-card wide rx-cmp'); c.id = 'rx-cmp'; body.appendChild(c);
     var h = el('div', 'card-top'); h.appendChild(el('h4', null, '경쟁 지역 비교')); c.appendChild(h);
+    if (XQ) XQ(c, 'rx-cmp');
     c.appendChild(el('p', 'sub', '지역을 2~6곳 골라 핵심지표, 업종별 입지계수, 5개년 추이를 나란히 봅니다. 처음에는 산업 구조(종사자 비중)가 가장 비슷한 ' + (r.level === 2 ? '시군구' : isGroup(r) ? '권역' : '시도') + ' 3곳을 넣어 둡니다.'));
     var hold = el('div', 'rx-cmp-body'); c.appendChild(hold);
     hold.appendChild(el('p', 'note', '비교할 지역을 고르는 중…'));
@@ -2079,14 +2185,14 @@
 
 
   /* ───── 분석 기간(1~20년) ───── */
-  function spanBar(body) {
+  function spanBar(body, ghost) {
     var R0 = FILES[st.rid] || {}, all = {};
     ['est', 'mmc', 'moel', 'gbs', 'trade'].forEach(function (k) { if (R0[k] || (st.page === '5g3t' && k !== 'gbs')) (IDX.years[k] || []).forEach(function (y) { all[y] = 1; }); });
     var ys = Object.keys(all).map(Number).sort(function (a, b) { return a - b; });
     if (!ys.length) return;
     var yMax = ys[ys.length - 1], end = st.y1 && st.y1 <= yMax ? st.y1 : yMax;
     var start = st.y0 || Math.max(ys[0], end - st.span);
-    var wrap = el('div', 'rx-spanbox'); wrap.id = 'rx-span';
+    var wrap = el('div', 'rx-spanbox'); if (!ghost) wrap.id = 'rx-span';
     var row = el('div', 'rx-span');
     row.appendChild(el('span', 'rx-lvl-l', '분석 기간'));
     var s0 = el('select'), s1 = el('select'); s0.setAttribute('aria-label', '시작 연도'); s1.setAttribute('aria-label', '끝 연도');
@@ -3722,17 +3828,7 @@
       ctl.textContent = '';
       var R1 = BY[kst.rid], topId = R1.level === 2 ? R1.parent : R1.id;
       var row1 = el('div', 'ks-row');
-      var l1 = el('label'); l1.appendChild(el('span', null, '지역')); var s1 = el('select'); l1.appendChild(s1); row1.appendChild(l1);
-      s1.appendChild(new Option('전국', '00'));
-      var g1 = el('optgroup'); g1.label = '시도'; kidsOfRegion('00').forEach(function (r) { g1.appendChild(new Option(r.name, r.id)); }); s1.appendChild(g1);
-      var g2 = el('optgroup'); g2.label = '5극3특 권역'; IDX.regions.filter(isGroup).forEach(function (r) { g2.appendChild(new Option(r.name, r.id)); }); s1.appendChild(g2);
-      s1.value = topId;
-      var l2 = el('label'); l2.appendChild(el('span', null, '시군구')); var s2 = el('select'); l2.appendChild(s2); row1.appendChild(l2);
-      s2.appendChild(new Option(topId === '00' || isGroup(BY[topId]) ? '–' : BY[topId].name + ' 전체', ''));
-      if (topId !== '00' && !isGroup(BY[topId])) kidsOfRegion(topId).forEach(function (r) { s2.appendChild(new Option(r.name, r.id)); });
-      s2.value = R1.level === 2 ? R1.id : ''; s2.disabled = s2.options.length < 2;
-      s1.addEventListener('change', function () { kst.rid = s1.value; kst.sel = null; location.hash = 'analysis/ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae; });
-      s2.addEventListener('change', function () { kst.rid = s2.value || s1.value; kst.sel = null; location.hash = 'analysis/ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae; });
+      var l0 = el('p', 'ks-reg'); l0.appendChild(el('span', null, '지역')); l0.appendChild(el('b', null, kst.rid === '00' ? '전국' : fullName(R1))); l0.appendChild(el('small', null, '위 지역 고르기에서 바꿉니다')); row1.appendChild(l0); // 지역은 화면 위 고르기 하나로
       var b = block(kst.rid, kst.ds), ys = IDX.years[kst.ds];
       var l3 = el('label'); l3.appendChild(el('span', null, '마지막 연도')); var s3 = el('select'); l3.appendChild(s3); row1.appendChild(l3);
       ys.slice().reverse().forEach(function (y) { s3.appendChild(new Option(y + '년', y)); });
@@ -4091,6 +4187,7 @@
     if (r.level !== 2 && r.id !== '29') return;
     var c = el('section', 'chart-card wide rx-mapcard'); c.id = 'rx-dong'; body.appendChild(c);
     var h = el('div', 'card-top'); h.appendChild(el('h4', null, fullName(r) + ' 읍면동 지도')); c.appendChild(h);
+    if (XQ) XQ(c, 'rx-dong');
     c.appendChild(el('p', 'sub', '국민연금 가입 사업장(' + (IDX.nps.ym || '').replace('-', '년 ') + '월) 기준 행정동별 사업장·가입자 · 읍면동을 누르면 아래에 많은 업종과 큰 법인이 나옵니다'));
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     var stage = el('div', 'rx-maps'); c.appendChild(stage);
@@ -5961,9 +6058,13 @@
         var parts = (param || '').split('/'), id = parts[0];
         document.documentElement.setAttribute('data-rx', id === 'theme' || id === 'pop' ? 'theme' : '');
         if (id === 'cx') { st.vs = null; renderCx(parts[1] || '0'); return; }
-        if (id === 'smart') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
+        if (id === 'smart') { st.vs = null; renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); syncPicker(BY[SM.regs[0]] || BY['00']); if (Q) Q.say('rx'); return; }
         if (id === 'interp') { st.vs = null; syncPicker(BY['00']); renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); return; }
-        if (id === 'ksic') { st.vs = null; renderKsic(parts.slice(1).join('/')); return; }
+        if (id === 'ksic') {
+          st.vs = null;
+          if (!parts[1] && Q) { var gk = Q.reg.get(); if (gk && BY[gk]) kst.rid = gk; } // 메뉴에서 들어오면 마지막으로 고른 시도
+          renderKsic(parts.slice(1).join('/')); if (BY[kst.rid]) syncPicker(BY[kst.rid]); if (Q) Q.say('rx'); return;
+        }
         if (id === '5g3t') { syncPicker(BY['00']); render5g3t(); return; }
         if (id === 'theme') { st.vs = null; syncPicker(BY['00']); renderTheme(parts.slice(1)); return; }
         if (id === 'pop') { st.vs = null; syncPicker(BY['00']); renderPop(parts.slice(1)); return; }
@@ -5971,7 +6072,7 @@
           var kind = id.slice(3), want = (parts[1] || '').split(',').filter(function (x) { return BY[x] && (kind === 'sido' ? BY[x].level === 1 : BY[x].level === 2); }).slice(0, 6);
           st.vs = kind;
           var pick = want.length >= 1 ? Promise.resolve(want) : (function () { var anchor = kind === 'sido' ? '37' : '37050'; return suggest(BY[anchor]).then(function (sg) { return (kind === 'sido' ? ['37', '22'].concat(sg.filter(function (x) { return x !== '22'; }).slice(0, 2)) : [anchor].concat(sg)); }); })();
-          return pick.then(function (ids) { syncPicker(BY[ids[0]]); renderVs(kind, ids); });
+          return pick.then(function (ids) { syncPicker(BY[ids[0]]); renderVs(kind, ids); var sg = $('#rx-sgg'); if (sg && kind === 'sido') sg.disabled = true; if (Q) Q.say('rx'); });
         }
         st.vs = null;
         if (!BY[id]) id = st.rid || '00';
@@ -5981,6 +6082,7 @@
         var r = BY[id];
         var need = [region(id)];
         if (r.parent === '37' || id === '22520') need.push(region('37'));
+        if (Q) { var ovx = Q.ov('rx'); Object.keys(ovx).forEach(function (k) { var o = ovx[k], x = o.s || o.sd; if (x && BY[x] && !FILES[x]) { need.push(region(x)); if (BY[x].parent === '37' || x === '22520') need.push(region('37')); } }); } // 카드에서 따로 고른 지역
         var moved = st.rid !== id && st.rid !== null;
         if (st.rid !== id) body.classList.add('loading');
         return Promise.all(need).then(function () {
@@ -5988,6 +6090,7 @@
           syncPicker(r);
           body.classList.remove('loading');
           render();
+          if (Q) Q.say('rx');
           var pk = $('.rx-pick');
           if (moved && pk && pk.getBoundingClientRect().top < 0) pk.scrollIntoView({ block: 'start' });
           document.title = fullName(r) + ' · 지역산업 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
