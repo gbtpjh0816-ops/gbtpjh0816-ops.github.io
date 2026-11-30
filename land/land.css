@@ -698,3 +698,23 @@ details.fold > .rmc, details.fold > .lauc { margin: 0 8px 8px; }
 
 .ld-legend.busy { max-height: min(48%, 380px); }
 @media (max-width: 760px) { .ld-legend.busy { max-height: calc(100% - var(--sheet, 168px) - 70px); } }
+
+/* ── 기간 고르기(미리 정한 기간 + 직접 고르기) ── */
+.ld-pop.perpop { width: min(380px, calc(100vw - 24px)); }
+.ld-pop .pcust { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line2); }
+.ld-pop .pcust h6 { margin: 0 0 6px; font-size: 0.78rem; color: var(--muted); }
+.dual { position: relative; height: 30px; margin: 0 4px; }
+.dual .trk, .dual .fill { position: absolute; top: 13px; height: 4px; border-radius: 2px; }
+.dual .trk { left: 0; right: 0; background: var(--line); }
+.dual .fill { background: var(--accent); }
+.dual input[type=range] { position: absolute; left: -2px; right: -2px; top: 6px; width: calc(100% + 4px); height: 18px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.dual input[type=range]::-webkit-slider-runnable-track { background: none; border: 0; }
+.dual input[type=range]::-moz-range-track { background: none; border: 0; }
+.dual input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); box-shadow: var(--raise); cursor: grab; }
+.dual input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); box-shadow: var(--raise); cursor: grab; }
+.dual input[type=range]:focus-visible { outline: none; }
+.dual input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ld-pop .psel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; margin-top: 4px; font-size: 0.8rem; }
+.ld-pop .psel select { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 5px 6px; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.ld-pop .hint.err { color: var(--danger); font-weight: 700; }
+.ld-pop .btn:disabled { opacity: .45; cursor: not-allowed; }
