@@ -213,10 +213,10 @@ def k_table(org, tbl, prd, desc, only=None, key=None):
     seen, out = set(), []
     for r in rows:
         rec = [str(r.get(c, "") or "") for c in cols]
-        key = tuple(rec[:2] + rec[5::2])
-        if key in seen:
+        rk = tuple(rec[:2] + rec[5::2])
+        if rk in seen:
             continue
-        seen.add(key)
+        seen.add(rk)
         out.append(rec)
     out.sort(key=lambda r: (r[5::2], r[1], r[0]))
     key = key or "%s_%s" % (tbl, prd)

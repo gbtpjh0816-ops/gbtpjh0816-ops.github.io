@@ -1,0 +1,359 @@
+{
+ "started": "2026-11-30T12:03:32.121439+09:00",
+ "tables": {
+  "DT_30404_C012_M": {
+   "desc": "유형별 매매가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_30404_C013_M": {
+   "desc": "유형별 전세가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_30404_C001_M": {
+   "desc": "유형별 월세통합가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40803_N0001_M": {
+   "desc": "유형별 매매가격지수(이전 표본, 2003년 11월~2025년 3월)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40803_N0002_M": {
+   "desc": "유형별 전세가격지수(이전 표본, 2003년 11월~2025년 3월)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_30404_N0001_M": {
+   "desc": "유형별 월세통합가격지수(이전 표본, 2015년 6월~2025년 3월)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_PLCAHTUSE_M": {
+   "desc": "시군구별 지가변동률(평균)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_PLCAHTUSE_M_use": {
+   "desc": "전국·시도 용도지역별·이용상황별 지가변동률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_PLCAHTUSE_Q": {
+   "desc": "시군구별 지가변동률(평균, 1987~2004년 분기)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0057_M": {
+   "desc": "행정구역별 주택매매거래현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0064_M": {
+   "desc": "행정구역별 아파트매매거래현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0061_M": {
+   "desc": "주택유형별 주택매매거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0058_M": {
+   "desc": "매입자거주지별 주택매매거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0065_M": {
+   "desc": "매입자거주지별 아파트매매거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0003_M": {
+   "desc": "행정구역별 토지거래현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0016_M": {
+   "desc": "행정구역별 순수토지거래현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0028_M": {
+   "desc": "행정구역별 건축물거래현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0005_M": {
+   "desc": "지목별 토지거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0004_M": {
+   "desc": "용도지역별 토지거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_408_2006_S0035_M": {
+   "desc": "건물용도별 건축물거래현황(전국·시도)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_2082_M": {
+   "desc": "시·군·구별 미분양현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_5328_M": {
+   "desc": "공사완료후 미분양현황(시군구, 부문·규모 계)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_5328_M_size": {
+   "desc": "공사완료후 미분양현황(시도, 부문·규모별)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_2080_M": {
+   "desc": "규모별 미분양현황",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_1946_M": {
+   "desc": "부문별 주택건설 인허가실적(월별 누계)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_5386_M": {
+   "desc": "주택건설 착공실적(월계)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_5372_M": {
+   "desc": "주택건설 준공실적(월계)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_MLTM_5557_M": {
+   "desc": "주택건설 분양실적(공동주택)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_01_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_02_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_03_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_04_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_05_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N120201_06_Q": {
+   "desc": "상권별 오피스 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_01_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_02_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_03_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_04_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_05_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N220201_06_Q": {
+   "desc": "상권별 중대형 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_01_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_02_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_03_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_04_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_05_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N420201_06_Q": {
+   "desc": "상권별 소규모 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_01_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_02_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_03_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_04_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_05_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1301_06_Q": {
+   "desc": "상권별 오피스 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_01_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_02_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_03_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_04_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_05_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2301_06_Q": {
+   "desc": "상권별 중대형 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_01_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_02_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_03_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_04_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_05_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4301_06_Q": {
+   "desc": "상권별 소규모 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_01_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_02_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_03_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_04_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_05_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3301_06_Q": {
+   "desc": "상권별 집합 상가 수익률(종합)",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N320201_05_Q": {
+   "desc": "상권별 집합 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N320201_06_Q": {
+   "desc": "상권별 집합 상가 공실률",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N1201_06_Q": {
+   "desc": "상권별 오피스 임대가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N2201_06_Q": {
+   "desc": "상권별 중대형 상가 임대가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N4201_06_Q": {
+   "desc": "상권별 소규모 상가 임대가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "DT_40801_N3201_06_Q": {
+   "desc": "상권별 집합 상가 임대가격지수",
+   "error": "not all arguments converted during string formatting"
+  },
+  "ecos_mrate": {
+   "rows": 302,
+   "first": "200109",
+   "last": "202610"
+  },
+  "ecos_hloan_all": {
+   "rows": 226,
+   "first": "200712",
+   "last": "202609"
+  },
+  "ecos_hloan": {
+   "regions": 19
+  },
+  "ecos_hpcsi": {
+   "rows": 167,
+   "first": "201301",
+   "last": "202611"
+  },
+  "ecos_hpcsi_r": {
+   "regions": 13
+  }
+ },
+ "finished": "2026-11-30T12:55:01.673826+09:00"
+}
