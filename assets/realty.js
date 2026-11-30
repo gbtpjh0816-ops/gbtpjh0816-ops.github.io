@@ -9,7 +9,7 @@
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
   var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, u: '', sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
-  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)']];
+  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)'], ['bunyang', '분양·임대 공고']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
     rent: [['apt_rent', '아파트'], ['rh_rent', '연립다세대'], ['sh_rent', '단독/다가구'], ['offi_rent', '오피스텔']],
@@ -870,6 +870,12 @@
       if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 자료를 불러오는 중입니다.')); // auction.js 가 늦게 읽히면 그쪽에서 다시 그림
       return;
     }
+    if (param === 'bunyang') { // 분양·임대 공고(청약홈·LH): assets/bunyang.js
+      root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
+      root.textContent = ''; root.appendChild(tabsNav(param)); var bb = el('div', 'ec-body'); root.appendChild(bb);
+      if (window.GBB) GBB.show(bb, KIT); else bb.appendChild(el('p', 'note', '분양·임대 공고를 불러오는 중입니다.')); // bunyang.js 가 늦게 읽히면 그쪽에서 다시 그림
+      return;
+    }
     if (!SUM) {
       load().then(function () { if (cur === param) show(raw); }, function () {
         root.textContent = ''; root.appendChild(tabsNav(param)); var body = el('div', 'ec-body'); root.appendChild(body);
@@ -942,8 +948,8 @@
   }
   function tabsNav(param) {
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '부동산 실거래 화면');
-    var rq = Q && SUM && sggOf(st.sgg) ? '/r=' + encodeURIComponent(Q.code(sidoOf(st.sgg)) || sidoOf(st.sgg)) + (param === 'auction' ? '' : '/s=' + st.sgg) : '';
-    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
+    var rq = Q && SUM && sggOf(st.sgg) ? '/r=' + encodeURIComponent(Q.code(sidoOf(st.sgg)) || sidoOf(st.sgg)) + (param === 'auction' || param === 'bunyang' ? '' : '/s=' + st.sgg) : '';
+    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' || x[0] === 'bunyang' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     return tabs;
   }
   function coverage(t) {

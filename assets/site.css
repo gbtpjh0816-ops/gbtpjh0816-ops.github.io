@@ -2381,3 +2381,17 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 .rt-tbl a.rt-ob { display: inline-block; margin-left: 4px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: .78em; font-weight: 700; color: var(--accent, #1f5f8b); text-decoration: none; white-space: nowrap; }
 .rt-tbl a.rt-ob:hover, .rt-tbl a.rt-ob:focus-visible { background: var(--accent, #1f5f8b); color: #fff; }
 .rt-sub a.rt-oblink { display: inline-flex; margin: 8px 0 4px; }
+
+/* ── 분양·임대 공고(#realty/bunyang, assets/bunyang.js): 부동산 지도의 같은 층과 같은 색(밝은 화면 짙은 산딸기색, 어두운 화면 분홍) ── */
+:root { --bn: #9D174D; --bn-ink: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn: #EC6A9A; --bn-ink: #0E141A; } }
+:root[data-theme="dark"] { --bn: #EC6A9A; --bn-ink: #0E141A; }
+.bnt { display: inline-block; font-style: normal; font-size: 0.72rem; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 6px; background: var(--bn); color: var(--bn-ink); white-space: nowrap; }
+.bnt.k-1 { background: var(--surface); color: var(--bn); box-shadow: inset 0 0 0 1.5px var(--bn); }
+.bnt.k-2, .bnt.k-3 { background: color-mix(in srgb, var(--bn) 14%, var(--surface)); color: var(--bn); }
+.bn-tbl td .bnt { margin-right: 2px; }
+.bn-tbl .bn-dd { font-weight: 700; color: var(--bn); font-variant-numeric: tabular-nums; }
+.bn-tbl td.bn-nm { font-weight: 600; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+.rt-tbl tr.rt-sub td > b, .rt-tbl tr.rt-sub td > div > b { display: block; margin: 10px 0 4px; font-size: 0.8rem; color: var(--ink); }
+.bn-sub-t { max-height: 260px; overflow: auto; margin: 0 0 4px; }
+.bn-sub-t table.mini td, .bn-sub-t table.mini th { white-space: nowrap; font-size: 0.78rem; }
