@@ -909,6 +909,209 @@
     }
   })();
 
+  /* ───────── 조회(모든 화면 공통) ─────────
+     GBQ.bar(조건 줄, {key, apply, describe, target})   화면 조건 줄 끝의 「조회」 단추와 한 줄 결과 안내
+     GBQ.card(카드, {key, id, fields, label, apply, redraw, note})   그래프·표 카드마다 조건 띠(조건 표시 + 고르기 + 「조회」)
+     카드에서 따로 고른 조건은 GBQ.ovOf(key, id)로 읽고, 화면 「조회」를 누르면 모두 화면 조건으로 되돌린다.
+     지역은 주소(#화면/탭/r=37)에 넣어 같은 조회를 다시 열 수 있게 하고, 같은 메뉴의 탭을 옮겨도 그대로 둔다. */
+  var GBQ = (function () {
+    var SIDO = [['00', '전국', '전국'], ['11', '서울', '서울특별시'], ['21', '부산', '부산광역시'], ['22', '대구', '대구광역시'], ['23', '인천', '인천광역시'], ['24', '광주', '광주광역시'],
+      ['25', '대전', '대전광역시'], ['26', '울산', '울산광역시'], ['29', '세종', '세종특별자치시'], ['31', '경기', '경기도'], ['32', '강원', '강원특별자치도'], ['33', '충북', '충청북도'],
+      ['34', '충남', '충청남도'], ['35', '전북', '전북특별자치도'], ['36', '전남', '전라남도'], ['37', '경북', '경상북도'], ['38', '경남', '경상남도'], ['39', '제주', '제주특별자치도']];
+    var ALIAS = { '강원도': '32', '전라북도': '35', '제주도': '39', '세종시': '29' };
+    function code(x) {
+      if (x == null) return ''; x = String(x).trim();
+      for (var i = 0; i < SIDO.length; i++) if (SIDO[i][0] === x || SIDO[i][1] === x || SIDO[i][2] === x) return SIDO[i][0];
+      return ALIAS[x] || '';
+    }
+    function row(c) { c = code(c); return SIDO.filter(function (s) { return s[0] === c; })[0] || null; }
+    function short(x) { var r = row(x); return r ? r[1] : String(x || ''); }
+    function full(x) { var r = row(x); return r ? r[2] : String(x || ''); }
+    /* 메뉴를 옮겨도 이어 쓰는 시도(이 창에서만, 저장소를 못 쓰면 메모리만) */
+    var memReg = '';
+    function regGet() { var v = memReg; try { v = sessionStorage.getItem('gbq-reg') || v; } catch (e) { /* 저장소 없음 */ } return code(v); }
+    function regSet(x) { var c = code(x); if (!c) return; memReg = c; try { sessionStorage.setItem('gbq-reg', c); } catch (e) { /* 저장소 없음 */ } }
+    /* 주소 조각: '#econ/region/r=37/s=47111' → {r:'37', s:'47111'} */
+    function hq(param) {
+      var o = {}; String(param || '').split('/').forEach(function (p) { var m = /^([a-z]{1,3})=(.*)$/.exec(p); if (m) { try { o[m[1]] = decodeURIComponent(m[2]); } catch (e) { o[m[1]] = m[2]; } } });
+      return o;
+    }
+    function hpath(base, q) {
+      var s = '#' + base; Object.keys(q || {}).forEach(function (k) { if (q[k] != null && q[k] !== '') s += '/' + k + '=' + encodeURIComponent(q[k]); });
+      return s;
+    }
+    function hset(base, q) { // 화면을 다시 그리지 않고 주소만 바꾼다(같은 화면일 때만)
+      var want = hpath(base, q), now = location.hash;
+      var v0 = base.split('/')[0], cur = now.slice(1).split('/')[0];
+      try { cur = decodeURIComponent(cur); } catch (e) { /* 그대로 */ }
+      if (cur !== v0 || now === want) return;
+      try { history.replaceState(null, '', want); } catch (e) { /* 무시 */ }
+    }
+    /* 카드별 조건 */
+    var OV = {};
+    function ov(key) { return OV[key] || (OV[key] = {}); }
+    function ovOf(key, id) { var o = OV[key]; return o && o[id] ? o[id] : null; }
+    function setOv(key, id, vals) { var o = ov(key); if (vals) o[id] = vals; else delete o[id]; }
+    function clear(key) { var o = OV[key], n = o ? Object.keys(o).length : 0; OV[key] = {}; return n; }
+    function merge(base, key, id) { var r = {}, k, o = ovOf(key, id); for (k in base) r[k] = base[k]; if (o) for (k in o) r[k] = o[k]; return r; }
+    function headH() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')); return isFinite(v) ? v : 92; }
+    function calm() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    function when(r, f) { if (r && typeof r.then === 'function') r.then(f, f); else setTimeout(f, 0); }
+    function svgIcon(id) { var s = S('svg', { 'aria-hidden': 'true', viewBox: '0 0 24 24' }); S('use', { href: '#' + id }, s); return s; }
+    function check() { var s = S('svg', { 'aria-hidden': 'true', viewBox: '0 0 24 24', 'class': 'q-ok' }); S('path', { d: 'M5 12.5l4.2 4.2L19 7', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s); return s; }
+    function visible(e) { return !!(e && (e.offsetParent || e.getClientRects().length)); }
+    var RES = '.chart-card, .ec-kpis, .ec-hero, .stats, .rx-title, .rt-cov, .ec-calc-out, .calc, .tx-out, table';
+    function firstAfter(node) {
+      if (!node || !node.isConnected) return null;
+      var scope = node.closest('.view') || document.body, list = scope.querySelectorAll(RES);
+      for (var i = 0; i < list.length; i++) { var e = list[i]; if (visible(e) && (node.compareDocumentPosition(e) & 4) && !node.contains(e)) return e; }
+      return null;
+    }
+    function scrollToEl(e) {
+      if (!e) return;
+      var y = e.getBoundingClientRect().top + window.scrollY - headH() - 14;
+      try { window.scrollTo({ top: Math.max(0, y), behavior: calm() ? 'auto' : 'smooth' }); } catch (x) { window.scrollTo(0, Math.max(0, y)); }
+    }
+    var LAST = {}, BARS = {};
+    function say(b) {
+      var L = LAST[b.key], d = '';
+      try { d = b.o.describe ? b.o.describe() : ''; } catch (e) { d = ''; }
+      b.st.textContent = '';
+      if (L && L.sig === d) { b.st.appendChild(check()); b.st.appendChild(document.createTextNode(L.msg)); b.st.hidden = false; }
+      else b.st.hidden = true;
+    }
+    /* 화면 조건 줄 끝의 「조회」 */
+    function bar(rowEl, o) {
+      if (!rowEl) return null;
+      var key = o.key || 'q';
+      var btn = rowEl.querySelector(':scope > .q-go');
+      if (!btn) {
+        btn = el('button', 'q-go'); btn.type = 'button';
+        btn.appendChild(svgIcon('i-search')); btn.appendChild(el('span', null, o.label || '조회'));
+        if (o.before && o.before.parentNode === rowEl) rowEl.insertBefore(btn, o.before); else rowEl.appendChild(btn);
+      }
+      rowEl.classList.add('q-row');
+      var stEl = o.statusIn || null;
+      if (!stEl) {
+        stEl = rowEl.nextElementSibling && rowEl.nextElementSibling.classList.contains('q-st') ? rowEl.nextElementSibling : el('p', 'q-st');
+        if (!stEl.parentNode) rowEl.parentNode.insertBefore(stEl, rowEl.nextSibling);
+      } else stEl.classList.add('q-st');
+      stEl.setAttribute('role', 'status'); stEl.setAttribute('aria-live', 'polite');
+      var b = { key: key, o: o, row: rowEl, btn: btn, st: stEl };
+      BARS[key] = b;
+      btn.setAttribute('aria-label', (o.label || '조회') + ': 고른 조건을 이 화면의 모든 그래프·표·지도에 적용');
+      function run() {
+        var cur = BARS[key] || b, had = clear(key), sig = '';
+        try { sig = cur.o.describe ? cur.o.describe() : ''; } catch (e) { sig = ''; }
+        LAST[key] = { sig: sig, msg: (sig ? sig + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') };
+        if (cur.o.before) try { cur.o.before(); } catch (e) { /* 무시 */ }
+        var r = cur.o.apply ? cur.o.apply() : null;
+        when(r, function () {
+          var now = BARS[key] || cur;
+          if (now.o.describe) { try { var s2 = now.o.describe(); if (s2 !== sig) LAST[key] = { sig: s2, msg: (s2 ? s2 + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') }; } catch (e) { /* 무시 */ } }
+          say(now);
+          requestAnimationFrame(function () { scrollToEl((now.o.target && now.o.target()) || firstAfter(now.st && now.st.isConnected ? now.st : now.row)); });
+        });
+      }
+      if (!btn._q) { btn._q = 1; btn.addEventListener('click', function () { (BARS[key] || b)._run(); }); }
+      b._run = run;
+      if (!rowEl._qk) {
+        rowEl._qk = 1;
+        rowEl.addEventListener('keydown', function (e) {
+          var t = e.target;
+          if (e.key !== 'Enter' || e.isComposing || !t || t.tagName !== 'INPUT' || !/^(text|number|search|tel|)$/.test(t.type || '')) return;
+          e.preventDefault(); setTimeout(function () { var bb = BARS[key]; if (bb && bb.row === rowEl) bb._run(); }, 0);
+        });
+      }
+      say(b);
+      return { btn: btn, st: stEl, run: run };
+    }
+    /* 카드(세부 항목) 조건 띠 */
+    function card(c, o) {
+      if (!c) return null;
+      var key = o.key, id = o.id, own = !!ovOf(key, id) && o.own !== false;
+      c.setAttribute('data-q', key + ':' + id);
+      var old = c.querySelector(':scope > .qc'); if (old) old.remove();
+      var q = el('div', 'qc' + (own ? ' own' : ''));
+      var lab = el('div', 'qc-l');
+      lab.appendChild(el('span', 'qc-k', '조회 조건'));
+      lab.appendChild(el('b', 'qc-v', o.label || ''));
+      if (own) lab.appendChild(el('span', 'qc-own', '이 항목만 따로'));
+      q.appendChild(lab);
+      var fields = (o.fields || []).filter(function (f) { return f && ((f.opts && f.opts.length) || f.optsOf); });
+      var vals = {}; fields.forEach(function (f) { vals[f.k] = f.v == null ? '' : String(f.v); });
+      if (fields.length) {
+        var tg = el('button', 'qc-t'); tg.type = 'button'; tg.appendChild(el('span', null, '조건 바꾸기')); tg.appendChild(S('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' }));
+        S('path', { d: 'M3 4.6l3 3 3-3', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, tg.lastChild);
+        var fid = 'qc-' + String(key + '-' + id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        tg.setAttribute('aria-controls', fid); tg.setAttribute('aria-expanded', 'false');
+        q.appendChild(tg);
+        var f = el('div', 'qc-f'); f.id = fid; f.setAttribute('role', 'group'); f.setAttribute('aria-label', (o.title || '이 항목') + ' 조회 조건');
+        var sels = {};
+        var fill = function (fd, s) {
+          var opts = fd.optsOf ? fd.optsOf(vals) : fd.opts, keep = vals[fd.k], hit = false;
+          s.textContent = '';
+          (opts || []).forEach(function (op) { var x = new Option(op[1], String(op[0])); if (String(op[0]) === keep) { x.selected = true; hit = true; } s.appendChild(x); });
+          if (!hit && s.options.length) { s.selectedIndex = 0; vals[fd.k] = s.value; }
+          s.disabled = s.options.length < 2;
+        };
+        fields.forEach(function (fd) {
+          var l = el('label', 'qc-i' + (fd.join ? ' join' : ''));
+          if (fd.label) l.appendChild(el('span', null, fd.label));
+          var s = el('select', 'ec-sel qc-sel'); s.setAttribute('aria-label', fd.aria || fd.label || fd.k);
+          sels[fd.k] = s; fill(fd, s);
+          s.addEventListener('change', function () {
+            vals[fd.k] = s.value;
+            var pk = fd.lo || fd.hi; // 시작·끝 연도: 거꾸로 고르면 짝을 같은 해로
+            if (pk && sels[pk] && (fd.lo ? +vals[fd.k] > +vals[pk] : +vals[fd.k] < +vals[pk])) { vals[pk] = s.value; sels[pk].value = s.value; }
+            fields.forEach(function (g) { if (g.optsOf && g !== fd) fill(g, sels[g.k]); });
+          });
+          l.appendChild(s); f.appendChild(l);
+        });
+        var go = el('button', 'qc-go'); go.type = 'button'; go.appendChild(svgIcon('i-search')); go.appendChild(el('span', null, '조회'));
+        go.setAttribute('aria-label', '이 항목만 고른 조건으로 조회');
+        f.appendChild(go);
+        if (own) { var rs = el('button', 'qc-rs lnk', '화면 조건으로'); rs.type = 'button'; f.appendChild(rs); rs.addEventListener('click', function () { act(null); }); }
+        q.appendChild(f);
+        var setOpen = function (on) { q.classList.toggle('open', on); tg.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+        if (o.open) setOpen(true);
+        tg.addEventListener('click', function () { setOpen(!q.classList.contains('open')); if (q.classList.contains('open')) { var s0 = f.querySelector('select:not(:disabled)'); if (s0) s0.focus(); } });
+        f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'SELECT') { e.preventDefault(); act(vals); } });
+        go.addEventListener('click', function () { act(vals); });
+      }
+      if (o.note) { var n = el('p', 'qc-n'); n.appendChild(svgIcon('i-info')); n.appendChild(el('span', null, o.note)); q.appendChild(n); }
+      function act(v) {
+        var top = c.getBoundingClientRect().top, sel = '[data-q="' + (key + ':' + id).replace(/"/g, '\\"') + '"]';
+        var base = o.base || {}, diff = null;
+        if (v) { diff = {}; Object.keys(v).forEach(function (k) { if (String(base[k] == null ? '' : base[k]) !== String(v[k])) diff[k] = v[k]; }); if (!Object.keys(diff).length) diff = null; }
+        var r = o.apply ? o.apply(v, diff) : (setOv(key, id, diff), o.redraw && o.redraw());
+        when(r, function () {
+          var nc = document.querySelector(sel) || c;
+          if (nc.isConnected) {
+            var d = nc.getBoundingClientRect().top - top; if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d);
+            var nq = nc.querySelector(':scope > .qc'); if (nq) { nq.classList.remove('flash'); void nq.offsetWidth; nq.classList.add('flash'); }
+          }
+        });
+      }
+      var top = c.querySelector(':scope > .card-top') || c.querySelector(':scope > h4, :scope > h3');
+      var at = top ? top.nextSibling : c.firstChild;
+      if (o.after && o.after.parentNode === c) at = o.after.nextSibling;
+      c.insertBefore(q, at);
+      return q;
+    }
+    function note(c, text) { // 카드 안 안내(예: 전국 단위로만 공표)
+      var q = c.querySelector(':scope > .qc'), n = el('p', 'qc-n'); n.appendChild(svgIcon('i-info')); n.appendChild(el('span', null, text));
+      if (q) q.appendChild(n); else { var t = c.querySelector(':scope > .card-top'); c.insertBefore(n, t ? t.nextSibling : c.firstChild); }
+      return n;
+    }
+    function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
+    function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
+    function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
+    return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
+      ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, years: years, span: span, lab: lab, scrollTo: scrollToEl };
+  })();
+  window.GBQ = GBQ;
+
   window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, twx: twx, EXPORT_FONT: EXPORT_FONT, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
     fresh: fresh, niceTicks: niceTicks, barChart: barChart, dotChart: dotChart, bubbleChart: bubbleChart, route: route };
   route();
