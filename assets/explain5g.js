@@ -103,7 +103,7 @@
   function sources(parent, keys, lead) { // 출처 줄(짧게) + 전체 목록(주소)
     var f = el('div', 'x5-foot'); parent.appendChild(f);
     var box = el('div', 'x5-srcs'); f.appendChild(box);
-    box.appendChild(el('p', 'src', (lead ? lead + ' ' : '') + '자료: ' + keys.map(function (k) { return SRC[k].s; }).join(', ') + '.'));
+    box.appendChild(el('p', 'src', (lead ? lead + ' ' : '') + '자료: ' + keys.map(function (k) { return SRC[k].s.replace(/\.$/, ''); }).join(', ') + '.'));
     var d = el('details', 'x5-srcl'); d.appendChild(el('summary', null, '출처 전체 보기(' + keys.length + '건)'));
     var ol = el('ol'); keys.forEach(function (k) {
       var li = el('li'); if (SRC[k].u) { var a = el('a', null, SRC[k].f); a.href = SRC[k].u; a.target = '_blank'; a.rel = 'noopener'; li.appendChild(a); } else li.textContent = SRC[k].f;
@@ -207,11 +207,11 @@
     var dl = el('dl', 'x5-dl'); mb2.appendChild(dl);
     [
       ['근거 법률', '「지방자치분권 및 균형성장에 관한 특별법」: 2026.5.7. 국회 의결, 2026.6.2. 공포(법률 제21738호). 종전 이름은 「지방자치분권 및 지역균형발전에 관한 특별법」', ['pb0508', 'law']],
-      ['초광역권', '지역의 경제 및 생활권역의 성장에 필요한 연계·협력사업 추진을 위하여 2개 이상의 지방자치단체가 상호 협의하여 설정하거나 특별지방자치단체가 설정한 권역으로서 시·도의 행정구역을 넘어서는 권역(제2조제7호)', 'law'],
+      ['초광역권', '“지역의 경제 및 생활권역의 성장에 필요한 연계·협력사업 추진을 위하여 2개 이상의 지방자치단체가 상호 협의하여 설정하거나 「지방자치법」 제199조에 따른 특별지방자치단체가 설정한 권역으로서 시·도의 행정구역을 넘어서는 권역”(제2조제7호)', 'law'],
       ['지방시대위원회', '지방자치분권 및 균형성장을 추진하기 위하여 대통령 소속으로 두는 위원회(제62조). 5극3특 국가균형성장 정책 실행의 컨트롤타워', ['law', 'lmc']],
-      ['초광역특별협약', '초광역협력사업을 추진하기 위하여 국가와 지방자치단체 및 민간이 체결하는 협약(제2조제8호의3). 지방시대위원회의 심의·의결을 거쳐 체결(제31조)', 'law'],
+      ['초광역특별협약', '초광역협력사업을 추진하기 위하여 국가와 지방자치단체 및 민간이 체결하는 협약(제2조제8호의3). 지방시대위원회의 심의·의결을 거쳐 국가와 지방자치단체가 공동으로 체결(제31조, 공포 후 6개월이 지난 날부터 시행)', 'law'],
       ['추진 조직', '범부처 초광역추진협의체(제31조의2), 권역별 초광역공동사업단(제31조의3). 두 조항은 공포 후 6개월이 지난 날부터 시행(부칙 제1조)', 'law'],
-      ['균형성장영향평가', '중앙행정기관의 주요 정책·사업이 균형성장에 미치는 영향을 평가해 지방시대위원회에 제출(제11조의3)', 'law'],
+      ['균형성장영향평가', '지방시대위원회가 균형성장에 미치는 영향이 크다고 판단해 선정한 중앙행정기관의 정책·사업에 대해 평가를 실시하고 결과를 지방시대위원회에 제출(제11조의3, 공포 후 6개월이 지난 날부터 시행)', 'law'],
       ['초광역특별계정', '지역균형발전특별회계에 신설하는 계정(제76조). 2027.1.1.부터 시행(부칙 제1조)', 'law'],
       ['특별지방자치단체', '「지방자치법」 제199조에 따른 특별지방자치단체. 설계도는 특별지방자치단체 권한 강화와 2~3개 지방정부 간 광역연합 출범 지원을 담음', ['law', 'lmc']],
       ['3특(특별자치도)', '설계도: 전북·강원·제주는 주변 지역과의 연계와 특화산업 육성을 위한 ‘특별자치도 종합계획’ 마련', 'lmc']
@@ -446,6 +446,7 @@
       '.x5-kpi b{font-family:var(--f-display);font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--accent)}',
       '.x5-kpi span{font-size:.8rem;font-weight:700}.x5-kpi small{font-size:.7rem;color:var(--muted);line-height:1.4}',
       '.x5-pts{margin:0;padding:0;list-style:none;display:grid;gap:8px}',
+      '.x5-pts li,.x5-note,.x5-tl p,.x5-dl dd,.x5-e-d,.x5-p,.x5-steps .w,.x5-f .v,.x5-bnote{text-wrap:pretty}',
       '.x5-pts li{position:relative;padding-left:16px;font-size:.9rem;line-height:1.65}',
       '.x5-pts li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:2px;background:var(--accent)}',
       '.x5-map{margin:0;display:grid;gap:10px;justify-items:center;min-width:0}',
