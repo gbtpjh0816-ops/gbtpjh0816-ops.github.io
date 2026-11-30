@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'realty', 'rmarket', 'sanhak', 'taxcalc', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
+  var VIEWS = ['home', 'greeting', 'analysis', 'indicators', 'econ', 'realty', 'rmarket', 'sanhak', 'taxcalc', 'explorer', 'books', 'about', 'app', 'manual', 'guide', 'privacy', 'sources'];
   var SITE = '박종혁의 지역산업·공간정보 스마트 분석';
   var NS = 'http://www.w3.org/2000/svg';
   var DATA = null;
@@ -50,7 +50,7 @@
       document.title = c.view === 'home' || !link ? SITE : (lb ? lb.textContent : link.textContent) + ' · ' + SITE;
       shown = c.view;
     }
-    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty' || c.view === 'rmarket' || c.view === 'sanhak' || c.view === 'taxcalc') && !!c.param && !changed;
+    var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty' || c.view === 'rmarket' || c.view === 'sanhak' || c.view === 'taxcalc' || c.view === 'explorer') && !!c.param && !changed;
     if (c.target) {
       if (c.target.tagName === 'DETAILS') c.target.open = true;
       requestAnimationFrame(function () { c.target.scrollIntoView({ block: 'start' }); });
@@ -64,6 +64,7 @@
     if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
     if (c.view === 'rmarket' && window.GBM) window.GBM.show(c.param || '');
     if (c.view === 'taxcalc' && window.GBTX) window.GBTX.show(c.param || '');
+    if (c.view === 'explorer' && window.GBEX) window.GBEX.show(c.param || '');
     if (c.view === 'sources') fillSources();
   }
   window.addEventListener('hashchange', route);
@@ -266,6 +267,7 @@
         else if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
         else if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
         else if (c.view === 'rmarket' && window.GBM) window.GBM.show(c.param || '');
+        else if (c.view === 'explorer' && window.GBEX) window.GBEX.show(c.param || '');
         setTimeout(function () { window.scrollTo(0, y); }, 400);
       }, 60);
     });
