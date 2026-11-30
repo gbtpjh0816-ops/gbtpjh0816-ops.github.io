@@ -2286,7 +2286,12 @@ a.ec-more:hover { text-decoration: underline; }
 .qp-c .qp-sl::before, .qp-c .qp-fill { top: 9px; }
 .qp-c .qp-sl input[type=range], .qp-c .qp-sl input[type=range]::-webkit-slider-runnable-track { height: 22px; }
 .qp-c .qp-sl input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: 3px; }
-@media (max-width: 560px) { .qp-own .ec-sel { flex: 1 1 40%; min-width: 0; } .qp-chip { padding: 5px 10px; } }
+@media (max-width: 560px) {
+  .qp-own { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+  .qp-c .qp-own { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .qp-own .ec-sel { width: 100%; min-width: 0; padding-right: 24px; }
+  .qp-chip { padding: 5px 10px; }
+}
 .ks-reg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; align-self: center; }
 .ks-reg span { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 .ks-reg b { font-size: 1rem; color: var(--ink); }

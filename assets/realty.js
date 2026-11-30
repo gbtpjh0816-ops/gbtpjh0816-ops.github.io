@@ -280,17 +280,14 @@
   function rqcard(c, title) { // 카드마다: 시도·시군구(+ 그래프 기간을 쓰는 카드는 기간)
     if (!Q || !CUR) return;
     var id = cardId(title), per = /^(월별 거래|전용면적별|법정동별|전세·월세 거래|전세 보증금)/.test(id), cmp = /시군구 비교$|^시도별 비교$/.test(id), rec = /^최근 거래 목록$/.test(id);
-    var scr = SCRQ || { sgg: st.sgg, y0: st.y0, y1: st.y1, range: st.range }, ts = CUR.ts, sd = sidoOf(st.sgg);
+    var scr = SCRQ || { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range }, ts = CUR.ts, sd = sidoOf(st.sgg);
     var w = winIdx(ts), ya = +ts[Math.max(0, w[0])].slice(0, 4), yb = +ts[Math.max(0, w[1])].slice(0, 4);
     var f = [{ k: 'sd', label: '시도', opts: sidoList().map(function (o) { return [o.name, sdFull(o.name)]; }), v: sd },
       { k: 's', label: '시군구', optsOf: function (v) { return sggOpts(v.sd); }, v: st.sgg }];
     var base = { sd: sidoOf(scr.sgg), s: scr.sgg }, parts = [sggLab(st.sgg) + (cmp ? ' 강조' : '')];
     if (per) {
-      var save = { y0: st.y0, y1: st.y1, range: st.range }; st.y0 = scr.y0; st.y1 = scr.y1; st.range = scr.range;
-      var wb = winIdx(ts), ba = +ts[Math.max(0, wb[0])].slice(0, 4), bb = +ts[Math.max(0, wb[1])].slice(0, 4); st.y0 = save.y0; st.y1 = save.y1; st.range = save.range;
-      var ys = Q.years(+ts[0].slice(0, 4), +ts[ts.length - 1].slice(0, 4));
-      f.push({ k: 'y0', label: '기간', opts: ys, v: ya, lo: 'y1', aria: '시작 연도' }, { k: 'y1', opts: ys, v: yb, hi: 'y0', join: true, aria: '끝 연도' });
-      base.y0 = String(ba); base.y1 = String(bb); parts.push(winLab(ts, w));
+      f.push({ k: 'per', label: '기간', type: 'period', ts: ts, freq: 'M', presets: PRE_M, v: perEnc(st) });
+      base.per = perEnc(scr); parts.push(Q.pkSpan(ts[Math.max(0, w[0])], ts[Math.max(0, w[1])], 'M')); // 정확한 기간
     } else if (!rec) parts.push('최근 12개월');
     else parts.push('최근 3개월 계약');
     parts.push(TY[CUR.t].nm);
@@ -335,25 +332,22 @@
     return d;
   }
   function read(c, lines, opt) { if (window.GBR) nbBox(GBR.box(c, lines, opt)); }
-  function rangeBar(parent, redraw, yy) {
-    var g = chips(parent, [[36, '최근 3년'], [60, '5년'], [120, '10년'], [0, '가장 긴 기간']], st.y0 == null ? st.range : -1, function (v) { st.range = v; st.y0 = st.y1 = null; redraw(); }, '기간');
-    var wsp = el('span', 'ec-yr'), s0 = el('select', 'ec-sel'), s1 = el('select', 'ec-sel');
-    s0.setAttribute('aria-label', '시작 연도'); s1.setAttribute('aria-label', '끝 연도');
-    for (var y = yy[0]; y <= yy[1]; y++) { var o0 = el('option', null, y + '년'); o0.value = y; s0.appendChild(o0); var o1 = el('option', null, y + '년'); o1.value = y; s1.appendChild(o1); }
-    s0.value = st.y0 != null ? Math.max(yy[0], st.y0) : st.range ? Math.max(yy[0], yy[1] - Math.round(st.range / 12) + 1) : yy[0]; s1.value = st.y1 != null ? Math.min(yy[1], st.y1) : yy[1];
-    function on(e) { var a = +s0.value, b = +s1.value; if (a > b) { if (e && e.target === s1) a = b; else b = a; } st.y0 = a; st.y1 = b; redraw(); }
-    s0.addEventListener('change', on); s1.addEventListener('change', on);
-    wsp.appendChild(el('span', 'ec-yr-l', '직접 고르기')); wsp.appendChild(s0); wsp.appendChild(el('span', 'ec-yr-t', '~')); wsp.appendChild(s1);
-    parent.appendChild(wsp);
-    return g;
+  var PRE_M = [[3, '최근 3개월'], [6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '전체']];
+  function rangeBar(parent, redraw, yy, ts) { // 그래프 기간: 빠른 단추(3개월~전체) + 달 단위 직접 고르기 + 두 손잡이 막대(assets/site.js GBQ.period)
+    if (!Q || !ts || !ts.length) return null;
+    var w = winIdx(ts);
+    return Q.period(parent, { ts: ts, freq: 'M', a: ts[Math.max(0, w[0])], b: ts[Math.max(0, w[1])], pre: st.m0 != null || st.y0 != null ? null : st.range, presets: PRE_M,
+      onChange: function (v) { if (v.pre != null) { st.range = v.pre; st.m0 = st.m1 = null; } else { st.m0 = v.a; st.m1 = v.b; } st.y0 = st.y1 = null; redraw(); } });
   }
+  function perEnc(s0) { var x = s0 || st; return x.m0 != null ? x.m0 + '-' + x.m1 : x.y0 != null ? x.y0 + '01-' + x.y1 + '12' : 'p' + (x.range || 0); }
   function winIdx(ts) { // 고른 기간 → [첫 칸, 끝 칸]
     var n = ts.length, a = 0, b = n - 1;
-    if (st.y0 != null) { a = ts.findIndex(function (t) { return +t.slice(0, 4) >= st.y0; }); b = -1; for (var i = n - 1; i >= 0; i--) if (+ts[i].slice(0, 4) <= st.y1) { b = i; break; } if (a < 0) a = n; }
+    if (st.m0 != null) { a = ts.findIndex(function (t) { return t >= st.m0; }); b = -1; for (var j = n - 1; j >= 0; j--) if (ts[j] <= st.m1) { b = j; break; } if (a < 0) a = n; }
+    else if (st.y0 != null) { a = ts.findIndex(function (t) { return +t.slice(0, 4) >= st.y0; }); b = -1; for (var i = n - 1; i >= 0; i--) if (+ts[i].slice(0, 4) <= st.y1) { b = i; break; } if (a < 0) a = n; }
     else if (st.range > 0) a = Math.max(0, n - st.range);
     return [a, b];
   }
-  function winLab(ts, w) { return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
+  function winLab(ts, w) { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
 
   /* ── 읽기 문장 ─────────────────────────── */
   function cmpRank(t, key, code) { // 전국 시군구 가운데 순위(높은 순)
@@ -856,7 +850,7 @@
     if (!subs.some(function (x) { return x[0] === t; })) t = subs[0][0];
     if (!has(t)) { var ok = subs.filter(function (x) { return has(x[0]); })[0]; if (ok && !st.sub['_' + param]) t = ok[0]; }
     st.sub[param] = t;
-    var miss = '';
+    var miss = '', hq0 = Q ? Q.hq(raw) : {};
     if (Q) { // 주소의 s=(시군구)·r=(시도), 없으면 마지막으로 고른 시도
       var hq = Q.hq(raw), g = Q.reg.get(), wantSd = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
       if (hq.s && sggOf(hq.s)) st.sgg = hq.s;
@@ -866,7 +860,8 @@
       }
     }
     var code = sggOf(st.sgg) ? st.sgg : '47113'; st.sgg = code;
-    if (Q && !miss) { Q.reg.set(sidoOf(code)); Q.hset('realty/' + param, { r: Q.code(sidoOf(code)) || sidoOf(code), s: code }); }
+    if (Q && hq0.p) { var pq = /^p(\d+)$/.exec(hq0.p), pab = hq0.p.split('-'); st.y0 = st.y1 = null; if (pq) { st.range = +pq[1]; st.m0 = st.m1 = null; } else if (/^\d{6}$/.test(pab[0]) && /^\d{6}$/.test(pab[1] || '')) { st.m0 = pab[0]; st.m1 = pab[1]; } } // 주소의 기간
+    if (Q && !miss) { Q.reg.set(sidoOf(code)); Q.hset('realty/' + param, { r: Q.code(sidoOf(code)) || sidoOf(code), s: code, p: perEnc() === 'p0' ? '' : perEnc() }); }
     var nm = full(code);
     root.setAttribute('data-type', t); root.setAttribute('data-sgg', code); // 해설 자동 검증(tools/check/verify_readings.py)이 읽음
     root.textContent = '';
@@ -903,8 +898,9 @@
       holder.textContent = '';
       draw(holder, F, t, nm, code);
       if (Q) Q.ghost(qKey(), holder, function (g) { var c2 = st.sgg, F2 = GOT[c2 + '/' + t]; if (F2) draw(g, F2, t, full(c2), c2); },
-        function (v) { var sv = { sgg: st.sgg, y0: st.y0, y1: st.y1, range: st.range }; SCRQ = sv; if (v.s && sggOf(v.s)) st.sgg = v.s; if (v.y0 != null || v.y1 != null) { st.y0 = +(v.y0 != null ? v.y0 : v.y1); st.y1 = +(v.y1 != null ? v.y1 : v.y0); }
-          return function () { st.sgg = sv.sgg; st.y0 = sv.y0; st.y1 = sv.y1; st.range = sv.range; SCRQ = null; }; });
+        function (v) { var sv = { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range }; SCRQ = sv; if (v.s && sggOf(v.s)) st.sgg = v.s;
+          if (v.per) { var pm = /^p(\d+)$/.exec(v.per); st.y0 = st.y1 = null; if (pm) { st.range = +pm[1]; st.m0 = st.m1 = null; } else { var ab = v.per.split('-'); st.m0 = ab[0]; st.m1 = ab[1]; } }
+          return function () { st.sgg = sv.sgg; st.y0 = sv.y0; st.y1 = sv.y1; st.m0 = sv.m0; st.m1 = sv.m1; st.range = sv.range; SCRQ = null; }; });
     }, function () { holder.textContent = ''; holder.appendChild(el('p', 'note', nm + ' 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
   }
   function failNote(t) {
@@ -934,7 +930,7 @@
     pb.textContent = ''; pb.hidden = false; pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); if (pb !== PROW) holder.appendChild(pb);
     var cards = el('div', 'chart-grid ec-grid'); holder.appendChild(cards);
     function redraw() { var y = window.scrollY; show(cur); window.scrollTo(0, y); }
-    rangeBar(pb, redraw, yy);
+    rangeBar(pb, redraw, yy, ts);
     HOOK = rqcard;
     try {
     if (rent) { rentCountCard(cards, F, t, nm); rentPriceCard(cards, F, t, nm); }
