@@ -853,7 +853,7 @@
   }
   function setYear(y) { LPY.y = y; FV++; render(); yearBar(); legend(); }
   function fmtU(u) { return fmt(u, u < 100 ? 1 : 0); }
-  function lpVal(u) { var x = S.unitP === 'py' ? u * PY : u; return (S.unitP === 'py' ? '3.3㎡ ' : '㎡ ') + (x < 10 ? fmt(x, 1) + '만' : x < 10000 ? fmt(x, 0) + '만' : manS(x)); }
+  function lpVal(u) { var x = S.unitP === 'py' ? u * PY : u; return (S.unitP === 'py' ? '3.3㎡ ' : '㎡ ') + (x < 100 && S.unitP !== 'py' ? fmt(x, 1) + '만' : x < 10000 ? fmt(x, 0) + '만' : manS(x)); } // 꼬리표와 누른 상자의 숫자가 같게(100만 원 아래는 소수 한 자리)
   function lpLines(v, lvl) {
     var per = lpPer(v.win);
     if (v.n < 5 || v.med == null) return ['거래 적음: ' + per + ' 토지 매매 ' + fmt(v.n) + '건(5건 이상일 때 값을 냄)', '실거래 기준, 공시지가 아님'];

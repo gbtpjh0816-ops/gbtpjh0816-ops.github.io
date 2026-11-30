@@ -695,3 +695,6 @@ details.fold > .rmc, details.fold > .lauc { margin: 0 8px 8px; }
   .ld-yr input[type=range] { flex: 1; width: auto; min-width: 0; }
   .ld-yr .yb-r { padding: 2px 7px; }
 }
+
+.ld-legend.busy { max-height: min(48%, 380px); }
+@media (max-width: 760px) { .ld-legend.busy { max-height: calc(100% - var(--sheet, 168px) - 70px); } }
