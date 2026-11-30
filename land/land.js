@@ -235,7 +235,7 @@
   /* 기간: 최근 1·3·6개월, 1·3·5·10년, 전체(자료 첫 달부터), 직접 고르기(시작 달~끝 달) — 받은 자료의 마지막 달 기준 */
   var PER = [['1m', 1, '최근 1개월'], ['3m', 3, '최근 3개월'], ['6m', 6, '최근 6개월'], ['1y', 12, '최근 1년'], ['3y', 36, '최근 3년'], ['5y', 60, '최근 5년'], ['10y', 120, '최근 10년'], ['all', 0, '전체']];
   var PERBY = {}; PER.forEach(function (x) { PERBY[x[0]] = x; });
-  function perKey(v) { if (PERBY[v]) return v; var o = { 1: '1y', 3: '3y', 5: '5y', 0: 'all' }; return o[v] || '1y'; } // 예전 저장값(1·3·5·0년)도 받음
+  function perKey(v) { if (/^(1m|3m|6m|1y|3y|5y|10y|all)$/.test(v)) return v; var o = { 1: '1y', 3: '3y', 5: '5y', 0: 'all' }; return o[v] || '1y'; } // 예전 저장값(1·3·5·0년)도 받음(상태를 만들 때 먼저 불리므로 표 없이)
   function firstYm() { var f = 0; activeTypes().forEach(function (t) { var x = IDX && IDX.types[t] && +String(IDX.types[t].first || '').slice(0, 6); if (x && (!f || x < f)) f = x; }); return f || 200601; }
   function perRange() { // [시작 달, 끝 달](yyyymm)
     var last = lastYm() || 202611, first = Math.min(firstYm(), last);
@@ -244,7 +244,7 @@
     return [q[1] ? Math.max(first, addMonths(last, -q[1] + 1)) : first, last];
   }
   function ymD(ym) { var t = String(ym); return t.slice(0, 4) + '.' + t.slice(4, 6); }
-  function perTxt() { var r = perRange(); if (st.per === 'custom') return ymD(r[0]) + '~' + ymD(r[1]); var q = PERBY[st.per] || PERBY['1y']; return q[0] === 'all' ? '전체 기간(' + ymD(r[0]) + '~)' : q[2]; }
+  function perTxt() { var r = perRange(); if (st.per === 'custom') return ymD(r[0]) + '~' + ymD(r[1]); var q = PERBY[st.per] || PERBY['1y']; return q[0] === 'all' ? '전체 기간 ' + ymD(r[0]) + '~' : q[2]; }
   function perChip() { var r = perRange(); return st.per === 'custom' ? ymD(r[0]) + '~' + ymD(r[1]) : st.per === 'all' ? '전체(' + String(r[0]).slice(0, 4) + '년~)' : (PERBY[st.per] || PERBY['1y'])[2]; }
   function cutoff() { return perRange()[0] * 100 + 1; }
   function cutEnd() { return perRange()[1] * 100 + 31; }
@@ -719,7 +719,6 @@
     });
   }
   function uLabel(u) { return S.unitP === 'py' ? '평 ' + manS(u * PY) : '㎡ ' + manS(u); }
-  function perTxt() { return st.per ? '최근 ' + st.per + '년' : '전체 기간'; }
 
   // 법정동 묶음
   var DAGG = { v: 0, k: '', rows: null };
