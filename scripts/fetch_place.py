@@ -31,6 +31,15 @@ GitHub 작업 환경에서 실행한다(.github/workflows/fetch-request.yml). �
   kosis_cpi_items  국가통계포털 시도별 지출목적별 소비자물가지수(품목 포함 581개 분류), 월별 공표 첫 달부터
   gb_table_price_hist  경상북도 물가정보 누리집 밥상물가 월별 표(2009년 12월~2025년 1월, 누리집 공표분 전부)
   gb_table_price   경상북도_밥상물가 정보조회(오픈API) — 22개 시군·도 평균 품목 가격, 받은 달로 달마다 쌓음
+  생활 인프라 위치(부동산 지도 주변 시설, data/raw/place/poi/ → tools/poi/build.py → data/poi):
+  poi_lawd     국토교통부 전국 법정동(파일) — 시군구 코드·이름
+  poi_std      표준데이터(도시철도역사·초중등학교·도서관·도시공원·주차장·전통시장·박물관미술관 등): 파일, 안 되면 표준 오픈API
+  poi_subway   전국도시철도역사정보표준데이터(국가철도공단, 포털에서 받히지 않으면 레일포털 파일)
+  poi_large    행정안전부 생활_대규모점포(지방행정 인허가 자료 누리집 파일, EPSG:5174 → WGS84)
+  poi_busstop  국토교통부 전국 버스정류장 위치정보(파일)
+  poi_hira     건강보험심사평가원 전국 병의원 및 약국 현황(파일)
+  poi_stores   소상공인시장진흥공단 상가(상권)정보(파일) — 필요한 열만, 행은 모두
+  poi_probe    후보 자료 찾기(검색 결과·자료 화면·표준 오픈API 응답, 목록만)
 """
 import csv
 import gzip
@@ -1191,6 +1200,117 @@ def job_gb_table_price_hist():
                                             units=units, items=sorted({r[2] for r in rows}), regions=sorted({r[3] for r in rows}), by_month=by)
 
 
+def job_rtms_codes():
+    """실거래가 조회 지역 코드표(data/rtms/sgg_codes.json)를 받은 법정동 파일로 만든다(scripts/rtms_codes.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rtms_codes  # noqa: E402
+    p = OUT / "lawd.csv.gz"
+    if not p.exists():
+        LOG["jobs"].setdefault("lawd", {})
+        job_lawd()
+    out = rtms_codes.build(p, "공공데이터포털 15063424(국토교통부_전국 법정동)")
+    rtms_codes.OUT.parent.mkdir(parents=True, exist_ok=True)
+    rtms_codes.OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    leaves = [c for c, x in out["sgg"].items() if x["leaf"]]
+    LOG["jobs"]["rtms_codes"].update(sido=len(out["sido"]), sgg=len(out["sgg"]), leaves=len(leaves), old=len(out["old"]),
+                                     new2026=sorted(c for c, x in out["sgg"].items() if x["created"] >= "20260101")[:80])
+
+
+def job_onbid(mode):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_onbid  # noqa: E402
+    r = fetch_onbid.probe() if mode == "probe" else fetch_onbid.probe2() if mode == "probe2" else fetch_onbid.probe3() if mode == "probe3" else fetch_onbid.job_files() if mode == "files" else fetch_onbid.run()
+    k = "onbid_" + mode if mode != "run" else "onbid"
+    LOG["jobs"].setdefault(k, {}).update(result=r)
+
+
+# ── 한국부동산원 아파트 매매가격지수(국가통계포털): 표 찾기 ──
+HPI_PROBE = ["아파트 매매가격지수", "아파트 매매 가격지수 시군구", "주택가격동향조사 아파트 매매가격지수", "매매가격지수 아파트 지역별", "주간 아파트 매매가격지수", "월간 아파트 매매가격지수"]
+
+
+def job_hpi_probe():
+    out = {"search": {}, "tables": {}}
+    cand = {}
+    for q in HPI_PROBE:
+        u = "https://kosis.kr/openapi/statisticsSearch.do?method=getList&apiKey=%s&searchNm=%s&format=json&jsonVD=Y&resultCount=80" % (urllib.parse.quote(KOSIS, safe=""), urllib.parse.quote(q))
+        try:
+            d = json.loads(http(u))
+            rows = [{k: r.get(k) for k in ("ORG_ID", "ORG_NM", "TBL_ID", "TBL_NM", "STAT_NM", "STRT_PRD_DE", "END_PRD_DE", "PRD_SE", "MT_ATITLE") if k in r} for r in d] if isinstance(d, list) else d
+            out["search"][q] = rows
+            for r in rows if isinstance(rows, list) else []:
+                nm = r.get("TBL_NM") or ""
+                if "매매" in nm and "지수" in nm and ("아파트" in nm or "주택" in nm):
+                    cand.setdefault((r.get("ORG_ID"), r["TBL_ID"]), nm)
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.6)
+    for (org, tbl), nm in list(cand.items())[:30]:
+        rec = {"org": org, "name": nm}
+        try:
+            mt = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=ITM&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            objs = {}
+            for x in mt if isinstance(mt, list) else []:
+                o = objs.setdefault(x.get("OBJ_ID"), {"OBJ_NM": x.get("OBJ_NM"), "items": []})
+                o["items"].append([x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")])
+            rec["objs"] = {k: {"OBJ_NM": v["OBJ_NM"], "n": len(v["items"]), "items": v["items"][:400]} for k, v in objs.items()}
+        except Exception as e:  # noqa: BLE001
+            rec["itm_error"] = safe(e)
+        for typ in ("PRD",):
+            try:
+                rec[typ] = json.loads(http("https://kosis.kr/openapi/statisticsData.do?method=getMeta&type=%s&apiKey=%s&orgId=%s&tblId=%s&format=json&jsonVD=Y" % (typ, urllib.parse.quote(KOSIS, safe=""), org, tbl), tries=2))
+            except Exception as e:  # noqa: BLE001
+                rec[typ + "_error"] = safe(e)
+        out["tables"][tbl] = rec
+        time.sleep(0.6)
+    json.dump(out, open(OUT / "hpi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["hpi_probe"]["tables"] = {k: {"name": v.get("name"), "org": v.get("org"), "objs": {o: (x["OBJ_NM"], x["n"]) for o, x in (v.get("objs") or {}).items()}, "prd": v.get("PRD")} for k, v in out["tables"].items()}
+
+
+# 한국부동산원 전국주택가격동향조사 매매가격지수(월간): 표마다 전체 기간·전체 지역·전체 항목을 받아 data/raw/place/kosis_hpi_<표>.csv.gz
+HPI_TABLES = [("408", "DT_30404_A012", "유형별 매매가격지수(월간, 2021.6=100 — 표 A)"), ("408", "DT_30404_B012", "유형별 매매가격지수(표 B)"),
+              ("408", "DT_30404_C012", "유형별 매매가격지수(표 C)"), ("408", "DT_40803_N0001", "유형별 매매가격지수(2003~2025 계열)"),
+              ("101", "DT_1YL20163E", "아파트매매가격지수(시도/시/군/구, 지역통계)")]
+HPI_COLS = ["PRD_DE", "PRD_SE", "ITM_ID", "ITM_NM", "UNIT_NM", "DT", "C1", "C1_NM", "C2", "C2_NM", "C3", "C3_NM"]
+
+
+def job_hpi():
+    done = {}
+    for org, tbl, desc in HPI_TABLES:
+        try:
+            mt = kosis_meta(org, tbl, "ITM")
+            objs = []
+            for x in mt:
+                if x.get("OBJ_ID") != "ITEM" and x.get("OBJ_ID") not in objs:
+                    objs.append(x["OBJ_ID"])
+            codes = [[x["ITM_ID"] for x in mt if x.get("OBJ_ID") == o] for o in objs]
+            prd = kosis_meta(org, tbl, "PRD")
+            m = [x for x in prd if x.get("PRD_SE") == "월"]
+            if not m:
+                done[tbl] = {"desc": desc, "skip": "월 자료 없음", "prd": prd}
+                continue
+            a, b = m[0]["STRT_PRD_DE"].replace(".", ""), m[0]["END_PRD_DE"].replace(".", "")
+            order = ["ALL"] * len(objs)
+            rows, y = [], int(a[:4])
+            while y <= int(b[:4]):
+                for r in kosis_range_split(org, tbl, "M", max(a, "%d01" % y), min(b, "%d12" % (y + 4)), order, codes):
+                    rows.append([str(r.get(c, "") or "") for c in HPI_COLS])
+                y += 5
+            rows.sort(key=lambda r: (r[6], r[8], r[10], r[2], r[0]))
+            with gz_wt(OUT / ("kosis_hpi_%s.csv.gz" % tbl)) as f:
+                w = csv.writer(f)
+                w.writerow(HPI_COLS)
+                w.writerows(rows)
+            items = [[x.get("OBJ_ID"), x.get("OBJ_NM"), x.get("ITM_ID"), x.get("ITM_NM"), x.get("UP_ITM_ID"), x.get("UNIT_NM")] for x in mt]
+            json.dump({"org": org, "tbl": tbl, "desc": desc, "range": [a, b], "items": items}, open(OUT / ("kosis_hpi_%s_meta.json" % tbl), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+            prds = sorted({r[0] for r in rows})
+            done[tbl] = {"desc": desc, "rows": len(rows), "first": prds[0] if prds else None, "last": prds[-1] if prds else None,
+                         "objs": [(o, len(c)) for o, c in zip(objs, codes)], "range": [a, b]}
+        except Exception as e:  # noqa: BLE001
+            done[tbl] = {"desc": desc, "error": safe(e)}
+        print(" ", tbl, json.dumps(done[tbl], ensure_ascii=False)[:300], flush=True)
+    LOG["jobs"]["hpi"]["tables"] = done
+
+
 UNI_API = [  # 대학알리미 오픈API(한국대학교육협의회, 공공데이터포털 게이트웨이 '_GW'): (저장 이름, 자료 번호)
     ("uni_basic", "15158963"), ("uni_faculty", "15158678"), ("uni_finance", "15158680"), ("uni_edu", "15158679"), ("uni_coop", "15158626"),
 ]
@@ -1508,7 +1628,687 @@ def job_uni_check():
     LOG["jobs"]["uni_check"]["calls"] = UNI_CALLS[0]
 
 
+# ── 생활 인프라 위치 자료(부동산 지도의 주변 시설, tools/poi/build.py 가 data/poi 로 묶음) ──
+# 원자료는 data/raw/place/poi/<이름>.csv.gz(받은 열 그대로, 대표자·전화·사업자번호 같은 열은 뺌)와 <이름>.meta.json(자료 번호·제목·파일·화면의 수정일)
+POI = OUT / "poi"
+POI_DROP = re.compile(r"대표|성명|총장|원장명|교장|전화|팩스|휴대|이메일|e-?mail|사업자.?번호|사업자등록|법인등록|홈페이지|암호화|우편번호|담당자", re.I)
+UDDI = re.compile(r"uddi:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_\d+)?")
+
+
+def portal_meta(t):
+    """자료 화면의 설명 표(th → td): 제공기관·수정일·업데이트 주기·전체 행 등."""
+    m = {}
+    for k, v in re.findall(r"<th[^>]*>(.*?)</th>\s*<td[^>]*>(.*?)</td>", t, re.S):
+        k = re.sub(r"<[^>]+>|\s+", " ", k).strip()
+        v = re.sub(r"<[^>]+>|\s+", " ", v).strip()
+        if k and k not in m and len(k) < 30:
+            m[k] = v[:300]
+    ttl = re.search(r"<title>(.*?)</title>", t, re.S)
+    m["_title"] = re.sub(r"\s+", " ", ttl.group(1)).strip()[:200] if ttl else ""
+    return m
+
+
+def portal_latest(pk, kinds=("fileData", "standard"), want=None):
+    """자료 화면에서 지금 걸려 있는 파일 상세 번호(uddi)를 찾아 받는다(파일이 바뀌어도 번호를 고치지 않게)."""
+    errs = []
+    for kind in kinds:
+        try:
+            t = http("https://www.data.go.kr/data/%s/%s.do" % (pk, kind), tries=2, timeout=90)
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s: %s" % (kind, safe(e)))
+            continue
+        ids = []
+        for u in UDDI.findall(t):
+            if u not in ids:
+                ids.append(u)
+        for u in ids[:6]:
+            try:
+                nm, b = portal_file(pk, u)
+            except Exception as e:  # noqa: BLE001
+                errs.append("%s %s: %s" % (kind, u, safe(e)))
+                continue
+            if len(b) < 200 or (want and not re.search(want, nm, re.I)):
+                errs.append("%s %s: 맞지 않는 파일 %s" % (kind, u, nm))
+                continue
+            return nm, b, {"pk": pk, "kind": kind, "uddi": u, "file": nm, "bytes": len(b), "page": portal_meta(t)}
+        if not ids:
+            errs.append("%s: 파일 번호 없음" % kind)
+    raise RuntimeError(" / ".join(errs)[:600])
+
+
+def _decode_head(b):
+    try:
+        b[:200000].decode("utf-8-sig")
+        return "utf-8-sig"
+    except UnicodeDecodeError as e:
+        if e.start > 199990:  # 끝에서 잘린 글자
+            return "utf-8-sig"
+    return "cp949"
+
+
+def _zname(fn):
+    try:
+        return fn.encode("cp437").decode("cp949")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return fn
+
+
+def _is_xlsx(nm, b):
+    if nm.lower().endswith(".xlsx"):
+        return True
+    if b[:2] != b"PK":
+        return False
+    try:
+        names = zipfile.ZipFile(io.BytesIO(b)).namelist()
+    except zipfile.BadZipFile:
+        return False
+    return "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+
+
+def table_members(nm, b, want=None):
+    """받은 파일(csv·xlsx·zip) → [(파일 이름, 행 목록)]. zip 이면 안의 표마다(이름에 확장자가 없는 엑셀 파일도 엑셀로 읽음)."""
+    if b[:2] == b"PK" and not _is_xlsx(nm, b):
+        z = zipfile.ZipFile(io.BytesIO(b))
+        out = []
+        for fn in z.namelist():
+            if fn.endswith("/") or (want and not re.search(want, _zname(fn))):
+                continue
+            out += table_members(_zname(fn), z.read(fn))
+        return out
+    if b[:2] == b"PK":
+        import openpyxl  # noqa: PLC0415
+        wb = openpyxl.load_workbook(io.BytesIO(b), read_only=True, data_only=True)
+        out = []
+        for ws in wb.worksheets:
+            rows = [["" if c is None else str(c).strip() for c in r] for r in ws.iter_rows(values_only=True)]
+            # 제목 줄이 몇 줄 있으면 열 이름이 가장 많이 찬 줄부터
+            hi = max(range(min(10, len(rows))), key=lambda i: sum(1 for x in rows[i] if x)) if rows else 0
+            out.append(("%s#%s" % (nm, ws.title), rows[hi:]))
+        return out
+    if nm.lower().endswith((".csv", ".txt")) or b"," in b[:2000]:
+        return [(nm, list(csv.reader(io.StringIO(b.decode(_decode_head(b), "replace")))))]
+    return []
+
+
+def poi_save(name, head, rows, meta):
+    """원자료 행을 그대로(개인정보·쓸모없는 열만 빼고) data/raw/place/poi/<name>.csv.gz 로."""
+    POI.mkdir(parents=True, exist_ok=True)
+    head = [str(h).replace("﻿", "").strip() for h in head]
+    keep = [i for i, h in enumerate(head) if h and not POI_DROP.search(h)]
+    body = []
+    for r in rows:
+        v = [("" if i >= len(r) or r[i] is None else str(r[i]).strip()) for i in keep]
+        if any(v):
+            body.append(v)
+    with gz_wt(POI / (name + ".csv.gz")) as f:
+        w = csv.writer(f)
+        w.writerow([head[i] for i in keep])
+        w.writerows(body)
+    meta = dict(meta, name=name, rows=len(body), head=[head[i] for i in keep], dropped=[h for h in head if h and POI_DROP.search(h)],
+                fetched=datetime.now(timezone.utc).isoformat()[:19])
+    json.dump(meta, open(POI / (name + ".meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"].setdefault("poi_saved", {})[name] = {"rows": len(body), "file": meta.get("file"), "head": meta["head"][:40], "sample": body[:2]}
+    print("SAVED", name, len(body), meta.get("file"), "|", ",".join(meta["head"][:40]), flush=True)
+    return len(body)
+
+
+def portal_std(pk):
+    """표준데이터 전국 통합 자료: 자료 화면의 'CSV 다운로드' 단추와 같은 길(열 목록 columList.json → 1만 행씩 standard.json).
+    화면 원문(std-download-manager.js)에서 읽은 방식이며 인증키·로그인이 필요 없다."""
+    t = http("https://www.data.go.kr/data/%s/standard.do" % pk, tries=2, timeout=90)
+    if "stdCsvDownloadBtn" not in t:
+        raise RuntimeError("표준데이터 내려받기 단추 없음(기관 누리집에서 내려받는 자료)")
+    h = json.loads(http("https://www.data.go.kr/download/columList.json?pk=%s&ext=CSV" % pk, tries=3, timeout=120))
+    tv = h.get("tableVO") or {}
+    cols = [c for c in (h.get("columList") or []) if c.get("columCode")]
+    total = int(h.get("totalCount") or 0)
+    if not cols or not total or not tv.get("svcTableNm"):
+        raise RuntimeError("열 목록 없음: %s" % safe(json.dumps(h, ensure_ascii=False)[:300]))
+    names = tv.get("colNmList")
+    names = names if isinstance(names, list) else [names] if names else []
+    rows, per = [], 10000
+    for page in range(1, (total + per - 1) // per + 1):
+        q = [("colNmList", x) for x in names] + [("totalCount", total), ("svcTableNm", tv["svcTableNm"]), ("perPage", per), ("page", page)]
+        j = json.loads(http("https://www.data.go.kr/download/standard.json?publicDataPk=%s&%s" % (pk, urllib.parse.urlencode(q)), tries=4, timeout=300))
+        if isinstance(j, dict):
+            j = next((v for v in j.values() if isinstance(v, list)), [])
+        rows += [["" if r.get(c["columCode"]) is None else str(r.get(c["columCode"])) for c in cols] for r in j]
+        time.sleep(0.5)
+    if len(rows) < total * 0.98:
+        raise RuntimeError("행 수 모자람: %d / %d" % (len(rows), total))
+    meta = {"pk": pk, "kind": "standard", "file": h.get("fileName") or "", "total": total, "svc": tv["svcTableNm"], "page": portal_meta(t)}
+    return [c.get("columNm") or c["columCode"] for c in cols], rows, meta
+
+
+def poi_std_api(svc):
+    """표준데이터 오픈API(api.data.go.kr) 전부 → (열, 행). 활용신청한 인증키가 있어야 한다."""
+    rows, page, total, head = [], 1, None, None
+    while True:
+        u = "https://api.data.go.kr/openapi/%s?serviceKey=%s&pageNo=%d&numOfRows=1000&type=json" % (svc, urllib.parse.quote(KEY, safe=""), page)
+        t = http(u, tries=3, timeout=120)
+        try:
+            j = json.loads(t)
+        except ValueError:
+            raise RuntimeError("응답이 JSON 아님: %s" % safe(t[:200]))
+        body = (j.get("response") or {}).get("body") or {}
+        items = body.get("items") or []
+        if isinstance(items, dict):
+            items = items.get("item") or []
+        if total is None:
+            total = int(body.get("totalCount") or 0)
+            if not total:
+                raise RuntimeError("응답 없음: %s" % safe(json.dumps(j, ensure_ascii=False)[:300]))
+        if head is None and items:
+            head = sorted(items[0])
+        rows += [[str(it.get(k, "") or "") for k in head] for it in items]
+        if not items or len(rows) >= total:
+            break
+        page += 1
+    return head or [], rows
+
+
+# 표준데이터·파일데이터: (이름, 자료 번호, 화면 종류, 표준 오픈API 이름 후보, 파일 이름 조건)
+# 받는 방법(kinds): "std" 표준데이터 전국 통합(portal_std) · "fileData"/"standard" 자료 화면의 파일(portal_latest) · 끝으로 표준 오픈API(apis, 활용신청한 키만)
+# 표준데이터 화면의 파일 목록은 제공기관(시군구)별 파일이라 "standard" 로 받으면 한 기관 것만 받게 되므로 전국 통합은 "std" 로만 받는다.
+POI_STD = [
+    ("school", "15021148", ("std", "standard", "fileData"), ["tn_pubr_public_elesch_mskul_lc_api"], None),
+    ("library", "15013109", ("std",), ["tn_pubr_public_lbrry_api"], None),
+    ("park", "15012890", ("std",), ["tn_pubr_public_cty_park_info_api"], None),
+    ("parking", "15012896", ("std",), ["tn_pubr_prkplce_info_api"], None),
+    ("market", "15052837", ("fileData",), [], None),          # 소상공인시장진흥공단 전통시장 현황(시장 코드·유형)
+    ("market_std", "15012894", ("std",), ["tn_pubr_public_trdit_mrkt_api"], None),   # 전국전통시장표준데이터(위도·경도)
+    ("museum", "15017323", ("std",), ["tn_pubr_public_museum_artgr_info_api"], None),
+    ("rail_kr", "15067652", ("fileData",), [], None),         # 국가철도공단 철도역 정보
+    ("rail_korail", "15127532", ("fileData",), [], None),     # 한국철도공사 역 위치 정보
+    ("airport", "15002851", ("fileData",), [], None),         # 한국공항공사 공항 위치정보
+    ("univ", "15138981", ("fileData",), [], None),            # 교육부 대학교 주소기반 좌표정보
+]
+# 후보 찾기로 알게 된 자료를 코드 고치지 않고 시험할 때: POI_EXTRA='[["이름", "번호", ["fileData"], [], null], …]'
+POI_EXTRA = json.loads(os.environ.get("POI_EXTRA", "") or "[]")
+
+
+def job_poi_std():
+    errs = {}
+    only = set(os.environ.get("POI_ONLY", "").split())
+    for name, pk, kinds, apis, want in POI_STD + [tuple(x) for x in POI_EXTRA]:
+        if only and name not in only:
+            continue
+        if "std" in kinds:
+            try:
+                head, rows, meta = portal_std(pk)
+                poi_save(name, head, rows, meta)
+                time.sleep(1)
+                continue
+            except Exception as e:  # noqa: BLE001
+                errs[name] = {"std": safe(e)}
+        kinds = tuple(k for k in kinds if k != "std")
+        try:
+            if not kinds:
+                raise RuntimeError("파일 받기 없음")
+            nm, b, meta = portal_latest(pk, kinds, want)
+            mem = [m for m in table_members(nm, b) if len(m[1]) > 1]
+            if not mem:
+                raise RuntimeError("표 없음: %s" % nm)
+            fn, rows = max(mem, key=lambda m: len(m[1]))
+            meta["member"] = fn
+            poi_save(name, rows[0], rows[1:], meta)
+            errs.pop(name, None)
+            continue
+        except Exception as e:  # noqa: BLE001
+            errs.setdefault(name, {})["file"] = safe(e)
+        for a in apis or []:
+            try:
+                head, rows = poi_std_api(a)
+                poi_save(name, head, rows, {"pk": pk, "kind": "openapi", "api": a})
+                errs.pop(name, None)
+                break
+            except Exception as e:  # noqa: BLE001
+                errs.setdefault(name, {})[a] = safe(e)
+        time.sleep(1)
+    LOG["jobs"]["poi_std"]["errors"] = errs
+    for k, v in errs.items():
+        print("STDERR", k, json.dumps(v, ensure_ascii=False)[:500], flush=True)
+
+
+def _poi_one(name, pk, want=None):
+    nm, b, meta = portal_latest(pk, ("fileData",))
+    mem = [m for m in table_members(nm, b, want) if len(m[1]) > 1]
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    poi_save(name, rows[0], rows[1:], dict(meta, member=fn))
+
+
+KRIC_SUBWAY = "https://data.kric.go.kr/rips/dataset/download.file?type=filedata&id=32&operation=1"
+KRIC_PAGE = "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32"
+
+
+def job_poi_subway():
+    """전국도시철도역사정보표준데이터(15013205): 공공데이터포털 파일(국가철도공단_도시광역철도_역사정보, 15093755)이
+    '기관자체에서 다운로드'라 포털에서 받히지 않으면, 연결된 레일포털(국가철도공단 철도산업정보센터) 자료 화면의 내려받기 단추 주소로 받는다."""
+    errs = {}
+    try:
+        nm, b, meta = portal_latest("15093755", ("fileData",))
+    except Exception as e:  # noqa: BLE001
+        errs["portal"] = safe(e)
+        try:
+            page = http(KRIC_PAGE, tries=4, timeout=60)
+        except Exception as e2:  # noqa: BLE001
+            errs["kric_page"] = safe(e2)
+            page = ""
+        title = re.search(r'<h6 class="xlsx">([^<]+)</h6>', page)
+        b = http(KRIC_SUBWAY, raw=True, tries=5, timeout=300)
+        nm = (title.group(1).strip() if title else "전체_도시철도역사정보") + ".xlsx"
+        pm = {}
+        for k in ("수정일", "등록일", "업데이트주기", "차기등록예정일"):
+            m = re.search(r"<th[^>]*>\s*%s\s*</th>\s*<td[^>]*>(.*?)</td>" % k, page, re.S)
+            if m:
+                pm[k] = re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()
+        pm["_title"] = "전국도시철도역사정보표준데이터 | 레일포털"
+        meta = {"pk": "15013205", "kind": "standard", "file": nm, "bytes": len(b), "via": "레일포털(data.kric.go.kr) 자료 32", "page": pm, "errors": errs}
+    mem = [m for m in table_members(nm, b) if len(m[1]) > 1]
+    if not mem:
+        raise RuntimeError("표 없음: %s %s" % (nm, safe(b[:200])))
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    poi_save("subway", rows[0], rows[1:], dict(meta, member=fn))
+
+
+LOCALDATA = "https://file.localdata.go.kr/file/%s/info"
+
+
+def _tm5174():
+    """보정계수 안들어간 Bessel 중부원점TM(EPSG:5174, 지방행정 인허가 자료 좌표) → WGS84. pyproj 가 있을 때만."""
+    try:
+        from pyproj import Transformer  # noqa: PLC0415
+    except ImportError:
+        return None
+    src = ("+proj=tmerc +lat_0=38 +lon_0=127.0028902777778 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +units=m +no_defs "
+           "+towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43")
+    return Transformer.from_crs(src, "EPSG:4326", always_xy=True)
+
+
+def job_poi_large():
+    """행정안전부 「생활_대규모점포」(15045013, 지방자치단체 인허가 자료를 전국으로 모은 것): 공공데이터포털 화면이 알려 주는
+    지방행정 인허가 자료 누리집(file.localdata.go.kr)의 내려받기 주소를 찾아 받고, 좌표(EPSG:5174)를 WGS84 위도·경도로 바꿔 열을 더한다."""
+    info = LOCALDATA % "large_scale_retail_stores"
+    page = http(info, tries=2, timeout=60)
+    pg = OUT / "poi_pages"
+    pg.mkdir(parents=True, exist_ok=True)
+    (pg / "localdata_large_scale_retail_stores.html").write_text(safe_all(page), encoding="utf-8")
+    host = "https://file.localdata.go.kr"
+    cands = []
+    for h in re.findall(r"""(?:href|action|data-url|data-href)=["']([^"']+)["']""", page) + re.findall(r"""location\.href\s*=\s*["']([^"']+)["']""", page) + \
+            re.findall(r"""["'](/[^"'\s]*(?:down|Down|file)[^"'\s]*)["']""", page):
+        u = h if h.startswith("http") else host + (h if h.startswith("/") else "/" + h)
+        if re.search(r"down|\.csv|\.zip|\.xlsx", u, re.I) and u not in cands:
+            cands.append(u)
+    errs, got = {}, None
+    for u in cands[:12]:
+        try:
+            b = http(u, raw=True, tries=2, timeout=300)
+        except Exception as e:  # noqa: BLE001
+            errs[u] = safe(e)[:150]
+            continue
+        nm = u.rsplit("/", 1)[-1].split("?")[0] or "large.csv"
+        mem = [m for m in table_members(nm if "." in nm else nm + ".csv", b) if len(m[1]) > 1]
+        if mem and any("사업장명" in "".join(m[1][0]) for m in mem):
+            got = (u, nm, b, mem)
+            break
+        errs[u] = "표 아님(%d바이트): %s" % (len(b), safe(b[:120]))
+    LOG["jobs"]["poi_large"].update(cands=cands[:12], errors=errs)
+    if not got:
+        raise RuntimeError("내려받기 주소를 찾지 못함: %s" % json.dumps(errs, ensure_ascii=False)[:500])
+    u, nm, b, mem = got
+    fn, rows = max(mem, key=lambda m: len(m[1]))
+    head = [str(h).replace("\ufeff", "").strip() for h in rows[0]]
+    xi = next((i for i, h in enumerate(head) if re.search(r"좌표정보.?x", h, re.I)), None)
+    yi = next((i for i, h in enumerate(head) if re.search(r"좌표정보.?y", h, re.I)), None)
+    tr = _tm5174() if xi is not None and yi is not None else None
+    body = []
+    for r in rows[1:]:
+        r = list(r) + [""] * (len(head) - len(r))
+        la = lo = ""
+        if tr:
+            try:
+                x, y = float(str(r[xi]).replace(",", "")), float(str(r[yi]).replace(",", ""))
+                lo, la = tr.transform(x, y)
+                la, lo = "%.6f" % la, "%.6f" % lo
+            except (ValueError, TypeError):
+                pass
+        body.append(r + [la, lo])
+    poi_save("large", head + ["위도", "경도"], body, {"pk": "15045013", "kind": "fileData", "file": nm, "member": fn, "via": u, "bytes": len(b),
+                                                     "crs": "EPSG:5174 → WGS84(pyproj, towgs84 7변수)" if tr else "좌표 변환 못함",
+                                                     "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
+
+
+LARGE_API = "https://apis.data.go.kr/1741000/large_scale_retail_stores"
+
+
+def _items_of(j):
+    """공공데이터포털 오픈API JSON 응답 → (항목 목록, 전체 건수)."""
+    def walk(o):
+        if isinstance(o, dict):
+            for k in ("item", "items", "row", "rows", "data", "list"):
+                v = o.get(k)
+                if isinstance(v, list) and (not v or isinstance(v[0], dict)):
+                    return v
+            for v in o.values():
+                r = walk(v)
+                if r is not None:
+                    return r
+        return None
+    def total(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if re.sub(r"[_\s]", "", k).lower() in ("totalcount", "totcnt", "listtotalcount"):
+                    try:
+                        return int(v)
+                    except (TypeError, ValueError):
+                        pass
+                t = total(v)
+                if t is not None:
+                    return t
+        return None
+    return walk(j) or [], total(j)
+
+
+def job_poi_large_api():
+    """행정안전부 「생활_대규모점포 조회서비스」(오픈API 15154948, 자동승인): 인증키에 활용신청이 되어 있을 때만 받힌다.
+    좌표(EPSG:5174)는 WGS84 위도·경도 열로 더한다."""
+    errs, items, used = {}, [], None
+    for op in ("/info", "/getInfo", ""):
+        u = LARGE_API + op
+        try:
+            t = http("%s?serviceKey=%s&pageNo=1&numOfRows=100&returnType=json&type=json" % (u, urllib.parse.quote(KEY, safe="")), tries=2, timeout=90)
+            j = json.loads(t)
+        except Exception as e:  # noqa: BLE001
+            errs[u] = safe(e)[:200]
+            continue
+        its, tot = _items_of(j)
+        if not its:
+            errs[u] = "항목 없음: " + safe(json.dumps(j, ensure_ascii=False)[:300])
+            continue
+        used, items = u, list(its)
+        page = 1
+        while tot and len(items) < tot and page < 200:
+            page += 1
+            j = json.loads(http("%s?serviceKey=%s&pageNo=%d&numOfRows=100&returnType=json&type=json" % (u, urllib.parse.quote(KEY, safe=""), page), tries=3, timeout=90))
+            its, _t = _items_of(j)
+            if not its:
+                break
+            items += its
+            time.sleep(0.2)
+        break
+    LOG["jobs"]["poi_large_api"].update(errors=errs, used=used, rows=len(items))
+    if not items:
+        raise RuntimeError("받지 못함: %s" % json.dumps(errs, ensure_ascii=False)[:600])
+    head = sorted({k for it in items for k in it})
+    nk = {re.sub(r"[_\s]", "", k).lower(): k for k in head}
+    xk = next((nk[k] for k in ("x", "crdinfox", "xcrd", "좌표정보x", "좌표정보xepsg5174") if k in nk), None)
+    yk = next((nk[k] for k in ("y", "crdinfoy", "ycrd", "좌표정보y", "좌표정보yepsg5174") if k in nk), None)
+    tr = _tm5174() if xk and yk else None
+    rows = []
+    for it in items:
+        r = ["" if it.get(k) is None else str(it.get(k)) for k in head]
+        la = lo = ""
+        if tr:
+            try:
+                lo, la = tr.transform(float(str(it[xk]).replace(",", "")), float(str(it[yk]).replace(",", "")))
+                la, lo = "%.6f" % la, "%.6f" % lo
+            except (KeyError, ValueError, TypeError):
+                pass
+        rows.append(r + [la, lo])
+    poi_save("large", head + ["위도", "경도"], rows, {"pk": "15154948", "kind": "openapi", "file": "행정안전부_생활_대규모점포 조회서비스", "via": used,
+                                                      "crs": "EPSG:5174 → WGS84(pyproj, towgs84 7변수)" if tr else "좌표 변환 못함",
+                                                      "page": {"_title": "행정안전부_생활_대규모점포 | 공공데이터포털"}})
+
+
+def _first(*fns):
+    """앞의 방법이 실패하면 다음 방법(모두 실패하면 마지막 오류)."""
+    errs = []
+    for f in fns:
+        LOG["jobs"].setdefault(f.__name__.replace("job_", ""), {})
+        try:
+            return f()
+        except Exception as e:  # noqa: BLE001
+            errs.append("%s: %s" % (f.__name__, safe(e)[:300]))
+    raise RuntimeError(" / ".join(errs))
+
+
+def job_poi_api_probe():
+    """오픈API 자료 화면(POI_API_PAGES='번호 …')의 요청주소를 찾아 인증키로 한 쪽만 불러 본다(활용신청 여부 확인용, 목록만)."""
+    out = {}
+    for pid in os.environ.get("POI_API_PAGES", "").split():
+        try:
+            t = http("https://www.data.go.kr/data/%s/openapi.do" % pid, tries=2, timeout=60)
+        except Exception as e:  # noqa: BLE001
+            out[pid] = {"page": safe(e)}
+            continue
+        urls = []
+        for u in re.findall(r"https?://apis?\.data\.go\.kr/[A-Za-z0-9_./-]+", t):
+            if u not in urls:
+                urls.append(u)
+        rec = {"title": portal_meta(t).get("_title"), "urls": urls[:12], "calls": {}}
+        for u in urls[:6]:
+            q = "%s%sserviceKey=%s&pageNo=1&numOfRows=2&type=json&returnType=json&_type=json" % (u, "&" if "?" in u else "?", urllib.parse.quote(KEY, safe=""))
+            try:
+                rec["calls"][u] = safe(http(q, tries=1, timeout=60)[:700])
+            except Exception as e:  # noqa: BLE001
+                rec["calls"][u] = "오류: " + safe(e)[:200]
+        out[pid] = rec
+        print("API", pid, rec["title"], json.dumps(rec["calls"], ensure_ascii=False)[:1500], flush=True)
+    json.dump(out, open(OUT / "poi_api_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def job_poi_hira():
+    """건강보험심사평가원 「전국 병의원 및 약국 현황」 파일(병원정보서비스·약국정보서비스 엑셀 묶음)."""
+    nm, b, meta = portal_latest("15051059", ("fileData",))
+    z = zipfile.ZipFile(io.BytesIO(b)) if b[:2] == b"PK" and not nm.lower().endswith(".xlsx") else None
+    names = z.namelist() if z else [nm]
+    meta["members"] = [_zname(x) for x in names]
+    print("HIRA", nm, meta["members"], flush=True)
+    for fn in names:
+        fn2 = _zname(fn)
+        if not re.search(r"병원정보|약국정보", fn2):
+            continue
+        for mn, rows in table_members(fn2, z.read(fn) if z else b):
+            if len(rows) > 1:
+                poi_save("hira_pharm" if "약국" in fn2 else "hira_hosp", rows[0], rows[1:], dict(meta, member=mn))
+                break
+
+
+STORE_KEEP = ["상가업소번호", "상호명", "지점명", "상권업종대분류코드", "상권업종대분류명", "상권업종중분류코드", "상권업종중분류명", "상권업종소분류코드", "상권업종소분류명",
+              "표준산업분류코드", "표준산업분류명", "시도코드", "시도명", "시군구코드", "시군구명", "행정동코드", "행정동명", "법정동코드", "법정동명",
+              "도로명주소", "지번주소", "건물명", "층정보", "경도", "위도"]
+
+
+def job_poi_stores():
+    """소상공인시장진흥공단 상가(상권)정보: 시도별 CSV 묶음(zip)을 받아 필요한 열만 한 파일로(행은 모두)."""
+    nm, b, meta = portal_latest("15083033", ("fileData",))
+    z = zipfile.ZipFile(io.BytesIO(b))
+    del b
+    POI.mkdir(parents=True, exist_ok=True)
+    cats, n, members = Counter(), 0, []
+    with gz_wt(POI / "stores.csv.gz") as f:
+        w = csv.writer(f)
+        w.writerow(STORE_KEEP)
+        for fn in z.namelist():
+            if not fn.lower().endswith(".csv"):
+                continue
+            with z.open(fn) as raw:
+                enc = _decode_head(raw.read(200000))
+            r = csv.reader(io.TextIOWrapper(z.open(fn), encoding=enc, errors="replace", newline=""))
+            h = [x.replace("﻿", "").strip() for x in next(r)]
+            ix = [h.index(k) if k in h else None for k in STORE_KEEP]
+            m = 0
+            for row in r:
+                if len(row) < len(h) - 2:
+                    continue
+                out = [row[i].strip() if i is not None and i < len(row) else "" for i in ix]
+                w.writerow(out)
+                cats[(out[4], out[6], out[8])] += 1
+                n += 1
+                m += 1
+            members.append([_zname(fn), m, enc, [k for k in STORE_KEEP if k not in h]])
+    meta.update(name="stores", rows=n, head=STORE_KEEP, members=members, fetched=datetime.now(timezone.utc).isoformat()[:19],
+                cats=[[a, b2, c, v] for (a, b2, c), v in sorted(cats.items())])
+    json.dump(meta, open(POI / "stores.meta.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["poi_stores"].update(file=nm, rows=n, members=members[:20], cats=len(cats))
+    print("SAVED stores", n, nm, members, flush=True)
+
+
+POI_PROBE_Q = ["도시철도 역사 정보", "철도역 위치", "한국철도공사 역 정보", "국가철도공단 역사", "철도역사 정보", "전국 버스정류장 위치정보",
+               "공항 정보", "한국공항공사 공항", "여객자동차터미널", "버스터미널 정보", "고속버스 터미널", "유치원 현황", "유치원 위치",
+               "전국어린이집", "어린이집 정보", "대학교 위치", "대학 주소", "전국 대학 현황", "대규모점포", "전통시장", "전국 병의원 및 약국 현황",
+               "관공서", "행정기관 위치", "주민센터", "행정복지센터", "공공체육시설", "체육시설 표준데이터", "문화시설", "공연장", "은행 점포", "은행 지점",
+               "우체국 위치", "경찰서 위치", "소방서 위치", "공공시설개방", "평생학습관", "보건소"]
+
+
+def job_poi_pages():
+    """자료 화면에서 내려받기 단추 둘레 글(파일 번호가 화면에 없는 자료의 받는 길 찾기). POI_PAGES='번호 번호 …'"""
+    out = {}
+    for pid in os.environ.get("POI_PAGES", "").split():
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=1, timeout=60)
+            except Exception as e:  # noqa: BLE001
+                out["%s/%s" % (pid, kind)] = safe(e)[:200]
+                continue
+            body = re.sub(r"\s+", " ", t)
+            snips = [body[max(0, m.start() - 300): m.start() + 500] for m in re.finditer(r"다운로드|download|Down\(|fileDown|localdata|atchFileId|href=\"https?://[^\"]+\.(?:zip|csv|xlsx)", body, re.I)][:25]
+            out["%s/%s" % (pid, kind)] = {"title": portal_meta(t).get("_title"), "uddi": sorted(set(UDDI.findall(t))), "snips": [safe(s) for s in snips],
+                                          "urls": sorted(set(u for u in re.findall(r"https?://[^\s\"'<>]+", t) if re.search(r"down|file|localdata|\.zip|\.csv", u, re.I)))[:40]}
+            print("PAGE", pid, kind, out["%s/%s" % (pid, kind)]["title"], len(snips), flush=True)
+            # 화면 원문과 화면이 부르는 스크립트(내려받기 함수가 든 것)를 점검 산출물로(받는 길을 정확히 읽으려고)
+            pg = OUT / "poi_pages"
+            pg.mkdir(parents=True, exist_ok=True)
+            (pg / ("%s_%s.html" % (pid, kind))).write_text(safe_all(t), encoding="utf-8")
+            for s in re.findall(r'<script[^>]+src="([^"]+)"', t):
+                if not re.search(r"dss|std|data|down|file|tcs", s, re.I) or re.search(r"jquery|bootstrap|swiper|chart|polyfill", s, re.I):
+                    continue
+                u = s if s.startswith("http") else "https://www.data.go.kr" + (s if s.startswith("/") else "/" + s)
+                fn = pg / re.sub(r"[^0-9A-Za-z._-]", "_", u.split("?")[0].split("/", 3)[-1])[-120:]
+                if fn.exists():
+                    continue
+                try:
+                    fn.write_text(safe_all(http(u, tries=1, timeout=60)), encoding="utf-8")
+                except Exception as e:  # noqa: BLE001
+                    out.setdefault("_js_err", {})[u] = safe(e)[:120]
+    # 다른 누리집 화면(POI_URLS='주소 주소 …'): 원문과 같은 누리집의 스크립트
+    for u in os.environ.get("POI_URLS", "").split():
+        pg = OUT / "poi_pages"
+        pg.mkdir(parents=True, exist_ok=True)
+        try:
+            t = http(u, tries=2, timeout=60)
+        except Exception as e:  # noqa: BLE001
+            out[u] = safe(e)[:200]
+            continue
+        host = "/".join(u.split("/")[:3])
+        (pg / (re.sub(r"[^0-9A-Za-z._-]", "_", u.split("//", 1)[-1])[:120] + ".html")).write_text(safe_all(t), encoding="utf-8")
+        out[u] = {"len": len(t), "links": sorted(set(re.findall(r"(?:href|src|action)=[\"']([^\"']+)", t)))[:200]}
+        for s in re.findall(r'<script[^>]+src="([^"]+)"', t):
+            if re.search(r"jquery|bootstrap|swiper|chart|polyfill", s, re.I):
+                continue
+            v = s if s.startswith("http") else host + (s if s.startswith("/") else "/" + s)
+            fn = pg / ("x_" + re.sub(r"[^0-9A-Za-z._-]", "_", v.split("?")[0].split("//", 1)[-1])[-110:])
+            if fn.exists() or not v.startswith(host):
+                continue
+            try:
+                fn.write_text(safe_all(http(v, tries=1, timeout=60)), encoding="utf-8")
+            except Exception as e:  # noqa: BLE001
+                out.setdefault("_js_err", {})[v] = safe(e)[:120]
+        print("URL", u, len(t), flush=True)
+    json.dump(out, open(OUT / "poi_pages.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def safe_all(s):
+    """긴 글 전체에서 인증키를 지운다(safe 는 400자로 자름)."""
+    s = str(s)
+    for k in (KEY, urllib.parse.quote(KEY, safe="") if KEY else None, KOSIS):
+        if k:
+            s = s.replace(k, "KEY")
+    return s
+
+
+def job_poi_probe():
+    """후보 찾기: 공공데이터포털 검색 결과, 자료 화면의 파일 번호·설명 표, 표준데이터 오픈API 이용 가능 여부(목록만, 화면에는 쓰지 않음)."""
+    t0 = time.time()
+    out = {"search": {}, "pages": {}, "std_api": {}}
+    ids = ["15013205", "15067528", "15021148", "15083033", "15051059", "15013109", "15012890", "15012896", "15052837", "15017323", "15063424"]
+    for q in POI_PROBE_Q:
+        if time.time() - t0 > 900:
+            break
+        try:
+            t = http("https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%s&operator=AND&perPage=20" % urllib.parse.quote(q), tries=2, timeout=45)
+            hits = []
+            for m in re.finditer(r'href="/data/(\d+)/(fileData|standard|openapi|linkedData)\.do[^"]*"[^>]*>(.*?)</a>', t, re.S):
+                nm = re.sub(r"<[^>]+>|\s+", " ", m.group(3)).strip()
+                if nm and [m.group(1), m.group(2)] not in [h[:2] for h in hits]:
+                    hits.append([m.group(1), m.group(2), nm[:120]])
+            out["search"][q] = hits[:20]
+            ids += [h[0] for h in hits[:5] if h[1] in ("fileData", "standard")]
+            print("SEARCH", q, "|", " ; ".join("%s %s %s" % tuple(h) for h in hits[:8]), flush=True)
+        except Exception as e:  # noqa: BLE001
+            out["search"][q] = {"error": safe(e)}
+        time.sleep(0.4)
+    seen = []
+    for pid in ids:
+        if pid in seen or len(seen) >= 110 or time.time() - t0 > 2400:
+            continue
+        seen.append(pid)
+        rec = {}
+        for kind in ("fileData", "standard"):
+            try:
+                t = http("https://www.data.go.kr/data/%s/%s.do" % (pid, kind), tries=1, timeout=45)
+            except Exception as e:  # noqa: BLE001
+                rec[kind] = {"error": safe(e)[:120]}
+                continue
+            pm = portal_meta(t)
+            rec[kind] = {"title": pm.pop("_title", ""), "meta": {k: v for k, v in pm.items() if re.search(r"명|기관|수정|등록|주기|행|확장자|제공형태|이용허락|키워드|설명", k)},
+                         "uddi": sorted(set(UDDI.findall(t)))[:8], "std_api": sorted(set(re.findall(r"tn_pubr_[a-z0-9_]+", t)))[:6]}
+            if rec[kind]["uddi"]:
+                break
+        out["pages"][pid] = rec
+        time.sleep(0.3)
+    apis = sorted({a for r in out["pages"].values() for k in ("fileData", "standard") for a in ((r.get(k) or {}).get("std_api") or []) if a.endswith("_api")})
+    for a in apis[:40]:
+        u = "https://api.data.go.kr/openapi/%s?serviceKey=%s&pageNo=1&numOfRows=1&type=json" % (a, urllib.parse.quote(KEY, safe=""))
+        try:
+            out["std_api"][a] = safe(http(u, tries=1, timeout=45)[:600])
+        except Exception as e:  # noqa: BLE001
+            out["std_api"][a] = {"error": safe(e)[:200]}
+    POI.mkdir(parents=True, exist_ok=True)
+    json.dump(out, open(OUT / "poi_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    LOG["jobs"]["poi_probe"].update(pages=len(out["pages"]), apis=len(out["std_api"]), sec=round(time.time() - t0))
+    # 작업 기록에서 바로 읽을 수 있게 짧은 요약을 찍는다
+    for pid, r in out["pages"].items():
+        k = "fileData" if (r.get("fileData") or {}).get("uddi") else "standard"
+        x = r.get(k) or {}
+        print("PROBE", pid, k, (x.get("title") or "")[:70], "|", (x.get("meta") or {}).get("수정일", ""), "|", (x.get("meta") or {}).get("제공기관", ""),
+              "| uddi", len(x.get("uddi") or []), "|", " ".join(x.get("std_api") or []), flush=True)
+    for a, v in out["std_api"].items():
+        print("STDAPI", a, str(v)[:160].replace("\n", " "), flush=True)
+
+
 RUN = {
+    "hpi": job_hpi,
+    "rtms_codes": job_rtms_codes,
+    "onbid_probe": lambda: job_onbid("probe"),
+    "onbid_files": lambda: job_onbid("files"),
+    "onbid": lambda: job_onbid("run"),
+    "onbid_probe2": lambda: job_onbid("probe2"),
+    "onbid_new": lambda: (os.environ.__setitem__("ONBID_PARTS", "rank pbanc gov"), job_onbid("run")),  # 순위·공고·정부재산만
+    "onbid_probe3": lambda: job_onbid("probe3"),
+    "onbid_items": lambda: (os.environ.__setitem__("ONBID_PARTS", "items"), job_onbid("run")),  # 진행 중 물건 목록만(물건목록 서비스 60번 안팎)
+    "hpi_probe": job_hpi_probe,
+    "poi_probe": job_poi_probe,
+    "poi_pages": job_poi_pages,
+    "poi_lawd": lambda: _poi_one("lawd", "15063424"),
+    "poi_std": job_poi_std,
+    "poi_busstop": lambda: _poi_one("busstop", "15067528"),
+    "poi_hira": job_poi_hira,
+    "poi_stores": job_poi_stores,
+    "poi_subway": job_poi_subway,
+    "poi_large": lambda: _first(job_poi_large_api, job_poi_large),
+    "poi_api_probe": job_poi_api_probe,
     "kosis_cpi_probe": job_kosis_cpi_probe,
     "gb_table_price_hist": job_gb_table_price_hist,
     "kosis_cpi": job_kosis_cpi,

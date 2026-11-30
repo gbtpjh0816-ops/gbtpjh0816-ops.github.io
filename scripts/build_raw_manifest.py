@@ -283,20 +283,90 @@ def kosis_auto():
         GROUP[rel] = (grp, LIC_KOSIS)
 
 
-# 국토교통부 부동산 실거래가(data/rtms/raw/<유형>/<연도>.csv.gz): 유형마다 한 줄, 내려받을 때 연도 파일을 이어 붙인다
+# 한국자산관리공사 온비드(공매) 파일데이터·오픈API 원자료(scripts/fetch_onbid.py)와 한국부동산원 아파트 매매가격지수(국가통계포털)
+_KAMCO = {
+    "data/raw/place/kamco_region_m.csv.gz": ("한국자산관리공사", "온비드 지역별 압류재산 통계(월)", "시도 · 압류재산(부동산) · 입찰·낙찰 건수, 감정가·최저입찰가·낙찰가(백만 원), 낙찰가율, 참가자 수, 경쟁률", "온비드_지역별_압류재산_통계_월", "15140290"),
+    "data/raw/place/kamco_region_y.csv.gz": ("한국자산관리공사", "온비드 지역별 통계분석(연)", "지역 · 감정가·최저입찰가·낙찰가, 낙찰가율, 참가자 수, 경쟁률", "온비드_지역별_통계분석_연", "15054749"),
+    "data/raw/place/kamco_usage_y.csv.gz": ("한국자산관리공사", "온비드 용도별 통계분석(연)", "전국 · 용도(대분류·세부) · 감정가·최저입찰가·낙찰가(백만 원), 낙찰가율, 참가자 수, 경쟁률", "온비드_용도별_통계분석_연", "15054750"),
+    "data/raw/place/kamco_bidder_m.csv.gz": ("한국자산관리공사", "온비드 월별 입찰참가자 현황", "전국 · 캠코 공매 물건·이용기관 공매 물건 입찰 참가자 수", "온비드_월별_입찰참가자", "15120358"),
+    "data/raw/place/kamco_usage_code.csv.gz": ("한국자산관리공사", "온비드 용도별 코드정보", "용도 코드·이름·상위 코드", "온비드_용도_코드", "15121030"),
+    "data/raw/place/onbid/items.csv.gz": ("한국자산관리공사", "차세대 온비드 부동산 물건목록(오픈API)", "전국 · 진행 중인 부동산 공매 물건 × 공매 조건(회차) · 항목 이름 그대로", "온비드_부동산_물건목록", "15157207"),
+    "data/raw/place/onbid/stats_st_rg.csv.gz": ("한국자산관리공사", "차세대 온비드 지역별 입찰 통계(오픈API)", "지역 · 캠코 물건 재산 유형별·이용기관 물건 · 연·월 · 항목 이름 그대로", "온비드_지역별_입찰통계", "15157756"),
+    "data/raw/place/onbid/stats_st_us.csv.gz": ("한국자산관리공사", "차세대 온비드 용도별 입찰 통계(오픈API)", "용도 · 캠코 물건 재산 유형별·이용기관 물건 · 연·월 · 항목 이름 그대로", "온비드_용도별_입찰통계", "15157757"),
+    "data/raw/place/onbid/rslt_agg.csv.gz": ("한국자산관리공사", "차세대 온비드 물건 입찰결과(오픈API, 달마다 묶음 집계)", "시도·시군구(물건명 주소)·용도·재산 유형·처분 방식·결과 · 건수와 금액 합계", "온비드_입찰결과_집계", "15157252"),
+}
+for _rel, (_o, _s, _sc, _n, _pk) in _KAMCO.items():
+    INFO[_rel] = (_o, _s, _sc, _n)
+    GROUP[_rel] = ("부동산", LIC_PORTAL)
+    PAGE_OF[_rel] = "#realty/auction"
+_HPI = {"DT_30404_C012": "유형별 매매가격지수(월간, 2026.6=100, 지금 지역 구분)", "DT_40803_N0001": "유형별 매매가격지수(월간, 2003년 11월~2025년 3월 계열, 2021.6=100)",
+        "DT_30404_B012": "유형별 매매가격지수(월간, 2026.1=100 계열)", "DT_30404_A012": "유형별 매매가격지수(월간, 2021.6=100, 2026년 1월까지 계열)",
+        "DT_1YL20163E": "아파트 매매가격지수(시도/시/군/구, 지역통계 재수록)"}
+for _tb, _d in _HPI.items():
+    _rel = "data/raw/place/kosis_hpi_%s.csv.gz" % _tb
+    INFO[_rel] = ("한국부동산원", "전국주택가격동향조사 " + _d, "전국·시도·시군구 · 종합·아파트·연립다세대·단독주택 · 국가통계포털 원자료(한 줄에 값 하나)", "한국부동산원_매매가격지수_" + _tb)
+    GROUP[_rel] = ("부동산", LIC_KOSIS)
+    URLS[_rel] = kosis_url(_tb, "101" if _tb.startswith("DT_1YL") else "408")
+    PAGE_OF[_rel] = "land/"
+for _rel, _v in _KAMCO.items():
+    URLS[_rel] = portal(_v[4], "openapi" if "/onbid/" in _rel else "fileData")
+PAGE_NAME.update({"#realty/auction": "공매(온비드)", "land/": "부동산 지도"})
+
+
+def _kamco_period(rel):
+    """온비드 파일의 기간(첫 열이 연도가 아닌 표): 연월·연도 칸에서 찾는다."""
+    import re as _re
+    try:
+        with gzip.open(ROOT / rel, "rt", encoding="utf-8-sig", newline="") as f:
+            r = csv.reader(f)
+            head = next(r, [])
+            ix = next((i for i, h in enumerate(head) if h in ("년월", "연월", "연도", "inqPerd_q", "cltrBidBgngDt")), None)
+            vals = sorted({_re.sub(r"\D", "", row[ix])[:6] for row in r if ix is not None and ix < len(row) and _re.sub(r"\D", "", row[ix])[:4].isdigit()})
+    except OSError:
+        return ""
+    vals = [v for v in vals if v[:4] < "2900"]
+    if not vals:
+        return ""
+    f = lambda v: v[:4] + "년" + (" %d월" % int(v[4:6]) if len(v) >= 6 else "")  # noqa: E731
+    return f(vals[0]) + ("~" + f(vals[-1]) if vals[-1] != vals[0] else "")
+
+
+for _rel in _KAMCO:
+    if (ROOT / _rel).exists():
+        FIXED[_rel] = "입찰 일정 " + _kamco_period(_rel) if _rel.endswith("items.csv.gz") else _kamco_period(_rel)
+
+
+def onbid_win_files():
+    """입찰 결과 가운데 낙찰된 회차(해마다 한 파일): 한 줄로 묶어 연도별로 받게 한다."""
+    parts = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "data" / "raw" / "place" / "onbid").glob("win_[0-9][0-9][0-9][0-9].csv.gz"))
+    if not parts:
+        return []
+    rows, cols = 0, 0
+    for rel in parts:
+        n, head, _ = period(ROOT / rel)
+        rows += n
+        cols = max(cols, len(head))
+    ys = [rel[-11:-7] for rel in parts]
+    return [{"path": parts[-1], "parts": parts, "org": "한국자산관리공사", "stat": "차세대 온비드 물건 입찰결과(오픈API, 낙찰된 회차)",
+             "scope": "전국 · 부동산 공매에서 낙찰된 회차 한 줄씩 · 항목 이름 그대로(물건명 주소는 공고 그대로)", "period": "%s~%s년" % (ys[0], ys[-1]) if ys[0] != ys[-1] else ys[0] + "년",
+             "rows": rows, "cols": cols, "bytes": sum((ROOT / r).stat().st_size for r in parts), "name": "온비드_낙찰_회차", "grp": "부동산", "lic": LIC_PORTAL,
+             "url": portal("15157252", "openapi"), "page": "#realty/auction", "page_name": "공매(온비드)", "sub": "공매"}]
+
+
+# 국토교통부 부동산 실거래가: 원자료는 GitHub Release "rtms-raw" 자산(유형_연도.csv.gz, 큰 해는 시도별) — 목록은 data/rtms/release.json
 RTMS = {  # 유형: (공공데이터포털 자료 이름, 자료 번호, 내려받을 때 붙일 이름)
-    "apt": ("아파트 매매 실거래가 상세 자료", "15126468", "국토교통부_아파트매매_실거래가_대구경북"),
-    "apt_silv": ("아파트 분양권전매 실거래가 자료", "15126471", "국토교통부_아파트분양권전매_실거래가_대구경북"),
-    "apt_rent": ("아파트 전월세 실거래가 자료", "15126474", "국토교통부_아파트전월세_실거래가_대구경북"),
-    "rh": ("연립다세대 매매 실거래가 자료", "15126467", "국토교통부_연립다세대매매_실거래가_대구경북"),
-    "rh_rent": ("연립다세대 전월세 실거래가 자료", "15126473", "국토교통부_연립다세대전월세_실거래가_대구경북"),
-    "sh": ("단독/다가구 매매 실거래가 자료", "15126465", "국토교통부_단독다가구매매_실거래가_대구경북"),
-    "sh_rent": ("단독/다가구 전월세 실거래가 자료", "15126472", "국토교통부_단독다가구전월세_실거래가_대구경북"),
-    "offi": ("오피스텔 매매 실거래가 자료", "15126464", "국토교통부_오피스텔매매_실거래가_대구경북"),
-    "offi_rent": ("오피스텔 전월세 실거래가 자료", "15126475", "국토교통부_오피스텔전월세_실거래가_대구경북"),
-    "land": ("토지 매매 실거래가 자료", "15126466", "국토교통부_토지매매_실거래가_대구경북"),
-    "nrg": ("상업업무용 부동산 매매 실거래가 자료", "15126463", "국토교통부_상업업무용매매_실거래가_대구경북"),
-    "indu": ("공장 및 창고 등 부동산 매매 실거래가 자료", "15126470", "국토교통부_공장창고매매_실거래가_대구경북"),
+    "apt": ("아파트 매매 실거래가 상세 자료", "15126468", "국토교통부_아파트매매_실거래가_전국"),
+    "apt_silv": ("아파트 분양권전매 실거래가 자료", "15126471", "국토교통부_아파트분양권전매_실거래가_전국"),
+    "apt_rent": ("아파트 전월세 실거래가 자료", "15126474", "국토교통부_아파트전월세_실거래가_전국"),
+    "rh": ("연립다세대 매매 실거래가 자료", "15126467", "국토교통부_연립다세대매매_실거래가_전국"),
+    "rh_rent": ("연립다세대 전월세 실거래가 자료", "15126473", "국토교통부_연립다세대전월세_실거래가_전국"),
+    "sh": ("단독/다가구 매매 실거래가 자료", "15126465", "국토교통부_단독다가구매매_실거래가_전국"),
+    "sh_rent": ("단독/다가구 전월세 실거래가 자료", "15126472", "국토교통부_단독다가구전월세_실거래가_전국"),
+    "offi": ("오피스텔 매매 실거래가 자료", "15126464", "국토교통부_오피스텔매매_실거래가_전국"),
+    "offi_rent": ("오피스텔 전월세 실거래가 자료", "15126475", "국토교통부_오피스텔전월세_실거래가_전국"),
+    "land": ("토지 매매 실거래가 자료", "15126466", "국토교통부_토지매매_실거래가_전국"),
+    "nrg": ("상업업무용 부동산 매매 실거래가 자료", "15126463", "국토교통부_상업업무용매매_실거래가_전국"),
+    "indu": ("공장 및 창고 등 부동산 매매 실거래가 자료", "15126470", "국토교통부_공장창고매매_실거래가_전국"),
 }
 RTMS_URLS = {t: "https://www.data.go.kr/data/%s/openapi.do" % v[1] for t, v in RTMS.items()}
 RT_TAB = {"apt": "apt", "apt_silv": "apt", "apt_rent": "rent", "rh_rent": "rent", "sh_rent": "rent", "offi_rent": "rent",
@@ -304,28 +374,64 @@ RT_TAB = {"apt": "apt", "apt_silv": "apt", "apt_rent": "rent", "rh_rent": "rent"
 
 
 def rtms_files():
-    """data/rtms/manifest.json(집계 때 만든 원자료 목록) → 내려받기 표의 줄."""
+    """data/rtms/manifest.json(집계 때 만든 원자료 정보)과 data/rtms/release.json(Release 자산 목록) → 내려받기 표의 줄. 자산은 GitHub 에서 바로 받는다."""
     try:
         m = json.loads((ROOT / "data" / "rtms" / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
+    try:
+        rel = json.loads((ROOT / "data" / "rtms" / "release.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rel = m.get("release") or {}
+    assets = rel.get("assets") or []
+    page = "https://github.com/%s/releases/tag/%s" % (rel.get("repo") or "gbtpjh0816-ops/gbtpjh0816-ops.github.io", rel.get("tag") or "rtms-raw")
     out = []
     for t, (stat, _, name) in RTMS.items():
         e = (m.get("types") or {}).get(t)
-        if not e or not e.get("rows"):
-            continue
-        parts = [p["path"] for p in e["parts"] if (ROOT / p["path"]).exists()]
-        if not parts:
+        mine = [a for a in assets if a["name"].startswith(t + "_") and a["name"][len(t) + 1:len(t) + 5].isdigit()]
+        if not e or not e.get("rows") or not mine:
             continue
         a, b = e.get("first") or "", e.get("last") or ""
         per = ("%s년 %d월~%s년 %d월" % (a[:4], int(a[4:6]), b[:4], int(b[4:6]))) if len(a) == 6 and len(b) == 6 else ""
-        out.append({"path": parts[0], "parts": parts, "org": "국토교통부", "stat": stat,
-                    "scope": "대구·경북 32개 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임"
+        links = []
+        for x in mine:
+            lab = x["name"][len(t) + 1:-len(".csv.gz")].replace("_", " · 시도 ")
+            links.append([lab, x["url"], x.get("bytes") or 0])
+        out.append({"path": "", "release": page, "links": links, "org": "국토교통부", "stat": stat,
+                    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임"
                              + (")" if t.endswith("_rent") else ", 해제 거래 포함)"),
                     "period": per + " 계약분" if per else "", "rows": e["rows"], "cols": e.get("cols", 0),
-                    "bytes": sum((ROOT / p).stat().st_size for p in parts), "name": name, "grp": "부동산", "lic": LIC_PORTAL,
+                    "bytes": sum(x[2] for x in links), "name": name.replace("_대구경북", "_전국"), "grp": "부동산", "lic": LIC_PORTAL,
                     "url": RTMS_URLS[t], "big": True, "sub": "전월세" if t.endswith("_rent") else "매매",
                     "page": "#realty/" + RT_TAB[t], "page_name": "부동산 실거래"})
+    return out
+
+
+def poi_files():
+    """생활 인프라 위치 자료(data/poi/index.json, tools/poi/build.py) → 분류마다 한 줄(data/raw/poi/<분류>.csv.gz)."""
+    try:
+        idx = json.loads((ROOT / "data" / "poi" / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for cat, c in (idx.get("cats") or {}).items():
+        rel = "data/raw/poi/%s.csv.gz" % cat
+        p = ROOT / rel
+        if not p.exists() or not c.get("n"):
+            continue
+        src = c.get("src") or ""
+        org = src.split(", ", 1)[0] if ", " in src else ""
+        stat = src.split(", ", 1)[1] if ", " in src else src
+        stat = stat.replace("(공공데이터포털)", "").strip()
+        with open_text(p) as f:
+            head = next(csv.reader(f), [])
+        n_sgg = sum(1 for v in (idx.get("sgg") or {}).values() if v.get(cat))
+        ext = [h for h in head if h not in ("이름", "위도", "경도", "구분", "주소", "시군구코드", "시도", "시군구")]
+        out.append({"path": rel, "org": org or "공공데이터포털", "stat": "%s 위치(%s)" % (c["name"], stat), "grp": "생활 인프라", "lic": LIC_PORTAL,
+                    "scope": "전국 %d개 시군구 · %s %s곳 · 이름·위도·경도(WGS84)·구분·주소%s·시군구코드" % (n_sgg, c["name"], format(c["n"], ","), ("·" + "·".join(ext)) if ext else ""),
+                    "period": ("%s 기준" % c["asof"]) if c.get("asof") else "", "rows": c["n"], "cols": len(head), "bytes": p.stat().st_size,
+                    "name": "생활인프라_" + c["name"].replace("·", "_").replace(" ", ""), "url": c.get("portal") or "", "sub": c.get("group") or "기타",
+                    "page": "land/", "page_name": "부동산 지도"})
     return out
 
 
@@ -419,6 +525,16 @@ def _date(rel, *keys):
     return str(d)[:10] if d else None
 
 
+def poi_names():
+    """생활 인프라 분류 이름(data/poi/index.json 순서). 자료가 아직 없으면 받을 분류의 대표 이름."""
+    try:
+        cats = json.loads((ROOT / "data" / "poi" / "index.json").read_text(encoding="utf-8")).get("cats") or {}
+        names = [c["name"] for c in cats.values() if c.get("n")]
+    except (OSError, ValueError, KeyError):
+        names = []
+    return ", ".join(names) if names else "역, 버스정류장, 학교, 병의원, 약국, 음식점, 카페, 편의점, 공원 등"
+
+
 def updates():
     """자료 출처 화면의 '갱신 주기' 표: 무엇을, 언제 다시 받는지와 마지막으로 반영한 날."""
     sanhak = _date("data/raw/place/log_sanhak.json", "finished") if _date("data/raw/place/log_sanhak.json", "ok") else None
@@ -434,7 +550,11 @@ def updates():
         {"what": "폐업·고용 감소 법인(국민연금공단)", "how": A, "cycle": "매월 26일·6일", "last": _date("data/raw/place/log_nps_closed.json", "finished")},
         {"what": "산학연: 연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연(공공데이터포털)", "how": A, "cycle": "매월 3일", "last": sanhak},
         {"what": "대학·산학협력: 대학알리미 학교 목록·지역별 공시 통계·산학협력 학교별 공시(한국대학교육협의회, 공공데이터포털 오픈API)", "how": A, "cycle": "매월 4일(학교별 값은 아직 받지 않은 이전 공시연도부터 하루 호출 한도 안에서 채우고, 남는 한도로 가장 최근 공시연도를 다시 받음)", "last": _date("data/raw/place/log_uni.json", "finished") if _date("data/raw/place/log_uni.json", "ok") else None},
-        {"what": "부동산 실거래가 12종(국토교통부)", "how": A, "cycle": "매주 월요일" + ("" if rt else " · 첫 자료는 국토교통부 서버에 인증키가 반영되는 대로 매시 확인해 받기 시작"), "last": rt},
+        {"what": "부동산 실거래가 12종(국토교통부, 전국 시군구)", "how": A, "cycle": ("가장 최근 달부터 거꾸로 받아 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일(최근 4개월 다시 받기)" if rt else "첫 자료는 국토교통부 서버에 인증키가 반영되는 대로(매시 확인) 가장 최근 달부터 받기 시작, 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일"), "last": rt},
+        {"what": "공매(한국자산관리공사 온비드): 진행 중인 부동산 물건·입찰 결과·입찰 통계(오픈API), 지역별·용도별 통계(파일)", "how": A, "cycle": "매일(입찰 결과·통계), 매주 월요일(물건 목록 전체·통계 파일)", "last": _date("data/rtms/auction.json", "built")},
+        {"what": "아파트 매매가격지수(한국부동산원 전국주택가격동향조사, 국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/rtms/hpi.json", "built")},
+        {"what": "생활 인프라 위치: %s(공공데이터포털 파일·표준데이터)" % poi_names(), "how": A,
+         "cycle": "매월 7일(원자료는 기관마다 분기·반기·수시로 바뀜)", "last": _date("data/poi/index.json", "built")},
         {"what": "국민연금 가입 사업장 업종·지역·법인 목록(국민연금공단)", "how": A, "cycle": "매월 26일·6일(공단이 달마다 20일 무렵 앞달 자료 공개)", "last": (nps.replace("-", "년 ") + "월 자료") if nps else None},
         {"what": "상장기업 본사 소재지(금융감독원 전자공시 기업개황)", "how": M, "cycle": "수시 반영", "last": "2026년 11월 자료"},
         {"what": "전국 등록공장 현황(한국산업단지공단)", "how": M, "cycle": "공단이 해마다 내는 파일을 확인해 반영", "last": "2024년 12월 31일 기준"},
@@ -459,7 +579,9 @@ def main():
                       "cols": len(head), "bytes": p.stat().st_size, "name": name, "grp": grp, "lic": lic,
                       "url": url_of(rel), "page": pg, "page_name": PAGE_NAME.get(pg, ""), "sub": sub_of(grp, stat, scope)})
     files.extend(rtms_files())
-    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
+    files.extend(onbid_win_files())
+    files.extend(poi_files())
+    ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "생활 인프라", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))
     out = {"built": datetime.now(timezone.utc).isoformat()[:10], "files": files, "updates": updates()}
     try:  # 내용이 같으면 날짜만 바뀐 파일을 다시 쓰지 않는다(자동 갱신 때 쓸데없는 커밋이 생기지 않게)

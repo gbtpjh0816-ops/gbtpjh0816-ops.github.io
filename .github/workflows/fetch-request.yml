@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "받을 자료(띄어 적기): lawd school library hosp rtms stores icbnd busstop kosis_living"
+        description: "받을 자료(띄어 적기): lawd rtms_codes onbid_probe onbid_files onbid onbid_items onbid_probe2 onbid_probe3 onbid_new hpi_probe hpi school library hosp rtms stores icbnd busstop kosis_living"
         required: false
         default: ""
 
@@ -40,5 +40,20 @@ jobs:
           if [ -z "$JOBS" ] && [ -f requests/fetch.txt ]; then JOBS="$(grep -v '^#' requests/fetch.txt | tr '\n' ' ')"; fi
           echo "받을 자료: $JOBS"
           JOBS="$JOBS" python -u scripts/fetch_place.py
+      - name: 받은 자료 보관(작업 결과물)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fetch-${{ github.run_id }}
+          path: |
+            data/raw/place
+            data/rtms/sgg_codes.json
+            data/rtms/auction*.json
+            data/rtms/auction
+            data/rtms/hpi.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: 받은 자료 저장
+        # main 에서 돌릴 때만 main 에 올린다(다른 가지에서 시험으로 돌린 결과는 위 보관 파일로만 남김)
+        if: ${{ github.ref == 'refs/heads/main' }}
         run: bash scripts/push_data.sh "입지 정보 자료 받기 $(date -u +%Y-%m-%d)" data/raw/place

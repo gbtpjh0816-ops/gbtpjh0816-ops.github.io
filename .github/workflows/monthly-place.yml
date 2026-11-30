@@ -1,7 +1,8 @@
 name: 인구·식품·산학연 자료 월간 갱신
 
 # 매월 3일(통계 자료 갱신 다음 날) 국가통계포털·공공데이터포털에서 인구·지역소멸, 식품 가치사슬,
-# 산학연(연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연), 지역 물가(시도별 소비자물가지수·경상북도 밥상물가) 원자료를 다시 받고 화면 자료를 새로 묶는다.
+# 산학연(연구소기업·벤처·이노비즈·창업보육·연구개발특구·출연연), 지역 물가(시도별 소비자물가지수·경상북도 밥상물가),
+# 아파트 매매가격지수(한국부동산원, data/rtms/hpi.json), 온비드 공매 통계 파일데이터 원자료를 다시 받고 화면 자료를 새로 묶는다.
 # 새 자료가 없으면 바뀌는 것이 없고, 받은 값이 지난번보다 크게 줄면 지난 파일을 그대로 둔다(scripts/guard_raw.py).
 on:
   workflow_dispatch:
@@ -30,7 +31,7 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
-          JOBS: "kosis_pop kosis_pop2 kosis_food kosis_food2 kosis_food3 customs_food sanhak kosis_cpi kosis_cpi_items gb_table_price gb_table_price_hist"
+          JOBS: "kosis_pop kosis_pop2 kosis_food kosis_food2 kosis_food3 customs_food sanhak kosis_cpi kosis_cpi_items gb_table_price gb_table_price_hist hpi onbid_files"
         run: python -u scripts/fetch_place.py
       - name: 크게 줄어든 자료는 지난 파일로
         run: python -u scripts/guard_raw.py data/raw/place
@@ -54,5 +55,7 @@ jobs:
           python -u tools/theme/build.py
           python -u tools/sanhak/build.py
           python -u tools/prices/build.py
+          python -u scripts/build_hpi.py
+          python -u scripts/build_auction.py
           python -u scripts/build_raw_manifest.py
-          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/sanhak data/ecos/prices_region.json data/ecos/prices data/region/raw-files.json
+          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/sanhak data/ecos/prices_region.json data/ecos/prices data/region/raw-files.json data/rtms/hpi.json data/rtms/auction.json data/rtms/auction_items.json data/rtms/auction

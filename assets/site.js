@@ -611,7 +611,7 @@
   }
   var rawDone = false;
   /* ───────── 자료 출처 스마트 검색: 주제·기관·지역 단위로 거르고 글자로 찾기 ───────── */
-  var SF_COL = { '산업·사업체': 'var(--g-1)', '고용': 'var(--g-7)', '인구·지역': 'var(--g-2)', '입지·산업단지': 'var(--g-3)', '무역': 'var(--g-4)', '물가·금융·경기': 'var(--g-8)', '농림수산·식품': 'var(--g-6)', '산학연': 'var(--g-5)', '부동산': 'var(--g-5)', '기타': 'var(--muted)' };
+  var SF_COL = { '산업·사업체': 'var(--g-1)', '고용': 'var(--g-7)', '인구·지역': 'var(--g-2)', '입지·산업단지': 'var(--g-3)', '무역': 'var(--g-4)', '물가·금융·경기': 'var(--g-8)', '농림수산·식품': 'var(--g-6)', '산학연': 'var(--g-5)', '부동산': 'var(--g-5)', '생활 인프라': 'var(--g-3)', '기타': 'var(--muted)' };
   var SF_SYN = { '종사자': ['종사자', '고용', '일자리', '인력'], '일자리': ['종사자', '고용'], '인구': ['인구', '주민등록', '추계'], '출산': ['출생', '출산'], '고령': ['고령', '노인'], '수출': ['수출', '수입', '관세'], '공장': ['공장', '산업단지'], '물가': ['물가', '소비자물가', '생산자물가'], '금리': ['금리', '대출', '연체'], '대출': ['대출', '연체'], '농업': ['농가', '작물', '축', '과실', '채소', '논벼'], '수산': ['어업', '수산'], '식품': ['식품', '가공', '식료품'], '기업': ['사업체', '상장', '법인', '벤처'], '빈집': ['빈집', '미거주'] };
   function unitOf(f) { var t = f.scope + ' ' + f.stat; return /읍면동|행정동/.test(t) ? '읍면동' : /시군구|시\/군\/구|시군|시군별|시도\(시군구\)/.test(t) ? '시군구' : /시도|17개/.test(t) ? '시도' : '전국'; }
   function smartFind(m) {
@@ -656,6 +656,18 @@
       var mt = el('p', 'sf-meta'); hl(mt, f.scope); mt.appendChild(document.createTextNode(' · ')); var pb = el('b', null, f.period || '–'); mt.appendChild(pb); mt.appendChild(document.createTextNode(' · ' + fmt(f.rows) + '행')); c.appendChild(mt);
       if (f.lic) c.appendChild(el('p', 'sf-lic', '이용 조건: ' + f.lic));
       var act = el('div', 'sf-act');
+      if (f.links && f.links.length) { // 큰 원자료(부동산 실거래가 전국): GitHub Release 자산을 연도별로 바로 받는다
+        var rl = el('a', 'btn primary raw-dl'); rl.href = f.release; rl.target = '_blank'; rl.rel = 'noopener';
+        rl.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; rl.appendChild(document.createTextNode('연도별 CSV(압축) · 모두 ' + mb(f.bytes))); act.appendChild(rl);
+        var ld = el('details', 'sf-years'), lsm = el('summary', null, '연도별로 받기(' + f.links.length + '개, 압축 파일)'), lg = el('div', 'sf-years-g');
+        ld.appendChild(lsm);
+        f.links.forEach(function (x) { var a = el('a', 'sf-y', x[0]); a.href = x[1]; a.setAttribute('download', ''); a.title = x[0] + ' · ' + mb(x[2]); lg.appendChild(a); });
+        ld.appendChild(lg);
+        if (f.url) { var u1 = el('a'); u1.href = f.url; u1.target = '_blank'; u1.rel = 'noopener'; u1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; u1.appendChild(document.createTextNode('원 사이트')); act.appendChild(u1); }
+        if (f.page && f.page_name) { var u2 = el('a'); u2.href = f.page; u2.appendChild(document.createTextNode(f.page_name + ' 화면 →')); act.appendChild(u2); }
+        c.appendChild(act); c.appendChild(ld);
+        return c;
+      }
       var bt = el('button', 'btn primary raw-dl'); bt.type = 'button'; bt.setAttribute('aria-label', f.stat + ' 원자료 CSV 내려받기');
       bt.innerHTML = '<svg aria-hidden="true"><use href="#i-dl"/></svg>'; bt.appendChild(document.createTextNode('CSV · ' + mb(f.bytes)));
       bt.addEventListener('click', function () {
