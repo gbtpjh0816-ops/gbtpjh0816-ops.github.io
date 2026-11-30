@@ -103,7 +103,8 @@
   function sources(parent, keys, lead) { // 출처 줄(짧게) + 전체 목록(주소)
     var f = el('div', 'x5-foot'); parent.appendChild(f);
     var box = el('div', 'x5-srcs'); f.appendChild(box);
-    box.appendChild(el('p', 'src', (lead ? lead + ' ' : '') + '자료: ' + keys.map(function (k) { return SRC[k].s.replace(/\.$/, ''); }).join(', ') + '.'));
+    var st = (lead ? lead + ' ' : '') + '자료: ' + keys.map(function (k) { return SRC[k].s; }).join(', ');
+    box.appendChild(el('p', 'src', /\.$/.test(st) ? st : st + '.'));
     var d = el('details', 'x5-srcl'); d.appendChild(el('summary', null, '출처 전체 보기(' + keys.length + '건)'));
     var ol = el('ol'); keys.forEach(function (k) {
       var li = el('li'); if (SRC[k].u) { var a = el('a', null, SRC[k].f); a.href = SRC[k].u; a.target = '_blank'; a.rel = 'noopener'; li.appendChild(a); } else li.textContent = SRC[k].f;
