@@ -79,9 +79,9 @@
       case 'econ_nat': return getJ(r.f).then(function (d) { var s = d.nat[r.k]; return s ? tv(s.t, s.v) : null; });
       case 'econ_reg': return getJ(r.f).then(function (d) { var g = d[r.g || 'reg'][r.k], s = g && g.regions[r.m[m]]; return s ? tv(s.t, s.v) : null; });
       case 'cpi': return getJ(r.f).then(function (d) { var a = d.s[r.k] && d.s[r.k][r.m[m]]; return a ? unpack(a[0], a.slice(1), 1) : null; });
-      case 'rm':
+      case 'rm': // 주소용 '／'는 원 파일 키 '/'로 되돌려 찾는다
         var sg = /^[gc]:/.test(m);
-        return getJ(sg ? r.fs : r.f).then(function (d) { var s = d.sets[r.k], a = s && s.r[sg ? m.slice(2) : m]; return a ? unpack(s.t0, a, s.p === 'Q' ? 3 : 1) : null; });
+        return getJ(sg ? r.fs : r.f).then(function (d) { var s = d.sets[r.k], a = s && s.r[(sg ? m.slice(2) : m).replace(/／/g, '/')]; return a ? unpack(s.t0, a, s.p === 'Q' ? 3 : 1) : null; });
       case 'rt':
         if (r.m[m]) return getJ(r.f).then(function (d) { var a = d.tot[r.ty] && d.tot[r.ty][r.m[m]]; return a && a[r.k] ? unpack(r.t0, a[r.k], 1, r.e) : null; });
         return getJ(r.fs.replace('{c}', m.slice(1))).then(function (d) { return d && d[r.k] ? unpack(d.t0, d[r.k], 1, r.e) : null; });
@@ -769,8 +769,9 @@
   }
   function subOf(r) {
     var a = r.KR.length ? (r.KR.length === 1 ? kLab(r.KR[0]) : kLab(r.KR[0]) + '~' + kLab(r.KR[r.KR.length - 1])) : '';
-    var rules = {}; r.ser.forEach(function (s) { if (r.U !== s.ds.f && s.ds.rule !== 'none') rules[s.short + ' ' + (RULEN[s.ds.rule] || '')] = 1; });
-    return [a, UN[r.U] + ' 단위' + (Object.keys(rules).length ? '(' + Object.keys(rules).join(', ') + ')' : ''), XN[r.x] + (r.x === 'idx' && r.base ? '(' + kLab(r.base) + ' = 100)' : r.x === 'share' ? (r.smode === 'tot' ? '(그 지역 전체 = 100)' : '(고른 계열 합계 = 100)') : r.x === 'yoy' ? '' : '')].filter(Boolean).join(' · ');
+    var rl = [], how = []; r.ser.forEach(function (s) { if (r.U !== s.ds.f && s.ds.rule !== 'none') { rl.push(s.ds.rule); how.push((s.short || s.name) + ' ' + RULEN[s.ds.rule]); } });
+    var one = rl.length && rl.every(function (x) { return x === rl[0]; }), rtx = !rl.length ? '' : one ? '(' + RULEN[rl[0]] + ')' : '(' + how.join(', ') + ')'; // 분기·반기·연으로 묶은 방법
+    return [a, UN[r.U] + ' 단위' + rtx, (r.x === 'idx' ? '지수(' + (r.base ? kLab(r.base) : '기준 시점') + ' = 100)' : r.x === 'share' ? '구성비(' + (r.smode === 'tot' ? '그 지역 전체 = 100' : '고른 계열 합계 = 100') + ')' : XN[r.x])].filter(Boolean).join(' · ');
   }
   function cardShell(out, title, sub) {
     var c = el('section', 'chart-card ex-card wide'); var top = el('div', 'card-top'); top.appendChild(el('h4', null, title)); c.appendChild(top);
@@ -873,7 +874,7 @@
       var tots = res[1] ? totDen(mspecs, res[1], U) : null;
       // 지도는 시도마다 따로 계산한다: 지수는 모든 시도 같은 기준 시점, 구성비는 업종·품목 자료면 그 시도 전체 대비, 아니면 시도 합계 대비
       var xs = x === 'share' && !ds.sub ? 'raw' : x;
-      mm.forEach(function (m, i) { var q = compute([mspecs[i]], [raws[i]], { U: U, x: xs, p: rng, k: r.base, strict: true, tots: tots ? [tots[i]] : null }), o = {}; q.ser[0].pts.forEach(function (p) { o[p.k] = p.v; }); vals[m] = o; });
+      mm.forEach(function (m, i) { var q = compute([mspecs[i]], [raws[i]], { U: U, x: xs, p: rng, k: r.base || '', strict: true, tots: tots ? [tots[i]] : null }), o = {}; q.ser[0].pts.forEach(function (p) { o[p.k] = p.v; }); vals[m] = o; });
       var meta = dispMeta(xs, ds); meta.x = xs;
       if (x === 'share' && !ds.sub) {
         delete vals['00'];

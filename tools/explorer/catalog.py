@@ -43,7 +43,13 @@ for r in IX["regions"]:
         GEO[r["id"]] = [r["name"], 3, "00", None]
 
 
+def safe(i):
+    """주소(#explorer/s=…)에서 '/'는 화면 구분이라 구성원 id 안의 '/'는 전각 '／'로 바꿔 적는다(읽을 때 되돌림)"""
+    return i.replace("/", "／")
+
+
 def geo(i, name, lvl, par=None, short=None):
+    i = safe(i)
     if i not in GEO:
         GEO[i] = [name, lvl, par, short]
     return i
@@ -467,7 +473,7 @@ for nm2 in ay["keys"]:
     if nm2 == "전체":
         rid = "00"
     if not rid:
-        rid = geo("k:" + nm2, nm2.replace("/", "·"), 3, "00")
+        rid = geo("k:" + nm2, nm2.replace("/", "·"), 3, "00")  # geo()가 id 의 '/'를 '／'로
     ay_m[rid] = nm2
 for ci, col in enumerate(ay["head"][2:]):
     unit = "백만 원" if "백만원" in col else "%" if "낙찰가율" in col else "명" if "(명)" in col else "배"
@@ -479,7 +485,7 @@ au_u = AU["y_usage"]
 for ci, col in enumerate(au_u["head"][2:]):
     unit = "백만 원" if "백만원" in col else "%" if "낙찰가율" in col else "명" if "(명)" in col else "배"
     nm = re.sub(r"\((백만원|명)\)", "", col).replace("(감정가 대비 낙찰가)", "(감정가 대비)").replace("(최저입찰가 대비 낙찰가)", "(최저입찰가 대비)").replace("(낙찰자수 대비 입찰 참가자수)", "(낙찰 건 대비 입찰 참가자)")
-    mi = {"u:" + k: k for k in au_u["keys"]}
+    mi = {safe("u:" + k): k for k in au_u["keys"]}
     add(id="auc.u.%d" % ci, nm="공매 " + nm + "(연간, 용도별)", cat="부동산", org="한국자산관리공사", stat="온비드 용도별 통계분석(공공데이터포털, 연간)", u=unit, f="Y", rule="end", k="rate" if unit == "%" else "di" if unit == "배" else "amount",
         d=2 if unit in ("%", "배") else 0, lv=["용도"], p=[au_u["years"][0], au_u["years"][-1]], mem=list(mi.keys()), dim="용도", mi=mi,
         read={"f": "data/rtms/auction.json", "t": "auc_y", "g": "y_usage", "c": ci, "m": {k: v for k, v in mi.items()}}, page="#realty/auction", tags="공매 온비드 용도 연간")
