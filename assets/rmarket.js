@@ -453,7 +453,7 @@
     var me = its.filter(function (x) { return x.k === o.sel; })[0];
     if (me) {
       var rank = srt.filter(function (x) { return x.v > me.v; }).length + 1, ties = srt.filter(function (x) { return x.v === me.v; }).length;
-      L.push(jo(me.name, '은', '는') + ' ' + its.length + '개 시도 가운데 **' + rank + '위**' + (ties > 1 ? '(' + ties + '곳 같은 값)' : '') + '(' + o.fmt(me.v) + ')');
+      L.push(jo(me.name, '은', '는') + ' ' + its.length + '개 시도 가운데 **' + rank + '위**(' + o.fmt(me.v) + (ties > 1 ? ', ' + ties + '곳 같은 값' : '') + ')');
     }
     return L;
   }
@@ -519,18 +519,10 @@
     legend(c, list.map(function (s, i) { return [s.name, s.cls, i === 2]; }));
     tchart(chartBox(c), list, P({ unit: o.unit, td: o.td, ref: o.ref, aria: o.title, lab: lab, zero: o.zero, area: o.area }));
     src(c, srcOf(set, o.note));
-    csvBtn(c, o.csvName || o.title, ['시점'].concat(list.map(function (s) { return s.name + ' ' + (o.csvCol || set.nm) + (set.u ? '(' + set.u + ')' : ''); })), function () {
-      // 그래프에 쓴 계열 전체 기간(바꾼 값이면 원래 값도 함께)
-      var raw = o.regs.map(function (r) { return ser(o.cat, o.id, r); });
-      return o.conv ? csvRows(raw.concat(list), p).map(function (x) { return x; }) : csvRows(raw, p);
+    var rawH = o.regs.map(function (r) { return rn(r) + ' ' + set.nm + (set.u ? '(' + set.u + ')' : ''); });
+    csvBtn(c, o.csvName || o.title, ['시점'].concat(rawH, o.conv ? list.map(function (x) { return x.name + ' ' + o.convName; }) : []), function () {
+      return csvRows(o.regs.map(function (r) { return ser(o.cat, o.id, r); }).concat(o.conv ? list : []), p);
     });
-    if (o.conv) { // 바꾼 값 CSV 머리글: 원래 값 + 바꾼 값
-      var b = c.querySelector('button.csv'); if (b) b.remove();
-      csvBtn(c, o.csvName || o.title, ['시점'].concat(o.regs.map(function (r) { return rn(r) + ' ' + set.nm + (set.u ? '(' + set.u + ')' : ''); }), list.map(function (s) { return s.name + ' ' + o.convName; })), function () {
-        var raw = o.regs.map(function (r) { return ser(o.cat, o.id, r); });
-        return csvRows(raw.concat(list), p);
-      });
-    }
     var L = [];
     if (list.length && window.GBR) {
       var a = list[0];
@@ -665,13 +657,21 @@
     // 3. 기간
     periodBar(body, yearsOf(regs.map(function (r) { return ser(cat, id, r); })), redraw);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
-    // 4-1. 지역 비교선(공표 값)
-    regionLine(cards, { cat: cat, id: id, set: set, regs: regs, title: nm + ' ' + set.nm, sub: C.lineSub ? C.lineSub(set) : (rn(regs[1] || '00') + '·' + rn(regs[2] || '22') + '과 나란히 봅니다.').replace(/과 나란히/, function () { return (window.GBR && GBR.bat(rn(regs[regs.length - 1])) ? '과' : '와') + ' 나란히'; }), unit: set.uu || '', td: set.d, kind: set.k === 'index' ? 'price' : set.k, wide: true, ref: set.ref ? [{ v: set.ref, label: set.refLab || '' }] : null, refRead: set.ref ? { v: set.ref, label: set.refLab } : null, csvName: nm + '_' + set.nm });
+    // 4-1. 지역 비교선: 지수·비율은 공표 값, 건수·잔액은 지역끼리 견줄 수 있게 증감률
+    var lsub = regs.slice(1).map(rn).join('·') + (window.GBR && GBR.bat(rn(regs[regs.length - 1])) ? '과' : '와') + ' 나란히 봅니다.';
+    if (set.k === 'amount') {
+      var cm = set.stock ? 'y1' : 's12y';
+      regionLine(cards, { cat: cat, id: id, set: set, regs: regs, title: nm + ' ' + mName(set, cm), sub: (set.stock ? '잔액·재고를 1년 전 같은 달과 비교한 증감률로 ' : '최근 12개월 합계를 그 전 12개월 합계와 비교한 증감률로 ') + lsub, unit: '%', td: 1, kind: 'rate', wide: true, ref: [{ v: 0 }],
+        conv: function (s) { return set.stock ? pctCh(s, p, yoyK(p)) : pctCh(sumK(s, p, 12), p, 12); }, convName: mName(set, cm) + '(%)', what: mName(set, cm), csvName: nm + '_' + mName(set, cm) });
+    } else {
+      regionLine(cards, { cat: cat, id: id, set: set, regs: regs, title: nm + ' ' + set.nm, sub: lsub, unit: set.uu || '', td: set.d, kind: set.k === 'index' ? 'price' : set.k, wide: true, ref: set.ref ? [{ v: set.ref, label: set.refLab || '' }] : null, refRead: set.ref ? { v: set.ref, label: set.refLab } : null, csvName: nm + '_' + set.nm });
+    }
     // 4-2. 변화(막대)
     var bm = set.k === 'index' ? 'm1' : set.k === 'amount' ? 'raw' : set.k === 'rate' && C.barRaw ? 'raw' : 'raw';
     if (set.k !== 'rate' || C.barRaw) {
       var bs = meas(cat, id, R0, bm), bt = mName(set, bm);
-      var cb = card(cards, nm + ' ' + (bm === 'raw' ? set.nm + (set.k === 'amount' ? '(' + (p === 'Q' ? '분기' : '월') + '별)' : '') : bt), bm === 'm1' ? '지수를 바로 전 ' + (p === 'Q' ? '분기' : '달') + '과 비교한 변동률입니다. 화면이 공표 지수로 계산했습니다.' : (C.barSub || ''));
+      var halfN = 1 + (C.typesOf ? C.typesOf(pk) : C.types || []).filter(function (ty) { return ty.opts.filter(function (o) { return setOf(cat, o[0]) && ser(cat, o[0], R0); }).length >= 2; }).length;
+      var cb = card(cards, nm + ' ' + (bm === 'raw' ? set.nm + (set.k === 'amount' ? '(' + (p === 'Q' ? '분기' : '월') + '별)' : '') : bt), bm === 'm1' ? '지수를 바로 전 ' + (p === 'Q' ? '분기' : '달') + '과 비교한 변동률입니다. 화면이 공표 지수로 계산했습니다.' : (C.barSub || ''), halfN % 2 === 1);
       mbars(chartBox(cb), bs, P({ td: mD(set, bm), unit: mUnit(set, bm), name: bt, lab: lab, p: p, aria: nm + ' ' + bt, pos: bm === 'raw' && set.k === 'amount', sumYear: bm === 'raw' && set.k === 'amount' }));
       src(cb, srcOf(set, bm === 'm1' ? '변동률은 화면이 지수로 계산' : ''));
       csvBtn(cb, nm + '_' + bt, ['시점', nm + ' ' + set.nm + (set.u ? '(' + set.u + ')' : ''), nm + ' ' + bt + (mUnit(set, bm) === '%' ? '(%)' : '')], function () { return csvRows([ser(cat, id, R0), bs], p); });
@@ -844,7 +844,7 @@
   }
 
   /* 금융·심리: 전국 통계(금리·전망 지수·전체 대출)와 한국은행 지역본부 권역별 주택가격전망 */
-  var CSIR = { '22': '대구경북', '37': '대구경북', '21': '부산', '23': '인천', '26': '울산', '31': '경기', '32': '강원', '33': '충북', '35': '전북', '38': '경남', '39': '제주', '25': '대전세종충남', '29': '대전세종충남', '34': '대전세종충남', '24': '전남광주', '36': '전남광주' };
+  var CSIR = { '22': '대구경북', '37': '대구경북', '25': '대전세종충남', '29': '대전세종충남', '34': '대전세종충남', '24': '19', '36': '19' }; // 한국은행 지역본부 조사 권역(시도 하나인 곳은 시도 번호)
   function natLine(cards, id, o) {
     var set = setOf('finance', id); if (!set) return;
     var s = ser('finance', id, '00'); if (!s || !s.t.length) return;
@@ -860,8 +860,9 @@
   }
   function financeExtra(cards, ctx) {
     natLine(cards, 'mrate', { title: '예금은행 주택담보대출 금리(신규취급액 기준)', sub: '그달 새로 나간 주택담보대출의 가중평균 금리입니다(전국).', unit: '%' });
-    var rs = setOf('finance', 'hpcsi_r'), key = CSIR[/^\d{2}$/.test(ctx.R0) ? ctx.R0 : '37'] || '대구경북', more = [];
-    if (rs && rs.r[key]) { var sr = unpack(rs, rs.r[key]); more.push({ name: key, t: sr.t, v: sr.v, cls: 'a' }); }
+    var rs = setOf('finance', 'hpcsi_r'), r0 = /^\d{2}$/.test(ctx.R0) ? ctx.R0 : '37', key = CSIR[r0] || r0, more = [];
+    if (rs && !rs.r[key]) key = '대구경북';
+    if (rs && rs.r[key]) { var sr = unpack(rs, rs.r[key]); more.push({ name: FULLN[key] || key, t: sr.t, v: sr.v, cls: 'a' }); }
     natLine(cards, 'hpcsi', { title: '주택가격전망CSI', sub: '1년 뒤 집값이 오를 것이라는 응답이 내릴 것이라는 응답보다 많으면 100보다 큽니다. 지역 값은 한국은행 지역본부 조사(권역) 값입니다.', more: more, note: more.length ? '지역 값: 한국은행 「소비자동향조사(지역)」(511Y004)' : '' });
     natLine(cards, 'hloan_all', { title: '예금취급기관 주택관련대출 잔액(전국)', sub: '예금은행과 비은행 예금취급기관의 주택관련대출 월말 잔액입니다.', wide: true });
   }

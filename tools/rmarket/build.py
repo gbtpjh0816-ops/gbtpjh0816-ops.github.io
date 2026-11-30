@@ -316,11 +316,14 @@ def ecos_long(E):
         return
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["시점", "지표", "단위", "통계표", "항목", "값"])
+    w.writerow(["시점", "지표", "단위", "통계표", "항목 코드", "지역", "값"])
     for k in sorted(E):
         s = E[k]
-        for t, v in zip(s["t"], s["v"]):
-            w.writerow([t, s["name"], s.get("unit") or "", s.get("stat", ""), s.get("item") or "", v])
+        regs = s.get("regions") or {"전국": {"code": "", "t": s.get("t", []), "v": s.get("v", [])}}
+        for rn in sorted(regs):
+            x = regs[rn]
+            for t, v in zip(x["t"], x["v"]):
+                w.writerow([t, s["name"], s.get("unit") or "", s.get("stat", ""), "/".join(c if c != "{R}" else x.get("code", "") for c in s.get("codes", [])), rn, v])
     with io.TextIOWrapper(gzip.GzipFile(RAW / "ecos_long.csv.gz", "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:
         f.write(buf.getvalue())
 
