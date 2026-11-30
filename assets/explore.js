@@ -441,7 +441,7 @@
     items.forEach(function (it) { var s = el('span'); s.appendChild(el('i', it[0])); s.appendChild(document.createTextNode(it[1])); l.appendChild(s); });
     c.appendChild(l);
   }
-  function src(c, text) { c.appendChild(el('p', 'src', text)); }
+  function src(c, text) { var p = el('p', 'src', text); c.appendChild(p); if (window.GBX5 && GBX5.link) GBX5.link(p); } // 공고 이름은 원문으로(assets/explain5g.js)
   // 그래프 읽기(assets/insight.js): 그래프에 쓰인 숫자만 정해진 규칙으로 읽는다
   function readBox(c, lines, opt) { if (window.GBR) GBR.box(c, lines, opt); }
   function J(w, a, b) { return window.GBR ? GBR.jo(w, a, b) : w + a; }
