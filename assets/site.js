@@ -1043,7 +1043,7 @@
       lab.appendChild(el('b', 'qc-v', o.label || ''));
       if (own) lab.appendChild(el('span', 'qc-own', '이 항목만 따로'));
       q.appendChild(lab);
-      var fields = (o.fields || []).filter(function (f) { return f && ((f.opts && f.opts.length) || f.optsOf); });
+      var fields = (o.fields || []).filter(function (f) { return f && ((f.opts && f.opts.length) || f.optsOf || (f.type === 'period' && f.ts && f.ts.length)); });
       var vals = {}; fields.forEach(function (f) { vals[f.k] = f.v == null ? '' : String(f.v); });
       if (fields.length) {
         var tg = el('button', 'qc-t'); tg.type = 'button'; tg.appendChild(el('span', null, '조건 바꾸기')); tg.appendChild(S('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' }));
@@ -1061,6 +1061,13 @@
           s.disabled = s.options.length < 2;
         };
         fields.forEach(function (fd) {
+          if (fd.type === 'period') { // 기간: 빨리 고르기 + 시작·끝 + 두 손잡이 막대(값은 'p60'처럼 빠른 단추, 또는 '202101-202610')
+            var pw = el('div', 'qc-i qc-per'); if (fd.label) pw.appendChild(el('span', null, fd.label));
+            var pv = String(fd.v || ''), pm = /^p(\d+)$/.exec(pv), ab = pm ? [] : pv.split('-');
+            period(pw, { ts: fd.ts, freq: fd.freq, a: ab[0], b: ab[1], pre: pm ? +pm[1] : null, presets: fd.presets, range: fd.range, compact: true,
+              onChange: function (v) { vals[fd.k] = v.pre != null ? 'p' + v.pre : v.a + '-' + v.b; } });
+            f.appendChild(pw); return;
+          }
           var l = el('label', 'qc-i' + (fd.join ? ' join' : ''));
           if (fd.label) l.appendChild(el('span', null, fd.label));
           var s = el('select', 'ec-sel qc-sel'); s.setAttribute('aria-label', fd.aria || fd.label || fd.k);
@@ -1145,12 +1152,74 @@
         fs.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); run(); } });
       });
     }
+    /* 기간 고르기(가장 짧은 기간 ~ 자료 전체): 빠른 단추 + 직접 고르기(시작·끝 칸과 두 손잡이 막대)
+       o { ts: 시점 키 오름차순('YYYYMM'·'YYYYQn'·'YYYY'), freq: 'M'|'Q'|'Y', a, b: 지금 시작·끝 키, pre: 지금 빠른 단추 값(null이면 직접),
+           presets: [[값, 이름]](없으면 주기에 맞춰), range(값) → [시작 칸, 끝 칸](없으면 끝에서 값만큼), onChange({a, b, pre}), compact: 카드 띠용 } */
+    function pkLab(k, f) { k = String(k); return f === 'M' ? k.slice(0, 4) + '.' + k.slice(4, 6) : f === 'Q' ? k.slice(0, 4) + '.' + k.slice(-1) + '분기' : k + '년'; }
+    function pkSpan(a, b, f) { if (a == null || b == null) return ''; if (String(a) === String(b)) return pkLab(a, f); return f === 'Y' ? a + '~' + b + '년' : pkLab(a, f) + '~' + pkLab(b, f); }
+    function defPresets(f) {
+      return f === 'M' ? [[3, '최근 3개월'], [6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년'], [120, '10년'], [240, '20년'], [0, '전체']]
+        : f === 'Q' ? [[4, '최근 1년'], [12, '3년'], [20, '5년'], [40, '10년'], [80, '20년'], [0, '전체']]
+          : [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
+    }
+    function period(parent, o) {
+      var ts = (o.ts || []).map(String), n = ts.length, f = o.freq || 'M';
+      if (!n) return null;
+      var P = (o.presets || defPresets(f)).filter(function (p) { return !p[0] || (o.range ? true : p[0] < n || p[0] === n); });
+      var rangeOf = o.range || function (v) { return v ? [Math.max(0, n - v), n - 1] : [0, n - 1]; };
+      var ia = Math.max(0, ts.indexOf(String(o.a))), ib = ts.indexOf(String(o.b)); if (ib < 0) ib = n - 1; if (ia > ib) ia = ib;
+      var pre = o.pre == null ? null : o.pre;
+      var w = el('div', 'qp' + (o.compact ? ' qp-c' : '')); w.setAttribute('role', 'group'); w.setAttribute('aria-label', '기간');
+      var chipsEl = null, preSel = null;
+      if (o.compact) {
+        preSel = el('select', 'ec-sel qc-sel qp-psel'); preSel.setAttribute('aria-label', '기간 빨리 고르기');
+        preSel.appendChild(new Option('직접 고른 기간', ''));
+        P.forEach(function (p) { preSel.appendChild(new Option(p[1].replace(/^(\d)/, '최근 $1'), String(p[0]))); });
+        w.appendChild(preSel);
+      } else {
+        chipsEl = el('div', 'qp-pre'); chipsEl.setAttribute('role', 'group'); chipsEl.setAttribute('aria-label', '기간 빨리 고르기');
+        P.forEach(function (p) { var b = el('button', 'qp-chip', p[1]); b.type = 'button'; b.setAttribute('data-v', p[0]); chipsEl.appendChild(b); });
+        w.appendChild(chipsEl);
+      }
+      var own = el('div', 'qp-own');
+      if (!o.compact) own.appendChild(el('span', 'qp-l', '직접 고르기'));
+      var s0 = el('select', 'ec-sel' + (o.compact ? ' qc-sel' : '')), s1 = el('select', 'ec-sel' + (o.compact ? ' qc-sel' : ''));
+      s0.setAttribute('aria-label', '시작'); s1.setAttribute('aria-label', '끝');
+      ts.forEach(function (k) { s0.appendChild(new Option(pkLab(k, f), k)); s1.appendChild(new Option(pkLab(k, f), k)); });
+      own.appendChild(s0); own.appendChild(el('span', 'qp-t', '~')); own.appendChild(s1);
+      w.appendChild(own);
+      var sl = el('div', 'qp-sl'), fill = el('i', 'qp-fill'), r0 = el('input'), r1 = el('input');
+      [r0, r1].forEach(function (r, j) { r.type = 'range'; r.min = 0; r.max = n - 1; r.step = 1; r.setAttribute('aria-label', j ? '끝 시점 막대' : '시작 시점 막대'); });
+      sl.appendChild(fill); sl.appendChild(r0); sl.appendChild(r1);
+      var ends = el('div', 'qp-ends'); ends.appendChild(el('span', null, pkLab(ts[0], f))); ends.appendChild(el('span', null, pkLab(ts[n - 1], f)));
+      if (n > 1) { w.appendChild(sl); w.appendChild(ends); }
+      function paint() {
+        s0.value = ts[ia]; s1.value = ts[ib]; r0.value = ia; r1.value = ib;
+        var L = n > 1 ? ia / (n - 1) * 100 : 0, R = n > 1 ? ib / (n - 1) * 100 : 100; fill.style.left = L + '%'; fill.style.width = Math.max(0, R - L) + '%';
+        r0.setAttribute('aria-valuetext', pkLab(ts[ia], f)); r1.setAttribute('aria-valuetext', pkLab(ts[ib], f));
+        if (chipsEl) Array.prototype.forEach.call(chipsEl.children, function (b) { b.setAttribute('aria-pressed', pre != null && String(pre) === b.getAttribute('data-v') ? 'true' : 'false'); });
+        if (preSel) preSel.value = pre == null ? '' : String(pre);
+      }
+      function emit() { if (o.onChange) o.onChange({ a: ts[ia], b: ts[ib], pre: pre }); }
+      function usePre(v) { pre = +v; var r = rangeOf(pre); ia = Math.max(0, r[0]); ib = Math.min(n - 1, r[1]); paint(); emit(); }
+      if (chipsEl) chipsEl.addEventListener('click', function (e) { var b = e.target.closest('.qp-chip'); if (b) usePre(b.getAttribute('data-v')); });
+      if (preSel) preSel.addEventListener('change', function () { if (preSel.value !== '') usePre(preSel.value); else { pre = null; emit(); } });
+      s0.addEventListener('change', function () { ia = ts.indexOf(s0.value); if (ia > ib) ib = ia; pre = null; paint(); emit(); });
+      s1.addEventListener('change', function () { ib = ts.indexOf(s1.value); if (ib < ia) ia = ib; pre = null; paint(); emit(); });
+      r0.addEventListener('input', function () { ia = Math.min(+r0.value, ib); pre = null; paint(); });
+      r1.addEventListener('input', function () { ib = Math.max(+r1.value, ia); pre = null; paint(); });
+      r0.addEventListener('change', emit); r1.addEventListener('change', emit);
+      if (pre != null) { var rr = rangeOf(pre); ia = Math.max(0, rr[0]); ib = Math.min(n - 1, rr[1]); }
+      paint();
+      parent.appendChild(w);
+      return { el: w, get: function () { return { a: ts[ia], b: ts[ib], pre: pre }; } };
+    }
     function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
-      calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
+      period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl };
   })();
   window.GBQ = GBQ;
 
