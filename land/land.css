@@ -144,7 +144,9 @@ svg { flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* 지도 도구(오른쪽) */
-.ld-ctl { position: absolute; top: 12px; right: 12px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
+.ld-ctl { position: absolute; top: 12px; right: 12px; z-index: 12; display: flex; flex-direction: column; gap: 8px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-width: none; border-radius: 13px; }
+.ld-ctl::-webkit-scrollbar { display: none; }
+.ld-ctl .grp { flex: none; }
 .ld-ctl .grp { display: flex; flex-direction: column; border-radius: 13px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--raise); overflow: hidden; }
 .ld-ctl button { display: grid; justify-items: center; gap: 0; width: 54px; padding: 5px 2px 4px; border: 0; background: none; font-size: 0.68rem; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; }
 .ld-ctl button + button { border-top: 1px solid var(--line2); }
@@ -525,6 +527,11 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 @media (max-width: 960px) and (min-width: 761px) {
   .ld-title { display: none; }
 }
+@media (max-height: 920px) and (min-width: 761px) {
+  .ld-ctl { gap: 6px; }
+  .ld-ctl button { padding: 3px 2px 2px; font-size: 0.64rem; }
+  .ld-ctl button svg { width: 16px; height: 16px; }
+}
 @media (max-height: 720px) and (min-width: 761px) {
   .ld-ctl button span { display: none; }
   .ld-ctl button { padding: 7px 2px; width: 40px; }
@@ -578,7 +585,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
   .ld-legend .lg-sub.opt { display: none; }
   .ld-legend { max-height: calc(100% - var(--sheet, 168px) - 70px); }
   .ld-zoom { display: none; }
-  .ld-ctl { top: 10px; right: 10px; gap: 6px; }
+  .ld-ctl { top: 10px; right: 10px; gap: 6px; max-height: calc(100% - var(--sheet, 168px) - 22px); }
   .ld-ctl button { width: 46px; padding: 5px 1px 4px; font-size: 0.58rem; letter-spacing: -0.04em; }
   .ld-ctl button svg { width: 17px; height: 17px; }
   .ld-ctl button.soon { display: none; }

@@ -1157,8 +1157,8 @@
       var x = rmPick(R[0], R[1]); if (!x) return;
       var v = x.v, i = rmLast(v), t = rmT(x.t0, i), val, chg, when = ymL(t), sub = '';
       if (R[3] === 'idx') { var p12 = v[i - 12]; val = fmt(v[i], 1); chg = p12 ? sgn((v[i] / p12 - 1) * 100, 1) + '%' : '–'; sub = '1년 전보다'; }
-      else if (R[3] === 'rate') { var s12 = 0, ok = 0; for (var j = i - 11; j <= i; j++) if (v[j] != null) { s12 += v[j]; ok++; } val = ok === 12 ? sgn(s12, 2) + '%' : '–'; chg = sgn(v[i], 3) + '%'; sub = '최근 한 달'; when = ymL(rmT(x.t0, i - 11)) + '~' + ymL(t).replace(/^\d+년 /, '') + ' 누적'; }
-      else if (R[3] === 'amt') { var a12 = v[i - 12]; val = fmt(v[i]) + (x.set.u === '호' ? '호' : '건'); chg = a12 ? sgn((v[i] / a12 - 1) * 100, 1) + '%' : '–'; sub = '1년 전 같은 달보다'; }
+      else if (R[3] === 'rate') { var s12 = 0, ok = 0; for (var j = i - 11; j <= i; j++) if (v[j] != null) { s12 += v[j]; ok++; } val = ok === 12 ? sgn(s12, 2) + '%' : '–'; chg = sgn(v[i], 3) + '%'; sub = '최근 한 달'; when = ymL(rmT(x.t0, i - 11)) + '~' + ymL(t) + ' 누적'; }
+      else if (R[3] === 'amt') { var a12 = v[i - 12]; val = fmt(v[i]) + (x.set.u || '건'); chg = a12 ? sgn((v[i] / a12 - 1) * 100, 1) + '%' : '–'; sub = '1년 전 같은 달보다'; }
       else { var b12 = v[i - 12]; val = fmt(v[i]) + '호'; chg = b12 != null ? sgn(v[i] - b12, 0) + '호' : '–'; sub = '1년 전보다'; }
       var r = el('div', 'rmr');
       var nm = el('div', 'rmr-n'); nm.appendChild(el('b', null, R[2])); nm.appendChild(el('small', null, when + (x.where !== (st.reg ? regName(st.reg) : '전국') ? ' · ' + x.where + ' 값' : ''))); r.appendChild(nm);
@@ -2507,15 +2507,17 @@
       }, 30, 0.5);
     });
   }
-  function icNorm(n) { return String(n || '').replace(/\(.*?\)|[①-⑳]|\s|·/g, '').replace(/(국가|일반|도시첨단|농공|외국인투자)?(산업단지|산단|단지|지역)$/, ''); }
+  // 이름 맞추기: 괄호·번호를 빼고 끝의 '국가·일반 … 산업단지'를 떼어 비교하고, 유형(국가/일반)과 시도까지 같을 때만 같은 단지로 봄
+  function icNorm(n) { return String(n || '').replace(/\(.*?\)|\[.*?\]|[①-⑳▷]|\s|·/g, '').replace(/(국가|일반|도시첨단|농공|외국인투자)?(산업단지|산단|단지|지역)?$/, ''); }
+  var IC_KX = { '1': ['국가'], '2': ['일반'], '3': ['일반', '도시첨단'] };
   function icPop(f) {
     var T = IC_T[f.t] || ['기타', '#5F6873'], sg = icSgg(f), lines = [T[0] + '산업단지' + (sg && REG.sg[sg] ? ' · ' + regFull(sg) + ' 부근' : '')];
     function show(extra) { infoPop(f.c, f.nm + ' 산업단지', lines.concat(extra || []), '경계: 국토교통부 「산업단지 경계도면」(공공데이터포털)' + (extra && extra.length > 1 ? ' · 분양·입주: 한국산업단지공단 「전국산업단지현황통계」(' + kxQ() + ')' : '') + ' · 입지·산업단지 화면에서 자세히'); }
     show(['분양·입주 현황을 찾는 중']);
     if (!IC.kxp) IC.kxp = getJSON('../place/data.json').then(function (d) { IC.kx = d && d.kicox; return IC.kx; }, function () { IC.kx = null; return null; });
     IC.kxp.then(function (kx) {
-      var rows = kx && kx.rows ? kx.rows.filter(function (r) { return icNorm(r.name) === icNorm(f.nm) && (!sg || !SHORT[sg.slice(0, 2)] || r.sido === SHORT[sg.slice(0, 2)]); }) : [];
-      if (rows.length !== 1) { show([kx ? '한국산업단지공단 통계에서 같은 이름의 단지를 하나로 찾지 못해 분양·입주는 싣지 않음' : '']); return; }
+      var rows = kx && kx.rows && IC_KX[f.t] ? kx.rows.filter(function (r) { return icNorm(r.name) === icNorm(f.nm) && IC_KX[f.t].indexOf(r.type) >= 0 && (!sg || !SHORT[sg.slice(0, 2)] || r.sido === SHORT[sg.slice(0, 2)]); }) : [];
+      if (rows.length !== 1) { show([!kx ? '' : f.t === '4' ? '농공단지는 한국산업단지공단 「전국산업단지현황통계」 단지별 표에 없어 분양·입주는 싣지 않음' : '한국산업단지공단 통계에서 같은 이름의 단지를 하나로 찾지 못해 분양·입주는 싣지 않음']); return; }
       var r = rows[0], ex = [];
       if (r.area != null) ex.push('지정 면적 ' + fmt(r.area) + '천㎡');
       if (r.sale != null) ex.push('분양률 ' + fmt(r.sale, 1) + '%');
