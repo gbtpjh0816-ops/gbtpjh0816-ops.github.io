@@ -573,7 +573,7 @@
     var fl = el('div', 'x5-fl'); fw.appendChild(fl);
     var con = sv('svg', { 'class': 'x5-fc', 'aria-hidden': 'true' }); fw.appendChild(con);
     var side = el('div', 'x5-fs'); fw.appendChild(side);
-    var det = el('div', 'x5-fd'); det.id = 'x5-fd'; det.setAttribute('role', 'region'); det.setAttribute('aria-live', 'polite');
+    var det = el('div', 'x5-fd'); det.id = 'x5-fd'; det.setAttribute('role', 'region'); det.setAttribute('aria-label', '고른 성장엔진의 정의와 핵심 품목'); det.setAttribute('aria-live', 'polite');
     var rows = [], btns = [];
 
     regs.forEach(function (r) {
