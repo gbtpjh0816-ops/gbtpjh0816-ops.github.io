@@ -48,12 +48,14 @@
   "sanhak/rnd",
   "sanhak/uni"
  ],
- "sentences": 631,
+ "sentences": 633,
  "verified": 222,
- "unchecked": 409,
+ "unchecked": 411,
  "fail": [],
  "warn": [],
- "no_reading": [],
- "checked_at": "2026-11-30 07:55",
+ "no_reading": [
+  "sanhak/uni | 학생 창업기업 공시연도별 흐름"
+ ],
+ "checked_at": "2026-11-30 08:41",
  "ok": true
 }
