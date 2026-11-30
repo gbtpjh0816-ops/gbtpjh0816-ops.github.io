@@ -659,6 +659,28 @@
     Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
   }
   var SCRK = null;
+  function labHook(key, fn) { XQ = function (c, id) { var x = fn(id); if (x) lq(c, key, x[0], x[1]); }; }
+  function sharedSido(ok) { var g = Q && Q.reg.get(); return g && BY[g] && BY[g].level === 1 && (!ok || ok(g)) ? g : null; } // 마지막으로 고른 시도
+  function lq(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [] }); } // 조건 표시(카드 안 고르기는 그대로)
+  function topBar(body, key, o) { // 화면 조건 줄(시도·시군구 + 조회): o {sd, s, sido: 전국 포함 여부, onSd(id), onS(id), apply(), describe()}
+    var row = el('div', 'rx-pick tm-pick'); row.setAttribute('role', 'search'); row.setAttribute('aria-label', '지역 고르기');
+    var l1 = el('label'); l1.appendChild(el('span', null, '시도')); var s1 = el('select'); l1.appendChild(s1); row.appendChild(l1);
+    if (o.nat !== false) s1.appendChild(new Option('전국', '00'));
+    kidsOfRegion('00').forEach(function (r) { if (!o.skip || o.skip.indexOf(r.id) < 0) s1.appendChild(new Option(r.name, r.id)); });
+    s1.value = o.sd || '00';
+    s1.addEventListener('change', function () { o.onSd(s1.value); });
+    if (o.onS) {
+      var l2 = el('label'); l2.appendChild(el('span', null, '시군구')); var s2 = el('select'); l2.appendChild(s2); row.appendChild(l2);
+      var top = o.sd && o.sd !== '00' ? o.sd : (o.s && BY[o.s] ? BY[o.s].parent : '');
+      if (top && BY[top]) { s2.appendChild(new Option(BY[top].name + ' 전체', '')); kidsOfRegion(top).forEach(function (k) { s2.appendChild(new Option(k.name, k.id)); }); }
+      else s2.appendChild(new Option('시도를 먼저 고르세요', ''));
+      s2.value = o.s && BY[o.s] && BY[o.s].parent === top ? o.s : ''; s2.disabled = s2.options.length < 2;
+      s2.addEventListener('change', function () { o.onS(s2.value); });
+    }
+    body.appendChild(row);
+    if (Q) Q.bar(row, { key: key, apply: o.apply, describe: o.describe });
+    return row;
+  }
   function kqcard(c, id) { // 산업분류별 분석 카드마다: 지역·마지막 연도
     if (!Q || !id) return;
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1;
@@ -4414,6 +4436,7 @@
       if (tm.g !== g.id) { tm.sub = -1; tm.pick = null; }
       tm.g = g.id;
       var sid = parts[2] && TH.meta.sido.indexOf(parts[2]) >= 0 ? parts[2] : tm.sid && TH.meta.sido.indexOf(tm.sid) >= 0 ? tm.sid : null;
+      if (!sid && !parts[2] && f.id !== 'ge') sid = sharedSido(function (x) { return TH.meta.sido.indexOf(x) >= 0; }); // 메뉴에서 들어오면 마지막으로 고른 시도
       if (!sid) sid = g.home ? (g.home.indexOf('37') >= 0 ? '37' : g.home[0]) : '37';
       tm.sid = sid;
       thHash();
@@ -4455,7 +4478,12 @@
         var t2 = el('div', 'tm-tiles small'); pickBox.appendChild(el('p', 'tm-sublab', '소분류별')); pickBox.appendChild(t2);
         smalls.forEach(function (x) { t2.appendChild(tile(x, true)); });
       }
-      thBody(body, f, g);
+      topBar(body, 'theme', { sd: sid, nat: false, skip: BY ? Object.keys(BY).filter(function (k) { return BY[k].level === 1 && TH.meta.sido.indexOf(k) < 0; }) : [],
+        onSd: function (v) { tm.sid = v; tm.pick = null; if (Q) Q.reg.set(v); renderTheme([f.id, g.id, v]); }, apply: function () { renderTheme([f.id, g.id, tm.sid]); },
+        describe: function () { return Q.lab(BY[tm.sid].name, g.name); } });
+      var gN = g.name + (tm.sub >= 0 && g.subs ? ' · ' + g.subs[tm.sub].name : ''), sN = BY[sid].name;
+      labHook('theme', function (id) { return id === 'tm-sido' ? [Q.lab(sN + ' 강조', '17개 시도', gN)] : id === 'tm-codes' ? [Q.lab(sN, gN)] : id === 'tm-sgg' ? [Q.lab(tm.sm === 'nat' || sid === '29' ? '전국 시군구' : sN + ' 시군구', gN)] : null; });
+      try { thBody(body, f, g); } finally { XQ = null; }
       document.title = g.name + ' · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '산업테마 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
@@ -4702,6 +4730,7 @@
       var p0 = al[parts[0]] || parts[0];
       if (p0 && J65.items.some(function (x) { return x.s === p0; })) j65.sid = p0;
       if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.sid = parts[0];
+      if (!parts[0]) { var gj = sharedSido(function (x) { return J65.items.some(function (it) { return it.s === (al[x] || x); }); }); if (gj) { j65.sid = al[gj] || gj; po.sid = gj; } } // 메뉴에서 들어오면 마지막으로 고른 시도
       tm.f = 'jr65';
       try { history.replaceState(null, '', '#analysis/theme/jr65/' + j65.sid); } catch (e) { /* 무시 */ }
       body.textContent = '';
@@ -4711,6 +4740,9 @@
       head.appendChild(el('p', 'rx-meta', '주력산업·성장엔진·식품산업처럼 여러 세세분류 업종으로 이뤄진 산업을 한 묶음으로 보고, 17개 시도와 전국 시군구를 견줍니다.'));
       body.appendChild(head);
       tmBar(body, 'jr65');
+      var noJ = function (x) { return !J65.items.some(function (it) { return it.s === (al[x] || x); }); };
+      topBar(body, 'jr65', { sd: j65.sid, nat: false, skip: Object.keys(BY).filter(function (k) { return BY[k].level === 1 && noJ(k); }),
+        onSd: function (v) { if (Q) Q.reg.set(v); po.sid = v; renderJr65([v]); }, apply: function () { renderJr65([j65.sid]); }, describe: function () { return Q.lab(BY[j65.sid] ? BY[j65.sid].name : j65.sid, '지역주력산업'); } });
       body.appendChild(el('p', 'tm-lead', '2026년 하반기에 개편된 비수도권 13개 시도의 지역주력산업 65개를 권역별로 봅니다. ▲는 권역 성장엔진과 이어진 산업(49개), ●는 시도가 스스로 고른 지역자율 산업(16개)입니다. 수도권(서울·인천·경기)은 대상이 아닙니다.'));
       var It = J65.items, ge = It.filter(function (x) { return x.k === 'ge'; }).length, au = It.length - ge;
       var fc = {}; It.forEach(function (x) { (fc[x.f] = fc[x.f] || { n: 0, s: {} }).n++; fc[x.f].s[x.s] = 1; });
@@ -4720,7 +4752,9 @@
         var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
       });
       var grid = el('div', 'charts'); body.appendChild(grid);
-      j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid); poFinder(grid, 'jr65');
+      var jN = BY[j65.sid] ? BY[j65.sid].name : j65.sid;
+      labHook('jr65', function (id) { return id === 'j65-map' ? [Q.lab(jN + ' 강조', '비수도권 13개 시도')] : id === 'j65-board' ? ['비수도권 13개 시도 전체', '지역주력산업은 비수도권 13개 시도에만 지정됩니다'] : id === 'j65-field' ? ['13개 시도 · 분야별'] : id === 'j65-table' ? ['65개 전체'] : id === 'po-find' ? [BY[po.sid] ? BY[po.sid].name : jN] : null; });
+      try { j65Map(grid); j65Board(grid); j65Field(grid); j65Table(grid); poFinder(grid, 'jr65'); } finally { XQ = null; }
       document.title = '지역주력산업 65 · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '지역주력산업 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
@@ -4924,11 +4958,14 @@
     body.appendChild(el('p', 'note', '불러오는 중…'));
     poLoad().then(function () {
       if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.sid = parts[0];
+      else if (!parts[0]) { var gg = sharedSido(); if (gg) po.sid = gg; } // 메뉴에서 들어오면 마지막으로 고른 시도
       var rg = PO.RS[po.sid]; po.reg = rg ? rg.id : (po.reg || 'daegyeong');
       tm.f = 'gex'; poHash('gex', po.sid);
       body.textContent = '';
       tmHead(body);
       tmBar(body, 'gex');
+      topBar(body, 'gex', { sd: po.sid, nat: false, onSd: function (v) { if (Q) Q.reg.set(v); renderGex([v]); }, apply: function () { renderGex([po.sid]); },
+        describe: function () { return Q.lab(BY[po.sid].name, PO.RS[po.sid] ? PO.RS[po.sid].name + ' 성장엔진' : '성장엔진'); } });
       body.appendChild(el('p', 'tm-lead', '5극3특 7개 권역(4극 초광역권·3특 특별자치도)의 성장엔진 25개를 한 화면에서 봅니다. 업종코드는 산업통상부 공고 붙임2의 436개(고유 200개)를 그대로 썼고, 엔진마다 지정된 권역이 그 업종에서 실제로 얼마나 강한지 전국사업체조사 종사자로 견줍니다.'));
       var fits = PO.engines.map(function (e) { return { e: e, f: poFit(e) }; });
       var first = fits.filter(function (x) { return x.f.me.rank === 1; }).length;
@@ -4937,7 +4974,9 @@
       poStats(body, [['성장엔진', '25', '개', '7개 권역 · 권역마다 3~4개'], ['업종코드', '436', '개', '고유 업종 200개 · 제11차 세세분류'],
         ['지정 권역이 1위', String(first), '개 엔진', '비수도권 7개 권역 가운데 엔진 업종 종사자 1위'], ['특화 강점(입지계수 1.2 이상)', String(strong), '개 엔진', '두 권역 이상이 함께 쓰는 업종 ' + multi + '개']]);
       var grid = el('div', 'charts'); body.appendChild(grid);
-      gxMap(grid); gxFit(grid, fits); gxShare(grid); gxList(grid, fits); poFinder(grid, 'gex');
+      var xN = BY[po.sid].name, xR = PO.RS[po.sid] ? PO.RS[po.sid].name : '';
+      labHook('gex', function (id) { return id === 'gx-map' ? [Q.lab(xN + ' 강조', xR ? xR + ' 성장엔진' : '5극3특 권역')] : id === 'gx-fit' ? ['성장엔진 25개 · 지정 권역'] : id === 'gx-share' ? ['5극3특 권역 사이'] : id === 'gx-list' ? ['성장엔진 25개 전체'] : id === 'po-find' ? [xN] : null; });
+      try { gxMap(grid); gxFit(grid, fits); gxShare(grid); gxList(grid, fits); poFinder(grid, 'gex'); } finally { XQ = null; }
       document.title = '성장엔진 25개 · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '성장엔진 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
@@ -5090,13 +5129,18 @@
     poLoad().then(function () {
       if (parts[0] && BY[parts[0]] && parts[0] !== '00') po.a = parts[0];
       if (parts[1] && BY[parts[1]] && parts[1] !== '00') po.b = parts[1];
+      if (!parts[0]) { var gc = sharedSido(); if (gc && gc !== po.b) { po.a = gc; po.sid = gc; } } // 메뉴에서 들어오면 마지막으로 고른 시도
       tm.f = 'pcmp'; poHash('pcmp', po.a, po.b);
       body.textContent = '';
       tmHead(body);
       tmBar(body, 'pcmp');
+      topBar(body, 'pcmp', { sd: po.a, nat: false, onSd: function (v) { if (Q) Q.reg.set(v); po.sid = v; renderPcmp([v, v === po.b ? po.a : po.b]); }, apply: function () { renderPcmp([po.a, po.b]); },
+        describe: function () { return Q.lab(BY[po.a].name, BY[po.b].name + '와 비교'); } });
       body.appendChild(el('p', 'tm-lead', '세 가지 지역산업 정책 — 5극3특 성장엔진(산업통상부), 지역주력산업(2026 개편)과 개편 전 지역특화(주력)산업(중소벤처기업부·중진공) — 을 같은 분야 틀에 놓고, 시도끼리 견주고, 업종코드로 거꾸로 찾습니다.'));
       var grid = el('div', 'charts'); body.appendChild(grid);
-      pcMatrix(grid); pcTwo(grid); pcOld(grid); pcCode(grid); poFinder(grid, 'pcmp');
+      var aN = BY[po.a].name, bN = BY[po.b].name;
+      labHook('pcmp', function (id) { return id === 'pc-mx' ? [Q.lab('14개 시도', '8개 분야')] : id === 'pc-two' ? [aN + ' · ' + bN] : id === 'pc-old' ? ['시도별 개편 전후'] : id === 'pc-code' ? ['전국 · 업종코드'] : id === 'po-find' ? [BY[po.sid] ? BY[po.sid].name : aN] : null; });
+      try { pcMatrix(grid); pcTwo(grid); pcOld(grid); pcCode(grid); poFinder(grid, 'pcmp'); } finally { XQ = null; }
       document.title = '비교·찾기 · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '비교 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }
@@ -5329,6 +5373,7 @@
     Promise.all([thLoad(), fcLoad()]).then(function () {
       var M = FC.meta;
       if (parts[0] && M.sido.indexOf(parts[0]) >= 0) fc.sid = parts[0];
+      else if (!parts[0]) { var gf = sharedSido(function (x) { return M.sido.indexOf(x) >= 0; }); if (gf) fc.sid = gf; } // 메뉴에서 들어오면 마지막으로 고른 시도
       if (parts[1] && FC.chains.some(function (c) { return c.id === parts[1]; })) fc.ch = parts[1];
       tm.f = 'fchain'; fcHash();
       body.textContent = '';
@@ -5342,9 +5387,10 @@
       var pk = el('div', 'rx-mapctl fc-pick'); body.appendChild(pk);
       var ss = el('select'); ss.setAttribute('aria-label', '시도 고르기');
       M.sido.forEach(function (s) { ss.appendChild(new Option(BY[s].name, s)); }); ss.value = fc.sid;
-      ss.addEventListener('change', function () { fc.sid = ss.value; fcRe(); });
+      ss.addEventListener('change', function () { fc.sid = ss.value; if (Q) Q.reg.set(fc.sid); fcRe(); });
       var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '시도')); lab.appendChild(ss); pk.appendChild(lab);
-      seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { fc.sid = k; fcRe(); }, '자주 보는 시도');
+      seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { fc.sid = k; if (Q) Q.reg.set(k); fcRe(); }, '자주 보는 시도');
+      if (Q) Q.bar(pk, { key: 'fchain', apply: function () { fcRe(); }, describe: function () { var ch = FC.chains.filter(function (c) { return c.id === fc.ch; })[0]; return Q.lab(BY[fc.sid].name, ch ? ch.name : ''); } });
       fcBody(body);
       document.title = '식품 가치사슬 · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '식품 가치사슬 자료를 불러오지 못했습니다. (' + e.message + ')')); });
@@ -5366,10 +5412,14 @@
       var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); stats.appendChild(s2);
     });
     var grid = el('div', 'charts'); body.appendChild(grid);
+    var chN = (FC.chains.filter(function (c) { return c.id === fc.ch; })[0] || {}).name || '';
+    labHook('fchain', function (id) { return id === 'fc-mx' ? [Q.lab(sname, '원물→가공→수출')] : id === 'fc-cmp' ? [Q.lab(sname + ' 강조', '17개 시도', chN)] : id === 'fc-exp' ? [sname] : id === 'fc-sgg' ? [sname + ' 시군구'] : null; });
+    try {
     fcMatrix(grid, CH);
     fcCompare(grid, CH);
     fcExport(grid);
     fcSgg(grid);
+    } finally { XQ = null; }
     var nx = el('div', 'tm-next'); body.appendChild(nx);
     var a1 = el('a', 'btn ghost', sname + ' 식품산업 세세분류 업종 보기'); a1.href = '#analysis/theme/food/food-all/' + s; nx.appendChild(a1);
     var a2 = el('a', 'btn ghost', sname + ' 지역통계 분석'); a2.href = '#analysis/' + s; nx.appendChild(a2);
@@ -5619,6 +5669,8 @@
     pLoad().then(function () {
       var R = PP.r;
       if (parts[0] && R[parts[0]] && parts[0].length === 5) pp.sel = parts[0];
+      if (!parts[0] && Q && !pp.init) { var gp = Q.reg.get(); if (gp && BY[gp] && BY[gp].level === 1 && gp !== '29') { pp.scope = gp; if (!pp.sel && gp === '37') pp.sel = '37520'; if (!pp.sel || BY[pp.sel].parent !== gp) { var k0 = kidsOfRegion(gp).filter(function (k) { return R[k.id]; })[0]; if (k0) pp.sel = k0.id; } } } // 메뉴에서 들어오면 마지막으로 고른 시도
+      pp.init = true;
       if (!pp.sel) pp.sel = '37520';
       body.textContent = '';
       var head = el('div', 'rx-title');
@@ -5626,6 +5678,10 @@
       head.appendChild(el('h3', null, '인구·지역소멸 분석'));
       head.appendChild(el('p', 'rx-meta', '전국 228개 시군구의 지방소멸위험지수, 인구감소지역 지정, 인구·이동·출생·고령·빈집·고용 지표와 산업 감소를 한 화면에서 봅니다. 인구가 줄면서 제조업 일자리도 줄어드는 곳을 ‘인구·산업 복합위기’로 따로 짚습니다.'));
       body.appendChild(head);
+      topBar(body, 'pop', { sd: pp.scope, s: pp.sel, skip: ['29'],
+        onSd: function (v) { pp.scope = v; if (v !== '00' && BY[pp.sel] && BY[pp.sel].parent !== v) { var k1 = kidsOfRegion(v).filter(function (k) { return R[k.id]; })[0]; if (k1) pSet(k1.id); } if (Q && v !== '00') Q.reg.set(v); popRe(); },
+        onS: function (v) { if (v && R[v]) { pSet(v); pp.scope = BY[v].parent; if (Q) Q.reg.set(BY[v].parent); } popRe(); },
+        apply: function () { popRe(); }, describe: function () { return Q.lab(pp.scope === '00' ? '전국 시군구' : BY[pp.scope].name, fullName(BY[pp.sel]) + ' 상세'); } });
       var ids = Object.keys(R).filter(function (k) { return k.length === 5 && BY[k]; });
       var n02 = ids.filter(function (k) { return R[k].grade && R[k].grade <= 2; }).length, n1 = ids.filter(function (k) { return R[k].grade === 1; }).length;
       var nd = PDES.pop.list.filter(function (x) { return x.kind === '감소'; }).length, nw = PDES.pop.list.length - nd;
@@ -5644,6 +5700,12 @@
       popDetail(grid, R);
       popDesCard(grid);
       popTable(grid, R, ids);
+      var scN = pp.scope === '00' ? '전국 시군구' : BY[pp.scope].name + ' 시군구', selN = fullName(BY[pp.sel]);
+      lq($('#pp-map'), 'pop', Q ? Q.lab(scN, PM[pp.mm].t, selN + ' 강조') : '');
+      lq($('#pp-quad'), 'pop', Q ? Q.lab('전국 시군구', selN + ' 강조') : '');
+      lq($('#pp-detail'), 'pop', selN);
+      lq($('#pp-des'), 'pop', '전국 지정 목록');
+      lq($('#pp-table'), 'pop', Q ? Q.lab('전국 228개 시군구', selN + ' 강조') : '');
       document.title = '인구·지역소멸 분석 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { body.textContent = ''; body.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. (' + e.message + ')')); });
   }

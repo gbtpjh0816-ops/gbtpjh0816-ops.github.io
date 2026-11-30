@@ -2263,6 +2263,9 @@ a.ec-more:hover { text-decoration: underline; }
 .ks-reg b { font-size: 1rem; color: var(--ink); }
 .ks-reg small { font-size: 0.76rem; color: var(--muted); }
 .rx-kwrap { display: grid; gap: 10px; margin-top: 14px; }
+html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
+.rx-pick.tm-pick { position: static; margin: 16px 0 4px; }
+.rx-pick.tm-pick + .q-st { margin: 8px 2px 4px; }
 .rx-kwrap > .stats { margin-top: 0; }
 .ec-cond .rt-bar-top > .q-go { margin-left: 4px; }
 .rt-cond .rt-miss { margin: 0; }
