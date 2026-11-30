@@ -995,6 +995,18 @@
     natLine(cards, 'hloan_all', { title: '예금취급기관 주택관련대출 잔액(전국)', sub: '예금은행과 비은행 예금취급기관의 주택관련대출 월말 잔액입니다. 이 자료는 전국 단위로만 공표됩니다.', wide: true });
   }
 
+  /* 긴 흐름: 지금 표본이 시작되기 전의 공표 계열(이전 표본·옛 조사)을 따로 보여 준다(이어 붙이지 않음) */
+  function longCard(cards, cat, lid, title, sub) {
+    var set = setOf(cat, lid); if (!set) return;
+    qcard(cards, { key: cat + ':long:' + lid, sgg: SGG[cat] && SGG[cat].sets[lid] ? { cat: cat, id: lid } : null, wide: true, render: function (q) {
+      var has = function (x) { return !!ser(cat, lid, x); };
+      var r = q.reg, sd = /^\d{2}$/.test(r) ? r : sggSido(r);
+      if (!has(r)) r = sd && has(sd) ? sd : sd === '19' && has('36') ? '36' : '00';
+      var regs = cmpRegs(r).filter(has);
+      regionLine(cards, { cat: cat, id: lid, set: set, regs: regs, title: rn(r) + ' ' + set.nm, sub: sub, unit: set.uu || '', td: set.d, kind: set.k === 'index' ? 'price' : set.k, wide: true, csvName: rn(r) + '_' + set.nm });
+    } });
+  }
+
   /* ── 분야 화면 설정 ── */
   var HT = [['all', '주택종합'], ['apt', '아파트'], ['rh', '연립다세대'], ['dt', '단독주택']];
   var TAB = {
@@ -1003,6 +1015,7 @@
       groups: [{ key: 'deal', label: '거래', opts: [['sale', '매매'], ['jeon', '전세'], ['rent', '월세']] }, { key: 'type', label: '주택 유형', opts: HT }],
       def: { deal: 'sale', type: 'apt', mm: 'm1' }, idOf: function (pk) { return pk.deal + '_' + pk.type; },
       maps: [['m1', '전월 대비'], ['y1', '1년 전 대비']],
+      extra: function (cards, ctx) { var t0 = setOf('price', ctx.id + '_old'); if (t0) longCard(cards, 'price', ctx.id + '_old', '', '한국부동산원이 표본을 바꾸기 전(' + ymL(t0.t0) + '~' + ymL(t0.last) + ')에 공표한 같은 지수입니다. 기준 시점(' + t0.u + ')과 표본이 지금 계열과 달라 이어 붙이지 않고 따로 봅니다.'); },
       typesOf: function (pk) {
         var dn = { sale: '매매', jeon: '전세', rent: '월세' }[pk.deal], tn = HT.filter(function (x) { return x[0] === pk.type; })[0][1];
         return [{ title: '주택 유형별 ' + dn + '가격지수', sub: '같은 지역의 주택 유형별 ' + dn + '가격지수입니다.', opts: HT.map(function (x) { return [pk.deal + '_' + x[0], x[1]]; }) },
@@ -1012,6 +1025,7 @@
       desc: '시도별 월간 지가변동률과 최근 12개월 누적 변동률입니다. 칸 아래 숫자는 전국과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.',
       groups: [{ key: 'v', label: '지표', opts: [['chg', '지가변동률'], ['idx', '지가지수']] }], def: { v: 'chg', mm: 'raw' }, idOf: function (pk) { return pk.v; },
       maps: [['raw', '이번 달'], ['cum12', '최근 12개월 누적']], barRaw: true, rankM: 'cum12',
+      extra: function (cards) { longCard(cards, 'land', 'chg_q', '', '2005년 월별 조사 전에 분기마다 공표한 지가변동률(1987년 1분기~2004년 4분기)입니다.'); },
       types: [{ title: '용도지역별 지가변동률', sub: '같은 지역의 용도지역별 월간 지가변동률입니다(전국·시도 공표). 관리지역은 2007년 7월부터 보전·생산·계획관리지역으로 나누어 공표됩니다.', opts: [['use0', '주거지역'], ['use1', '상업지역'], ['use2', '공업지역'], ['use3', '녹지지역'], ['use7', '보전관리지역'], ['use8', '생산관리지역'], ['use9', '계획관리지역'], ['use5', '농림지역'], ['use6', '자연환경보전지역']], wide: true },
         { title: '이용상황별 지가변동률', sub: '같은 지역의 토지 이용상황별 월간 지가변동률입니다(전국·시도 공표).', opts: [['use12', '주거용'], ['use13', '상업용'], ['use15', '공업용'], ['use10', '전(밭)'], ['use11', '답(논)'], ['use14', '임야'], ['use16', '기타']], wide: true }] },
     deal: { cat: 'deal', title: '부동산 거래 동향', eyebrow: '거래 · 한국부동산원 부동산거래현황', sgg: true,
