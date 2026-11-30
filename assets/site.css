@@ -2392,10 +2392,8 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 @keyframes qvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .qv-r { display: grid; grid-template-columns: 4.4em minmax(0, 1fr); align-items: center; gap: 4px 10px; min-width: 0; }
 .qv-k { font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
-.qv-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; justify-self: start; max-width: 100%; box-shadow: inset 0 1px 0 var(--nav-hl); }
-.qv-b { font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 5px 11px; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
-.qv-b:hover { color: var(--ink); background: var(--accent-soft); }
-.qv-b[aria-pressed="true"] { background: var(--nav-act); color: var(--nav-act-ink); box-shadow: var(--nav-act-sh); }
+.qv-seg { gap: 6px; justify-self: start; max-width: 100%; min-width: 0; } /* 고르기 단추는 사이트 공통 칩(.ec-chip, 데이터 탐색기와 같은 모양) */
+.qv .ec-chip.qv-b { padding: 5px 11px; font-size: 0.82rem; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
 .qv-b:focus-visible, .qv-chip:focus-visible, .qv-rs:focus-visible, .qv-t:focus-visible, .qv-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qv .qv-sel { justify-self: start; max-width: 100%; }
 .qv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
@@ -2438,8 +2436,7 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 @media (max-width: 560px) {
   .qv-t { margin-left: 0; }
   .qv-r { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .qv-seg { justify-self: stretch; }
-  .qv-b { flex: 1 1 auto; padding: 6px 9px; }
+  .qv .ec-chip.qv-b { padding: 6px 10px; }
   .qv .qv-sel { justify-self: stretch; width: 100%; max-width: none; }
   .qv-rs { flex: 1 1 100%; min-height: 38px; }
 }

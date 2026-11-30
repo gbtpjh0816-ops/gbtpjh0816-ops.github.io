@@ -1479,7 +1479,7 @@
         return true;
       });
     }
-    function vviews(sp, m) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 계열이 여럿인 지표는 지역 순위 없음
+    function vviews(sp, m) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 선·막대·표는 데이터 탐색기와 같은 말 // 계열이 여럿인 지표는 지역 순위 없음
     function vget(kid, sp) { // 지금 보기 상태(화면이 바뀌어 맞지 않는 값은 기본값으로)
       var d = vdef(sp), o = VS[kid] || {}, k;
       for (k in o) if (o[k] != null) d[k] = o[k];
@@ -1535,8 +1535,8 @@
     function pcl(m) { return m.pcl || (m.pc === 1 ? '1인당' : '인구 1만 명당'); }
     function vtfShort(t, m, sp) {
       var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
-      return { raw: '원값', yoy: '1년 전 대비(%)', pop: vstep(sp.u) + ' 대비(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', idx: '지수(기준=100)', r12: '12개월 합계', r12y: '12개월 합계 1년 전 대비(%)', r12c: '12개월 누적(%)',
-        cum: m.type === 'chg' ? '누적 변동률(%)' : '누적 합계', share: '구성비(%)', pc: pcl(m), nr: nn + ' 대비(%)' }[t] || t;
+      return { raw: '원값', yoy: '1년 전 대비', pop: vstep(sp.u) + ' 대비', yoyd: '1년 전 대비 증감', popd: vstep(sp.u) + ' 대비 증감', idx: '지수(기준=100)', r12: '12개월 합계', r12y: '12개월 합계 1년 전 대비', r12c: '12개월 누적',
+        cum: '누적', share: '구성비', pc: pcl(m), nr: nn + ' 대비' }[t] || t; // 데이터 탐색기(assets/explorer.js)와 같은 말
     }
     function vtfLong(t, m, sp, bl) {
       var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
@@ -1954,8 +1954,8 @@
     /* 「데이터 고르기」 칸(조건 띠 안, 펼치면 띠 아래로) */
     function vseg(parent, label, opts, val, on, aria) {
       var row = el('div', 'qv-r'); row.appendChild(el('span', 'qv-k', label));
-      var g = el('div', 'qv-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria || label);
-      opts.forEach(function (o) { var b = el('button', 'qv-b', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0]) === String(val) ? 'true' : 'false'); if (o[2]) b.title = o[2]; b.addEventListener('click', function () { if (String(o[0]) !== String(val)) { VFOC = '.qv-seg[aria-label="' + (aria || label) + '"] [aria-pressed="true"]'; on(o[0]); } }); g.appendChild(b); });
+      var g = el('div', 'ec-chips qv-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria || label);
+      opts.forEach(function (o) { var b = el('button', 'ec-chip qv-b', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0]) === String(val) ? 'true' : 'false'); if (o[2]) b.title = o[2]; b.addEventListener('click', function () { if (String(o[0]) !== String(val)) { VFOC = '.qv-seg[aria-label="' + (aria || label) + '"] [aria-pressed="true"]'; on(o[0]); } }); g.appendChild(b); });
       row.appendChild(g); parent.appendChild(row); return row;
     }
     function vsel(parent, label, opts, val, on, aria) {

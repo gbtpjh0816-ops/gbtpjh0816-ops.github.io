@@ -763,7 +763,7 @@
     var list = ids.map(function (k) { return ser(cat, k, R0); }).filter(Boolean); if (!list.length) return null;
     var W = uWin(list, p); if (!W[0]) return null;
     return { kind: 'ts', nat: p, u: UU(p), win: W, span: GQ.pkSpan(W[0], W[1], p === 'Q' ? 'Q' : 'M'), reg: R0, regName: rn(R0), regs: vRegs(cat, id, R0), nat0: '00', c0: o.c0 || [], popKey: vPopK,
-      rankRegs: SIDO.map(function (r) { return r[0]; }), ms: ms, m: o.m || id, t: o.t || 'raw', g: o.g || 'line' };
+      rankRegs: SIDO.map(function (r) { return r[0]; }).concat(['19']), dedupe: [['19', ['24', '36']]], ms: ms, m: o.m || id, t: o.t || 'raw', g: o.g || 'line' }; // 통합 전남광주 값이 있는 시점은 광주·전남 대신
   }
   function vTDef(set, id, U) { // 지역 비교선·순위의 처음 값: 지수·잔액은 1년 전 대비, 거래·실적은 12개월 합계 1년 전 대비(월로 볼 때), 비율은 공표 값
     var ty = vType(id, set); return ty === 'index' || ty === 'stock' ? 'yoy' : ty === 'flow' ? (U === 'M' && set.p === 'M' ? 'r12y' : 'yoy') : 'raw';
