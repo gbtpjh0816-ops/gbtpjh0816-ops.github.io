@@ -966,24 +966,26 @@ def main():
                         scan(lab, pg.evaluate(COLLECT), res, rt_last() or lm, ctx)
                     except Exception as e:  # noqa: BLE001
                         res["warn"].append({"page": rh, "card": "", "why": "유형·지역 선택 실패(%s, %s): %s" % (chip, sgg, e)})
-            if h.startswith("rmarket"):  # 부동산 경기지표: 다른 시도와 시군구 하나(공표하는 분야)
+            if h.startswith("rmarket"):  # 부동산 경기지표: 화면 조회 줄에서 다른 시도·경북 시군구를 고르고 '조회'
                 for reg in RM_REGIONS:
                     try:
+                        sel1 = ".rm-qbar .qf select:nth-of-type(1)"
                         if reg[0] == "sgg":
-                            if not pg.query_selector(".rm-reg select:nth-of-type(2)"):
+                            pg.select_option(sel1, "37")
+                            pg.wait_for_timeout(300)
+                            if not pg.query_selector(".rm-qbar .qf select:nth-of-type(2)"):
                                 continue
-                            pg.select_option(".rm-reg select:nth-of-type(1)", "37")
-                            pg.wait_for_timeout(1200)
-                            opts = pg.eval_on_selector(".rm-reg select:nth-of-type(2)", "s => [...s.options].map(o => o.value).filter(Boolean)")
+                            opts = pg.eval_on_selector(".rm-qbar .qf select:nth-of-type(2)", "s => [...s.options].map(o => o.value).filter(Boolean)")
                             if not opts:
                                 continue
-                            pg.select_option(".rm-reg select:nth-of-type(2)", opts[min(len(opts) - 1, 3)])
+                            pg.select_option(".rm-qbar .qf select:nth-of-type(2)", opts[min(len(opts) - 1, 3)])
                         else:
-                            pg.select_option(".rm-reg select:nth-of-type(1)", reg)
+                            pg.select_option(sel1, reg)
+                        pg.click(".rm-qbar .qbtn.primary")
                         pg.wait_for_timeout(1500)
                         scan(h + "(" + str(reg) + ")", pg.evaluate(COLLECT), res, lm)
                     except Exception as e:  # noqa: BLE001
-                        res["warn"].append({"page": h, "card": "", "why": "지역 %s 선택 실패: %s" % (reg, e)})
+                        res["warn"].append({"page": h, "card": "", "why": "지역 %s 선택 실패: %s" % (reg, str(e)[:120])})
             if h in ("econ/region", "econ/prices"):
                 for reg in ECON_REGIONS:
                     try:
