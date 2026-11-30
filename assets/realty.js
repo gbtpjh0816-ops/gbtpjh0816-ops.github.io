@@ -8,7 +8,7 @@
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
-  var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
+  var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, u: '', sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
   var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
@@ -280,14 +280,17 @@
   function rqcard(c, title) { // 카드마다: 시도·시군구(+ 그래프 기간을 쓰는 카드는 기간)
     if (!Q || !CUR) return;
     var id = cardId(title), per = /^(월별 거래|전용면적별|법정동별|전세·월세 거래|전세 보증금)/.test(id), cmp = /시군구 비교$|^시도별 비교$/.test(id), rec = /^최근 거래 목록$/.test(id);
-    var scr = SCRQ || { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range }, ts = CUR.ts, sd = sidoOf(st.sgg);
+    var scr = SCRQ || { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range, u: st.u }, ts = CUR.ts, sd = sidoOf(st.sgg);
     var w = winIdx(ts), ya = +ts[Math.max(0, w[0])].slice(0, 4), yb = +ts[Math.max(0, w[1])].slice(0, 4);
     var f = [{ k: 'sd', label: '시도', opts: sidoList().map(function (o) { return [o.name, sdFull(o.name)]; }), v: sd },
       { k: 's', label: '시군구', optsOf: function (v) { return sggOpts(v.sd); }, v: st.sgg }];
     var base = { sd: sidoOf(scr.sgg), s: scr.sgg }, parts = [sggLab(st.sgg) + (cmp ? ' 강조' : '')];
+    var uc = /^(월별 거래|전세·월세 거래)/.test(id); // 거래 건수 카드: 단위(월·분기·반기·연)
     if (per) {
-      f.push({ k: 'per', label: '기간', type: 'period', ts: ts, freq: 'M', presets: PRE_M, v: perEnc(st) });
+      if (uc) { f.push({ k: 'u', type: 'unit', nat: 'M', v: UU() }); base.u = Q.ueff(scr.u, 'M'); }
+      f.push({ k: 'per', label: '기간', type: 'period', ts: ts, freq: 'M', presets: PRE_M, v: perEnc(st), uk: uc ? 'u' : null });
       base.per = perEnc(scr); parts.push(Q.pkSpan(ts[Math.max(0, w[0])], ts[Math.max(0, w[1])], 'M')); // 정확한 기간
+      if (uc) parts.push(Q.ulab(UU(), [['거래 건수', 'sum']]));
     } else if (!rec) parts.push('최근 12개월');
     else parts.push('최근 3개월 계약');
     parts.push(TY[CUR.t].nm);
@@ -336,15 +339,27 @@
   function rangeBar(parent, redraw, yy, ts) { // 그래프 기간: 빠른 단추(3개월~전체) + 달 단위 직접 고르기 + 두 손잡이 막대(assets/site.js GBQ.period)
     if (!Q || !ts || !ts.length) return null;
     var w = winIdx(ts);
-    return Q.period(parent, { ts: ts, freq: 'M', a: ts[Math.max(0, w[0])], b: ts[Math.max(0, w[1])], pre: st.m0 != null || st.y0 != null ? null : st.range, presets: PRE_M,
+    var p = Q.period(parent, { ts: ts, freq: 'M', a: ts[Math.max(0, w[0])], b: ts[Math.max(0, w[1])], pre: st.m0 != null || st.y0 != null ? null : st.range, presets: PRE_M, u: UU(),
       onChange: function (v) { if (v.pre != null) { st.range = v.pre; st.m0 = st.m1 = null; } else { st.m0 = v.a; st.m1 = v.b; } st.y0 = st.y1 = null; redraw(); } });
+    Q.ubar(parent, { v: UU(), nat: 'M', onChange: function (u) { st.u = u === 'M' ? '' : u; if (st.m0 == null && st.y0 == null) st.range = Q.upre(st.range, PRE_M, UU(), 'M'); redraw(); } }); // 단위: 월 → 분기 → 반기 → 연(거래 건수 합계)
+    return p;
   }
+  function UU() { return Q ? Q.ueff(st.u, 'M') : 'M'; } // 지금 단위(카드 조건 포함)
+  /* 거래 건수(월) → 고른 단위로 묶기(합계). 신고 기간(30일)이 끝나지 않은 달은 빼고 묶는다. 카드에 남겨 그래프 읽기·CSV·자동 검증이 같은 값을 쓴다 */
+  function uCounts(c, ts, a, b, list) {
+    var span = Q.pkSpan(ts[a], ts[b], 'M');
+    return list.map(function (s) {
+      var src = { t: ts.slice(0, s.end + 1), v: s.v.slice(0, s.end + 1) }, o = { nat: 'M', u: UU(), rule: 'sum', a: ts[a], b: ts[Math.min(b, s.end)] }, A = Q.agg(src, o);
+      var x = { name: s.name, A: A, d: 0, unit: '건', kind: 'amount', src: src, a: o.a, b: o.b }; o.a = o.b = null; x.F = Q.agg(src, o); Q.ureg(c, x, span); return x;
+    });
+  }
+  function uTick(U) { return function (k, i, cw) { if (!/^\d{4}(Q1|H1)?$/.test(k)) return null; var y = +k.slice(0, 4), per = U === 'Y' ? 1 : U === 'H' ? 2 : 4, s = Math.max(1, Math.ceil(40 / (cw * per))); s = s <= 1 ? 1 : s <= 2 ? 2 : s <= 5 ? 5 : 10; return y % s === 0 ? String(y) : null; }; }
   function perEnc(s0) { var x = s0 || st; return x.m0 != null ? x.m0 + '-' + x.m1 : x.y0 != null ? x.y0 + '01-' + x.y1 + '12' : 'p' + (x.range || 0); }
   function winIdx(ts) { // 고른 기간 → [첫 칸, 끝 칸]
     var n = ts.length, a = 0, b = n - 1;
     if (st.m0 != null) { a = ts.findIndex(function (t) { return t >= st.m0; }); b = -1; for (var j = n - 1; j >= 0; j--) if (ts[j] <= st.m1) { b = j; break; } if (a < 0) a = n; }
     else if (st.y0 != null) { a = ts.findIndex(function (t) { return +t.slice(0, 4) >= st.y0; }); b = -1; for (var i = n - 1; i >= 0; i--) if (+ts[i].slice(0, 4) <= st.y1) { b = i; break; } if (a < 0) a = n; }
-    else if (st.range > 0) a = Math.max(0, n - st.range);
+    else if (st.range > 0) { if (Q && UU() !== 'M') return Q.urange(ts, UU(), 'M')(Q.upre(st.range, PRE_M, UU(), 'M')); a = Math.max(0, n - st.range); } // 묶은 단위: 그 단위 경계에 맞춤
     return [a, b];
   }
   function winLab(ts, w) { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
@@ -436,11 +451,19 @@
     var ts = months(F), w = winIdx(ts), ud = TY[t].ud, di = ts.indexOf(F.done);
     var c = card(cards, '월별 거래 건수와 ㎡당 중위 가격', '막대는 계약한 달의 거래 건수, 선은 그달 거래의 ㎡당 가격(거래금액 ÷ ' + AREA[t] + ')을 늘어놓은 가운데 값입니다. ' + ym(tOf(mi(F.done) + 1)) + ' 이후는 신고 기간(30일)이 끝나지 않아 연하게 표시했습니다.', true);
     legend(c, [['거래 건수', 'b', 'bar'], ['㎡당 중위 가격(오른쪽 눈금)', 'a'], ['신고 기간 중', '', 'pend']]);
-    var a = Math.max(0, w[0]), b = w[1];
+    var a = Math.max(0, w[0]), b = w[1], U = UU();
     if (b < a) { c.appendChild(el('p', 'note ec-none', '고른 기간에는 자료가 없습니다. 이 자료는 ' + ym(ts[0]) + '부터 ' + ym(ts[ts.length - 1]) + '까지 있습니다.')); }
+    else if (U !== 'M') { // 분기·반기·연: 거래 건수는 합계(신고 기간이 끝난 달까지), ㎡당 중위 가격은 연 단위만(그해 거래 전체의 가운데 값 — 달마다의 가운데 값은 묶을 수 없음)
+      var UX = uCounts(c, ts, a, b, [{ name: '거래 건수', v: F.n, end: di }])[0], YV = {}; (F.year || []).forEach(function (y) { YV[String(y[0])] = y[3]; });
+      chart(chartBox(c), { t: UX.A.t, lab: function (k) { var i = UX.A.t.indexOf(k); return i < 0 ? k : UX.A.lab[i]; }, tick: uTick(U), bars: [{ name: '거래', v: UX.A.v, cls: 'b' }],
+        lines: U === 'Y' ? [{ name: '㎡당 중위(연간)', v: UX.A.t.map(function (k) { return YV[k] == null ? null : YV[k]; }), cls: 'a', d: ud, unit: '만 원' }] : [], bu: '건', aria: nm + ' ' + TY[t].nm + ' ' + Q.UN[U] + '별 거래 건수' });
+      if (U !== 'Y') c.appendChild(el('p', 'note', '㎡당 중위 가격은 달마다 그달 거래로 낸 가운데 값이라 ' + Q.UN[U] + '로 묶지 않습니다. 연 단위를 고르면 그해 거래 전체의 가운데 값(연도별 표와 같음)을 함께 그립니다.'));
+      c.__ua = [UX]; c.__uu = U;
+    }
     else chart(chartBox(c), { t: ts.slice(a, b + 1), lab: ym, tick: mTick, bars: [{ name: '거래', v: F.n.slice(a, b + 1), cls: 'b' }], lines: [{ name: '㎡당 중위', v: F.u.slice(a, b + 1), cls: 'a', d: ud, unit: '만 원' }], bu: '건',
       pend: function (k) { return a + k > di; }, aria: nm + ' ' + TY[t].nm + ' 월별 거래 건수와 ㎡당 중위 가격' });
-    read(c, monthLines(F, t, ts, [a, b], nm));
+    var ML = monthLines(F, t, ts, [a, b], nm);
+    read(c, c.__ua ? Q.uread(c.__ua, { span: Q.pkSpan(ts[a], ts[b], 'M') }).concat(ML.filter(function (x) { return /^(연간 |최근 12개월)/.test(x); })) : ML); // 묶은 단위: 묶은 건수로 읽고, 연간 가격·전국 순위 문장은 그대로
     var yr = (F.year || []).slice().reverse();
     tableView(c, ['연도', '거래(건)', '중위 거래금액(만 원)', '㎡당 중위(만 원)'], yr.map(function (y) { return [y[0] + '년' + (String(y[0]) === F.t1.slice(0, 4) && F.t1.slice(4) !== '12' ? '(' + (+F.t1.slice(4)) + '월까지)' : ''), fmt(y[1]), fmt(y[2]), fmt(y[3], ud)]; }));
     var dl = dlBar(c);
@@ -448,6 +471,7 @@
       return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.n[k], F.p[k], F.u[k] == null ? '' : r(F.u[k], 4), k > di ? '예' : '']; });
     });
     csvBtn(dl, '연도별 CSV', nm + '_' + TY[t].nm + '_연도별', ['시군구', '연도', '거래 건수', '중위 거래금액(만 원)', '㎡당 중위 가격(만 원)'], function () { return (F.year || []).map(function (y) { return [nm, y[0], y[1], y[2], y[3] == null ? '' : r(y[3], 4)]; }); });
+    if (c.__ua && c.__uu !== 'Y') { var UC = Q.ucsv(c.__ua.map(function (x) { return { name: x.name, A: x.F, unit: x.unit }; }), c.__uu); csvBtn(dl, Q.UN[c.__uu] + '별 CSV', nm + '_' + TY[t].nm + '_' + Q.UN[c.__uu] + '별', UC.head, UC.rows); }
     src(c, t);
     return c;
   }
@@ -740,8 +764,14 @@
     var ts = months(F), w = winIdx(ts), di = ts.indexOf(F.done), a = Math.max(0, w[0]), b = w[1];
     var c = card(cards, '전세·월세 거래 건수와 월세 비중', '계약한 달 기준입니다. 2021년 6월 임대차 신고제 시행 전에는 확정일자를 받은 계약만 들어 있어 그 앞뒤 건수를 그대로 비교하기 어렵습니다. 월세에는 반전세(보증부 월세)가 포함됩니다.', true);
     legend(c, [['전세', 'b', 'bar'], ['월세', 'a', 'bar'], ['월세 비중(오른쪽 눈금)', 'k'], ['신고 기간 중', '', 'pend']]);
-    var ws = ts.map(function (x, k) { var s = F.nj[k] + F.nw[k]; return s ? F.nw[k] / s * 100 : null; });
+    var ws = ts.map(function (x, k) { var s = F.nj[k] + F.nw[k]; return s ? F.nw[k] / s * 100 : null; }), U = UU();
     if (b < a) c.appendChild(el('p', 'note', '고른 기간에는 자료가 없습니다.'));
+    else if (U !== 'M') { // 분기·반기·연: 전세·월세 건수 합계, 월세 비중은 묶은 건수로 다시 계산
+      var UR = uCounts(c, ts, a, b, [{ name: '전세 거래', v: F.nj, end: di }, { name: '월세 거래', v: F.nw, end: di }]), kj = UR[0].A, kw = UR[1].A, lab = {}; kj.t.forEach(function (k, i) { lab[k] = kj.lab[i]; });
+      var vw = kj.t.map(function (k) { var i = kw.t.indexOf(k); return i < 0 ? 0 : kw.v[i]; });
+      chart(chartBox(c), { t: kj.t, lab: function (k) { return lab[k] || k; }, tick: uTick(U), bars: [{ name: '전세', v: kj.v, cls: 'b' }, { name: '월세', v: vw, cls: 'a' }], lines: [{ name: '월세 비중', v: kj.t.map(function (k, i) { var s2 = kj.v[i] + vw[i]; return s2 ? vw[i] / s2 * 100 : null; }), cls: 'k', d: 1, unit: '%' }], bu: '건', aria: nm + ' ' + TY[t].nm + ' ' + Q.UN[U] + '별 전세·월세 거래' });
+      c.__ua = UR; c.__uu = U;
+    }
     else chart(chartBox(c), { t: ts.slice(a, b + 1), lab: ym, tick: mTick, bars: [{ name: '전세', v: F.nj.slice(a, b + 1), cls: 'b' }, { name: '월세', v: F.nw.slice(a, b + 1), cls: 'a' }], lines: [{ name: '월세 비중', v: ws.slice(a, b + 1), cls: 'k', d: 1, unit: '%' }], bu: '건', pend: function (k) { return a + k > di; }, aria: nm + ' 전세·월세 거래 건수' });
     var L = [];
     if (di >= 0) {
@@ -756,7 +786,7 @@
       var rc = cmpRank(t, 'nw', F.code), cmp = SUM.cmp[t];
       if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') 전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + (tot ? fmt(row.l[3] / tot * 100, 1) : '–') + '%)'); }
     }
-    read(c, L);
+    read(c, c.__ua ? Q.uread(c.__ua, { span: Q.pkSpan(ts[a], ts[b], 'M') }).concat(L.filter(function (x) { return /^최근 12개월/.test(x); })) : L); // 묶은 단위: 묶은 건수로 읽고, 최근 12개월 문장은 그대로
     var dl = dlBar(c);
     csvBtn(dl, '월별 CSV', nm + '_' + TY[t].nm + '_월별', ['시군구', '계약 연월', '전세 건수', '전세 중위 보증금(만 원)', '전세 ㎡당 중위 보증금(만 원)', '월세 건수', '월세 중위 보증금(만 원)', '월세 중위 월세(만 원)', '월세 비중(%)', '신고 기간 중'], function () {
       return ts.map(function (x, k) { return [nm, x.slice(0, 4) + '-' + x.slice(4), F.nj[k], F.dj[k], F.uj[k] == null ? '' : r(F.uj[k], 4), F.nw[k], F.dw[k], F.rw[k], ws[k] == null ? '' : r(ws[k], 2), k > di ? '예' : '']; });
@@ -767,6 +797,7 @@
   function rentPriceCard(cards, F, t, nm) {
     var ts = months(F), w = winIdx(ts), di = ts.indexOf(F.done), a = Math.max(0, w[0]), b = w[1], ud = TY[t].ud;
     var c = card(cards, '전세 보증금과 월세', '전세 ㎡당 중위 보증금은 전세 계약의 보증금 ÷ ' + AREA[t] + ', 월세 중위 월세는 월세 계약의 월세를 늘어놓은 가운데 값입니다(만 원). 신고 기간이 끝나지 않은 달은 점선으로 그렸습니다.', true);
+    if (UU() !== 'M') c.appendChild(el('p', 'note', '중위 보증금·월세는 달마다 그달 계약으로 낸 가운데 값이라 ' + Q.UN[UU()] + '로 묶지 않고 달별로 보여 줍니다. 해마다 그해 계약 전체의 가운데 값은 「전세·월세 거래 건수와 월세 비중」의 연도별 CSV에 있습니다.'));
     var g = el('div', 'ec-fx'); c.appendChild(g);
     function mini(title, v, d, cls) {
       var bx = el('div', 'ec-fx-i'), hd = el('div', 'ec-fx-h'); hd.appendChild(el('b', null, title));
@@ -853,6 +884,8 @@
     var miss = '', hq0 = Q ? Q.hq(raw) : {};
     if (Q) { // 주소의 s=(시군구)·r=(시도), 없으면 마지막으로 고른 시도
       var hq = Q.hq(raw), g = Q.reg.get(), wantSd = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
+      if (/^[MQHY]$/.test(hq.u || '')) st.u = hq.u === 'M' ? '' : hq.u; else if (!st.uInit && /^[QHY]$/.test(Q.u0())) st.u = Q.u0(); // 주소의 단위
+      st.uInit = 1;
       if (hq.s && sggOf(hq.s)) st.sgg = hq.s;
       else if (wantSd && wantSd !== sidoOf(st.sgg)) {
         var f0 = SUM.sgg.filter(function (x) { return x.sido === wantSd; })[0];
@@ -898,9 +931,9 @@
       holder.textContent = '';
       draw(holder, F, t, nm, code);
       if (Q) Q.ghost(qKey(), holder, function (g) { var c2 = st.sgg, F2 = GOT[c2 + '/' + t]; if (F2) draw(g, F2, t, full(c2), c2); },
-        function (v) { var sv = { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range }; SCRQ = sv; if (v.s && sggOf(v.s)) st.sgg = v.s;
+        function (v) { var sv = { sgg: st.sgg, y0: st.y0, y1: st.y1, m0: st.m0, m1: st.m1, range: st.range, u: st.u }; SCRQ = sv; if (v.s && sggOf(v.s)) st.sgg = v.s; if (v.u != null) st.u = v.u === 'M' ? '' : v.u;
           if (v.per) { var pm = /^p(\d+)$/.exec(v.per); st.y0 = st.y1 = null; if (pm) { st.range = +pm[1]; st.m0 = st.m1 = null; } else { var ab = v.per.split('-'); st.m0 = ab[0]; st.m1 = ab[1]; } }
-          return function () { st.sgg = sv.sgg; st.y0 = sv.y0; st.y1 = sv.y1; st.m0 = sv.m0; st.m1 = sv.m1; st.range = sv.range; SCRQ = null; }; });
+          return function () { st.sgg = sv.sgg; st.y0 = sv.y0; st.y1 = sv.y1; st.m0 = sv.m0; st.m1 = sv.m1; st.range = sv.range; st.u = sv.u; SCRQ = null; }; });
     }, function () { holder.textContent = ''; holder.appendChild(el('p', 'note', nm + ' 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
   }
   function failNote(t) {
