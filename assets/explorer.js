@@ -338,7 +338,7 @@
     var all = []; L.forEach(function (s) { s.pts.forEach(function (p) { all.push(p.v); }); });
     if (!all.length) { box.appendChild(el('p', 'note', '고른 기간에는 그릴 값이 없습니다.')); return; }
     var w = wOf(box), narrow = w < 520, h = o.h || (narrow ? 230 : 290), top = 14, bot = 26;
-    var Y0 = yScale(all, o, narrow), sd = L[0].d;
+    var Y0 = yScale(all, o, narrow);
     var o0 = Infinity, o1 = -Infinity; L.forEach(function (s) { s.pts.forEach(function (p) { o0 = Math.min(o0, p.o); o1 = Math.max(o1, p.o); }); });
     var showEnds = o.ends !== false && !narrow && L.length <= 4;
     var endLab = L.map(function (s) { var n = s.pts.length; return n ? s.short + ' ' + vt(s.pts[n - 1].v, s) : ''; });
@@ -754,7 +754,7 @@
     if (us.length > 1) { var s = el('select', 'ec-sel'); s.setAttribute('aria-label', '시점 단위(월·분기·반기·연)'); us.forEach(function (u) { var o = new Option(UN[u], u); if (u === r.U) o.selected = true; s.appendChild(o); }); s.addEventListener('change', function () { st.u = s.value; st.p = ''; st.t = ''; st.k = ''; sync(); redraw(); }); uw.appendChild(s); }
     else uw.appendChild(el('span', 'ex-one', UN[r.U] + (specs.some(function (sp) { return BY[sp.d].rule === 'none'; }) ? '(중위값은 묶지 않음)' : '')));
     var xw = labeled(row, '값 변환');
-    chips(xw, ['raw', 'yoy', 'idx', 'cum', 'share'].map(function (x) { return [x, XN[x]]; }), r.x === st.x ? st.x : st.x, function (x) { st.x = x; st.k = ''; sync(); redraw(); }, '값 변환', function (x) { return xOk(x, specs) ? '' : xWhy(x); });
+    chips(xw, ['raw', 'yoy', 'idx', 'cum', 'share'].map(function (x) { return [x, XN[x]]; }), st.x, function (x) { st.x = x; st.k = ''; sync(); redraw(); }, '값 변환', function (x) { return xOk(x, specs) ? '' : xWhy(x); });
     if (r.x === 'idx' && r.base) {
       var kw = labeled(row, '기준 시점'), ks = el('select', 'ec-sel'); ks.setAttribute('aria-label', '지수 기준 시점(=100)');
       r.KR.forEach(function (k) { if (r.ser.every(function (s) { return s.none || s.pts.some(function (p) { return p.k === k; }); })) { var o = new Option(kLab(k), k); if (k === r.base) o.selected = true; ks.appendChild(o); } });
@@ -988,7 +988,7 @@
     GBX.reportButton(B.rep, '이 그래프를 보고서로 저장(한글, 그래프·해설 포함)', function () {
       var c = LAST && LAST.card; if (!c || !c.isConnected) throw new Error('그래프를 먼저 그려 주세요.');
       return GBX.pageReport({ title: '데이터 탐색기: ' + LAST.title, sub: c.querySelector('.sub') ? c.querySelector('.sub').textContent : '', root: B.build,
-        lead: [{ h: '그래프 읽기', lines: LAST.lines, src: c._rep ? c._rep.src : '' }], figH: '그래프', notes: Array.prototype.slice.call(c.querySelectorAll('.ex-note span')).map(function (x) { return x.textContent; }) });
+        figH: '그래프와 그래프 읽기', notes: Array.prototype.slice.call(c.querySelectorAll('.ex-note span')).map(function (x) { return x.textContent; }) });
     });
   }
 
@@ -997,8 +997,9 @@
     root = document.getElementById('explorer-root'); if (!root) return;
     var q = Q.hq(param || '');
     loadCat().then(function () {
-      if (q.s != null) fromHash(q);
+      var fromQ = q.s != null; if (fromQ) fromHash(q);
       renderAll();
+      if (fromQ && window.scrollY > 0 && st.s.length) requestAnimationFrame(function () { Q.scrollTo(B.build); }); // 같은 화면에서 질문 카드를 누르면 그래프로
       document.title = '데이터 탐색기 · 박종혁의 지역산업·공간정보 스마트 분석';
     }).catch(function (e) { root.textContent = ''; root.appendChild(el('p', 'note', '자료 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요. (' + e.message + ')')); });
   }
