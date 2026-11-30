@@ -164,17 +164,19 @@
   function shareMode(list) { return list.every(function (sp) { return BY[sp.d].sub; }) ? 'tot' : 'sel'; }
   function xOk(x, list) {
     if (!list.length) return false;
+    if ((x === 'yoy' || x === 'idx' || x === 'cum') && list.every(function (sp) { var p = BY[sp.d].p; return p[0] === p[1]; })) return false; // 한 시점 자료는 시점끼리 견주는 변환이 없다
     if (x === 'idx') return list.every(function (sp) { return canIdx(BY[sp.d]); });
     if (x === 'cum') return list.every(function (sp) { return canCum(BY[sp.d]); });
     if (x === 'share') return canShare(list) && (shareMode(list) === 'tot' || list.length >= 2);
     return true;
   }
   function xWhy(x) {
+    if ((x === 'yoy' || x === 'idx' || x === 'cum') && st.s.length && st.s.every(function (sp) { var p = BY[sp.d].p; return p[0] === p[1]; })) return '한 시점 자료라 시점끼리 견주는 변환은 없음';
     return x === 'idx' ? '건수·금액·가격·지수 계열만 지수로 바꿈(비율·심리지수 제외)' : x === 'cum' ? '거래량·금액처럼 더할 수 있는 계열과 변동률만 누적' : x === 'share' ? '단위가 같은 건수·금액 계열끼리(업종·품목 자료는 전체 대비)' : '';
   }
   function unitsOf(list) { // 고를 수 있는 단위: 가장 긴 자료 단위부터 연까지(중위값 계열이 있으면 그 단위만)
     var mx = 0; list.forEach(function (sp) { mx = Math.max(mx, UO.indexOf(BY[sp.d].f)); });
-    if (list.some(function (sp) { return BY[sp.d].rule === 'none'; })) return [UO[mx]];
+    if (list.some(function (sp) { return BY[sp.d].rule === 'none'; }) || list.every(function (sp) { var p = BY[sp.d].p; return p[0] === p[1]; })) return [UO[mx]];
     return UO.slice(mx).split('');
   }
   function unitOf(list) { var L = unitsOf(list); return L.indexOf(st.u) >= 0 ? st.u : L[0]; }

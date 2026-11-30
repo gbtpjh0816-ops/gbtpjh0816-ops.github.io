@@ -501,6 +501,8 @@ def share_mode(specs):
 def x_ok(x, specs):
     if not specs:
         return False
+    if x in ("yoy", "idx", "cum") and all(BY[sp["d"]]["p"][0] == BY[sp["d"]]["p"][1] for sp in specs):
+        return False
     if x == "idx":
         return all(can_idx(BY[sp["d"]]) for sp in specs)
     if x == "cum":
@@ -512,7 +514,7 @@ def x_ok(x, specs):
 
 def units_of(specs):
     mx = max(UO.index(BY[sp["d"]]["f"]) for sp in specs)
-    if any(BY[sp["d"]]["rule"] == "none" for sp in specs):
+    if any(BY[sp["d"]]["rule"] == "none" for sp in specs) or all(BY[sp["d"]]["p"][0] == BY[sp["d"]]["p"][1] for sp in specs):
         return [UO[mx]]
     return list(UO[mx:])
 
