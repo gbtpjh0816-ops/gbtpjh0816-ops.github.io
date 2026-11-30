@@ -1022,6 +1022,8 @@
           if (e.key !== 'Enter' || e.isComposing || !t || t.tagName !== 'INPUT' || !/^(text|number|search|tel|)$/.test(t.type || '')) return;
           e.preventDefault(); setTimeout(function () { var bb = BARS[key]; if (bb && bb.row === rowEl) bb._run(); }, 0);
         });
+        var re = function () { var bb = BARS[key]; if (bb && bb.row === rowEl) say(bb); }; // 조건을 바꾸면 지난 조회 안내는 맞지 않으므로 감춘다
+        rowEl.addEventListener('input', re); rowEl.addEventListener('change', re);
       }
       say(b);
       return { btn: btn, st: stEl, run: run };

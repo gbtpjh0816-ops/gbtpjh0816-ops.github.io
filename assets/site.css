@@ -2181,6 +2181,14 @@ mark.sf-hl { background: color-mix(in srgb, var(--ochre) 30%, transparent); colo
 .q-st { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; font-size: 0.88rem; font-weight: 600; color: var(--ink); line-height: 1.45; }
 .q-st .q-ok { width: 17px; height: 17px; flex: none; color: var(--nav-act-ink); background: var(--accent); border-radius: 50%; padding: 2px; }
 .rx-pick + .q-st { margin: 10px 2px 0; }
+.ec-cond { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ec-cond > .ec-reg, .ec-cond > .ec-bar-top { margin: 0; }
+.ec-cond .q-st { margin: 2px 0 0; }
+.ec-cond .ec-bar-top > .q-go { margin-left: auto; }
+.ec-kwrap { display: grid; gap: 10px; }
+.ec-calc-f > .q-go { justify-self: start; margin-left: calc(4.5em + 10px); }
+.ec-hero-t > .qc { margin: 2px 0 4px; }
+@media (max-width: 560px) { .ec-cond { padding: 12px; } .ec-calc-f > .q-go { margin-left: 0; justify-self: stretch; } }
 @media (max-width: 560px) {
   .q-row > .q-go { flex: 1 1 100%; width: 100%; margin-left: 0; min-height: 46px; font-size: 1rem; }
 }

@@ -343,6 +343,53 @@
     return g;
   }
 
+  /* ── 조회(assets/site.js GBQ): 화면 조건 줄의 「조회」와 카드(세부 항목)별 조건 ── */
+  var Q = window.GBQ, SCR = null;
+  function fullNm(r) { return r === '전남광주' ? '전남광주통합특별시' : r === '전국' ? '전국' : Q ? Q.full(r) : r; }
+  function effY(yy, s) { // 기간 조건 → [시작 연도, 끝 연도](그래프에 보이는 해)
+    s = s || st;
+    if (s.y0 != null) return [s.y0, s.y1];
+    return [s.range ? Math.max(yy[0], yy[1] - Math.round(s.range / 12) + 1) : yy[0], yy[1]];
+  }
+  function perLab(yy) { var e = effY(yy); return st.y0 != null ? Q.span(e[0], e[1]) : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + Q.span(e[0], e[1]) + ')'; }
+  function withQ(key, id, fn) { // 카드 하나를 그 카드에서 고른 조건(지역·기간·조사 연도)으로 그린다
+    var o = Q && Q.ovOf(key, id), s = { range: st.range, y0: st.y0, y1: st.y1, reg: st.reg, hyr: st.hyr };
+    SCR = s;
+    if (o) { if (o.y0 != null) { st.y0 = +o.y0; st.y1 = +(o.y1 == null ? o.y0 : o.y1); } if (o.reg) st.reg = o.reg; if (o.hyr) st.hyr = o.hyr; }
+    try { return fn(o || {}); } finally { st.range = s.range; st.y0 = s.y0; st.y1 = s.y1; st.reg = s.reg; st.hyr = s.hyr; SCR = null; }
+  }
+  function qre() { var y = window.scrollY; show(cur); window.scrollTo(0, y); }
+  /* 카드 조건 띠: o {yy:[첫 해, 끝 해](기간을 고를 때), regs:[[값, 이름]](지역을 고를 때), lab:[앞, 뒤 문구], extra:[필드], note} */
+  function cardQ(c, key, id, o) {
+    if (!Q || !c) return;
+    var scr = SCR || st, f = [], base = {}, parts = [];
+    if (o.regs) { f.push({ k: 'reg', label: '지역', opts: o.regs, v: st.reg }); base.reg = scr.reg; parts.push(o.regLab || fullNm(st.reg)); }
+    (o.pre || []).forEach(function (x) { parts.push(x); });
+    if (o.yy) {
+      var e = effY(o.yy), eb = effY(o.yy, scr), ys = Q.years(o.yy[0], o.yy[1]);
+      f.push({ k: 'y0', label: '기간', opts: ys, v: e[0], lo: 'y1', aria: '시작 연도' }); f.push({ k: 'y1', opts: ys, v: e[1], hi: 'y0', join: true, aria: '끝 연도' });
+      base.y0 = String(eb[0]); base.y1 = String(eb[1]); parts.push(perLab(o.yy));
+    }
+    (o.extra || []).forEach(function (x) { f.push(x); base[x.k] = x.base; });
+    (o.post || []).forEach(function (x) { parts.push(x); });
+    Q.card(c, { key: key, id: id, title: o.title, fields: f, base: base, label: Q.lab.apply(null, parts), note: o.note, after: o.after, redraw: qre });
+  }
+  function regOpts(list) { return list.map(function (r) { return [r, fullNm(r)]; }); }
+  function econHash(tab) { if (Q) Q.hset('econ' + (tab ? '/' + tab : ''), { r: Q.code(st.reg) || st.reg }); }
+  var regInit = false;
+  function regFromHash(raw) { // 주소의 r=(시도 코드나 이름) → 이 메뉴의 지역. 주소에 없으면 다른 메뉴에서 고른 시도를 이어 쓴다
+    if (!Q) return;
+    var q = Q.hq(raw), r = q.r ? (Q.code(q.r) ? Q.short(q.r) : q.r) : '';
+    if (!r && !regInit) { var g = Q.reg.get(); if (g && g !== '00') r = Q.short(g); }
+    regInit = true;
+    if (r && D && D.reg.hh_loan.regions[r] && r !== '전국') st.reg = r;
+  }
+  function condBar(body, key, rows, describe) { // 화면 조건 묶음(지역·기간) + 끝에 「조회」
+    var w = el('div', 'ec-cond'); rows.forEach(function (r) { if (r) w.appendChild(r); }); body.appendChild(w);
+    if (Q) Q.bar(rows[rows.length - 1], { key: key, apply: function () { if (Q.code(st.reg)) Q.reg.set(st.reg); qre(); }, describe: describe });
+    return w;
+  }
+
   /* ── 소비자물가 품목(따로 불러옴) ───────── */
   var CI = null, ciLoading = null;
   function loadItems() {
@@ -514,15 +561,20 @@
     if (lcc) { var c12 = at(cc, tOf(mi(lcc.t) - 12)); kpi(grid, { label: '소비자심리지수', when: ym(lcc.t), value: fmt(lcc.v, 1), unit: '', dir: c12 == null ? 0 : lcc.v - c12, delta: '기준 100 · 1년 전 ' + fmt(c12, 1), s: cc, cls: 'a', src: '100보다 크면 낙관' }); }
     hero.appendChild(grid);
     body.appendChild(hero);
+    cardQ(ht, 'econ', 'kpi', { pre: ['전국', '지표마다 최근 공표 달'], after: ht.querySelector(':scope > h3'), note: '이 화면의 지표는 전국 자료입니다. 시도별 자료는 「지역 경기·금융」과 「지역 물가」에 있습니다' + (st.reg && st.reg !== '전국' ? '(' + fullNm(st.reg) + ' 포함)' : '') });
 
     var bar = el('div', 'ec-bar-top'); body.appendChild(bar);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
     function draw() {
       cards.textContent = ''; bar.textContent = '';
       bar.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(bar, draw);
+      if (Q) Q.bar(bar, { key: 'econ', apply: qre, describe: function () { return '전국 · ' + perLab(spanYears()); } });
+      var NAT = '이 자료는 전국 단위로만 공표됩니다';
 
+      withQ('econ', 'c1', function () {
       // 물가와 금리
       var c1 = card(cards, '물가와 기준금리', '소비자물가 상승률(1년 전 같은 달 대비)과 한국은행 기준금리. 점선은 물가안정목표 2%입니다.', true);
+      cardQ(c1, 'econ', 'c1', { yy: spanYears([cy, rate]), pre: ['전국'], note: '전국 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 소비자물가는 「지역 물가」에 있습니다(기준금리는 전국 단일 값)' });
       legend(c1, [['소비자물가 상승률', 'a'], ['기준금리', 'b']]);
       tchart(chartBox(c1), [{ name: '물가 상승률', t: cy.t, v: cy.v, cls: 'a', td: 1 }, { name: '기준금리', t: rate.t, v: rate.v, cls: 'b', step: true, td: 2 }], P({ unit: '%', td: 2, ref: [{ v: 2, label: '물가안정목표 2%' }], aria: '소비자물가 상승률과 기준금리 추이' }));
       tableView(c1, ['월', '물가 상승률', '기준금리'], recentRows([cy, rate], 13, 2, '%'));
@@ -536,27 +588,31 @@
         if (lc && rm != null) { var g = Math.round((rm - lc.v) * 10) / 10; L.push(ym(lc.t) + ' 기준금리(' + fmt(rm, 2) + '%)는 물가 상승률(' + fmt(lc.v, 1) + '%)보다 ' + (g === 0 ? '높지도 낮지도 않음' : fmt(Math.abs(g), 1) + '%p ' + (g > 0 ? '높음' : '낮음'))); }
         read(c1, L);
       })();
-
+      });
+      withQ('econ', 'c2', function () {
       // 품목별 물가: 품목 전체(소비자물가 품목 자료)를 찾거나 분류로 골라 전체 물가와 비교
       var c2 = card(cards, '품목별 물가', '소비자물가를 이루는 품목을 이름으로 찾거나 분류를 눌러 고르면, 전체 물가와 1년 전 대비 상승률을 나란히 봅니다.', true);
+      cardQ(c2, 'econ', 'c2', { yy: spanYears([cy]), pre: ['전국'], note: '전국 품목 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 품목 물가는 「지역 물가」에 있습니다' });
       var itemBox = el('div', 'ec-item'); c2.appendChild(itemBox);
       itemBox.appendChild(el('p', 'note', '품목 자료를 불러오는 중입니다.'));
       src(c2, SRC + ' 「소비자물가지수」(901Y009, 품목별, 2020=100). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산. 가중치는 소비자 지출에서 그 품목이 차지하는 몫(1,000분비)입니다.');
       csvBtn(c2, '품목별_소비자물가_한국은행', ['시점', '총지수(2020=100)', '총지수 상승률(%)', '고른 품목', '고른 품목 지수(2020=100)', '고른 품목 상승률(%)'], function () {
         return loadItems().then(function () { var it = CI.by[st.item] || CI.by['A'], iy = yoy(it); return csvRows([cpi, cy, it, iy]).map(function (r) { return r.slice(0, 3).concat([it.n], r.slice(3)); }); });
       });
-      loadItems().then(function () { itemView(itemBox, cy, draw); }, function () {
+      loadItems().then(function () { withQ('econ', 'c2', function () { itemView(itemBox, cy, draw); }); }, function () { withQ('econ', 'c2', function () {
         itemBox.textContent = '';
         var CPIS = [['cpi_A', '식료품·비주류음료'], ['cpi_D', '주거·수도·전기·연료'], ['cpi_G', '교통'], ['cpi_K', '음식·숙박']].filter(function (x) { return N(x[0]); });
         chips(itemBox, CPIS, st.cpi, function (v) { st.cpi = v; draw(); }, '품목');
         var pick = CPIS.filter(function (x) { return x[0] === st.cpi; })[0] || CPIS[0], py = yoy(N(pick[0]));
         legend(itemBox, [['전체(총지수)', 'b'], [pick[1], 'a']]);
         tchart(chartBox(itemBox), [{ name: '전체', t: cy.t, v: cy.v, cls: 'b' }, { name: pick[1], t: py.t, v: py.v, cls: 'a' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: '품목별 소비자물가 상승률' }));
+      }); });
       });
-
+      withQ('econ', 'c3', function () {
       // 물가 단계
       var ppy = yoy(N('ppi')), mpy = yoy(N('mpi'));
       var c3 = card(cards, '물가가 전해지는 길', '수입물가(원화 기준) → 생산자물가 → 소비자물가 순으로 1년 전 대비 상승률을 겹쳐 봅니다.');
+      cardQ(c3, 'econ', 'c3', { yy: spanYears([N('mpi'), N('ppi'), cy]), pre: ['전국'], note: '수입물가·생산자물가는 전국 단위로만 공표됩니다' });
       legend(c3, [['수입물가', 'k', 1], ['생산자물가', 'b'], ['소비자물가', 'a']]);
       tchart(chartBox(c3), [{ name: '수입', t: mpy.t, v: mpy.v, cls: 'k', dash: true }, { name: '생산자', t: ppy.t, v: ppy.v, cls: 'b' }, { name: '소비자', t: cy.t, v: cy.v, cls: 'a' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: '수입·생산자·소비자 물가 상승률' }));
       src(c3, SRC + ' 「수입물가지수」(401Y015, 원화기준), 「생산자물가지수」(404Y014), 「소비자물가지수」(901Y009)');
@@ -573,9 +629,11 @@
         if (now.length === 3) L.push('세 단계 가운데 상승률이 가장 높은 것은 ' + top[0]);
         read(c3, L);
       })();
-
+      });
+      withQ('econ', 'c4', function () {
       // 수출입
       var c4 = card(cards, '수출과 수입', '통관 기준 월별 금액(억 달러)입니다.', true);
+      cardQ(c4, 'econ', 'c4', { yy: spanYears([ex, im]), pre: ['전국'], note: '전국 통관 자료입니다. 시도별 수출 품목은 「지역통계 분석」의 수출 항목에 있습니다' });
       legend(c4, [['수출', 'a'], ['수입', 'b']]);
       var exE = { t: ex.t, v: ex.v.map(function (x) { return x / 100000; }) }, imE = { t: im.t, v: im.v.map(function (x) { return x / 100000; }) };
       tchart(chartBox(c4), [{ name: '수출', t: exE.t, v: exE.v, cls: 'a', }, { name: '수입', t: imE.t, v: imE.v, cls: 'b' }], P({ unit: '억 달러', td: 0, tdy: 0, aria: '수출과 수입 금액' }));
@@ -599,9 +657,11 @@
         }
         read(c4, L);
       })();
-
+      });
+      withQ('econ', 'c5', function () {
       // 환율
       var c5 = card(cards, '주요 통화 환율', '월평균 매매기준율. 통화마다 단위가 달라 따로 그렸습니다.', true);
+      cardQ(c5, 'econ', 'c5', { yy: spanYears([N('fx_0000001'), N('fx_0000053'), N('fx_0000002'), N('fx_0000003')]), pre: ['전국'], note: NAT + '(지역 구분 없음)' });
       var fxg = el('div', 'ec-fx'); c5.appendChild(fxg);
       [['fx_0000001', '원/미국 달러', 1], ['fx_0000053', '원/중국 위안', 2], ['fx_0000002', '원/일본 엔(100엔)', 1], ['fx_0000003', '원/유로', 1]].forEach(function (f) {
         var s = N(f[0]); if (!s) return;
@@ -627,12 +687,14 @@
         if (oth.length) L.push('1년 전 대비 다른 통화의 원화 환율 변화: ' + oth.join(', ') + '(+는 원화 가치 하락)');
         read(c5, L);
       })();
-
+      });
+      withQ('econ', 'c9', function () {
       // 국제 원자재 가격: 한국은행 「국제상품가격」(902Y003)에 있는 품목 전부를 단추로, 고른 품목마다 그래프 한 칸
       var CMS = cmKeys();
       if (CMS.length) {
         if (!st.cm) st.cm = ['cm_040101', 'cm_010102', 'cm_010103', 'cm_010101'].filter(function (k) { return N(k); });
         var c9 = card(cards, '국제 원자재 가격', '금·원유 등 국제 상품의 달러 표시 월별 가격입니다. 품목 단추를 누르면 그래프를 더하거나 뺍니다(단위는 품목마다 다름).', true);
+      cardQ(c9, 'econ', 'c9', { yy: spanYears((st.cm || []).map(N)), pre: ['전국'], note: '국제 시장 가격이라 지역 구분이 없습니다' });
         var cg = el('div', 'ec-chips'); cg.setAttribute('role', 'group'); cg.setAttribute('aria-label', '원자재 품목');
         CMS.forEach(function (k) {
           var on = st.cm.indexOf(k) >= 0, b = el('button', 'ec-chip', cmName(k)); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -669,10 +731,12 @@
           read(c9, L);
         })();
       }
-
+      });
+      withQ('econ', 'c8', function () {
       // 주가지수(코스피·코스닥은 기준이 달라 따로 그린다)
       if (N('kospi') || N('kosdaq')) {
         var c8 = card(cards, '주가지수', '월말 종가입니다. 두 지수는 기준값이 달라 따로 그렸습니다.', true);
+      cardQ(c8, 'econ', 'c8', { yy: spanYears([N('kospi'), N('kosdaq')]), pre: ['전국'], note: NAT + '(지역 구분 없음)' });
         var sx = el('div', 'ec-fx'); c8.appendChild(sx);
         [['kospi', '코스피', '1980.1.4 = 100'], ['kosdaq', '코스닥', '1996.7.1 = 1,000']].forEach(function (f) {
           var s = N(f[0]); if (!s) return;
@@ -697,9 +761,11 @@
           read(c8, L);
         })();
       }
-
+      });
+      withQ('econ', 'c6', function () {
       // 심리
       var c6 = card(cards, '경제 심리', '100보다 크면 경기를 좋게 보는 응답이 장기 평균보다 많다는 뜻입니다.');
+      cardQ(c6, 'econ', 'c6', { yy: spanYears([esi, cc]), pre: ['전국'], note: '경제심리지수는 전국 단위로만 공표됩니다' });
       legend(c6, [['경제심리지수', 'b'], ['소비자심리지수', 'a']]);
       tchart(chartBox(c6), [{ name: '경제심리', t: esi.t, v: esi.v, cls: 'b' }, { name: '소비자심리', t: cc.t, v: cc.v, cls: 'a' }], P({ td: 1, ref: [{ v: 100, label: '기준 100' }], aria: '경제심리지수와 소비자심리지수' }));
       src(c6, SRC + ' 「경제심리지수」(513Y001, 순환변동치), 「소비자심리지수」(511Y002)');
@@ -710,8 +776,10 @@
         if (cl) { var g = Math.round((cl.v - 100) * 10) / 10; L.push(ym(cl.t) + ' 소비자심리지수는 ' + RO(fmt(cl.v, 1)) + ' 기준값(100)을 ' + (g === 0 ? '그대로 유지' : fmt(Math.abs(g), 1) + 'p ' + (g > 0 ? '웃돎' : '밑돎')) + (c12 != null ? ', 1년 전(' + fmt(c12, 1) + ')보다 ' + fmt(Math.abs(cl.v - c12), 1) + 'p ' + (cl.v >= c12 ? '상승' : '하락') : '')); }
         read(c6, L);
       })();
-
+      });
+      withQ('econ', 'c7', function () {
       var c7 = card(cards, '기업이 본 경기(BSI)', '업황 실적 기업경기실사지수. 100보다 낮으면 "나쁘다"는 기업이 "좋다"는 기업보다 많습니다.');
+      cardQ(c7, 'econ', 'c7', { yy: spanYears([N('bsi_C0000'), N('bsi_Y9900')]), pre: ['전국'], note: '전국 자료입니다. 시도별 업황 BSI는 「지역 경기·금융」의 경기 날씨 지도에 있습니다' });
       legend(c7, [['제조업', 'a'], ['비제조업', 'b']]);
       var bm = N('bsi_C0000'), bs = N('bsi_Y9900');
       tchart(chartBox(c7), [{ name: '제조업', t: bm.t, v: bm.v, cls: 'a' }, { name: '비제조업', t: bs.t, v: bs.v, cls: 'b' }], P({ td: 0, tdy: 0, ref: [{ v: 100, label: '기준 100' }], aria: '제조업과 비제조업 업황 BSI' }));
@@ -723,6 +791,7 @@
         if (a && b && a.t === b.t) L.push(ym(b.t) + ' 비제조업 업황 BSI는 ' + RO(fmt(b.v, 0)) + ' 제조업보다 ' + (Math.round(b.v) === Math.round(a.v) ? '높지도 낮지도 않음' : fmt(Math.abs(Math.round(b.v) - Math.round(a.v)), 0) + 'p ' + (b.v > a.v ? '높음' : '낮음')));
         read(c7, L);
       })();
+      });
     }
     draw();
     if (window.GBX && GBX.reportButton) GBX.reportButton(body, '이 화면을 보고서로 저장(한글, 그래프·해설 포함)', function () {
@@ -781,11 +850,33 @@
       var base = mean(s.v.filter(function (x, i) { return s.t[i] >= '201501' && s.t[i] < l.t; })), d = l.v - base, p12 = at(s, tOf(mi(l.t) - 12));
       return { r: r, v: l.v, t: l.t, lag: l.t !== latest, base: base, d: d, p12: p12, wx: wxOf(d) };
     }
+    // 지역 고르기 + 그래프 기간 + 조회(화면 맨 위)
+    var regs = Object.keys(D.reg.hh_loan.regions).filter(function (r) { return r !== '전국'; });
+    if (regs.indexOf(st.reg) < 0) st.reg = regs.indexOf('경북') >= 0 ? '경북' : regs[0];
+    var R0 = st.reg, nm0 = FULL[R0] || R0;
+    var pick = el('div', 'ec-reg');
+    pick.appendChild(el('span', 'ec-bar-l', '지역'));
+    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
+    regs.forEach(function (r) { var o = el('option', null, fullNm(r)); o.value = r; if (r === st.reg) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', function () { st.reg = sel.value; if (Q) Q.reg.set(st.reg); show('region'); });
+    pick.appendChild(sel);
+    (function () { // 아래 지표 카드 다섯 개의 바탕 자료(고른 지역과 전국)
+      var nmR = nm0, K = [['hh_loan', '가계대출 잔액(예금은행, 십억 원)'], ['dq_hh', '가계대출 연체율(%)'], ['dq_sme', '중소기업대출 연체율(%)'], ['land', '지가변동률(전월 대비, %)'], ['unsold', '미분양 주택(호)']].filter(function (k) { return D.reg[k[0]]; });
+      var w = el('span', 'ec-hero-dl ec-reg-dl'); w.appendChild(el('span', null, nmR + '·전국 지표 5개 자료')); pick.appendChild(w);
+      csvBtn(w, nmR + '_전국_지역금융_지표_한국은행', ['시점'].concat(K.map(function (k) { return nmR + ' ' + k[1]; }), K.map(function (k) { return '전국 ' + k[1]; })), function () {
+        return csvRows(K.map(function (k) { return R(k[0], R0); }).concat(K.map(function (k) { return R(k[0], '전국'); })));
+      });
+    })();
+    var yyR = spanYears([R('hh_loan', R0), R('hh_loan', '전국'), R(st.dq, R0), R(st.dq, '전국')]);
+    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }, yyR);
+    condBar(body, 'econ-region', [pick, pb], function () { return Q.lab(fullNm(st.reg), perLab(yyR)); });
+
     // 경기 날씨 지도
     var hero = el('section', 'ec-hero ec-hero-wx');
+    withQ('econ-region', 'map', function () {
     var ht = el('div', 'ec-hero-t');
     ht.appendChild(el('p', 'ec-eyebrow', '지역 경기 날씨 · ' + ym(latest) + ' 기준(일부 지역은 공표가 한두 달 늦음)'));
-    ht.appendChild(el('h3', null, '기업이 느끼는 지역 경기를 날씨로'));
+    var hh3 = el('h3', null, '기업이 느끼는 지역 경기를 날씨로'); ht.appendChild(hh3);
     ht.appendChild(el('p', 'ec-hero-p', '한국은행 지역본부가 조사한 업황 기업경기실사지수(BSI)를 그 지역의 평소 수준(2015년 이후 평균)과 비교했습니다. 평소보다 8 이상 높으면 맑음, 8 이상 낮으면 비입니다.'));
     chips(ht, [['bsi_m', '제조업'], ['bsi_s', '비제조업']], st.bsi, function (v) { st.bsi = v; show('region'); }, '업종');
     var lg = el('div', 'ec-wx-lg');
@@ -798,6 +889,7 @@
       csvBtn(hdl, '지역_업황_BSI_한국은행', ['시점'].concat(lab), function () { return csvRows(rs); });
     })();
     hero.appendChild(ht);
+    cardQ(ht, 'econ-region', 'map', { regs: regOpts(regs), regLab: fullNm(st.reg) + ' 강조', post: [st.bsi === 'bsi_m' ? '제조업' : '비제조업', ym(latest) + ' 기준'], after: hh3, title: '경기 날씨 지도' });
     var map = el('div', 'ec-tiles'); map.setAttribute('role', 'list');
     Object.keys(TILE).forEach(function (r) {
       var p = TILE[r], row = wxRow(r), b = el('div', 'ec-tile' + (row ? ' wx-' + row.wx.k : ' none') + (r === st.reg ? ' sel' : ''));
@@ -839,41 +931,30 @@
       if (lag.length) L.push('공표가 늦은 곳은 그 지역의 최신 달 값을 씀: ' + lag.join(', '));
       if (window.GBR) GBR.box(hero, L, { title: '지도 읽기' });
     })();
+    });
     body.appendChild(hero);
 
-    // 지역 고르기
-    var regs = Object.keys(D.reg.hh_loan.regions).filter(function (r) { return r !== '전국'; });
-    var pick = el('div', 'ec-reg');
-    pick.appendChild(el('span', 'ec-bar-l', '지역'));
-    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
-    regs.forEach(function (r) { var o = el('option', null, FULL[r] || r); o.value = r; if (r === st.reg) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { st.reg = sel.value; show('region'); });
-    pick.appendChild(sel);
-    body.appendChild(pick);
-    var R0 = st.reg;
-    (function () { // 아래 지표 카드 다섯 개의 바탕 자료(고른 지역과 전국)
-      var nmR = FULL[R0] || R0, K = [['hh_loan', '가계대출 잔액(예금은행, 십억 원)'], ['dq_hh', '가계대출 연체율(%)'], ['dq_sme', '중소기업대출 연체율(%)'], ['land', '지가변동률(전월 대비, %)'], ['unsold', '미분양 주택(호)']].filter(function (k) { return D.reg[k[0]]; });
-      var w = el('span', 'ec-hero-dl ec-reg-dl'); w.appendChild(el('span', null, nmR + '·전국 지표 5개 자료')); pick.appendChild(w);
-      csvBtn(w, nmR + '_전국_지역금융_지표_한국은행', ['시점'].concat(K.map(function (k) { return nmR + ' ' + k[1]; }), K.map(function (k) { return '전국 ' + k[1]; })), function () {
-        return csvRows(K.map(function (k) { return R(k[0], R0); }).concat(K.map(function (k) { return R(k[0], '전국'); })));
-      });
-    })();
-
     // 지역 금융 지표 카드
-    var grid = el('div', 'ec-kpis ec-kpis-reg');
+    var kw = el('div', 'ec-kwrap'), grid = el('div', 'ec-kpis ec-kpis-reg'); kw.appendChild(grid);
+    withQ('econ-region', 'kpi', function () {
+    var R0 = st.reg;
     var hh = R('hh_loan', R0), hl = last(hh), hy = yoy(hh), lo = R('loan', R0), dqh = R('dq_hh', R0), dqs = R('dq_sme', R0), land = R('land', R0), un = R('unsold', R0);
     if (hl) kpi(grid, { label: '가계대출 잔액', when: ym(hl.t), value: fmt(hl.v / 1000, 1), unit: '조 원', dir: last(hy) ? last(hy).v : 0, delta: last(hy) ? '1년 전보다 ' + sg(last(hy).v, 1) + '%' : '–', s: hh, cls: 'b', src: '예금은행' });
     if (dqh) { var a = last(dqh), a12 = at(dqh, tOf(mi(a.t) - 12)); kpi(grid, { label: '가계대출 연체율', when: ym(a.t), value: fmt(a.v, 2), unit: '%', dir: a12 == null ? 0 : a.v - a12, delta: a12 == null ? '–' : '1년 전 ' + fmt(a12, 2) + '% → ' + sg(a.v - a12, 2) + '%p', s: dqh, cls: 'a', src: '은행 원화대출 기준' }); }
     if (dqs) { var b = last(dqs), b12 = at(dqs, tOf(mi(b.t) - 12)); kpi(grid, { label: '중소기업대출 연체율', when: ym(b.t), value: fmt(b.v, 2), unit: '%', dir: b12 == null ? 0 : b.v - b12, delta: b12 == null ? '–' : '1년 전 ' + fmt(b12, 2) + '% → ' + sg(b.v - b12, 2) + '%p', s: dqs, cls: 'a', src: '은행 원화대출 기준' }); }
     if (land) { var l12 = sum12(land), ll = last(land); kpi(grid, { label: '땅값(지가) 변동', when: ym(ll.t) + '까지 12개월', value: l12 == null ? '–' : sg(l12, 2), unit: '%', dir: l12 || 0, delta: '최근 한 달 ' + sg(ll.v, 3) + '%', s: land, cls: 'b', src: '월별 지가변동률 누적' }); }
     if (un) { var u = last(un), u12 = at(un, tOf(mi(u.t) - 12)); kpi(grid, { label: '미분양 주택', when: ym(u.t), value: fmt(u.v, 0), unit: '호', dir: u12 == null ? 0 : u.v - u12, delta: u12 == null ? '–' : '1년 전보다 ' + sg(u.v - u12, 0) + '호', s: un, cls: 'a', src: '국토교통부 집계' }); }
-    body.appendChild(grid);
+    cardQ(kw, 'econ-region', 'kpi', { regs: regOpts(regs), post: ['지표마다 최근 공표 달'], title: '지역 금융 지표' });
+    });
+    body.appendChild(kw);
 
-    var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }, spanYears([R('hh_loan', R0), R('hh_loan', '전국'), R(st.dq, R0), R(st.dq, '전국')])); body.appendChild(pb);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
-    var nm = FULL[R0] || R0;
+    var nm = nm0;
     // 연체율 추이(지역 vs 전국)
+    withQ('econ-region', 'c1', function () {
+    var R0 = st.reg, nm = FULL[R0] || R0;
     var c1 = card(cards, nm + ' 은행 연체율', '같은 종류 대출의 전국 연체율과 나란히 봅니다.');
+    cardQ(c1, 'econ-region', 'c1', { regs: regOpts(regs), yy: spanYears([R('dq_hh', R0), R('dq_sme', R0), R('dq_all', R0), R('dq_hh', '전국')]), post: [{ dq_hh: '가계대출', dq_sme: '중소기업대출', dq_all: '원화대출금 전체' }[st.dq]] });
     chips(c1, [['dq_hh', '가계'], ['dq_sme', '중소기업'], ['dq_all', '전체']], st.dq, function (v) { st.dq = v; show('region'); }, '대출 종류');
     legend(c1, [[nm, 'a'], ['전국', 'b']]);
     var s1 = R(st.dq, R0), s0 = R(st.dq, '전국');
@@ -883,9 +964,13 @@
       return csvRows([R('dq_hh', R0), R('dq_sme', R0), R('dq_all', R0), R('dq_hh', '전국'), R('dq_sme', '전국'), R('dq_all', '전국')]);
     });
     if (window.GBR && s1 && s1.t.length) read(c1, GBR.pair({ a: { name: nm + ' ' + ({ dq_hh: '가계대출', dq_sme: '중소기업대출', dq_all: '원화대출금' }[st.dq] || '') + ' 연체율', t: s1.t, v: s1.v }, b: { name: '전국', t: s0.t, v: s0.v }, lab: ym, unit: '%', d: 2, kind: 'rate', stepUnit: '개월', win: { a: win(s1), b: win(s0) }, winLab: winLab() }));
+    });
 
     // 가계대출 증가율 추이
+    withQ('econ-region', 'c2', function () {
+    var R0 = st.reg, nm = FULL[R0] || R0, hh = R('hh_loan', R0), hl = last(hh), hy = yoy(hh);
     var c2 = card(cards, nm + ' 가계대출 증가율', '예금은행 가계대출 잔액의 1년 전 대비 증가율입니다.');
+    cardQ(c2, 'econ-region', 'c2', { regs: regOpts(regs), yy: spanYears([hh, R('hh_loan', '전국')]) });
     legend(c2, [[nm, 'a'], ['전국', 'b']]);
     var g0 = yoy(R('hh_loan', '전국'));
     tchart(chartBox(c2), [{ name: nm, t: hy ? hy.t : [], v: hy ? hy.v : [], cls: 'a' }, { name: '전국', t: g0.t, v: g0.v, cls: 'b' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + ' 가계대출 증가율' }));
@@ -896,8 +981,11 @@
       if (hl) L2.unshift(ym(hl.t) + ' ' + nm + ' 예금은행 가계대출 잔액은 ' + fmt(hl.v / 1000, 1) + '조 원');
       read(c2, L2);
     }
+    });
 
     // 시도 순위
+    withQ('econ-region', 'c3', function () {
+    var R0 = st.reg, nm = FULL[R0] || R0;
     var c3 = card(cards, '17개 시도 비교', '고른 지역은 진하게, 점선은 전국 값입니다.', true);
     var RK = [
       ['hhg', '가계대출 증가율', function (r) { var y = yoy(R('hh_loan', r)); return y && y.t.length ? { v: y.v[y.v.length - 1], t: y.t[y.t.length - 1] } : null; }, function (v) { return sg(v, 1) + '%'; }],
@@ -913,6 +1001,7 @@
     rows = rows.filter(function (r) { return r.t === tmax; }).sort(function (a, b) { return b.v - a.v; });
     var nat = rk[2]('전국');
     c3.appendChild(el('p', 'ec-sub-t', rk[1] + ' · ' + ym(tmax) + ' 기준'));
+    cardQ(c3, 'econ-region', 'c3', { regs: regOpts(regs), regLab: fullNm(R0) + ' 강조', post: [rk[1], ym(tmax) + ' 기준'] });
     hbars(chartBox(c3), rows, { fmt: rk[3], name: rk[1], ref: nat && nat.t === tmax ? { v: nat.v, label: '전국' } : null, aria: '시도별 ' + rk[1] });
     src(c3, SRC + ' · 통합 전 광주·전남과 통합 뒤 전남광주가 함께 있으면 같은 시점 자료만 비교합니다.');
     (function () { // 비교 지표의 바탕 계열을 시도마다 공표 첫 달부터
@@ -926,13 +1015,18 @@
       var dd = /연체율/.test(rk[1]) ? 2 : rk[0] === 'land' ? 2 : rk[0] === 'uns' ? 0 : 1, uu = rk[0] === 'uns' ? '호' : '%';
       read(c3, GBR.rank({ items: rows.map(function (x) { return { name: x.label, v: x.v }; }), focus: nm, unit: uu, d: dd, kind: rk[0] === 'uns' ? 'amount' : 'rate', what: ym(tmax) + ' ' + rk[1], ref: nat && nat.t === tmax ? { name: '전국', v: nat.v } : null }));
     }
+    });
 
     // 가구 자산·부채·소득(연간)
     var A = D.ann, keys = Object.keys(A), pickK = function (re) { return keys.filter(function (k) { return re.test(A[k].name); })[0]; };
     var kInc = pickK(/경상소득/), kAst = pickK(/가구당 자산/), kDebt = pickK(/가구당 부채/), kNet = pickK(/순자산/);
+    withQ('econ-region', 'c4', function () {
+    var R0 = st.reg, nm = FULL[R0] || R0;
+    if (kAst && !A[kAst].regions[R0]) { var cx = card(cards, nm + ' 가구 살림살이', '', true); cardQ(cx, 'econ-region', 'c4', { regs: regOpts(regs), note: '「가계금융복지조사」는 ' + fullNm(R0) + ' 값을 따로 공표하지 않습니다' }); }
     if (kAst && A[kAst].regions[R0]) {
       var c4 = card(cards, nm + ' 가구 살림살이', '가구당 평균 자산·부채·순자산과 한 해 경상소득(만 원)을 전국과 비교합니다.', true);
-      var ry = A[kAst].regions[R0], yr = ry.t[ry.t.length - 1];
+      var ry = A[kAst].regions[R0], ys0 = ry.t.filter(function (t) { return at(A[kAst].regions['전국'], t) != null; }), yr = ys0.indexOf(String(st.hyr)) >= 0 ? String(st.hyr) : ry.t[ry.t.length - 1];
+      cardQ(c4, 'econ-region', 'c4', { regs: regOpts(regs), post: [yr + '년 조사'], extra: [{ k: 'hyr', label: '조사 연도', opts: ys0.slice().reverse().map(function (y) { return [y, y + '년']; }), v: yr, base: String(SCR && SCR.hyr || ry.t[ry.t.length - 1]) }] });
       var tb = el('div', 'ec-hh');
       [[kAst, '자산'], [kDebt, '부채'], [kNet, '순자산'], [kInc, '경상소득(전년도)']].forEach(function (x) {
         if (!x[0]) return;
@@ -968,10 +1062,11 @@
         c4._tbl = { head: ['항목(' + yr + '년 조사)', nm, '전국', '전국 대비'], widths: [3.4, 2.2, 2.2, 1.6], rows: TB };
       })();
     }
+    });
     if (window.GBX && GBX.reportButton) GBX.reportButton(body, '이 화면을 보고서로 저장(한글, 그래프·해설 포함)', function () {
       return GBX.pageReport({ title: nm + ' 지역 경기·금융 동향', sub: '한국은행 경제통계시스템(ECOS) 공표 자료, 그래프 기간 ' + winLab(), root: body,
         lead: [{ h: '지역 경기 날씨(' + (st.bsi === 'bsi_m' ? '제조업' : '비제조업') + ' 업황 BSI)', lines: hero._read || [], src: '한국은행 경제통계시스템(ECOS) 「지역 기업경기실사지수」(512Y019)' }],
-        tables: [regTable(R0, nm)], figH: nm + ' 금융 지표와 해설' });
+        tables: [regTable(st.reg, nm)], figH: nm + ' 금융 지표와 해설' });
     });
   }
 
@@ -1030,6 +1125,8 @@
     }
     [amt, from.ys, from.ms, to.ys, to.ms].forEach(function (x) { x.addEventListener(x.tagName === 'INPUT' ? 'input' : 'change', calc); });
     amt.addEventListener('blur', function () { var a = parseFloat(String(amt.value).replace(/[^0-9.]/g, '')); if (a > 0) amt.value = fmt(a); });
+    if (Q) Q.bar(f, { key: 'econ-calc', apply: function () { var a = parseFloat(String(amt.value).replace(/[^0-9.]/g, '')); if (a > 0) amt.value = fmt(a); calc(); }, target: function () { return out; },
+      describe: function () { var a = parseFloat(String(amt.value).replace(/[^0-9.]/g, '')); return Q.lab('전국 소비자물가', ym(from.get()) + ' → ' + ym(to.get()), a > 0 ? fmt(a) + '원' : ''); } });
     calc();
   }
 
@@ -1115,18 +1212,33 @@
       return;
     }
     if (!PR.snap.v[st.pmap]) st.pmap = '0';
-    if (PR.ri[st.preg] == null || st.preg === 'T10') st.preg = 'T81';
+    var pcode = function (r) { var c = r === '전남광주' ? 'T19' : PR.bys[r]; return c && c !== 'T10' && PR.ri[c] != null ? c : null; }; // 메뉴 지역(경북) → 물가 지역 코드(T81)
+    if (!pcode(st.reg)) st.reg = '경북';
+    st.preg = pcode(st.reg);
     var LT = PR.snap.t[0], R0 = st.preg, nm = PR.sh[R0], mk = st.pmap, mname = inm(mk), in17 = R0 !== 'T19';
-    function go(c) { st.preg = c; keepY(function () { show('prices'); }); }
+    var pregs = regOpts(PR.regions.filter(function (r) { return r[0] !== 'T10'; }).map(function (r) { return r[2]; }));
+    function go(c) { st.preg = c; st.reg = PR.sh[c]; if (Q && Q.code(st.reg)) Q.reg.set(st.reg); keepY(function () { show('prices'); }); }
+    // 0. 지역 고르기 + 그래프 기간 + 조회(화면 맨 위)
+    var pick = el('div', 'ec-reg');
+    pick.appendChild(el('span', 'ec-bar-l', '지역'));
+    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
+    PR.regions.forEach(function (r) { if (r[0] === 'T10') return; var o = el('option', null, r[0] === 'T19' ? '전남광주(통합)' : r[1]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', function () { go(sel.value); });
+    pick.appendChild(sel);
+    var bar = el('div', 'ec-bar-top');
+    var cond = el('div', 'ec-cond'); cond.appendChild(pick); cond.appendChild(bar); body.appendChild(cond);
     // 1. 17개 시도 물가 지도
     var hero = el('section', 'ec-hero ec-hero-wx ec-hero-pr');
-    var ht = el('div', 'ec-hero-t');
-    ht.appendChild(el('p', 'ec-eyebrow', '지역 물가 · ' + ym(LT) + ' 기준 · 국가데이터처 소비자물가조사'));
-    ht.appendChild(el('h3', null, '17개 시도 물가, 1년 전보다 얼마나 올랐나'));
-    ht.appendChild(el('p', 'ec-hero-p', '시도별 소비자물가지수를 1년 전 같은 달과 비교한 상승률입니다. 칸 아래 숫자는 전국 상승률과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.'));
-    chips(ht, pmapOpts(), mk, function (v) { st.pmap = v; keepY(function () { show('prices'); }); }, '지도에 보일 물가');
     var nat = snapY(mk, 'T10'), rows = ranked(mk), natR = nat == null ? null : r1(nat);
     var gm = Math.max(0.1, Math.max.apply(null, rows.map(function (x) { return Math.abs(r1(x.v) - natR); }).concat([0])));
+    withQ('econ-prices', 'map', function () {
+    var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0];
+    var ht = el('div', 'ec-hero-t');
+    ht.appendChild(el('p', 'ec-eyebrow', '지역 물가 · ' + ym(LT) + ' 기준 · 국가데이터처 소비자물가조사'));
+    var hh3 = el('h3', null, '17개 시도 물가, 1년 전보다 얼마나 올랐나'); ht.appendChild(hh3);
+    cardQ(ht, 'econ-prices', 'map', { regs: pregs, regLab: fullNm(st.reg) + ' 강조', post: [mk === '0' ? '소비자물가' : mname, ym(LT) + ' 기준'], after: hh3, title: '17개 시도 물가 지도' });
+    ht.appendChild(el('p', 'ec-hero-p', '시도별 소비자물가지수를 1년 전 같은 달과 비교한 상승률입니다. 칸 아래 숫자는 전국 상승률과의 차이이고, 색이 진할수록 차이가 큽니다. 칸을 누르면 그 시도의 그래프로 바뀝니다.'));
+    chips(ht, pmapOpts(), mk, function (v) { st.pmap = v; keepY(function () { show('prices'); }); }, '지도에 보일 물가');
     var lg = el('div', 'ec-pr-lg');
     lg.appendChild(el('span', null, '전국보다 낮음'));
     ['pr-b3', 'pr-b2', 'pr-b1', 'pr-0', 'pr-a1', 'pr-a2', 'pr-a3'].forEach(function (k) { lg.appendChild(el('i', k)); });
@@ -1168,31 +1280,28 @@
       var ml = meLine(rows, R0, nm, natR); if (ml) L.push(ml);
       G.box(hero, L, { title: '지도 읽기' });
     })();
+    });
     body.appendChild(hero);
 
-    // 시도 고르기
-    var pick = el('div', 'ec-reg');
-    pick.appendChild(el('span', 'ec-bar-l', '지역'));
-    var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
-    PR.regions.forEach(function (r) { if (r[0] === 'T10') return; var o = el('option', null, r[0] === 'T19' ? '전남광주(통합)' : r[2]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { go(sel.value); });
-    pick.appendChild(sel);
-    body.appendChild(pick);
-
-    var bar = el('div', 'ec-bar-top'); body.appendChild(bar);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
     cards.appendChild(el('p', 'note', nm + '·전국 품목 자료를 불러오는 중입니다.'));
     var tail = el('div'); body.appendChild(tail);
-    if (PRF[R0] && PRF.T10) draw(); // 이미 받은 자료면 바로 그린다(다시 그릴 때 화면이 튀지 않게)
-    else Promise.all([loadPF(R0), loadPF('T10')]).then(function () { if (cur === 'prices' && st.preg === R0 && cards.isConnected) draw(); }, function () { cards.textContent = ''; cards.appendChild(el('p', 'note', '시도 품목 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
+    var need = [R0, 'T10']; // 카드에서 따로 고른 지역 자료도 함께
+    if (Q) { var ovs = Q.ov('econ-prices'); Object.keys(ovs).forEach(function (k) { var c = ovs[k].reg && pcode(ovs[k].reg); if (c && need.indexOf(c) < 0) need.push(c); }); }
+    if (need.every(function (c) { return PRF[c]; })) draw(); // 이미 받은 자료면 바로 그린다(다시 그릴 때 화면이 튀지 않게)
+    else Promise.all(need.map(loadPF)).then(function () { if (cur === 'prices' && st.preg === R0 && cards.isConnected) draw(); }, function () { cards.textContent = ''; cards.appendChild(el('p', 'note', '시도 품목 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); });
 
     function draw() {
       cards.textContent = ''; bar.textContent = '';
       var tA = pser(R0, '0'), tN = pser('T10', '0'), yA = yoy(tA), yN = yoy(tN), G = window.GBR;
       bar.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(bar, function () { keepY(draw); }, spanYears([tA, tN]));
+      if (Q) Q.bar(bar, { key: 'econ-prices', apply: function () { if (Q.code(st.reg)) Q.reg.set(st.reg); qre(); }, describe: function () { return Q.lab(fullNm(st.reg), perLab(spanYears([tA, tN]))); } });
 
       // 2. 고른 시도와 전국 상승률
+      withQ('econ-prices', 'c1', function () {
+      var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0], tA = pser(R0, '0'), yA = yoy(tA);
       var c1 = card(cards, nm + ' 소비자물가 상승률', '총지수를 1년 전 같은 달과 비교한 상승률입니다. 점선은 0%입니다.', true);
+      cardQ(c1, 'econ-prices', 'c1', { regs: pregs, yy: spanYears([tA, tN]), post: ['소비자물가 총지수'] });
       legend(c1, [[nm, 'a'], ['전국', 'b']]);
       tchart(chartBox(c1), [{ name: nm, t: yA.t, v: yA.v, cls: 'a' }, { name: '전국', t: yN.t, v: yN.v, cls: 'b' }], P({ unit: '%', td: 1, ref: [{ v: 0 }], aria: nm + '과 전국 소비자물가 상승률 추이' }));
       tableView(c1, ['월', nm + ' 상승률', '전국 상승률', nm + ' 지수'], yA.t.slice(-13).reverse().map(function (t) { var a = at(yA, t), n = at(yN, t); return [ym(t), a == null ? '–' : fmt(a, 1) + '%', n == null ? '–' : fmt(n, 1) + '%', fmt(at(tA, t), 2)]; }));
@@ -1206,9 +1315,13 @@
         if (la && pm) LL.push(ym(la.t) + ' ' + nm + ' 소비자물가지수는 ' + fmt(la.v, 2) + '(2020=100)로 전월 대비 ' + sg((la.v / pm - 1) * 100, 1) + '%');
         read(c1, LL.concat(L1.slice(1), P1.slice(1)).filter(Boolean));
       }
+      });
 
       // 3. 17개 시도 순위
+      withQ('econ-prices', 'c2', function () {
+      var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0];
       var c2 = card(cards, '17개 시도 ' + (mk === '0' ? '소비자물가' : mname) + ' 상승률', ym(LT) + ', 1년 전 같은 달 대비입니다. 고른 시도는 진하게, 점선은 전국입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
+      cardQ(c2, 'econ-prices', 'c2', { regs: pregs, regLab: fullNm(st.reg) + ' 강조', post: [mk === '0' ? '소비자물가' : mname, ym(LT) + ' 기준'] });
       chips(c2, pmapOpts(), mk, function (v) { st.pmap = v; keepY(function () { show('prices'); }); }, '비교할 물가');
       hbars(chartBox(c2), rows.map(function (x) { return { label: x.s, v: x.v, hi: x.c === R0, on: function () { go(x.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', ref: nat == null ? null : { v: nat, label: '전국' }, aria: '시도별 ' + mname + ' 상승률' });
       tableView(c2, ['시도', '1년 전 대비', '전월 대비', '지수(2020=100)'], [['전국', sg(nat, 1) + '%', sg(snapM(mk, 'T10'), 1) + '%', fmt((snapAt(mk, 'T10') || {}).v, 2)]].concat(rows.map(function (x) { return [x.s, sg(x.v, 1) + '%', sg(x.m, 1) + '%', fmt(x.x, 2)]; })));
@@ -1233,9 +1346,13 @@
         if (natR != null) { var up = rows.filter(function (x) { return r1(x.v) > natR; }).length; L.push('전국(' + pc(nat) + '%)보다 높은 곳은 ' + rows.length + '개 시도 가운데 ' + up + '곳'); }
         read(c2, L);
       })();
+      });
 
       // 4. 품목별 물가
+      withQ('econ-prices', 'c3', function () {
+      var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0];
       var c3 = card(cards, nm + ' 품목별 물가', '품목 이름으로 찾거나 분류를 눌러 고르면 ' + josa(nm, '과', '와') + ' 전국의 1년 전 대비 상승률을 나란히 보고, 17개 시도와 견줍니다.', true);
+      cardQ(c3, 'econ-prices', 'c3', { regs: pregs, yy: spanYears([pser(R0, '0'), tN]), post: [inm(st.pitem)] });
       var ib = el('div', 'ec-item'); c3.appendChild(ib);
       prItemView(ib, c3, R0, nm, draw, go);
       src(c3, PSRC + ' ' + (PR.meta.src || []).filter(function (x) { return x.tbl !== 'DT_1J22003'; }).map(function (x) { return '「' + x.name + '」(' + x.tbl + ')'; }).join('·') + ', 시도별. 상승률은 화면이 지수로 계산했습니다. 시도마다 조사하는 품목이 달라 공표 값이 없는 품목도 있습니다.');
@@ -1260,6 +1377,7 @@
         return out;
       });
       b4.textContent = nm + ' 전 품목 CSV'; b4.title = nm + '의 모든 품목·분류 지수 전체 기간을 CSV로 내려받기';
+      });
 
       // 5. 경북 22개 시군 밥상물가(오픈API, 받은 달)
       if (PR.gb) gbCard(cards, draw);
@@ -1360,6 +1478,7 @@
     if (its.indexOf(st.gbi) < 0) st.gbi = its[0];
     var I = st.gbi, gi = B.regions.indexOf('경상북도'), avg = V[I][gi];
     var c = card(cards, '경북 22개 시군 밥상물가', '경상북도가 시군마다 조사한 주요 식료품 가격(원)입니다. 품목을 고르면 시군 순위와 경북 평균과의 차이를 봅니다. 조사 시점: 자료를 받은 달 기준(' + ym(M) + ').', true);
+    cardQ(c, 'econ-prices', 'gb', { pre: ['경상북도 22개 시군', I, ym(M) + ' 받음'], note: st.reg !== '경북' ? '경상북도 시군 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
     chips(c, its.map(function (i) { return [i, i]; }), I, function (v) { st.gbi = v; keepY(redraw); }, '품목');
     var rows = [];
     B.regions.forEach(function (r, i) { if (r === '경상북도') return; var v = V[I][i]; if (v != null) rows.push({ label: r, v: v }); });
@@ -1399,7 +1518,8 @@
     var c = card(cards, '경북 밥상물가 흐름', '경상북도 물가정보 누리집에 달마다 올라온 밥상물가 표(' + ym(PR.meta.gbh.first) + '~' + ym(PR.meta.gbh.last) + ')로 경북 평균과 고른 시군의 가격을 나란히 봅니다.', true);
     var hold = el('div'); c.appendChild(hold);
     hold.appendChild(el('p', 'note', '누리집 밥상물가 자료를 불러오는 중입니다.'));
-    function fill(H) {
+    function fill(H) { withQ('econ-prices', 'gbh', function () { fill0(H); }); }
+    function fill0(H) {
       hold.textContent = '';
       if (H.items.indexOf(st.gbhi) < 0) st.gbhi = H.items[0];
       if (H.regions.indexOf(st.gbhs) < 0 || st.gbhs === '경상북도') st.gbhs = '포항시';
@@ -1413,6 +1533,7 @@
       w.appendChild(sel); ctl.appendChild(w);
       function ser(r) { var a = H.v[I][r] || [], t = [], v = []; a.forEach(function (x, i) { if (x != null) { t.push(H.months[i]); v.push(x); } }); return { t: t, v: v }; }
       var sA = ser(S0), sG = ser('경상북도');
+      cardQ(c, 'econ-prices', 'gbh', { pre: ['경상북도 ' + S0 + '·경북 평균', I], yy: spanYears([sA, sG]), note: st.reg !== '경북' ? '경상북도 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
       hold.appendChild(el('p', 'ec-sub-t', I + (u ? ' · 규격 ' + u[1] : '') + ' · 원'));
       legend(hold, [[S0, 'a'], ['경북 평균', 'b']]);
       tchart(chartBox(hold), [{ name: S0, t: sA.t, v: sA.v, cls: 'a', td: 0 }, { name: '경북 평균', t: sG.t, v: sG.v, cls: 'b', td: 0 }], P({ unit: '원', td: 0, tdy: 0, aria: S0 + '과 경북 평균 ' + I + ' 가격 추이' }));
@@ -1442,13 +1563,17 @@
   var TABS = [['', '경제 동향 한눈에'], ['region', '지역 경기·금융'], ['prices', '지역 물가'], ['calc', '물가 계산기']];
   function show(param) {
     root = root || $('#econ-root'); if (!root) return;
-    param = (param || '').split('/')[0];
+    var raw = param || '';
+    param = raw.split('/')[0];
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0) param = '';
     cur = param;
-    if (!D) { load().then(function () { if (cur === param) show(param); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '한국은행 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '한국은행 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (raw.indexOf('/') > 0 || !regInit) regFromHash(raw);
+    if (param === 'region' || param === 'prices') econHash(param);
     root.textContent = '';
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '경제 동향 화면');
-    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#econ' + (x[0] ? '/' + x[0] : ''); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
+    var rq = Q ? '/r=' + encodeURIComponent(Q.code(st.reg) || st.reg) : '';
+    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#econ' + (x[0] ? '/' + x[0] : '') + (x[0] === 'region' || x[0] === 'prices' ? rq : ''); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     root.appendChild(tabs);
     var body = el('div', 'ec-body'); root.appendChild(body);
     try {
@@ -1503,5 +1628,5 @@
   window.GBE = { show: show, brief: brief };
   // site.js가 먼저 화면을 띄운 경우
   var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
-  if (h === 'econ' || h.indexOf('econ/') === 0) show(h.split('/')[1] || '');
+  if (h === 'econ' || h.indexOf('econ/') === 0) show(h.slice(5)); // 탭과 주소 조건(r=…)까지
 })();
