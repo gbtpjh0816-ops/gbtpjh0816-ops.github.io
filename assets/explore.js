@@ -4165,6 +4165,7 @@
     var chips = el('div', 'chips'); chips.appendChild(el('span', 'chips-l', '권역 바로가기'));
     KW.forEach(function (id) { var a = el('a', null, BY[id].name + (isGroup(BY[id]) ? '(' + BY[id].members.map(function (m) { return BY[m].short; }).join('·') + ')' : '')); a.href = '#analysis/' + id; chips.appendChild(a); });
     body.appendChild(chips);
+    if (window.GBX5) GBX5.mount(body, '5g3t'); // 「5극3특이란」 정책 해설(assets/explain5g.js)
     spanBar(body);
     Promise.all(KW.map(function (id) { return FILES[id] || region(id); })).then(function () {
       // 지도(권역)
@@ -4960,6 +4961,7 @@
       tmBar(body, 'gex');
       topBar(body, 'gex', { sd: po.sid, nat: false, onSd: function (v) { if (Q) Q.reg.set(v); renderGex([v]); }, apply: function () { renderGex([po.sid]); },
         describe: function () { return Q.lab(BY[po.sid].name, PO.RS[po.sid] ? PO.RS[po.sid].name + ' 성장엔진' : '성장엔진'); } });
+      if (window.GBX5) GBX5.mount(body, 'gex', { sid: po.sid, y: TH && TH.meta ? TH.meta.years[TH.meta.years.length - 1] : null }); // 「성장엔진이란」 정책 해설(assets/explain5g.js)
       body.appendChild(el('p', 'tm-lead', '5극3특 7개 권역(4극 초광역권·3특 특별자치도)의 성장엔진 25개를 한 화면에서 봅니다. 업종코드는 산업통상부 공고 붙임2의 436개(고유 200개)를 그대로 썼고, 엔진마다 지정된 권역이 그 업종에서 실제로 얼마나 강한지 전국사업체조사 종사자로 견줍니다.'));
       var fits = PO.engines.map(function (e) { return { e: e, f: poFit(e) }; });
       var first = fits.filter(function (x) { return x.f.me.rank === 1; }).length;

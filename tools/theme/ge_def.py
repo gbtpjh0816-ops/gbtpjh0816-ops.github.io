@@ -90,8 +90,18 @@ for r, lst in names.items():
         engines.append(o)
     regions.append({'name': r, 'kind': KIND[r], 'slogan': SLOGAN[r], 'sido': psido[r], 'engines': engines})
 
+# 업종코드 집계: 원문 행 수(붙임2 원문의 5자리 코드 줄), 엔진-코드 쌍(중복 제외), 고유 코드, 제조업(10~34)·비제조업
+raw_rows = sum(1 for l in (RAW / 'file3.txt').read_text(encoding='utf-8').split('\n') if re.fullmatch(r'\d{5} \|', l.strip()))
+allc = [c for e in pol['engines'] for c in e['codes']]
+uniq = set(allc)
+mfg = sum(1 for c in uniq if 10 <= int(c[:2]) <= 34)
+for r in regions:
+    r['uniq'] = len({c for e in r['engines'] for c in pe[(r['name'], norm(e['n']))]['codes']})
+assert raw_rows == 437 and len(allc) == 436 and len(uniq) == 200, (raw_rows, len(allc), len(uniq))
+
 D = {
     'meta': {
+        'ksic': {'raw_rows': raw_rows, 'pairs': len(allc), 'unique': len(uniq), 'mfg': mfg, 'other': len(uniq) - mfg},
         'notice': '산업통상부 공고 제2026-690호 「5극3특 권역별 성장엔진 산업 선정 결과 공고」(2026.11.6.)',
         'notice_url': 'https://www.motir.go.kr/kor/article/ATCLc01b2801b/71410/view',
         'def_src': '공고 붙임1 「권역별 성장엔진 산업 정의 및 핵심 품목」',
