@@ -711,7 +711,7 @@
     var y1 = kst.y1 && ys.indexOf(kst.y1) >= 0 ? kst.y1 : ly, f = regFields(kst.rid);
     f.push({ k: 'y1', label: '마지막 연도', opts: ys.slice().reverse().map(function (y) { return [y, y + '년']; }), v: y1 });
     Q.card(c, { key: 'ks', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: { sd: sr.level === 2 ? sr.parent : sr.id, s: sr.level === 2 ? sr.id : '', y1: String(scr.y1 && ys.indexOf(scr.y1) >= 0 ? scr.y1 : ly) },
-      label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); } });
+      label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); }, view: c.__xv || null });
   }
   function ghostRegion(body) { // 지역·기간을 따로 고른 카드만 그 조건으로 다시 그린다
     if (!Q) return;
@@ -4083,6 +4083,14 @@
       })();
       function topBars(id, title, sub, all, val, f, cls, rd) {
         if (!all.length) return;
+        if (Q) { // 데이터 고르기: 업종을 종사자 수(구성비)·입지계수·연평균 증가율로, 정렬·상위 N
+          var kr = function (f, flt) { return function () { return all.filter(flt || function () { return true; }).map(function (o) { var v0 = f(o); return v0 == null ? null : { k: o.c, name: o.name, v: v0 }; }).filter(Boolean); }; };
+          var ksrc = DS[K.ds] ? DS[K.ds].org + ' 「' + DS[K.ds].name + '」(국가통계포털 ' + DS[K.ds].tbl + ')' : '';
+          XV = { kind: 'xs', focus: '', unitWord: '업종', colName: '업종', g: 'rank', t: 'raw', s: 'd', n: 20, m: id === 'ks-topl' ? 'lq' : 'e',
+            ms: [{ k: 'e', name: '종사자 수(명, ' + K.Y1 + '년)', short: '종사자 수', type: 'stock', unit: '명', d: 0, src: ksrc, at: K.Y1 + '년', total: (kst.dae ? v(K.b, kst.dae, 1, K.i1) : K.t1) || null, rows: kr(function (o) { return o.e1; }) }]
+              .concat(K.isRef ? [] : [{ k: 'lq', name: '입지계수(' + K.refName + ' = 1.00, 종사자 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: ksrc + '. 입지계수 = (지역 안 업종 종사자 비중) ÷ (' + K.refName + ' 비중)', at: K.Y1 + '년', rows: kr(function (o) { return o.lq; }, id === 'ks-topl' ? function (o) { return o.e1 >= minE; } : null) }])
+              .concat([{ k: 'cg', name: '종사자 연평균 증가율(%)', short: '연평균 증가율', type: 'rate', unit: '%', d: 1, src: ksrc, at: K.Y1 + '년', rows: kr(function (o) { return o.cg; }) }]) };
+        }
         var c = card(grid, id, title, sub, false), mx = Math.max.apply(null, all.map(val)), ax = axis(mx, 4);
         if (id === 'ks-tope' && !K.isRef) legend(c, [['a', '입지계수 1.25 이상(특화)'], ['b', '그 밖의 업종']]);
         chartMore(c, all, 20, function (box, list) {
