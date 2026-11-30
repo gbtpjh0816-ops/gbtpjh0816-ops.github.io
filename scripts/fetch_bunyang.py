@@ -42,6 +42,8 @@ LH = "https://apis.data.go.kr/B552555/"
 PKS = {"15098547": "청약홈 분양정보", "15098905": "청약홈 경쟁률·특별공급 신청현황", "15058530": "LH 분양임대공고문",
        "15057999": "LH 공고별 상세정보", "15056765": "LH 공고별 공급정보"}
 CALLS = {}
+import threading  # noqa: E402
+LOCK = threading.Lock()
 
 
 def hide(s):
@@ -84,7 +86,8 @@ def q(params):
 def call(base, path, params, key_name="serviceKey"):
     """한 번 부르기 → (HTTP 상태, 응답 JSON 또는 글자)."""
     svc = path.split("/")[0]
-    CALLS[svc] = CALLS.get(svc, 0) + 1
+    with LOCK:
+        CALLS[svc] = CALLS.get(svc, 0) + 1
     url = base + path + "?" + key_name + "=" + keyq() + ("&" + q(params) if params else "")
     st, b = http(url)
     t = b.decode("utf-8", "replace")
@@ -562,33 +565,43 @@ def run():
     cut = (NOW - timedelta(days=150)).strftime("%Y%m%d")
     cand = [x for x in lst if x.get("PAN_SS") in LH_LIVE_SS or not ymd(x.get("CLSG_DT")) or ymd(x.get("CLSG_DT")) >= cut]
     dtl_rows, spl_rows, labels, live_n, err = [], [], {}, 0, []
-    for x in cand:
+
+    def one(x):
+        """공고 하나: 상세 → 진행 중이면 공급정보. (열쇠, 상세, 공급정보, 오류)"""
         key = (x.get("PAN_ID"), x.get("CCR_CNNT_SYS_DS_CD"), x.get("UPP_AIS_TP_CD"), x.get("AIS_TP_CD"), x.get("SPL_INF_TP_CD"))
         prm = {"SPL_INF_TP_CD": key[4], "CCR_CNNT_SYS_DS_CD": key[1], "PAN_ID": key[0], "UPP_AIS_TP_CD": key[2], "AIS_TP_CD": key[3]}
         prm = {k: v for k, v in prm.items() if v not in (None, "")}
         try:
             d = lh_get("lhLeaseNoticeDtlInfo1/getLeaseNoticeDtlInfo1", prm)
         except Exception as e:  # noqa: BLE001
-            err.append([key[0], "dtl", hide(e)[:160]])
-            continue
+            return key, None, None, [key[0], "dtl", hide(e)[:160]]
         ends = lh_dates(d) + [ymd(x.get("CLSG_DT"))]
-        live = x.get("PAN_SS") in LH_LIVE_SS or max([e for e in ends if e] or [""]) >= t0
-        if not live:
+        if not (x.get("PAN_SS") in LH_LIVE_SS or max([e for e in ends if e] or [""]) >= t0):
+            return key, False, None, None
+        try:
+            return key, d, lh_get("lhLeaseNoticeSplInfo1/getLeaseNoticeSplInfo1", prm), None
+        except Exception as e:  # noqa: BLE001
+            return key, d, None, [key[0], "spl", hide(e)[:160]]
+
+    # 기관 안내 초당 최대 30건 안에서 네 갈래로 나눠 부른다(결과는 목록 순서대로 모음)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        res = list(ex.map(one, cand))
+    for key, d, sp, e in res:
+        if e:
+            err.append(e)
+        if not d:
             continue
         live_n += 1
         r1, l1 = lh_flat(d, key)
         dtl_rows += r1
         for k, v in l1.items():
             labels.setdefault("dtl:" + k, v)
-        try:
-            s = lh_get("lhLeaseNoticeSplInfo1/getLeaseNoticeSplInfo1", prm)
-            r2, l2 = lh_flat(s, key)
+        if sp is not None:
+            r2, l2 = lh_flat(sp, key)
             spl_rows += r2
             for k, v in l2.items():
                 labels.setdefault("spl:" + k, v)
-        except Exception as e:  # noqa: BLE001
-            err.append([key[0], "spl", hide(e)[:160]])
-        time.sleep(0.05)
     if not lst or len(err) > max(30, len(cand) // 4):  # 기관 서버 오류로 크게 비면 지난 자료를 그대로 둔다(이 단계가 실패하면 저장하지 않음)
         raise RuntimeError("LH 목록 %d건, 상세 오류 %d건(후보 %d건) — 저장하지 않음" % (len(lst), len(err), len(cand)))
     lead = ["PAN_ID", "CCR_CNNT_SYS_DS_CD", "UPP_AIS_TP_CD", "AIS_TP_CD", "SPL_INF_TP_CD", "DS", "SEQ"]
