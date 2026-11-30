@@ -152,12 +152,13 @@
         <a href="#analysis/pop" data-fam="pop" class="nav-ic"><svg aria-hidden="true"><use href="#i-user"/></svg>인구·지역소멸</a>
         <a href="place/" class="nav-ic"><svg aria-hidden="true"><use href="#i-pin"/></svg>입지·산업단지</a>
         <div class="nav-grp">
-          <button type="button" class="nav-grp-btn nav-estate" data-views="realty" aria-expanded="false" aria-controls="nav-sub-space"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>부동산 실물경제·공간데이터 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="nav-grp-btn nav-estate" data-views="realty taxcalc" aria-expanded="false" aria-controls="nav-sub-space"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>부동산 실물경제·공간데이터 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="nav-sub two" id="nav-sub-space">
             <p class="nav-sub-hd"><b>특별관</b>부동산 실물경제·공간데이터 분석</p>
             <div class="nav-col">
               <p class="nav-col-t">지도</p>
               <a href="land/"><b>부동산 지도</b><span>실거래가·거래 이력·필지 정보를 지도에서</span></a>
+              <a href="#taxcalc"><b>부동산 세금 계산기</b><span>취득세·양도세·재산세·종부세·중개보수</span></a>
               <p class="nav-col-t">주택 실거래 · 국토교통부</p>
               <a href="#realty/apt"><b>아파트 매매</b><span>전국 시군구 거래량·㎡당 가격</span></a>
               <a href="#realty/rent"><b>전월세</b><span>아파트·연립·단독·오피스텔 전세와 월세</span></a>
@@ -372,6 +373,19 @@
   </section>
 </div>
 
+<!-- ───────────── 부동산 세금 계산기(법령 기준표: data/tax/rules.json) ───────────── -->
+<div class="view" id="taxcalc" data-view="taxcalc" hidden>
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>부동산 세금 계산기<small id="taxcalc-title">취득세</small></h2>
+        <p>취득세·양도소득세·재산세·종합부동산세·중개보수를 국가법령정보센터의 현행 법령·시행령·시행규칙에 따라 단계별로 계산합니다. 세율·구간·공제액과 근거 조문은 「법령 기준」에서 모두 확인할 수 있습니다.</p>
+      </div>
+      <div id="taxcalc-root" class="taxcalc" aria-live="polite"><p class="note">법령 기준표를 불러오는 중입니다.</p></div>
+    </div>
+  </section>
+</div>
+
 <!-- ───────────── 산학연 정보 분석(공공데이터포털) ───────────── -->
 <div class="view" id="sanhak" data-view="sanhak" hidden>
   <section class="block">
@@ -397,6 +411,12 @@
 
       <div class="case-head calc-head" id="calcs"><h3>직접 계산해 보기</h3><p>숫자를 바꾸면 결과가 바로 바뀝니다.</p></div>
       <div class="calcs">
+        <div class="calc" id="calc-tax" data-cat="house">
+          <span class="q">사고팔고 가질 때 세금은 얼마인가</span>
+          <h4>부동산 세금 계산기</h4>
+          <p class="why">취득세·양도소득세·재산세·종합부동산세·중개보수를 현행 법령 기준으로 단계별 계산식과 근거 조문까지 보여 줍니다.</p>
+          <a class="btn primary" href="#taxcalc">부동산 세금 계산기 열기</a>
+        </div>
         <div class="calc" id="calc-lq">
           <span class="q">이 지역에 이 산업이 얼마나 모여 있는가</span>
           <h4>입지계수(LQ)</h4>
@@ -1214,6 +1234,7 @@
       <p class="ms-sec ms-estate">부동산 실물경제·공간데이터 분석 <span class="ms-tag">특별관</span></p>
       <div class="ms-grid ms-estate-grid">
         <a href="land/"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 지도</b><span>실거래가·거래 이력·필지</span></a>
+        <a href="#taxcalc" data-views="taxcalc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>부동산 세금 계산기</b><span>취득·양도·보유세·중개보수</span></a>
         <a href="#realty/apt" data-views="realty"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 실거래</b><span>전국 시군구·공매</span></a>
         <div class="ms-chips" aria-label="부동산 실거래 바로 가기"><a href="#realty/apt">아파트 매매</a><a href="#realty/rent">전월세</a><a href="#realty/house">연립·단독</a><a href="#realty/land">토지</a><a href="#realty/etc">오피스텔·상업·공장</a><a href="#realty/auction">공매(온비드)</a></div>
       </div>
@@ -1239,6 +1260,7 @@
 <script src="assets/econ.js?v=20261130a7" defer></script>
 <script src="assets/realty.js?v=20261130a7" defer></script>
 <script src="assets/sanhak.js?v=20261130a7" defer></script>
+<script src="assets/taxcalc.js?v=20261130a7" defer></script>
 <script src="assets/auction.js?v=20261130a7" defer></script>
 </body>
 </html>

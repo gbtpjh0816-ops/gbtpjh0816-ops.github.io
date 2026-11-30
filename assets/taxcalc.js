@@ -842,7 +842,9 @@
     fit();
   }
   function load() {
-    if (!loading) loading = fetch('data/tax/rules.json?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { R = d; E = GBTaxEngine.makeEngine(d); return d; }, function (e) { loading = null; throw e; });
+    var get = function (u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+    // 법령 기준표는 매달 고칠 수 있어 하루 단위로 새로 받고, 연결이 끊기면 저장본을 쓴다
+    if (!loading) loading = get('data/tax/rules.json?v=' + VER + '&d=' + today().replace(/-/g, '')).catch(function () { return get('data/tax/rules.json?v=' + VER); }).then(function (d) { R = d; E = GBTaxEngine.makeEngine(d); return d; }, function (e) { loading = null; throw e; });
     return loading;
   }
   window.GBTX = {
