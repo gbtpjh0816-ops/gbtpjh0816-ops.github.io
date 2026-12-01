@@ -195,7 +195,9 @@ def push(types):
 
 def listing():
     """data/rtms/release.json: 내려받기 목록용(자산 이름·크기·주소). 집계(build_rtms.py)와 자료 출처 화면이 읽는다."""
-    al = assets() or {}
+    al = assets()
+    if al is None:  # 목록을 못 읽으면(토큰 없음·연결 오류) 빈 목록을 쓰지 않고 멈춘다 — 빈 목록이면 저장소 원자료 정리도 건너뛰게 됨
+        raise SystemExit("Release %s 목록을 읽지 못함(GH_TOKEN 확인)" % TAG)
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     out = {"tag": TAG, "repo": repo, "assets": sorted([{"name": n, "bytes": a.get("size"), "url": a.get("url") or ("https://github.com/%s/releases/download/%s/%s" % (repo, TAG, n))}
                                                         for n, a in al.items() if NAME.match(n)], key=lambda x: x["name"])}
