@@ -1036,15 +1036,16 @@
       var row = !GHOST && !QRUN && node && node.closest ? node.closest('.q-row') : null, b = null, k;
       if (row) for (k in BARS) if (BARS[k].row === row) { b = BARS[k]; break; }
       if (!b) return fn();
-      (row._qPend = row._qPend || []).push(fn);
+      row._qPend = row._qPend || []; if (row._qPend.indexOf(fn) < 0) row._qPend.push(fn);
       say(b);
     }
     /* 조회 줄 바깥의 화면 조건(지역 화면의 「분석 기간」 줄 등)도 같은 화면의 「조회」를 누를 때 반영 */
-    function later(node, fn) {
+    function later(node, fn, full) { // full: 이 변경이 화면 전체를 다시 그리므로 「조회」의 기본 다시 그리기를 대신함
+      if (full) fn._qFull = 1;
       var vw = !GHOST && !QRUN && node && node.closest ? node.closest('.view') : null, b = null, k;
       if (vw && !node.closest('.qc')) for (k in BARS) { var bb = BARS[k]; if (bb.row && bb.row.isConnected && vw.contains(bb.row) && visible(bb.row)) { b = bb; break; } }
       if (!b) return fn();
-      (b.row._qPend = b.row._qPend || []).push(fn);
+      b.row._qPend = b.row._qPend || []; if (b.row._qPend.indexOf(fn) < 0) b.row._qPend.push(fn);
       say(b);
     }
     /* 화면 조건 줄 끝의 「조회」 */
@@ -1070,12 +1071,13 @@
       function run() {
         var cur = BARS[key] || b, had = clear(key), sig = '', pend = cur.row._qPend || [];
         cur.row._qPend = null;
-        QRUN = true; pend.forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error(e); } }); QRUN = false; // 기다리던 기간·단위 변경을 먼저 적용
+        var full = false, rs = [];
+        QRUN = true; pend.forEach(function (f) { if (f._qFull) full = true; try { var x = f(); if (x && typeof x.then === 'function') rs.push(x); } catch (e) { if (window.console) console.error(e); } }); QRUN = false; // 기다리던 기간·단위·지역 변경을 먼저 적용
         cur = BARS[key] || cur;
         try { sig = cur.o.describe ? cur.o.describe() : ''; } catch (e) { sig = ''; }
         LAST[key] = { sig: sig, msg: cur.o.msg ? cur.o.msg(sig) : (sig ? sig + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') };
         if (cur.o.before) try { cur.o.before(); } catch (e) { /* 무시 */ }
-        var r = cur.o.apply ? cur.o.apply() : null;
+        var r = full ? (rs.length ? Promise.all(rs) : null) : (cur.o.apply ? cur.o.apply() : null);
         when(r, function () {
           var now = BARS[key] || cur;
           if (now.o.describe) { try { var s2 = now.o.describe(); if (s2 !== sig) LAST[key] = { sig: s2, msg: now.o.msg ? now.o.msg(s2) : (s2 ? s2 + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') }; } catch (e) { /* 무시 */ } }

@@ -207,7 +207,7 @@
     var s1 = el('select', 'ec-sel'); s1.setAttribute('aria-label', '시도 고르기');
     var o0 = el('option', null, '전국 (' + K.fmt(all.length) + '건)'); o0.value = ''; s1.appendChild(o0);
     SD_ORDER.concat(Object.keys(sds).filter(function (k) { return SD_ORDER.indexOf(k) < 0; })).forEach(function (k) { if (!sds[k]) return; var o = el('option', null, sdName(k) + ' (' + K.fmt(sds[k]) + '건)'); o.value = k; if (k === st.sd) o.selected = true; s1.appendChild(o); });
-    s1.addEventListener('change', function () { st.sd = s1.value; st.sgg = ''; st.q = ''; if (Q && st.sd) Q.reg.set(Q.code(sdName(st.sd)) || sdName(st.sd)); K.redraw(); });
+    s1.addEventListener('change', function () { var v = s1.value, f = function () { st.sd = v; st.sgg = ''; st.q = ''; if (Q && st.sd) Q.reg.set(Q.code(sdName(st.sd)) || sdName(st.sd)); K.redraw(); }; if (Q && Q.later) Q.later(s1, f, true); else f(); }); // 고른 시도는 「조회」를 누를 때 반영
     lab.appendChild(s1); sel.appendChild(lab);
     if (st.sd) {
       var sgs = {}; all.forEach(function (it) { if (!inSd(it, st.sd)) return; var s = {}; (it.locs || []).forEach(function (x) { if (x.sgg && x.sgg.slice(0, 2) === st.sd) s[x.sgg] = 1; }); Object.keys(s).forEach(function (k) { sgs[k] = (sgs[k] || 0) + 1; }); });
@@ -216,7 +216,7 @@
       var s2 = el('select', 'ec-sel'); s2.setAttribute('aria-label', '시군구 고르기');
       var p0 = el('option', null, '전체'); p0.value = ''; s2.appendChild(p0);
       Object.keys(sgs).sort(function (a, b) { return sgName(a) < sgName(b) ? -1 : 1; }).forEach(function (k) { var o = el('option', null, (k === '36110' ? '세종특별자치시' : sgName(k)) + ' (' + K.fmt(sgs[k]) + '건)'); o.value = k; if (k === st.sgg) o.selected = true; s2.appendChild(o); });
-      s2.addEventListener('change', function () { st.sgg = s2.value; st.q = ''; K.redraw(); });
+      s2.addEventListener('change', function () { var v = s2.value, f = function () { st.sgg = v; st.q = ''; K.redraw(); }; if (Q && Q.later) Q.later(s2, f, true); else f(); });
       lab2.appendChild(s2); sel.appendChild(lab2);
     }
     K.chips(sel, [['', '전체']].concat(KINDS.map(function (k) { return [k, k]; })), st.kind, function (v) { st.kind = v; K.redraw(); }, '구분');

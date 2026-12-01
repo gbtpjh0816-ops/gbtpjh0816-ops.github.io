@@ -911,12 +911,16 @@
     var lab0 = el('label', 'rt-pick'); lab0.appendChild(el('span', 'ec-bar-l', '시도'));
     var sel0 = el('select', 'ec-sel'); sel0.setAttribute('aria-label', '시도 고르기');
     sidoList().forEach(function (o) { var op = el('option', null, o.full || o.name); op.value = o.name; if (o.name === sd0) op.selected = true; sel0.appendChild(op); });
-    sel0.addEventListener('change', function () { var f = SUM.sgg.filter(function (s) { return s.sido === sel0.value; })[0]; if (f) { st.sgg = f.code; st.q = ''; if (Q) Q.reg.set(f.sido); show(cur); } });
+    var rtGo = function () { var c = sel.value; if (!c) return; st.sgg = c; st.q = ''; if (Q) Q.reg.set(sidoOf(c)); show(cur); }; // 고른 시도·시군구는 「조회」를 누를 때 반영
+    sel0.addEventListener('change', function () { // 시도를 바꾸면 시군구 목록만 그 시도로 바꿔 둔다
+      sel.textContent = ''; SUM.sgg.filter(function (s) { return s.sido === sel0.value; }).forEach(function (s) { var o = el('option', null, s.name); o.value = s.code; sel.appendChild(o); });
+      if (Q && Q.later) Q.later(sel0, rtGo, true); else rtGo();
+    });
     lab0.appendChild(sel0); tb.appendChild(lab0);
     var lab = el('label', 'rt-pick'); lab.appendChild(el('span', 'ec-bar-l', '시군구'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '시군구 고르기');
     SUM.sgg.filter(function (s) { return s.sido === sd0; }).forEach(function (s) { var o = el('option', null, s.name); o.value = s.code; if (s.code === code) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { st.sgg = sel.value; st.q = ''; if (Q) Q.reg.set(sidoOf(sel.value)); show(cur); });
+    sel.addEventListener('change', function () { if (Q && Q.later) Q.later(sel, rtGo, true); else rtGo(); });
     lab.appendChild(sel); tb.appendChild(lab);
     if (subs.length > 1) chips(tb, subs.map(function (x) { return [x[0], x[1]]; }), t, function (v) { st.sub[param] = v; st.sub['_' + param] = 1; show(cur); }, '유형');
     var mapA = el('a', 'rt-map', '지도에서 보기'); mapA.href = 'land/#' + t + '/' + code; mapA.title = full(code) + ' ' + TY[t].nm + ' 거래를 지도에서 봅니다'; tb.appendChild(mapA);

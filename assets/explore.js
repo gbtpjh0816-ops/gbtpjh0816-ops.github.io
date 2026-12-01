@@ -568,8 +568,10 @@
     IDX.regions.filter(isGroup).forEach(function (r) { og2.appendChild(new Option(r.name + '(' + r.members.map(function (m) { return BY[m].short; }).join('·') + ')', r.id)); });
     sido.appendChild(og1); sido.appendChild(og2);
     IDX.regions.forEach(function (r) { if (r.level) { var o = el('option'); o.value = fullName(r); list.appendChild(o); } });
-    sido.addEventListener('change', function () { fillSgg(sido.value); if (st.page === 'vs' && st.vs === 'sgg' && BY[sido.value] && BY[sido.value].level !== 2) return; applyRegion(sido.value); });
-    sgg.addEventListener('change', function () { applyRegion(sgg.value || sido.value); });
+    // 시도·시군구를 고르면 목록만 바꾸고, 화면은 「조회」를 누를 때 바꾼다(조회의 apply가 지금 고른 칸을 읽어 적용)
+    var waitGo = function () {};
+    sido.addEventListener('change', function () { fillSgg(sido.value); if (st.page === 'vs' && st.vs === 'sgg' && BY[sido.value] && BY[sido.value].level !== 2) return; if (Q && Q.later) Q.later(sido, waitGo); else applyRegion(sido.value); });
+    sgg.addEventListener('change', function () { if (Q && Q.later) Q.later(sgg, waitGo); else applyRegion(sgg.value || sido.value); });
     function pick() {
       var q = find.value.replace(/\s+/g, ''); if (!q) return;
       var hit = IDX.regions.filter(function (r) { return fullName(r).replace(/\s+/g, '') === q; })[0] ||
@@ -705,14 +707,22 @@
     if (o.nat !== false) s1.appendChild(new Option('전국', '00'));
     kidsOfRegion('00').forEach(function (r) { if (!o.skip || o.skip.indexOf(r.id) < 0) s1.appendChild(new Option(r.name, r.id)); });
     s1.value = o.sd || '00';
-    s1.addEventListener('change', function () { o.onSd(s1.value); });
-    if (o.onS) {
-      var l2 = el('label'); l2.appendChild(el('span', null, '시군구')); var s2 = el('select'); l2.appendChild(s2); row.appendChild(l2);
-      var top = o.sd && o.sd !== '00' ? o.sd : (o.s && BY[o.s] ? BY[o.s].parent : '');
+    var s2 = null;
+    var fillS2 = function (top) {
+      s2.textContent = '';
       if (top && BY[top]) { s2.appendChild(new Option(BY[top].name + ' 전체', '')); kidsOfRegion(top).forEach(function (k) { s2.appendChild(new Option(k.name, k.id)); }); }
       else s2.appendChild(new Option('시도를 먼저 고르세요', ''));
-      s2.value = o.s && BY[o.s] && BY[o.s].parent === top ? o.s : ''; s2.disabled = s2.options.length < 2;
-      s2.addEventListener('change', function () { o.onS(s2.value); });
+      s2.disabled = s2.options.length < 2;
+    };
+    // 고른 시도·시군구는 「조회」를 누를 때 반영(지역 경로 줄의 이름을 누르는 것은 바로 이동)
+    var regGo = function () { return s2 && s2.value && o.onS ? o.onS(s2.value) : o.onSd(s1.value); };
+    s1.addEventListener('change', function () { if (s2) fillS2(s1.value !== '00' ? s1.value : ''); if (Q && Q.later) Q.later(s1, regGo, true); else o.onSd(s1.value); });
+    if (o.onS) {
+      var l2 = el('label'); l2.appendChild(el('span', null, '시군구')); s2 = el('select'); l2.appendChild(s2); row.appendChild(l2);
+      var top = o.sd && o.sd !== '00' ? o.sd : (o.s && BY[o.s] ? BY[o.s].parent : '');
+      fillS2(top);
+      s2.value = o.s && BY[o.s] && BY[o.s].parent === top ? o.s : '';
+      s2.addEventListener('change', function () { if (Q && Q.later) Q.later(s2, regGo, true); else o.onS(s2.value); });
     }
     body.appendChild(row);
     if (Q) Q.bar(row, { key: key, apply: o.apply, describe: o.describe });
@@ -5635,9 +5645,10 @@
       var pk = el('div', 'rx-mapctl fc-pick'); body.appendChild(pk);
       var ss = el('select'); ss.setAttribute('aria-label', '시도 고르기');
       M.sido.forEach(function (s) { ss.appendChild(new Option(BY[s].name, s)); }); ss.value = fc.sid;
-      ss.addEventListener('change', function () { fc.sid = ss.value; if (Q) Q.reg.set(fc.sid); fcRe(); });
+      var fcGo = function (k) { return function () { fc.sid = k; if (Q) Q.reg.set(k); fcRe(); }; }; // 고른 시도는 「조회」를 누를 때 반영
+      ss.addEventListener('change', function () { var f = fcGo(ss.value); if (Q && Q.later) Q.later(ss, f, true); else f(); });
       var lab = el('label', 'rx-sel'); lab.appendChild(el('span', null, '시도')); lab.appendChild(ss); pk.appendChild(lab);
-      seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { fc.sid = k; if (Q) Q.reg.set(k); fcRe(); }, '자주 보는 시도');
+      seg(pk, [['37', '경북'], ['22', '대구'], ['36', '전남'], ['38', '경남'], ['31', '경기']], fc.sid, function (k) { ss.value = k; var f = fcGo(k); if (Q && Q.later) Q.later(pk, f, true); else f(); }, '자주 보는 시도');
       if (Q) Q.bar(pk, { key: 'fchain', apply: function () { fcRe(); }, describe: function () { var ch = FC.chains.filter(function (c) { return c.id === fc.ch; })[0]; return Q.lab(BY[fc.sid].name, ch ? ch.name : ''); } });
       fcBody(body);
       document.title = '식품 가치사슬 · 산업테마 분석 · 박종혁의 지역산업·공간정보 스마트 분석';

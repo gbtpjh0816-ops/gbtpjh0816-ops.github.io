@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261201c5';
+  var VER = '20261201c6';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, u: '', item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg', pmap: '0', preg: 'T81', pitem: 'J:2231', gbi: null, gbhi: null, gbhs: '포항시' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -1051,7 +1051,7 @@
     pick.appendChild(el('span', 'ec-bar-l', '지역'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
     regs.forEach(function (r) { var o = el('option', null, fullNm(r)); o.value = r; if (r === st.reg) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { st.reg = sel.value; if (Q) Q.reg.set(st.reg); show('region'); });
+    sel.addEventListener('change', function () { var v = sel.value, f = function () { st.reg = v; if (Q) Q.reg.set(st.reg); show('region'); }; if (Q && Q.later) Q.later(sel, f, true); else f(); }); // 고른 지역은 「조회」를 누를 때 반영
     pick.appendChild(sel);
     (function () { // 아래 지표 카드 다섯 개의 바탕 자료(고른 지역과 전국)
       var nmR = nm0, K = [['hh_loan', '가계대출 잔액(예금은행, 십억 원)'], ['dq_hh', '가계대출 연체율(%)'], ['dq_sme', '중소기업대출 연체율(%)'], ['land', '지가변동률(전월 대비, %)'], ['unsold', '미분양 주택(호)']].filter(function (k) { return D.reg[k[0]]; });
@@ -1447,7 +1447,7 @@
     pick.appendChild(el('span', 'ec-bar-l', '지역'));
     var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '지역 고르기');
     PR.regions.forEach(function (r) { if (r[0] === 'T10') return; var o = el('option', null, r[0] === 'T19' ? '전남광주(통합)' : r[2]); o.value = r[0]; if (r[0] === R0) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { go(sel.value); });
+    sel.addEventListener('change', function () { var v = sel.value, f = function () { go(v); }; if (Q && Q.later) Q.later(sel, f, true); else f(); }); // 고른 지역은 「조회」를 누를 때 반영
     pick.appendChild(sel);
     var bar = el('div', 'ec-bar-top');
     econPath(body, 'prices', PR.regions.filter(function (r) { return r[0] !== 'T10' && PR.ri[r[0]] != null; }).map(function (r) { return PR.sh[r[0]]; }));

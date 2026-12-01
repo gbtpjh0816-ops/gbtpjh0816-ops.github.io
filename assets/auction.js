@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var el = V.el;
-  var VER = '20261201c5';
+  var VER = '20261201c6';
   var A = null, IT = null, WN = null, AP = null, loading = null, K = null;
   var st = { sd: '경북', m: 'ra', sgg: '', q: '', qw: '', more: 100, moreW: 100, usgY: null, ld: 'm' };
   var SDN = { '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시', '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시', '울산': '울산광역시', '세종': '세종특별자치시',
@@ -631,7 +631,7 @@
     var regs = A.m ? A.m.regions : Object.keys(SDN);
     if (regs.indexOf(st.sd) < 0) st.sd = regs.indexOf('경북') >= 0 ? '경북' : regs[0];
     regs.forEach(function (sd) { var o = el('option', null, fullSd(sd)); o.value = sd; if (sd === st.sd) o.selected = true; s.appendChild(o); });
-    s.addEventListener('change', function () { st.sd = s.value; st.sgg = ''; st.q = ''; st.qw = ''; if (Q) Q.reg.set(st.sd); K.redraw(); });
+    s.addEventListener('change', function () { var v = s.value, f = function () { st.sd = v; st.sgg = ''; st.q = ''; st.qw = ''; if (Q) Q.reg.set(st.sd); K.redraw(); }; if (Q && Q.later) Q.later(s, f, true); else f(); }); // 고른 시도는 「조회」를 누를 때 반영
     lab.appendChild(s); sel.appendChild(lab);
     if (Q && Q.path) Q.path(body, { grpLink: false, at: 'sd', sd: Q.code(st.sd), has: { all: false, sd: true }, sds: regs.map(function (x) { return Q.code(x); }).filter(Boolean), // 지역 경로 줄(assets/site.js GBQ.path)
       go: function (lv, c) { if (lv !== 'sd') return; st.sd = Q.short(c); st.sgg = ''; st.q = ''; st.qw = ''; Q.reg.set(st.sd); K.redraw(); },
