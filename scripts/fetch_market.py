@@ -12,7 +12,7 @@
   data/market/daily.json        일별 지표 최근 3년(화면 첫 표시용)
   data/market/daily_long.json   일별 지표 1995년부터(긴 기간을 고를 때만 화면이 읽음)
   data/market/latest.json       지표마다 최신 값·전일 값·1년 전 값(홈 화면 띠·통합 검색이 읽는 작은 파일, 종목 시세 유무 표시)
-  data/market/world.json        주요국 주가지수(월별, 2015=100): 한국은행 「국제 주요국 주가지수」(902Y002, 원자료 OECD) 22개국
+  data/market/world.json        주요국 주가지수(월별, 2015=100): 한국은행 「국제 주요국 주가지수」(902Y002, 원자료 OECD) 주요국
   data/market/stocks.json       가장 최근 거래일 전 종목 시세 + 최근 1년 종가 최고·최저, 기간 수익률, 본사 소재지, 업종
   data/market/hist/YYYY/NN.json 종목별 일별 종가(해마다, 종목코드로 50묶음: 화면이 종목 하나를 열 때 그 묶음만 읽음)
 모드(환경변수 MODE)
@@ -168,7 +168,7 @@ WORLD = [("KOR", "한국"), ("USA", "미국"), ("CHN", "중국"), ("JPN", "일�
 
 
 def fetch_world():
-    """한국은행 「국제 주요국 주가지수」(902Y002, 월, 2015=100, 원자료 OECD) 22개국. 지난 파일보다 크게 줄면 지난 값 유지."""
+    """한국은행 「국제 주요국 주가지수」(902Y002, 월, 2015=100, 원자료 OECD) 주요국. 지난 파일보다 크게 줄면 지난 값 유지."""
     p = OUT / "world.json"
     old = json.loads(p.read_text(encoding="utf-8")).get("s", {}) if p.exists() else {}
     out = {}
@@ -186,12 +186,29 @@ def fetch_world():
             out[code] = {"name": name, "t": [t for t, _ in rows], "v": [num(v) for _, v in rows]}
     if not out:
         return
+    out, dropped = clean_world(out)
     last = max(s["t"][-1] for s in out.values())
     dump(p, {"meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "last": last, "unit": "2015=100",
                       "src": SRC_BOK + " 「국제 주요국 주가지수」(902Y002), 원자료 OECD 주가지수(Share prices, 월평균)",
-                      "note": "나라마다 대표 주가지수를 OECD가 2015년 평균 = 100으로 맞춘 월평균 지수다(미국은 OECD 기준 미국 주가지수로, 나스닥·S&P 500 자체와는 다름)."},
+                      "note": "나라마다 대표 주가지수를 OECD가 2015년 평균 = 100으로 맞춘 월평균 지수다(미국은 OECD 기준 미국 주가지수로, 나스닥·S&P 500 자체와는 다름).",
+                      "dropped": dropped},
               "s": out})
-    log["notes"].append("주요국 주가지수 %d개국, 마지막 %s" % (len(out), last))
+    log["notes"].append("주요국 주가지수 %d개국, 마지막 %s%s" % (len(out), last, (", 뺀 나라 " + ", ".join("%s(%s까지)" % (d["name"], d["last"]) for d in dropped)) if dropped else ""))
+
+
+def clean_world(out):
+    """끝에 같은 값이 석 달 넘게 이어지면(원자료 갱신이 멈추고 앞 값을 그대로 둔 것) 처음 그 값까지만 남기고,
+    그렇게 남은 마지막 달이 전체 마지막 달보다 1년 넘게 앞서면 그 나라는 뺀다."""
+    for s in out.values():
+        i = len(s["v"]) - 1
+        while i > 0 and s["v"][i - 1] == s["v"][-1]:
+            i -= 1
+        if len(s["v"]) - i >= 3:
+            s["t"], s["v"] = s["t"][:i + 1], s["v"][:i + 1]
+    last = max(s["t"][-1] for s in out.values())
+    cut = "%04d%02d" % ((int(last[:4]) * 12 + int(last[4:]) - 13) // 12, (int(last[:4]) * 12 + int(last[4:]) - 13) % 12 + 1)
+    dropped = [{"code": k, "name": s["name"], "last": s["t"][-1]} for k, s in out.items() if s["t"][-1] < cut]
+    return {k: s for k, s in out.items() if s["t"][-1] >= cut}, dropped
 
 
 def write_daily(series):

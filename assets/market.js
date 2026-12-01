@@ -10,7 +10,7 @@
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$;
   var Q = window.GBQ;
-  var VER = '20261202m4';
+  var VER = '20261202m5';
   var DS = null, DL = null, SK = null, pD = null, pL = null, pS = null, HC = {};
   var st = { p: '1y', a: null, b: null, sp: '1y', sa: null, sb: null, cmp: 'px', q: '', m: '', sd: '', sgg: '', ind: '', ind2: '', kd: '', cap: '', mv: '', vl: '', ry: '', rg: '', o: 'cap', od: '', vw: 'base', pg: '50', n: 50, ima: [], ilog: false, sma: [], slog: false, cmpL: [] };
   var SRC_BOK = '한국은행 경제통계시스템(ECOS)';
@@ -633,7 +633,7 @@
         codes.slice().sort(function (a, b) { var x = chg(a, 12), y = chg(b, 12); return (y == null ? -1e9 : y) - (x == null ? -1e9 : x); }).forEach(function (k) {
           var s = W.s[k], on = st.wsel.indexOf(k) >= 0, rr = el('tr', 'rt-row' + (on ? ' on' : '')); rr.tabIndex = 0;
           var td0 = el('td'); var sw = el('i', 'mk-sw ' + (on ? (/^g\d$/.test(WPAL[k] || 'g1') ? 'mk-lg-' + (WPAL[k] || 'g1') : 'mk-lgc-' + WPAL[k]) : 'mk-sw-off')); td0.appendChild(sw); td0.appendChild(document.createTextNode(' ' + s.name)); rr.appendChild(td0);
-          rr.appendChild(el('td', 'num', s.t[s.t.length - 1] === last ? fmt(s.v[s.v.length - 1], 1) : fmt(s.v[s.v.length - 1], 1) + '(' + (+s.t[s.t.length - 1].slice(4)) + '월)'));
+          rr.appendChild(el('td', 'num', s.t[s.t.length - 1] === last ? fmt(s.v[s.v.length - 1], 1) : fmt(s.v[s.v.length - 1], 1) + '(' + wym(s.t[s.t.length - 1]) + ')'));
           [[1, 1], [12, 0], [36, 0], [60, 1]].forEach(function (q) { var v = chg(k, q[0]); rr.appendChild(el('td', 'num' + (q[1] ? ' mk-hm' : '') + (v == null ? '' : ' ' + pcls(v)), v == null ? '–' : sg(v, 1) + '%')); });
           var z = serOf(k), pv = z.v.length > 1 ? (z.v[z.v.length - 1] / z.v[0] - 1) * 100 : null;
           rr.appendChild(el('td', 'num' + (pv == null ? '' : ' ' + pcls(pv)), pv == null ? '–' : sg(pv, 1) + '%'));
@@ -656,7 +656,7 @@
         vw.appendChild(b);
       });
       draw();
-      src(c, '자료: ' + W.meta.src + '. 월평균 지수라 날마다의 종가와 다르고, 나라별 대표 지수(미국은 OECD가 쓰는 미국 주가지수)로 나스닥·S&P 500 자체와는 다릅니다. 가장 최근 달: ' + wym(last));
+      src(c, '자료: ' + W.meta.src + '. 월평균 지수라 날마다의 종가와 다르고, 나라별 대표 지수(미국은 OECD가 쓰는 미국 주가지수)로 나스닥·S&P 500 자체와는 다릅니다. 가장 최근 달: ' + wym(last) + '.' + ((W.meta.dropped || []).length ? ' ' + W.meta.dropped.map(function (d) { return josa(d.name, '은', '는') + ' ' + wym(d.last); }).join(', ') + ' 이후 원자료가 갱신되지 않아 뺐습니다.' : ''));
       csvBtn(c, '주요국_주가지수_월별', ['연월'].concat(codes.map(function (k) { return W.s[k].name + '(2015=100)'; })), function () {
         var ms = {}; codes.forEach(function (k) { W.s[k].t.forEach(function (t) { ms[t] = 1; }); });
         return Object.keys(ms).sort().map(function (t) { return [t.slice(0, 4) + '.' + t.slice(4)].concat(codes.map(function (k) { var i = W.s[k].t.indexOf(t); return i < 0 ? '' : W.s[k].v[i]; })); });
