@@ -327,6 +327,14 @@
   /* ── 데이터 고르기(assets/site.js GBQ.card view): 카드 만들기 바로 앞에서 vspec(설명)을 적어 둔다. 지표는 이 화면이 이미 센 공공데이터 값만 ── */
   var NEXTV = null;
   function vspec(o) { NEXTV = Q ? o : null; }
+  function vItems(word, ms, m0) { vspec({ kind: 'xs', focus: '', unitWord: word, colName: word, g: 'rank', t: 'raw', s: 'd', n: 0, m: m0 || ms[0].k, ms: ms }); } // 항목(유형·업종·센터·특구) 단면
+  function vRows(items, f) { return function () { return items().map(function (x) { var v0 = f(x); return v0 == null || !isFinite(v0) ? null : { k: x.label, name: x.label, v: v0 }; }).filter(Boolean); }; }
+  function vComp(word, nm, items, aTot, bTot, key) { // 구성: 고른 지역 기업 수 · 전국 기업 수 · 전국 가운데 고른 지역 비중(items() → [{label, an, bn}])
+    var at = dt(D.meta.src[key].date), sr = SR(key);
+    vItems(word, [{ k: 'a', name: nm + ' 기업 수(곳)', short: nm + ' 기업 수', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: aTot, rows: vRows(items, function (x) { return x.an; }) },
+      { k: 'b', name: '전국 기업 수(곳)', short: '전국 기업 수', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: bTot, rows: vRows(items, function (x) { return x.bn; }) },
+      { k: 'r', name: '전국 가운데 ' + nm + ' 비중(%)', short: nm + ' 비중', type: 'rate', unit: '%', d: 1, src: sr, at: at, sum: false, rows: vRows(items, function (x) { return x.bn ? x.an / x.bn * 100 : null; }) }]);
+  }
   function shPop(k) { return k === JG ? ['24', '36'] : (Q && Q.code(k)) || null; } // 인구(행정안전부 주민등록인구) 코드: 전남광주는 광주+전남
   function dYear(key) { var d = String((D.meta.src[key] || {}).date || ''); return +(d.match(/\d{4}/) || [9999])[0]; }
   function mCnt(k, name, short, key, tot, rows, x) { // 시도별 기업 수(그 기준일의 잔량): 구성비·인구 1만 명당·전국 대비·정렬
@@ -545,6 +553,11 @@
     else read(c1, sidoCountLines(rows.map(function (r) { return { name: r.label.replace('(통합)', ''), v: r.v }; }), tot, M.filter(function (x) { return x[0] === st.ov; })[0][1], '곳', st.ov === 'b' ? bk(k0) : k0));
 
     // 2. 고른 시도의 전국 비중: 사업체 비중과 견주기
+    (function () {
+      var it = function () { return [{ label: '벤처기업', an: vb.n, bn: VV.n }, { label: '혁신형 중소기업', an: ib.n, bn: I.n }, { label: '창업보육 입주기업' + (bk(k0) === JG ? '(전남광주)' : ''), an: bb.n, bn: B.n }]; };
+      vItems('종류', [{ k: 'r', name: nm + '의 전국 비중(%)', short: '전국 비중', type: 'rate', unit: '%', d: 1, src: SR('venture') + '·' + SR('innobiz') + '·' + SR('bi_tenant'), at: '최근 기준일', sum: false, rows: vRows(it, function (x) { return x.bn ? x.an / x.bn * 100 : null; }) },
+        { k: 'a', name: nm + ' 기업 수(곳)', short: nm + ' 기업 수', type: 'stock', unit: '곳', d: 0, src: SR('venture') + '·' + SR('innobiz') + '·' + SR('bi_tenant'), at: '최근 기준일', sum: false, rows: vRows(it, function (x) { return x.an; }) }]);
+    })();
     var c2 = card(cards, nm + '의 전국 비중', '종류마다 ' + jo(nm, '이', '가') + ' 전국에서 차지하는 비중입니다. 점선은 전국 사업체 가운데 ' + nm + ' 비중입니다.');
     var shE = pc(est(k0), est('전국'));
     var r2 = [{ label: '벤처기업', v: pc(vb.n, VV.n), n: vb.n, t: VV.n }, { label: '혁신형 중소기업', v: pc(ib.n, I.n), n: ib.n, t: I.n }, { label: '창업보육 입주기업' + (bk(k0) === JG ? '(전남광주)' : ''), v: pc(bb.n, B.n), n: bb.n, t: B.n, e: bk(k0) === JG ? pc(est(JG), est('전국')) : null }];
@@ -565,6 +578,12 @@
 
     // 3. 연구개발특구 성장(요약)
     var YS3 = P.rows.map(function (r) { return String(r[0]); }); tspec({ ts: YS3, freq: 'Y' });
+    if (Q) (function () { // 데이터 고르기: 입주 기관·기업 수(전국 특구 합계) 흐름 — 1년 전 대비·지수
+      var w = twin(YS3, 'Y'), ser = function (j) { return function () { return [{ name: '', t: YS3, v: P.rows.map(function (r) { return r[j]; }) }]; }; };
+      var mk = function (k, name, short, j) { return { k: k, name: name, short: short, type: 'stock', rule: 'end', unit: '곳', d: 0, src: SR('innopolis'), ser: ser(j) }; };
+      vspec({ kind: 'ts', nat: 'Y', u: 'Y', win: [YS3[w[0]], YS3[w[1]]], span: Q.span(YS3[w[0]], YS3[w[1]]), reg: '00', regName: '전국(특구 합계)', regs: [['00', '전국(특구 합계)']], m: 'org', g: 'line', t: 'raw',
+        ms: [mk('org', '연구개발특구 입주 기관 수(곳)', '입주 기관', 1), mk('firm', '연구개발특구 입주 기업 수(곳)', '입주 기업', 2)] });
+    })();
     var c3 = card(cards, '연구개발특구 입주 기관·기업', P.rows[0][0] + '~' + lastP[0] + '년 연구개발특구 통계조사 총괄표입니다. 자세한 항목은 ‘연구개발특구·출연연’ 화면에 있습니다.');
     legend(c3, [['입주 기관', 'line ec-lg-b'], ['기업', 'line ec-lg-a']]);
     var w3 = twin(YS3, 'Y'), PR3 = P.rows.slice(w3[0], w3[1] + 1), yrs = PR3.map(function (r) { return r[0]; }); // 고른 기간
@@ -682,6 +701,14 @@
     })();
 
     // 3. 확인 유형과 업종 대분류(기보): 한 카드에 나란히
+    (function () {
+      var at = dt(D.meta.src.venture.date), sr = SR('venture');
+      var gi = function (key, list) { return function () { return list.map(function (x) { return { label: x[0], an: b[key][x[0]] || 0, bn: x[1] }; }); }; }, ti = gi('type', VV.types), gg = gi('gb', VV.gb);
+      vItems('항목', [{ k: 'ta', name: '확인 유형: ' + nm + ' 기업 수(곳)', short: '확인 유형(' + nm + ')', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: b.n, rows: vRows(ti, function (x) { return x.an; }) },
+        { k: 'tb', name: '확인 유형: 전국 기업 수(곳)', short: '확인 유형(전국)', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: VV.n, rows: vRows(ti, function (x) { return x.bn; }) },
+        { k: 'ga', name: '업종 대분류(기보): ' + nm + ' 기업 수(곳)', short: '업종 대분류(' + nm + ')', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: b.n, rows: vRows(gg, function (x) { return x.an; }) },
+        { k: 'gb', name: '업종 대분류(기보): 전국 기업 수(곳)', short: '업종 대분류(전국)', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: VV.n, rows: vRows(gg, function (x) { return x.bn; }) }]);
+    })();
     var cz = card(cards, nm + ' 벤처기업 구성: 확인 유형과 업종 대분류', '원자료의 ‘벤처확인유형’ 4가지와 ‘업종분류(기보)’(기술보증기금 분류) 7가지입니다. 주황은 ' + nm + ', 파랑은 전국입니다.', true);
     legend(cz, [[nm, 'a'], ['전국', 'b']]);
     var fxz = el('div', 'ec-fx sh-pair'); cz.appendChild(fxz);
@@ -831,6 +858,7 @@
     rep(c1, 'innobiz');
     read(c1, st.ir === 'n' ? sidoCountLines(R1.map(function (r) { return { name: r.label, v: r.v }; }), itot, what + ' 수', '곳', k0) : (window.GBR ? GBR.rank({ items: R1.map(function (r) { return { name: r.label, v: r.v }; }), focus: k0, unit: '곳', d: dd, kind: 'amount', what: '1천 개 사업체당 ' + what + ' 수', ref: { name: '전국', v: per1k(itot, '전국') } }) : []));
 
+    vComp('업종', nm, function () { return I.ind.map(function (x) { return { label: x.nm, an: x.r[k0] || 0, bn: x.n }; }); }, b.n, I.n, 'innobiz');
     var c2 = card(cards, nm + ' 관련업종 구성', '원자료의 ‘관련업종’ ' + I.ind.length + '가지입니다. 주황은 ' + nm + ', 파랑은 전국입니다.', true);
     legend(c2, [[nm, 'a'], ['전국', 'b']]);
     var rows2 = I.ind.map(function (x) { var an = x.r[k0] || 0; return { label: x.nm, a: pc(an, b.n), b: pc(x.n, I.n), an: an, bn: x.n }; });
@@ -898,6 +926,7 @@
     regBar(body, '연구소기업 자료에는 시도가 없어 특구 위치로 나눕니다.');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
+    vItems('특구', [{ k: 'n', name: '연구소기업 수(곳)', short: '연구소기업 수', type: 'stock', unit: '곳', d: 0, src: SR('labco'), at: dt(D.meta.src.labco.date), total: L.n, rows: vRows(function () { return Z.map(function (z) { return { label: z.z, z: z }; }); }, function (o) { return o.z.n; }) }]);
     var c1 = card(cards, '특구별 연구소기업', '진한 막대는 ' + nm + '에 있는 특구입니다. 광역 연구개발특구 6곳과 강소특구 13곳입니다.', true);
     hbars(chartBox(c1), Z.map(function (z) { return { label: z.z, v: z.n, hi: z.sido.indexOf(k0) >= 0, cls: z.sido.indexOf(k0) >= 0 ? 'ec-hi' : (z.kind === '광역' ? 'm-b' : 'ec-mu'), tip: [['연구소기업', fmt(z.n) + '곳'], ['비중', fmt(pc(z.n, L.n), 1) + '%'], ['종류', z.kind === '광역' ? '연구개발특구' : '강소특구'], ['위치', z.note || z.sido.join('·')]] }; }), { fmt: function (v) { return fmt(v) + '곳'; }, aria: '특구별 연구소기업 수' });
     legend(c1, [['광역 연구개발특구', 'b'], ['강소특구', 'm'], [nm + ' 소재', 'a']]);
@@ -992,6 +1021,7 @@
     var RN = R1.map(function (r) { return { name: r.label.replace('(통합)', ''), v: r.v }; }), fN = nm.replace('(통합)', '');
     read(c1, (st.br === 'n' ? sidoCountLines(RN, B.n, '창업보육센터 입주기업 수', '곳', fN) : (window.GBR ? GBR.rank({ items: RN, focus: fN, unit: '곳', d: 2, kind: 'amount', what: '1천 개 사업체당 입주기업 수', ref: { name: '전국', v: per1k(B.n, '전국') } }) : [])).concat(['전남광주는 광주·전남을 합친 값(원자료 소재지가 전남광주통합특별시)']));
 
+    vComp('업종', nm, function () { return B.ind.map(function (x) { return { label: x.nm, an: x.r[kb] || 0, bn: x.n }; }); }, b.n, B.n, 'bi_tenant');
     var c2 = card(cards, nm + ' 입주기업 업종', '원자료의 ‘업종’ ' + B.ind.length + '가지입니다. 주황은 ' + nm + ', 파랑은 전국입니다.', true);
     legend(c2, [[nm, 'a'], ['전국', 'b']]);
     var rows2 = B.ind.map(function (x) { var an = x.r[kb] || 0; return { label: x.nm, a: pc(an, b.n), b: pc(x.n, B.n), an: an, bn: x.n }; });
@@ -1002,6 +1032,11 @@
     rep(c2, 'bi_tenant');
     read(c2, compLines(rows2, b.n, B.n, nm, '입주기업 업종', '곳'));
 
+    (function () {
+      var cl = function () { return (st.bc === 'reg' ? myC : B.centers.slice(0, 20)).map(function (x) { return { label: x[1] + (st.bc === 'reg' ? '' : '(' + bkL(x[0]) + ')'), x: x }; }); }, at = dt(D.meta.src.bi_tenant.date), sr = SR('bi_tenant');
+      vItems('센터', [{ k: 'n', name: '입주기업 수(곳)', short: '입주기업 수', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: st.bc === 'reg' ? b.n : B.n, rows: vRows(cl, function (o) { return o.x[3]; }) },
+        { k: 'c', name: '법인 입주기업 수(곳)', short: '법인', type: 'stock', unit: '곳', d: 0, src: sr, at: at, rows: vRows(cl, function (o) { return o.x[4]; }) }]);
+    })();
     var c4 = card(cards, '센터별 입주기업', '센터 이름은 원자료 그대로입니다. 막대에 마우스를 올리면 운영 기관이 나옵니다.', true);
     chips(c4, [['reg', nm + ' 센터 전체'], ['nat', '전국 상위 20곳']], st.bc, function (v) { st.bc = v; redraw(); }, '범위');
     var CC = st.bc === 'reg' ? myC : B.centers.slice(0, 20);
@@ -1019,6 +1054,7 @@
       read(c4, Lr);
     })();
 
+    vComp('형태', nm, function () { return B.forms.map(function (x) { return { label: x[0], an: b.form[x[0]] || 0, bn: x[1] }; }); }, b.n, B.n, 'bi_tenant');
     var c3 = card(cards, nm + ' 기업 형태', '원자료의 ‘기업형태’입니다. 주황은 ' + nm + ', 파랑은 전국입니다.');
     legend(c3, [[nm, 'a'], ['전국', 'b']]);
     var rows3 = B.forms.map(function (x) { var an = b.form[x[0]] || 0; return { label: x[0], a: pc(an, b.n), b: pc(x[1], B.n), an: an, bn: x[1] }; });
@@ -1238,6 +1274,11 @@
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
     // 1. 지역 비교
+    if (Q) (function () { // 데이터 고르기: 항목 하나로 지역 줄 세우기(구성비·인구 1만 명당)
+      var ms = MA.filter(function (mm) { return av(mm, y0); }).map(function (mm) { var money = /원/.test(mm.u); return { k: mm.k, name: mm.nm + '(' + mm.u + ')', short: mm.nm, type: money ? 'flow' : 'stock', unit: mm.u, d: 0, src: USR0(), at: y0 + '년 공시', total: mv(mm, y0) || null, pc: money ? 0 : 1e4, pcu: mm.u, pcd: 2, y: +y0,
+        rows: function () { return UK().map(function (k) { var v0 = mv(mm, y0, k); return v0 == null ? null : { k: k, name: bkL(k), v: v0 }; }).filter(Boolean); } }; });
+      if (ms.length) vspec({ kind: 'xs', focus: kU, popKey: shPop, unitWord: '지역', colName: '지역', g: 'rank', t: 'raw', s: 'd', n: 0, m: m.k, ms: ms });
+    })();
     var c1 = card(cards, NK + ' 대학 산학협력 실적', '항목과 공시연도를 고르면 순위가 바뀝니다. 학교별 공시 값을 학교 소재 지역으로 더했습니다. 진한 막대가 고른 지역입니다.', true);
     var ct1 = el('div', 'sh-ctl'); c1.appendChild(ct1);
     var msel = el('select', 'ec-sel'); msel.setAttribute('aria-label', '항목 고르기');
@@ -1281,6 +1322,12 @@
     }
 
     // 3. 지역별 공시 학교 수
+    if (Q) (function () {
+      var ks = [''].concat(kindsNow.length ? kindsNow : A.kinds);
+      vspec({ kind: 'xs', focus: kU, popKey: shPop, unitWord: '지역', colName: '지역', g: 'rank', t: 'raw', s: 'd', n: 0, m: 'k' + ks.indexOf(st.uk || ''), ms: ks.map(function (kd, j) {
+        return { k: 'k' + j, name: (kd || '전체') + ' 산학협력 공시 학교 수(곳)', short: (kd || '전체') + ' 학교 수', type: 'stock', unit: '곳', d: 0, src: USR0(), at: sy + '년 공시', total: natSch(sy, kd || undefined) || null, pc: 1e5, pcl: '인구 10만 명당', pcu: '곳', pcd: 2, y: +sy,
+          rows: function () { return UK().map(function (k) { return { k: k, name: bkL(k), v: nSch(k, sy, kd || undefined) }; }).filter(function (x) { return x.v != null; }); } }; }) });
+    })();
     var c3 = card(cards, '지역별 산학협력 공시 학교 수', sy + '년 공시에서 산학협력 7개 항목 가운데 하나라도 값이 있는 학교를 학교 종류별로 셌습니다. 본교와 분교는 따로 셉니다.', true);
     if (!kindsNow.length) kindsNow = A.kinds;
     if (st.uk && kindsNow.indexOf(st.uk) < 0) st.uk = '';
