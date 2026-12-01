@@ -723,6 +723,7 @@
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1;
     var r = BY[kst.rid], scr = SCRK || { rid: kst.rid, y1: kst.y1 }, sr = BY[scr.rid] || r, ys = (IDX.years[kst.ds] || []).slice(), ly = ys[ys.length - 1];
     var y1 = kst.y1 && ys.indexOf(kst.y1) >= 0 ? kst.y1 : ly, f = regFields(kst.rid);
+    if (id === 'ks-topl' && refId(kst.ds) === '00') f[0].opts = f[0].opts.filter(function (x) { return x[0] !== '00'; }); // 입지계수 상위는 전국과 견주는 항목이라 전국 자신은 고를 수 없음
     f.push({ k: 'y1', label: '마지막 연도', opts: ys.slice().reverse().map(function (y) { return [y, y + '년']; }), v: y1 });
     Q.card(c, { key: 'ks', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: { sd: sr.level === 2 ? sr.parent : sr.id, s: sr.level === 2 ? sr.id : '', y1: String(scr.y1 && ys.indexOf(scr.y1) >= 0 ? scr.y1 : ly) },
       label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); }, view: c.__xv || null });
