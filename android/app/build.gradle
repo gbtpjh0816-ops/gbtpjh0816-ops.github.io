@@ -55,7 +55,7 @@ android {
     namespace "kr.gbstatistics.app"
     defaultConfig {
         applicationId "kr.gbstatistics.app"
-        minSdkVersion 21
+        minSdkVersion 24
         targetSdkVersion 36
         versionCode 3
         versionName "1.0.2"
