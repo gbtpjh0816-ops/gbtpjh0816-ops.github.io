@@ -220,6 +220,8 @@ jobs:
       - name: 원자료 내려받기 목록
         run: python -u scripts/build_raw_manifest.py
       - name: 집계 저장(원자료는 Release 자산에만 두고 저장소에서는 뺌)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           P=""; for p in data/rtms/summary.json data/rtms/sgg data/rtms/geo data/rtms/fetch_log.json data/rtms/manifest.json data/rtms/release.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
           bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" $P

@@ -22,6 +22,8 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rmarket_check as RMK  # noqa: E402  부동산 경기지표 화면 재계산 규칙
 import unit_check as UCK  # noqa: E402  단위(분기·반기·연)로 묶은 그래프 해설 재계산
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "explorer"))
+import exlib as EXL  # noqa: E402  데이터 탐색기: 원 파일을 따로 읽어 그래프 읽기를 처음부터 다시 만듦
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("BASE", "http://127.0.0.1:8765/")
@@ -33,6 +35,7 @@ PAGES += ["indicators", "analysis/ksic", "analysis/vs-sgg", "analysis/daegyeong"
 PAGES += ["realty/apt", "realty/rent", "realty/house", "realty/land", "realty/etc", "realty/auction"]  # 부동산 실거래(국토교통부, 전국), 공매(온비드)
 PAGES += ["sanhak", "sanhak/lab", "sanhak/venture", "sanhak/innobiz", "sanhak/bi", "sanhak/rnd", "sanhak/uni"]
 PAGES += ["rmarket", "rmarket/price", "rmarket/land", "rmarket/deal", "rmarket/supply", "rmarket/commercial", "rmarket/finance"]  # 부동산 경기지표(국가통계포털·한국은행)
+PAGES += ["explorer"]  # 데이터 탐색기: 질문 카드(바로 해 보기)마다 열어 그래프 읽기를 exlib 로 다시 만들어 맞춤(아래 main)
 if os.environ.get("PAGES"):
     PAGES = os.environ["PAGES"].split()
 UNITS = os.environ.get("UNITS", "Q H Y").split()  # 단위를 고를 수 있는 화면은 이 단위마다 다시 열어 본다(빈 값이면 건너뜀)
@@ -46,7 +49,7 @@ COLLECT = """() => [...document.querySelectorAll('.chart-card, .ec-hero')].filte
     .concat([...c.querySelectorAll('.fc-cr')].map(b => [...b.children].map(x => x.textContent.trim())));
   return { title: h ? h.textContent.trim() : '', lines: g ? [...g.querySelectorAll('li')].map(l => l.textContent.replace(/\\u00a0/g, ' ')) : null, // 줄바꿈 막는 빈칸(숫자·단위 붙이기)은 보통 빈칸으로
            chart: !!c.querySelector('.chart svg, .map-box svg'), rows,
-           gq: c.__gbqu || null, uo: !!c.querySelector('.qc-f select[aria-label^="시점 단위"]') || !!document.querySelector('.q-unit select') };
+           gq: c.__gbqu || null, ex: c.__gbex ? c.__gbex.cfg : null, uo: !!c.querySelector('.qc-f select[aria-label^="시점 단위"]') || !!document.querySelector('.q-unit select') };
 })"""
 
 
@@ -940,6 +943,12 @@ def main():
         def rt_ctx():
             return pg.evaluate("() => { const r = document.getElementById('realty-root'); return r && r.getAttribute('data-type') ? [r.getAttribute('data-type'), r.getAttribute('data-sgg')] : null; }")
 
+        if "explorer" in PAGES:  # 데이터 탐색기 질문 카드 주소(assets/explorer.js PRESETS)
+            pg.goto(BASE + "#explorer", wait_until="networkidle")
+            pg.wait_for_timeout(800)
+            ex_pages = pg.evaluate("() => window.GBEX ? GBEX.presets.filter(p => p.o).map(p => p.h.slice(1)) : []")
+            i0 = PAGES.index("explorer")
+            PAGES[i0:i0 + 1] = ex_pages
         jobs = [(h, None) for h in PAGES]
         for h, _ in jobs:
             cards = visit(h)
@@ -1038,6 +1047,19 @@ def scan(page, cards, res, lm, rctx=None):
             continue
         ctx = {}  # 지역 물가: 같은 카드 앞 문장에서 읽은 분류·시점
         lines = c["lines"]
+        if c.get("ex"):  # 데이터 탐색기: 카드에 남긴 조건대로 원 파일을 따로 읽어 문장을 처음부터 다시 만들고 글자 그대로 맞춘다
+            want = EXL.run(c["ex"])["lines"]
+            for i, line in enumerate(lines):
+                res["sentences"] += 1
+                if BAD_TXT.search(line):
+                    res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "빈 값이나 어색한 조사"})
+                elif i < len(want) and want[i] == line:
+                    res["verified"] += 1
+                else:
+                    res["fail"].append({"page": page, "card": c["title"], "line": line, "why": "다시 만든 문장과 다름: " + (want[i] if i < len(want) else "(없음)")})
+            if len(want) > len(lines):
+                res["fail"].append({"page": page, "card": c["title"], "line": "", "why": "다시 만든 문장이 %d개 더 있음" % (len(want) - len(lines))})
+            continue
         if c.get("gq"):  # 단위로 묶은 그래프: 앞쪽 문장은 원계열을 따로 묶어 다시 만든 문장과 글자 그대로 맞아야 한다
             okn, bad = UCK.check(c["gq"], lines)
             res["sentences"] += okn + len(bad)

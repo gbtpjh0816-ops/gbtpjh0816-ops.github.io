@@ -1982,7 +1982,7 @@
         var arr = grp[g[0]]; if (!arr.length) return;
         arr.sort(function (p, q) { return (ZONE_ORDER.test(q.prposAreaDstrcCodeNm) ? 1 : 0) - (ZONE_ORDER.test(p.prposAreaDstrcCodeNm) ? 1 : 0); });
         b.hold.appendChild(el('p', 'near-g', g[0] + ' ' + arr.length + '건'));
-        var pl = el('div', 'pills'); arr.forEach(function (r) { var p = el('span', 'pill'); p.appendChild(el('i', g[1], g[0])); p.appendChild(document.createTextNode(r.prposAreaDstrcCodeNm || r.prposAreaDstrcCode || '')); if (ZONE_ORDER.test(r.prposAreaDstrcCodeNm)) p.style.fontWeight = '700'; pl.appendChild(p); }); b.hold.appendChild(pl);
+        var pl = el('div', 'pills'); arr.forEach(function (r) { var p = el('span', 'pill'); p.appendChild(el('i', g[1], g[0])); p.appendChild(document.createTextNode(r.prposAreaDstrcCodeNm || '명칭 미제공 지정')); if (!r.prposAreaDstrcCodeNm && r.prposAreaDstrcCode) p.title = '원자료에 명칭 없이 지정 코드(' + r.prposAreaDstrcCode + ')만 있음 — 토지이음에서 확인'; if (ZONE_ORDER.test(r.prposAreaDstrcCodeNm)) p.style.fontWeight = '700'; pl.appendChild(p); }); b.hold.appendChild(pl);
       });
       if (other.length) { var pl2 = el('div', 'pills'); other.forEach(function (r) { pl2.appendChild(el('span', 'pill', r.prposAreaDstrcCodeNm || '')); }); b.hold.appendChild(pl2); }
       b.sec.appendChild(el('p', 'src', '자료: 국토교통부 브이월드 「토지이용계획정보」 · 포함=필지 전체가 들어감, 저촉=필지 일부가 걸침, 접함=맞닿음 · 법적 효력은 토지이용계획확인서(토지이음)로 확인'));
