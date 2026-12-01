@@ -335,6 +335,15 @@
       { k: 'b', name: '전국 기업 수(곳)', short: '전국 기업 수', type: 'stock', unit: '곳', d: 0, src: sr, at: at, total: bTot, rows: vRows(items, function (x) { return x.bn; }) },
       { k: 'r', name: '전국 가운데 ' + nm + ' 비중(%)', short: nm + ' 비중', type: 'rate', unit: '%', d: 1, src: sr, at: at, sum: false, rows: vRows(items, function (x) { return x.bn ? x.an / x.bn * 100 : null; }) }]);
   }
+  function vNatTs(ys, ms, m0, g0, regName, w) { // 전국 합계로만 공표되는 연도 자료: 선·막대·표, 1년 전 대비·지수·(묶음이면) 구성비
+    if (!Q || !ys.length) return; ys = ys.map(String); w = w || [ys[0], ys[ys.length - 1]];
+    vspec({ kind: 'ts', nat: 'Y', u: 'Y', win: w, span: Q.span(w[0], w[1]), reg: '00', regName: regName || '전국', regs: [['00', regName || '전국']], m: m0 || ms[0].k, g: g0 || 'line', t: 'raw', ms: ms });
+  }
+  function vNs(k, name, short, src, ys, cols, x) { // cols: [[이름, 값 함수(행)]]; 하나면 한 계열, 여럿이면 묶음(구성비)
+    var o = { k: k, name: name, short: short, type: 'stock', rule: 'end', unit: x && x.unit || '곳', d: 0, src: src, multi: cols.length > 1, parts: cols.length > 1,
+      ser: function () { return cols.map(function (c) { var t = [], v = []; ys.forEach(function (r) { var y = c[1](r); if (y != null) { t.push(String(r[0])); v.push(y); } }); return { name: c[0], t: t, v: v }; }); } };
+    if (x) for (var j in x) o[j] = x[j]; return o;
+  }
   function shPop(k) { return k === JG ? ['24', '36'] : (Q && Q.code(k)) || null; } // 인구(행정안전부 주민등록인구) 코드: 전남광주는 광주+전남
   function dYear(key) { var d = String((D.meta.src[key] || {}).date || ''); return +(d.match(/\d{4}/) || [9999])[0]; }
   function mCnt(k, name, short, key, tot, rows, x) { // 시도별 기업 수(그 기준일의 잔량): 구성비·인구 1만 명당·전국 대비·정렬
@@ -945,6 +954,12 @@
     })();
 
     tspec({ ts: YY, freq: 'Y' });
+    (function () { // 데이터 고르기: 등록연도별 연구소기업(광역·강소) — 1년 전 대비·누적·지수
+      var Z0 = st.lz ? Z.filter(function (z) { return z.z === st.lz; })[0] : null, rs = YY.map(function (x) { return [x, Z0 ? (Z0.kind === '광역' ? Z0.y[x] || 0 : 0) : (L.years[x] ? L.years[x]['광역'] : 0), Z0 ? (Z0.kind === '강소' ? Z0.y[x] || 0 : 0) : (L.years[x] ? L.years[x]['강소'] : 0)]; });
+      var sr = SR('labco') + (st.lz ? '(' + st.lz + ')' : ''), f = { type: 'flow', rule: 'sum' }, wz = twin(YY, 'Y');
+      vNatTs(YY, [vNs('both', '등록연도별 연구소기업(곳)', '광역·강소', sr, rs, [['광역 연구개발특구', function (r) { return r[1]; }], ['강소특구', function (r) { return r[2]; }]], f),
+        vNs('all', '등록연도별 연구소기업 합계(곳)', '합계', sr, rs, [['합계', function (r) { return r[1] + r[2]; }]], f)], 'both', 'bar', st.lz || '전국', [String(YY[wz[0]]), String(YY[wz[1]])]);
+    })();
     var c2 = card(cards, '등록연도별 연구소기업', '지금 운영 중인 연구소기업의 등록연도입니다(등록이 취소된 기업은 원자료에 없음).', true);
     var zsel = el('select', 'ec-sel'); zsel.setAttribute('aria-label', '특구 고르기');
     [['', '모든 특구']].concat(Z.map(function (z) { return [z.z, z.z + '(' + fmt(z.n) + '곳)']; })).forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; if (x[0] === st.lz) o.selected = true; zsel.appendChild(o); });
@@ -1066,6 +1081,14 @@
     read(c3, compLines(rows3, b.n, B.n, nm, '기업 형태', '곳').slice(0, 2));
 
     var cats5 = []; for (var y5 = 2012; y5 <= +S0.date.slice(0, 4); y5++) cats5.push(String(y5)); tspec({ ts: cats5, freq: 'Y' });
+    if (Q) (function () { // 데이터 고르기: 창업·입주 연도별 기업 수를 다른 지역·전국과 견주기(누적·1년 전 대비·인구 1만 명당)
+      var w5 = twin(cats5, 'Y'), regs5 = [['00', '전국']].concat(B.keys.map(function (k) { return [k, bkL(k)]; }));
+      var mk5 = function (key, name, short) { return { k: key, name: name, short: short, type: 'flow', rule: 'sum', unit: '곳', d: 0, src: SR('bi_tenant') + '(지금 입주해 있는 기업)', pc: 1e4, pcu: '곳', pcd: 2,
+        ser: function (code) { var S5 = B[key] || {}, t = [], v = []; cats5.forEach(function (y) { var o = S5[y]; if (!o) { t.push(y); v.push(0); return; } t.push(y); v.push(code === '00' ? sum(Object.keys(o).map(function (q) { return o[q]; })) : (o[code] || 0)); }); return [{ name: short, t: t, v: v }]; } }; };
+      var r5 = st.bt === 'reg' ? kb : '00';
+      vspec({ kind: 'ts', nat: 'Y', u: 'Y', win: [cats5[w5[0]], cats5[w5[1]]], span: Q.span(cats5[w5[0]], cats5[w5[1]]), reg: r5, regName: r5 === '00' ? '전국' : bkL(r5), regs: regs5, nat0: '00', natName: '전국', c0: r5 === '00' ? [] : ['00'],
+        popKey: function (k) { return k === '00' ? '00' : shPop(k); }, m: st.by === 'movein' ? 'movein' : 'found', g: 'bar', t: 'raw', ms: [mk5('found', '창업연도별 입주기업 수(곳)', '창업연도별'), mk5('movein', '입주연도별 입주기업 수(곳)', '입주연도별')] });
+    })();
     var c5 = card(cards, '창업연도·입주연도별 기업 수', '지금 입주해 있는 기업의 창업일·입주일 연도입니다.');
     var ct5 = el('div', 'sh-ctl'); c5.appendChild(ct5);
     chips(ct5, [['found', '창업연도'], ['movein', '입주연도']], st.by, function (v) { st.by = v; redraw(); }, '기준');
@@ -1177,6 +1200,9 @@
     read(c2, KEY.map(function (k) { var nmK = pc0(P.cols[k[0]])[0], pts = PR2.filter(function (r) { return r[k[0]] != null; }), a = pts[0], z = pts[pts.length - 1], n = z[0] - a[0]; return jo(nmK, '은', '는') + ' ' + a[0] + '년 ' + fmt(a[k[0]] / k[1], k[3]) + k[2] + ' → ' + z[0] + '년 ' + fmt(z[k[0]] / k[1], k[3]) + k[2] + '(' + bae(z[k[0]] / a[k[0]]) + ', 연평균 ' + fmt((Math.pow(z[k[0]] / a[k[0]], 1 / n) - 1) * 100, 1) + '%)'; }));
 
     // 4. 출연연 인력
+    vItems('기관', [[2, '정규직 현원'], [1, '정규직 정원'], [4, '무기계약직 현원'], [3, '무기계약직 정원']].map(function (x) {
+      return { k: 'n' + x[0], name: x[1] + '(명)', short: x[1], type: 'stock', unit: '명', d: 0, src: SR('nst_staff'), at: dt(D.meta.src.nst_staff.date), total: sum(N.rows.map(function (r) { return r[x[0]]; })),
+        rows: vRows(function () { return N.rows.map(function (r) { return { label: r[0], r: r }; }); }, function (o) { return o.r[x[0]]; }) }; }), 'n' + st.nk);
     var c4 = card(cards, '출연(연) 기관별 인력', '국가과학기술연구회 소관 ' + N.rows.length + '개 기관입니다. 기관 이름은 원자료(' + dt(D.meta.src.nst_staff.date) + ') 표기 그대로입니다.', true);
     var NK = [[2, '정규직 현원'], [1, '정규직 정원'], [4, '무기계약직 현원'], [3, '무기계약직 정원']];
     chips(c4, NK.map(function (x) { return [x[0], x[1]]; }), st.nk, function (v) { st.nk = v; redraw(); }, '항목');
@@ -1197,6 +1223,12 @@
     })();
 
     // 3. 연구원 학위별
+    (function () {
+      var rs = P.rows, sr = SR('innopolis'), col = function (j) { return function (r) { return r[j]; }; }, u = { unit: '명' };
+      vNatTs(rs.map(function (r) { return r[0]; }), [vNs('deg', '연구개발특구 연구원 학위별(명)', '학위별', sr, rs, [['박사', col(9)], ['석사', col(10)], ['학사 이하', col(11)]], u),
+        vNs('phd', '연구개발특구 박사 연구원(명)', '박사', sr, rs, [['박사', col(9)]], u), vNs('ms', '연구개발특구 석사 연구원(명)', '석사', sr, rs, [['석사', col(10)]], u),
+        vNs('ba', '연구개발특구 학사 이하 연구원(명)', '학사 이하', sr, rs, [['학사 이하', col(11)]], u), vNs('all', '연구개발특구 연구원 소계(명)', '연구원 소계', sr, rs, [['연구원', col(12)]], u)], 'deg', 'bar', '전국(특구 합계)');
+    })();
     var c3 = card(cards, '특구 연구원 학위별 구성', '연구원을 박사·석사·학사 이하로 나눈 값입니다.');
     legend(c3, [['박사', 'b'], ['석사', 'a'], ['학사 이하', 'm']]);
     vbars(chartBox(c3), yrs.map(String), [{ name: '박사', v: P.rows.map(function (r) { return r[9]; }), cls: 'm-b' }, { name: '석사', v: P.rows.map(function (r) { return r[10]; }), cls: 'm-a' }, { name: '학사 이하', v: P.rows.map(function (r) { return r[11]; }), cls: 'm-m' }], { lab: function (y) { return +y % 5 === 0 || y === String(last[0]) ? y : ''; }, tipT: function (y) { return y + '년'; }, u: '명', aria: '연구원 학위별 구성' });
@@ -1209,6 +1241,12 @@
       '박사 연구원은 ' + first[0] + '년 ' + fmt(first[9]) + '명에서 ' + fmt(last[9]) + '명으로 ' + fmt(last[9] / first[9], 1) + '배']);
 
     // 5. 대학 내 입주기업
+    (function () {
+      var rs = U.rows.filter(function (r) { return r[1] === st.ug; }), sr = SR('uni_tenant') + '(' + st.ug + ')', col = function (j) { return function (r) { return r[j]; }; };
+      vNatTs(rs.map(function (r) { return r[0]; }), [vNs('kind', '대학 내 입주기업 종류별(곳)', '종류별', sr, rs, [['기업부설연구소', col(2)], ['창업보육센터 입주', col(3)], ['그 밖의 입주기업', col(4)]]),
+        vNs('lab', '대학 안 기업부설연구소(곳)', '기업부설연구소', sr, rs, [['기업부설연구소', col(2)]]), vNs('bi', '대학 창업보육센터 입주기업(곳)', '창업보육센터 입주', sr, rs, [['창업보육센터 입주', col(3)]]),
+        vNs('etc', '그 밖의 대학 내 입주기업(곳)', '그 밖의 입주기업', sr, rs, [['그 밖의 입주기업', col(4)]]), vNs('tot', '대학 내 입주기업 총계(곳)', '총계', sr, rs, [['총계', col(6)]])], 'kind', 'bar');
+    })();
     var c5 = card(cards, '대학 내 입주기업', '대학산학협력활동실태조사의 대학 안 기업부설연구소·입주기업 수입니다.');
     chips(c5, [['전체', '전체'], ['대학', '대학'], ['전문대학', '전문대학']], st.ug, function (v) { st.ug = v; redraw(); }, '대학 구분');
     legend(c5, [['기업부설연구소', 'b'], ['창업보육센터 입주', 'a'], ['그 밖의 입주기업', 'm']]);
