@@ -10,7 +10,7 @@
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$;
   var Q = window.GBQ;
-  var VER = '20261202m3';
+  var VER = '20261202m4';
   var DS = null, DL = null, SK = null, pD = null, pL = null, pS = null, HC = {};
   var st = { p: '1y', a: null, b: null, sp: '1y', sa: null, sb: null, cmp: 'px', q: '', m: '', sd: '', sgg: '', ind: '', ind2: '', kd: '', cap: '', mv: '', vl: '', ry: '', rg: '', o: 'cap', od: '', vw: 'base', pg: '50', n: 50, ima: [], ilog: false, sma: [], slog: false, cmpL: [] };
   var SRC_BOK = '한국은행 경제통계시스템(ECOS)';
@@ -58,7 +58,8 @@
     if (!pS) pS = loadDaily().then(function (d) { return d.meta && d.meta.stocks ? getJ('data/market/stocks.json').then(function (x) { SK = prep(x); return SK; }) : null; }).catch(function () { pS = null; return null; });
     return pS;
   }
-  var LT = null, pT = null;
+  var LT = null, pT = null, WD = null, pW = null;
+  function loadWorld() { if (WD) return Promise.resolve(WD); if (!pW) pW = getJ('data/market/world.json').then(function (d) { WD = d; return d; }, function (e) { pW = null; throw e; }); return pW; }
   function loadLatest() { if (LT) return Promise.resolve(LT); if (!pT) pT = getJ('data/market/latest.json').then(function (d) { LT = d; return d; }, function (e) { pT = null; throw e; }); return pT; }
   function shard(code) { var s = 0; for (var i = 0; i < code.length; i++) s += (i + 1) * code.charCodeAt(i); return s % ((SK && SK.meta.nshard) || 50); }
   function loadHist(code, y0, y1) { // 종목 하나의 종가(그해 묶음 파일들) → {t:[], v:[]}
@@ -239,7 +240,7 @@
       });
       if (o.tip) rows = rows.concat(o.tip(i, t) || []);
       var bw = box.getBoundingClientRect(), sr = svg.getBoundingClientRect(), k2 = sr.width / w;
-      V.showTip(box, { title: kd(t), rows: rows }, sx * k2 + (sr.left - bw.left), Y(ref.v[i]) * k2 + (sr.top - bw.top));
+      V.showTip(box, { title: o.ttl ? o.ttl(t) : kd(t), rows: rows }, sx * k2 + (sr.left - bw.left), Y(ref.v[i]) * k2 + (sr.top - bw.top));
     }
     function hide() { hv.style.display = 'none'; V.hideTip(box); }
     cover.addEventListener('pointermove', function (e) {
@@ -582,8 +583,85 @@
     src(c5, '자료: ' + SRC_BOK + ' 「시장금리(일별)」(817Y002), 「한국은행 기준금리 및 여수신금리」(722Y001). 국고채·회사채는 금융투자협회 최종호가수익률');
     csvBtn(c5, '금리_일별', ['날짜'].concat(RL.map(function (f) { return f[1] + '(연%)'; })), function () { return loadLong().then(function () { return csvDaily(RL.map(function (f) { return f[0]; }), true); }); });
 
+    worldCard(cards, sp);
     if (SK) stockList(body); // 종목 시세 자료가 있을 때만
     document.title = '증시·환율·금리 · 주요 경제지표 동향 · 박종혁의 지역산업·공간정보 스마트 분석';
+  }
+  /* 주요국 주가지수(월별, 2015=100, 한국은행·OECD) */
+  var WPAL = { KOR: 'b', USA: 'a', CHN: 'g3', JPN: 'g7', DEU: 'g8', IND: 'g5', GBR: 'g2', FRA: 'g1', BRA: 'g4', TUR: 'g6' };
+  function wym(t) { return t.slice(0, 4) + '년 ' + (+t.slice(4, 6)) + '월'; }
+  function worldCard(cards, sp) {
+    var c = card(cards, '주요국 주가지수(월별)', '나라마다 대표 주가지수를 OECD가 2015년 평균 = 100으로 맞춘 월평균 지수입니다. 나라를 골라 견주고, 아래 표의 줄을 눌러도 그래프에 넣고 뺄 수 있습니다.', true, 'mk-world');
+    var note = el('p', 'note', '주요국 주가지수를 불러오는 중입니다.'); c.appendChild(note);
+    loadWorld().then(function (W) {
+      if (!c.isConnected) return; note.remove();
+      var codes = Object.keys(W.s), last = W.meta.last;
+      if (!st.wsel) st.wsel = ['KOR', 'USA', 'CHN', 'JPN', 'DEU', 'IND'].filter(function (k) { return W.s[k]; });
+      if (!st.wv) st.wv = 'rb';
+      var m1 = sp[1].slice(0, 6), m0 = sp[0].slice(0, 6), minM = back(last + '01', 12).slice(0, 6);
+      if (m1 > last) m1 = last;
+      if (m0 > minM && m0 > back(m1 + '01', 12).slice(0, 6)) m0 = back(m1 + '01', 12).slice(0, 6); // 월별 자료라 최소 1년
+      var ch = el('div', 'ec-chips mk-chipset mk-wchips'); ch.appendChild(el('span', 'mk-chips-l', '나라')); c.appendChild(ch);
+      var vw = el('div', 'ec-chips mk-chipset'); vw.appendChild(el('span', 'mk-chips-l', '보기')); c.appendChild(vw);
+      var box = chartBox(c), lg = el('div'), rd = el('div'); c.appendChild(lg); c.appendChild(rd);
+      var wrap = el('div', 'mini-wrap rt-tbl mk-wtbl'); c.appendChild(wrap);
+      function serOf(k) { var s = W.s[k], t = [], v = []; s.t.forEach(function (x, i) { if (x >= m0 && x <= m1) { t.push(x + '01'); v.push(s.v[i]); } }); return { t: t, v: v }; }
+      function chg(k, mm) { var s = W.s[k], i = s.t.length - 1, j = s.t.indexOf(back(s.t[i] + '01', mm).slice(0, 6)); return j >= 0 ? (s.v[i] / s.v[j] - 1) * 100 : null; }
+      function draw() {
+        box.textContent = ''; lg.textContent = ''; rd.textContent = '';
+        var list = st.wsel.filter(function (k) { return W.s[k]; }).map(function (k) {
+          var s = serOf(k); if (st.wv === 'rb' && s.v.length) { var b0 = s.v[0]; s.v = s.v.map(function (x) { return x / b0 * 100; }); }
+          return { name: W.s[k].name, t: s.t, v: s.v, cls: WPAL[k] || 'g1', d: 1 };
+        });
+        dchart(box, list, { d: 1, ref: st.wv === 'rb' ? [{ v: 100, label: '' }] : [{ v: 100, label: '2015년 = 100' }], ttl: function (t) { return wym(t); }, log: st.wv === 'raw' && st.wlog, aria: '주요국 주가지수 월별' });
+        legend(lg, list.map(function (z) { return [z.name, z.cls]; }));
+        var L = [], ord = codes.filter(function (k) { return chg(k, 12) != null; }).sort(function (a, b) { return chg(b, 12) - chg(a, 12); });
+        if (ord.length) {
+          var kr = ord.indexOf('KOR');
+          L.push(wym(last) + ' 기준 1년 상승률 1위는 ' + W.s[ord[0]].name + '(' + sg(chg(ord[0], 12), 1) + '%), 가장 낮은 나라는 ' + W.s[ord[ord.length - 1]].name + '(' + sg(chg(ord[ord.length - 1], 12), 1) + '%)');
+          if (kr >= 0) L.push('한국은 1년 ' + sg(chg('KOR', 12), 1) + '%로 ' + fmt(ord.length) + '개국 가운데 ' + fmt(kr + 1) + '위' + (W.s.USA && chg('USA', 12) != null ? ', 미국은 ' + sg(chg('USA', 12), 1) + '%' : ''));
+        }
+        var ps = list.filter(function (z) { return z.v.length > 1; }).map(function (z) { return { n: z.name, r: (z.v[z.v.length - 1] / z.v[0] - 1) * 100, a: z.t[0], b: z.t[z.t.length - 1] }; }).sort(function (a, b) { return b.r - a.r; });
+        if (ps.length) L.push(wym(ps[0].a) + '~' + wym(ps[0].b) + ' 고른 나라: ' + ps.map(function (q) { return q.n + ' ' + sg(q.r, 1) + '%'; }).join(', '));
+        if (window.GBR) window.GBR.box(rd, L);
+        // 표
+        wrap.textContent = '';
+        var tb = el('table', 'mini'), th = el('thead'), tr = el('tr');
+        ['나라', wym(last), '1개월', '1년', '3년', '5년', '고른 기간'].forEach(function (h, i) { var e = el('th', (i ? 'num' : '') + (i === 2 || i === 5 ? ' mk-hm' : ''), h); e.scope = 'col'; tr.appendChild(e); });
+        th.appendChild(tr); tb.appendChild(th);
+        var bd = el('tbody');
+        codes.slice().sort(function (a, b) { var x = chg(a, 12), y = chg(b, 12); return (y == null ? -1e9 : y) - (x == null ? -1e9 : x); }).forEach(function (k) {
+          var s = W.s[k], on = st.wsel.indexOf(k) >= 0, rr = el('tr', 'rt-row' + (on ? ' on' : '')); rr.tabIndex = 0;
+          var td0 = el('td'); var sw = el('i', 'mk-sw ' + (on ? (/^g\d$/.test(WPAL[k] || 'g1') ? 'mk-lg-' + (WPAL[k] || 'g1') : 'mk-lgc-' + WPAL[k]) : 'mk-sw-off')); td0.appendChild(sw); td0.appendChild(document.createTextNode(' ' + s.name)); rr.appendChild(td0);
+          rr.appendChild(el('td', 'num', s.t[s.t.length - 1] === last ? fmt(s.v[s.v.length - 1], 1) : fmt(s.v[s.v.length - 1], 1) + '(' + (+s.t[s.t.length - 1].slice(4)) + '월)'));
+          [[1, 1], [12, 0], [36, 0], [60, 1]].forEach(function (q) { var v = chg(k, q[0]); rr.appendChild(el('td', 'num' + (q[1] ? ' mk-hm' : '') + (v == null ? '' : ' ' + pcls(v)), v == null ? '–' : sg(v, 1) + '%')); });
+          var z = serOf(k), pv = z.v.length > 1 ? (z.v[z.v.length - 1] / z.v[0] - 1) * 100 : null;
+          rr.appendChild(el('td', 'num' + (pv == null ? '' : ' ' + pcls(pv)), pv == null ? '–' : sg(pv, 1) + '%'));
+          function tog() { var i = st.wsel.indexOf(k); if (i >= 0) st.wsel.splice(i, 1); else { if (st.wsel.length >= 8) st.wsel.shift(); st.wsel.push(k); } paint(); draw(); }
+          rr.addEventListener('click', tog); rr.addEventListener('keydown', function (e) { if (e.key === 'Enter') tog(); });
+          bd.appendChild(rr);
+        });
+        tb.appendChild(bd); wrap.appendChild(tb);
+      }
+      function paint() { [].forEach.call(ch.querySelectorAll('.ec-chip'), function (b) { b.setAttribute('aria-pressed', st.wsel.indexOf(b.getAttribute('data-k')) >= 0 ? 'true' : 'false'); }); }
+      codes.forEach(function (k) {
+        var b = el('button', 'ec-chip', W.s[k].name); b.type = 'button'; b.setAttribute('data-k', k);
+        b.addEventListener('click', function () { var i = st.wsel.indexOf(k); if (i >= 0) st.wsel.splice(i, 1); else { if (st.wsel.length >= 8) st.wsel.shift(); st.wsel.push(k); } paint(); draw(); });
+        ch.appendChild(b);
+      });
+      paint();
+      [['rb', '고른 기간 첫 달 = 100'], ['raw', '원래 지수(2015년 = 100)']].forEach(function (o) {
+        var b = el('button', 'ec-chip', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', st.wv === o[0] ? 'true' : 'false');
+        b.addEventListener('click', function () { st.wv = o[0]; [].forEach.call(vw.querySelectorAll('.ec-chip'), function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); draw(); });
+        vw.appendChild(b);
+      });
+      draw();
+      src(c, '자료: ' + W.meta.src + '. 월평균 지수라 날마다의 종가와 다르고, 나라별 대표 지수(미국은 OECD가 쓰는 미국 주가지수)로 나스닥·S&P 500 자체와는 다릅니다. 가장 최근 달: ' + wym(last));
+      csvBtn(c, '주요국_주가지수_월별', ['연월'].concat(codes.map(function (k) { return W.s[k].name + '(2015=100)'; })), function () {
+        var ms = {}; codes.forEach(function (k) { W.s[k].t.forEach(function (t) { ms[t] = 1; }); });
+        return Object.keys(ms).sort().map(function (t) { return [t.slice(0, 4) + '.' + t.slice(4)].concat(codes.map(function (k) { var i = W.s[k].t.indexOf(t); return i < 0 ? '' : W.s[k].v[i]; })); });
+      });
+    }, function () { note.textContent = '주요국 주가지수를 불러오지 못했습니다.'; });
   }
   function stockJump() { // 머리 아래: 종목 바로 찾기
     var w = el('div', 'mk-find'), lab = el('label', 'mk-find-l', '종목 바로 찾기'), inp = el('input', 'rt-q mk-find-q');

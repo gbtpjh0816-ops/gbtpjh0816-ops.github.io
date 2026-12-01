@@ -2882,3 +2882,12 @@ table.mini.mk-mon tbody th { font-weight: 700; white-space: nowrap; }
 .mk-fold > summary::before { content: '＋'; display: inline-block; width: 1.3em; font-weight: 800; }
 .mk-fold[open] > summary::before { content: '－'; }
 .mk-fold[open] > summary { margin-bottom: 8px; }
+.mk-sw.mk-lgc-a { background: var(--viz-a); } .mk-sw.mk-lgc-b { background: var(--viz-b); } .mk-sw.mk-sw-off { background: var(--viz-grid); }
+.mk-sw.mk-lg-g1 { background: var(--g-1); } .mk-sw.mk-lg-g4 { background: var(--g-4); } .mk-sw.mk-lg-g6 { background: var(--g-6); }
+.legend i.mk-lg-g1 { background: var(--g-1); } .legend i.mk-lg-g4 { background: var(--g-4); } .legend i.mk-lg-g6 { background: var(--g-6); }
+.chart .mk-l-g1 { stroke: var(--g-1); } .chart .mk-l-g4 { stroke: var(--g-4); } .chart .mk-l-g6 { stroke: var(--g-6); }
+.mk-d-g1 { fill: var(--g-1); } .mk-d-g4 { fill: var(--g-4); } .mk-d-g6 { fill: var(--g-6); }
+.mk-wchips .ec-chip { padding: 5px 10px; font-size: 0.8rem; }
+.mk-wtbl { max-height: 480px; }
+.mk-wtbl td:first-child { white-space: nowrap; font-weight: 600; }
+.mk-wtbl tr.on td { background: var(--accent-soft); }

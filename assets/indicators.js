@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261202m3';
+  var VER = '20261202m4';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
