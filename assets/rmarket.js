@@ -1093,6 +1093,15 @@
       rows.push({ cells: cells });
       k[3].forEach(function (m) { rows.push({ cells: ['　' + { m1: set.p === 'Q' ? '전분기 대비' : '전월 대비', y1: '1년 전 대비', cum12: '최근 12개월 누적', s12y: '최근 12개월 합계 1년 전 대비', y1d: '1년 전 대비 증감' }[m], lab(lt)].concat(cmp.map(function (r) { var v = valAt(meas(k[0], k[1], r, m), lt); return v == null ? '–' : (m === 'y1d' ? sg(v, set.d) + (set.uu === '%' ? '%p' : '') : mFmt(set, m)(v)); })) }); });
     });
+    if (SHELL && GQ) { // 데이터 고르기: 지표 하나를 골라 17개 시도를 최근 공표 시점 값·1년 전 대비·전국 대비로 줄 세우기
+      var oms = KP.map(function (k) {
+        var m = vMeas(k[0], k[1]), st2 = setOf(k[0], k[1]); if (!m || !st2) return null;
+        var L2 = st2.last; m.k = k[0] + '.' + k[1]; m.short = k[2]; m.at = labOf(st2.p)(L2); m.y = +String(L2).slice(0, 4); m.prev = true; m.sum = false; m.natV = /^(flow|stock)$/.test(m.type) ? valAt(ser(k[0], k[1], '00'), L2) : null;
+        m.rows = function () { return SIDO.map(function (r) { var x = ser(k[0], k[1], r[0]), v = valAt(x, L2); return v == null ? null : { k: r[0], name: r[1], v: v, pv: valAt(x, back(L2, st2.p, yoyK(st2.p))) }; }).filter(Boolean); };
+        return m.rows().length >= 3 ? m : null;
+      }).filter(Boolean);
+      if (oms.length) SHELL.__view = { kind: 'xs', focus: R0, unitWord: '시도', colName: '시도', g: 'table', t: 'raw', m: oms[0].k, popKey: vPopK, ms: oms };
+    }
     fullTable(cards, { title: rn(R0) + '·' + cmp.slice(1).map(rn).join('·') + ' 주요 지표 비교', sub: '지표마다 가장 최근 공표 시점의 값입니다. 지역 값이 공표되지 않는 지표는 –로 둡니다.', head: head, rows: rows,
       srcText: '자료: 국가통계포털(한국부동산원·국토교통부), 한국은행 경제통계시스템',
       csv: ['부동산_경기지표_한눈에_' + cmp.map(rn).join('_'), ['분야', '지표', '단위', '시점'].concat(cmp.map(rn)), function () {

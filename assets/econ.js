@@ -1205,7 +1205,14 @@
     if (kAst && A[kAst].regions[R0]) {
       var c4 = card(cards, nm + ' 가구 살림살이', '가구당 평균 자산·부채·순자산과 한 해 경상소득(만 원)을 전국과 비교합니다.', true);
       var ry = A[kAst].regions[R0], ys0 = ry.t.filter(function (t) { return at(A[kAst].regions['전국'], t) != null; }), yr = ys0.indexOf(String(st.hyr)) >= 0 ? String(st.hyr) : ry.t[ry.t.length - 1];
-      cardQ(c4, 'econ-region', 'c4', { regs: regOpts(regs), post: [yr + '년 조사'], extra: [{ k: 'hyr', label: '조사 연도', opts: ys0.slice().reverse().map(function (y) { return [y, y + '년']; }), v: yr, base: String(SCR && SCR.hyr || ry.t[ry.t.length - 1]) }] });
+      var hv = null; // 데이터 고르기: 가구당 자산·부채·순자산·경상소득을 조사 연도 흐름으로, 전국·다른 시도와 견주기(1년 전 대비·지수)
+      if (Q) {
+        var hsrc = '국가데이터처·금융감독원·한국은행 「가계금융복지조사」(ECOS 903Y201)', hm = [[kAst, 'ast', '가구당 평균 자산(만 원)', '자산'], [kDebt, 'debt', '가구당 평균 부채(만 원)', '부채'], [kNet, 'net', '가구당 평균 순자산(만 원)', '순자산'], [kInc, 'inc', '가구당 평균 경상소득(만 원, 조사 전년도)', '경상소득']].filter(function (x) { return x[0]; });
+        var hregs = Object.keys(A[kAst].regions), hr = [['전국', '전국']].concat(hregs.filter(function (r) { return r !== '전국'; }).map(function (r) { return [r, Q.short(r) || r]; }));
+        hv = { kind: 'ts', nat: 'Y', u: 'Y', win: [ry.t[0], ry.t[ry.t.length - 1]], span: Q.span(ry.t[0], ry.t[ry.t.length - 1]), reg: R0, regName: Q.short(R0) || R0, regs: hr, nat0: '전국', c0: ['전국'], dedupe: [['전남광주', ['광주', '전남']]], m: 'ast', t: 'raw',
+          ms: hm.map(function (x) { return vm(x[1], x[2], x[3], 'price', 'avg', '만 원', 0, hsrc + (x[1] === 'inc' ? '. 경상소득은 조사 전년도 값' : ''), function (code) { return vS(A[x[0]].regions[code], x[3]); }); }) };
+      }
+      cardQ(c4, 'econ-region', 'c4', { view: hv, regs: regOpts(regs), post: [yr + '년 조사'], extra: [{ k: 'hyr', label: '조사 연도', opts: ys0.slice().reverse().map(function (y) { return [y, y + '년']; }), v: yr, base: String(SCR && SCR.hyr || ry.t[ry.t.length - 1]) }] });
       var tb = el('div', 'ec-hh');
       [[kAst, '자산'], [kDebt, '부채'], [kNet, '순자산'], [kInc, '경상소득(전년도)']].forEach(function (x) {
         if (!x[0]) return;
