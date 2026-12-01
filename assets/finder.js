@@ -17,7 +17,7 @@
   function z(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
   function J(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function load() {
-    if (!LOAD) LOAD = Promise.all([J('data/region/index.json'), J('data/region/ksic.json'), J('data/region/theme_map.json').catch(function () { return null; }), J('data/market/stocks.json').catch(function () { return null; })]).then(function (a) { IDX = a[0]; KS = a[1]; TM = a[2]; SK = a[3]; }, function (e) { LOAD = null; throw e; });
+    if (!LOAD) LOAD = Promise.all([J('data/region/index.json'), J('data/region/ksic.json'), J('data/region/theme_map.json').catch(function () { return null; }), J('data/market/latest.json').then(function (l) { return l && l.meta && l.meta.stocks ? J('data/market/stocks.json') : null; }).catch(function () { return null; })]).then(function (a) { IDX = a[0]; KS = a[1]; TM = a[2]; SK = a[3]; }, function (e) { LOAD = null; throw e; });
     return LOAD;
   }
   function BY(id) { return (IDX.regions || []).filter(function (r) { return r.id === id; })[0]; }

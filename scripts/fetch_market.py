@@ -11,6 +11,7 @@
 출력
   data/market/daily.json        일별 지표 최근 3년(화면 첫 표시용)
   data/market/daily_long.json   일별 지표 1995년부터(긴 기간을 고를 때만 화면이 읽음)
+  data/market/latest.json       지표마다 최신 값·전일 값·1년 전 값(홈 화면 띠·통합 검색이 읽는 작은 파일, 종목 시세 유무 표시)
   data/market/stocks.json       가장 최근 거래일 전 종목 시세 + 최근 1년 종가 최고·최저, 기간 수익률, 본사 소재지, 업종
   data/market/hist/YYYY/NN.json 종목별 일별 종가(해마다, 종목코드로 50묶음: 화면이 종목 하나를 열 때 그 묶음만 읽음)
 모드(환경변수 MODE)
@@ -503,6 +504,47 @@ def probe():
             break
 
 
+def months_back(t, n):
+    y, m, d = int(t[:4]), int(t[4:6]) - n, int(t[6:8])
+    while m < 1:
+        m += 12
+        y -= 1
+    last = (datetime(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+    return "%04d%02d%02d" % (y, m, min(d, last))
+
+
+def write_latest():
+    """홈 화면 띠용 작은 파일: 지표마다 마지막 날 값, 바로 전 값, 1년 전(그날 이전 마지막) 값, 계단식은 마지막으로 바뀐 날.
+    화면(assets/market.js tile())과 같은 규칙. 종목 시세 파일이 있으면 그 기준일도 적는다."""
+    p = OUT / "daily.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text(encoding="utf-8"))
+    sp = OUT / "stocks.json"
+    sm = json.loads(sp.read_text(encoding="utf-8"))["meta"] if sp.exists() else None
+    out = {}
+    for k, s in d["s"].items():
+        t, v = s["t"], s["v"]
+        if not t:
+            continue
+        o = {"t": t[-1], "v": v[-1], "pt": t[-2] if len(t) > 1 else None, "pv": v[-2] if len(v) > 1 else None}
+        mk = months_back(t[-1], 12)
+        prev = [x for x, tt in zip(v, t) if tt <= mk]
+        o["y1"] = prev[-1] if prev else None
+        if s.get("step"):
+            for i in range(len(v) - 1, 0, -1):
+                if v[i] != v[i - 1]:
+                    o["ch"] = {"t": t[i], "v": v[i], "pv": v[i - 1]}
+                    break
+        o.update({"name": s["name"], "unit": s["unit"], "d": s["d"]})
+        out[k] = o
+    meta = {"built": d["meta"]["built"], "org": d["meta"]["org"], "stocks": bool(sm), "stocks_date": sm["date"] if sm else None}
+    dump(OUT / "latest.json", {"meta": meta, "s": out})
+    if d["meta"].get("stocks") != bool(sm):  # 화면이 종목 시세 파일을 찾을지 정하는 표시
+        d["meta"]["stocks"] = bool(sm)
+        dump(p, d)
+
+
 def main():
     try:
         if MODE == "probe":
@@ -520,6 +562,8 @@ def main():
                 stocks_daily()
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("주식시세: %s" % hide(e))
+        if MODE != "probe":
+            write_latest()
     finally:
         log["finished"] = datetime.now(KST).isoformat(timespec="seconds")
         print(json.dumps(log, ensure_ascii=False, indent=1))

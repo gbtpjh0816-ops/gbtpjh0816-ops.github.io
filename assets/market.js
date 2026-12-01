@@ -10,7 +10,7 @@
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$;
   var Q = window.GBQ;
-  var VER = '20261202m1';
+  var VER = '20261202m2';
   var DS = null, DL = null, SK = null, pD = null, pL = null, pS = null, HC = {};
   var st = { p: '1y', a: null, b: null, sp: '1y', sa: null, sb: null, cmp: 'px', q: '', m: '', sd: '', sgg: '', ind: '', o: 'cap', n: 50 };
   var SRC_BOK = '한국은행 경제통계시스템(ECOS)';
@@ -53,7 +53,13 @@
   function getJ(u) { return fetch(u + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); } // 늘 서버에 새 판인지 확인(하루 네 번 갱신, 서비스 워커도 저장하지 않음)
   function loadDaily() { if (DS) return Promise.resolve(DS); if (!pD) pD = getJ('data/market/daily.json').then(function (d) { DS = d; return d; }, function (e) { pD = null; throw e; }); return pD; }
   function loadLong() { if (DL) return Promise.resolve(DL); if (!pL) pL = getJ('data/market/daily_long.json').then(function (d) { DL = d; return d; }, function (e) { pL = null; throw e; }); return pL; }
-  function loadStocks() { if (SK) return Promise.resolve(SK); if (!pS) pS = getJ('data/market/stocks.json').then(function (d) { SK = prep(d); return SK; }, function () { pS = null; return null; }); return pS; }
+  function loadStocks() { // 종목 시세 파일이 있다고 적혀 있을 때만(daily.json meta.stocks) 읽는다
+    if (SK) return Promise.resolve(SK);
+    if (!pS) pS = loadDaily().then(function (d) { return d.meta && d.meta.stocks ? getJ('data/market/stocks.json').then(function (x) { SK = prep(x); return SK; }) : null; }).catch(function () { pS = null; return null; });
+    return pS;
+  }
+  var LT = null, pT = null;
+  function loadLatest() { if (LT) return Promise.resolve(LT); if (!pT) pT = getJ('data/market/latest.json').then(function (d) { LT = d; return d; }, function (e) { pT = null; throw e; }); return pT; }
   function shard(code) { var s = 0; for (var i = 0; i < code.length; i++) s += (i + 1) * code.charCodeAt(i); return s % ((SK && SK.meta.nshard) || 50); }
   function loadHist(code, y0, y1) { // 종목 하나의 종가(그해 묶음 파일들) → {t:[], v:[]}
     var ps = [];
@@ -770,30 +776,34 @@
     if (rows.length > 10) { var mo = el('a', 'tbl-more mk-allin', '목록에서 ' + fmt(rows.length) + '종목 모두 보기'); mo.href = '#econ/market'; mo.addEventListener('click', function (e) { e.preventDefault(); setF(); location.hash = 'econ/market'; setTimeout(function () { var t = document.getElementById('mk-stocks'); if (t) t.scrollIntoView({ block: 'start' }); }, 500); }); c.appendChild(mo); }
   }
 
-  /* ── 홈 화면 띠: 오늘의 금융시장 ─────────── */
+  /* ── 홈 화면 띠: 오늘의 금융시장(data/market/latest.json, 홈 화면이 보일 때만 읽음) ── */
+  var stripDone = false;
   function strip() {
-    var host = document.querySelector('[data-mk-strip]'); if (!host) return;
-    loadDaily().then(function () {
+    var host = document.querySelector('[data-mk-strip]'); if (!host || stripDone) return;
+    var v = host.closest('.view'); if (v && v.hidden) return;
+    stripDone = true;
+    loadLatest().then(function (L) {
       var row = host.querySelector('.mk-strip-row'); if (!row) return;
       row.textContent = '';
       [['kospi', '코스피'], ['kosdaq', '코스닥'], ['usd', '원/달러'], ['jpy', '원/100엔'], ['ktb3', '국고채 3년'], ['base', '기준금리']].forEach(function (f) {
-        var x = tile(f[0]), m = TL[f[0]]; if (!x) return;
+        var x = L.s[f[0]], m = TL[f[0]]; if (!x) return;
         var a = el('a', 'mk-chip'); a.href = '#econ/market';
         a.appendChild(el('span', 'mk-chip-l', f[1]));
-        a.appendChild(el('b', null, fmt(x.l.v, m.d) + (m.u === '%' ? '%' : m.u)));
-        var dv = x.s.step ? (x.ch ? x.ch.v - x.ch.pv : 0) : x.l.pv == null ? 0 : x.l.v - x.l.pv;
-        var dtx = x.s.step ? (x.ch ? sg(dv, 2) + '%p' : '변동 없음') : m.u === '%' ? sg(dv * 100, 1) + 'bp' : sg(dv / x.l.pv * 100, 2) + '%';
+        a.appendChild(el('b', null, fmt(x.v, m.d) + (m.u === '%' ? '%' : m.u)));
+        var dv = x.ch ? x.ch.v - x.ch.pv : f[0] === 'base' ? 0 : x.pv == null ? 0 : x.v - x.pv;
+        var dtx = f[0] === 'base' ? (x.ch ? sg(dv, 2) + '%p' : '변동 없음') : m.u === '%' ? sg(dv * 100, 1) + 'bp' : sg(dv / x.pv * 100, 2) + '%';
         a.appendChild(el('span', 'mk-chip-d ' + (m.kr || m.u === '원' ? pcls(dv) : ''), arrow(dv) + ' ' + dtx));
-        a.appendChild(el('span', 'mk-chip-t', x.s.step && x.ch ? dot(x.ch.t).slice(5) + (x.ch.v > x.ch.pv ? ' 인상' : ' 인하') : dot(x.l.t).slice(5) + (m.kr ? ' 종가' : '')));
+        a.appendChild(el('span', 'mk-chip-t', f[0] === 'base' && x.ch ? dot(x.ch.t).slice(5) + (x.ch.v > x.ch.pv ? ' 인상' : ' 인하') : dot(x.t).slice(5) + (m.kr ? ' 종가' : '')));
         row.appendChild(a);
       });
-      var t = host.querySelector('.mk-strip-asof'); if (t) t.textContent = '한국은행 경제통계시스템 · ' + DS.meta.built.replace(/-/g, '.') + ' 갱신';
+      var t = host.querySelector('.mk-strip-asof'); if (t) t.textContent = '한국은행 경제통계시스템 · ' + L.meta.built.replace(/-/g, '.') + ' 갱신';
       host.hidden = false;
-    }, function () { /* 띠 없이 */ });
+    }, function () { stripDone = false; });
   }
+  window.addEventListener('hashchange', function () { setTimeout(strip, 0); });
   /* 경제 동향 한눈에(econ.js)에서 쓰는 일별 최신 값 */
   function latest(k) { var x = tile(k); return x ? { t: x.l.t, v: x.l.v, pt: x.l.pt, pv: x.l.pv, y1: x.y1, ch: x.ch, s: x.s } : null; }
 
   window.GBK = { load: loadDaily, ready: function () { return !!DS; }, view: view, latest: latest, tileKpi: tileKpi, eok: eok, kd: kd, dot: dot };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(strip, 0); }); else setTimeout(strip, 0); // site.js 가 화면을 고른 뒤
 })();
