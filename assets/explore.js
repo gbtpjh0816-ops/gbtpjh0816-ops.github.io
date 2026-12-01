@@ -671,6 +671,7 @@
     if (id === 'rx-src') { Q.card(c, { key: 'rx', id: id, label: nm + ' 화면의 자료', fields: [] }); return; }
     if (id === 'rx-cmp') { Q.card(c, { key: 'rx', id: id, label: (st.cmp || [st.rid]).map(function (x) { return BY[x] ? fullName(BY[x]) : x; }).join('·'), fields: [] }); return; }
     f = regFields(st.rid, id === 'rx-dong');
+    if (/^rx-(kpi|port)$/.test(id) && refId(st.ds) === '00') f[0].opts = f[0].opts.filter(function (x) { return x[0] !== '00'; }); // 분석지표·포트폴리오는 전국과 견주는 항목이라 전국 자신은 고를 수 없음
     if (id === 'rx-map') parts.push(r.level === 0 ? '전국 5극3특·17개 시도' : (isGroup(r) ? r.name : BY[r.level === 2 ? r.parent : r.id].name) + ' 시군구' + (r.level === 2 ? '(' + r.name + ' 강조)' : ''));
     else if (id === 'rx-peer') parts.push(nm + ' 강조');
     else parts.push(nm);
@@ -2397,9 +2398,12 @@
     var curPre = st.y0 == null ? st.span : (st.y0 === ys[0] && end === yMax ? 0 : null);
     if (Q) Q.period(row, { ts: ys.map(String), freq: 'Y', a: String(start), b: String(end), pre: curPre, presets: YPRE, range: function (v) { var n = ys.length; return v ? [Math.max(0, n - 1 - v), n - 1] : [0, n - 1]; },
       onChange: function (v) {
-        if (v.pre != null) { if (v.pre) { st.y0 = null; st.y1 = null; st.span = v.pre; } else { st.y0 = ys[0]; st.y1 = null; st.span = Math.max(1, yMax - ys[0]); } }
-        else { var y0 = +v.a, y1 = +v.b; st.y1 = y1 === yMax ? null : y1; st.y0 = y0; st.span = Math.max(1, y1 - y0); }
-        rerender('rx-span');
+        var go = function () {
+          if (v.pre != null) { if (v.pre) { st.y0 = null; st.y1 = null; st.span = v.pre; } else { st.y0 = ys[0]; st.y1 = null; st.span = Math.max(1, yMax - ys[0]); } }
+          else { var y0 = +v.a, y1 = +v.b; st.y1 = y1 === yMax ? null : y1; st.y0 = y0; st.span = Math.max(1, y1 - y0); }
+          rerender('rx-span');
+        };
+        if (Q.later) Q.later(row, go); else go(); // 고른 기간은 화면 「조회」를 누를 때 반영
       } });
     var quick = null;
     wrap.appendChild(row);

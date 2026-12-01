@@ -340,8 +340,8 @@
     if (!Q || !ts || !ts.length) return null;
     var w = winIdx(ts);
     var p = Q.period(parent, { ts: ts, freq: 'M', a: ts[Math.max(0, w[0])], b: ts[Math.max(0, w[1])], pre: st.m0 != null || st.y0 != null ? null : st.range, presets: PRE_M, u: UU(),
-      onChange: function (v) { if (v.pre != null) { st.range = v.pre; st.m0 = st.m1 = null; } else { st.m0 = v.a; st.m1 = v.b; } st.y0 = st.y1 = null; redraw(); } });
-    Q.ubar(parent, { v: UU(), nat: 'M', onChange: function (u) { st.u = u === 'M' ? '' : u; if (st.m0 == null && st.y0 == null) st.range = Q.upre(st.range, PRE_M, UU(), 'M'); redraw(); } }); // 단위: 월 → 분기 → 반기 → 연(거래 건수 합계)
+      onChange: function (v) { var go = function () { if (v.pre != null) { st.range = v.pre; st.m0 = st.m1 = null; } else { st.m0 = v.a; st.m1 = v.b; } st.y0 = st.y1 = null; redraw(); }; if (Q.later) Q.later(parent, go); else go(); } }); // 고른 기간은 화면 「조회」를 누를 때 반영
+    Q.ubar(parent, { v: UU(), nat: 'M', onChange: function (u) { var go = function () { st.u = u === 'M' ? '' : u; if (st.m0 == null && st.y0 == null) st.range = Q.upre(st.range, PRE_M, UU(), 'M'); redraw(); }; if (Q.later) Q.later(parent, go); else go(); } }); // 단위: 월 → 분기 → 반기 → 연(거래 건수 합계)
     return p;
   }
   function UU() { return Q ? Q.ueff(st.u, 'M') : 'M'; } // 지금 단위(카드 조건 포함)
@@ -362,7 +362,7 @@
     else if (st.range > 0) { if (Q && UU() !== 'M') return Q.urange(ts, UU(), 'M')(Q.upre(st.range, PRE_M, UU(), 'M')); a = Math.max(0, n - st.range); } // 묶은 단위: 그 단위 경계에 맞춤
     return [a, b];
   }
-  function winLab(ts, w) { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
+  function winLab(ts, w) { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + (st.range % 12 ? st.range + '개월' : st.range / 12 + '년') : '자료 전체 기간(' + ym(ts[w[0]]) + '~)'; }
 
   /* ── 읽기 문장 ─────────────────────────── */
   function cmpRank(t, key, code) { // 전국 시군구 가운데 순위(높은 순)

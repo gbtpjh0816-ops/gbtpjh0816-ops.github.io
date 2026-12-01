@@ -1020,12 +1020,32 @@
       try { window.scrollTo({ top: Math.max(0, y), behavior: calm() ? 'auto' : 'smooth' }); } catch (x) { window.scrollTo(0, Math.max(0, y)); }
     }
     var LAST = {}, BARS = {};
+    var PEND_MSG = '조건을 바꿨습니다. 「조회」를 누르면 그래프·표에 반영됩니다.';
     function say(b) {
+      if (b.row && b.row._qPend && b.row._qPend.length) { b.st.textContent = ''; b.st.appendChild(svgIcon('i-info')); b.st.appendChild(document.createTextNode(PEND_MSG)); b.st.hidden = false; b.st.classList.add('q-wait'); if (b.btn) b.btn.classList.add('q-dirty'); return; }
+      b.st.classList.remove('q-wait'); if (b.btn) b.btn.classList.remove('q-dirty');
       var L = LAST[b.key], d = '';
       try { d = b.o.describe ? b.o.describe() : ''; } catch (e) { d = ''; }
       b.st.textContent = '';
       if (L && L.sig === d) { b.st.appendChild(check()); b.st.appendChild(document.createTextNode(L.msg)); b.st.hidden = false; }
       else b.st.hidden = true;
+    }
+    /* 화면 조건 줄(「조회」 막대) 안에서 기간·단위를 바꾸면 바로 그리지 않고 모아 두었다가 「조회」를 누를 때 한꺼번에 반영한다(사용 안내의 약속과 같게) */
+    var QRUN = false; // 「조회」가 모아 둔 변경을 적용하는 중(이때 생기는 변경은 바로 적용)
+    function qdefer(node, fn) {
+      var row = !GHOST && !QRUN && node && node.closest ? node.closest('.q-row') : null, b = null, k;
+      if (row) for (k in BARS) if (BARS[k].row === row) { b = BARS[k]; break; }
+      if (!b) return fn();
+      (row._qPend = row._qPend || []).push(fn);
+      say(b);
+    }
+    /* 조회 줄 바깥의 화면 조건(지역 화면의 「분석 기간」 줄 등)도 같은 화면의 「조회」를 누를 때 반영 */
+    function later(node, fn) {
+      var vw = !GHOST && !QRUN && node && node.closest ? node.closest('.view') : null, b = null, k;
+      if (vw && !node.closest('.qc')) for (k in BARS) { var bb = BARS[k]; if (bb.row && bb.row.isConnected && vw.contains(bb.row) && visible(bb.row)) { b = bb; break; } }
+      if (!b) return fn();
+      (b.row._qPend = b.row._qPend || []).push(fn);
+      say(b);
     }
     /* 화면 조건 줄 끝의 「조회」 */
     function bar(rowEl, o) {
@@ -1048,7 +1068,10 @@
       BARS[key] = b;
       btn.setAttribute('aria-label', (o.label || '조회') + ': 고른 조건을 이 화면의 모든 그래프·표·지도에 적용');
       function run() {
-        var cur = BARS[key] || b, had = clear(key), sig = '';
+        var cur = BARS[key] || b, had = clear(key), sig = '', pend = cur.row._qPend || [];
+        cur.row._qPend = null;
+        QRUN = true; pend.forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error(e); } }); QRUN = false; // 기다리던 기간·단위 변경을 먼저 적용
+        cur = BARS[key] || cur;
         try { sig = cur.o.describe ? cur.o.describe() : ''; } catch (e) { sig = ''; }
         LAST[key] = { sig: sig, msg: cur.o.msg ? cur.o.msg(sig) : (sig ? sig + ' 기준으로 ' : '') + '조회했습니다' + (had ? '(항목별로 바꾼 조건도 이 기준으로 맞춤)' : '') };
         if (cur.o.before) try { cur.o.before(); } catch (e) { /* 무시 */ }
@@ -1178,6 +1201,13 @@
         try { back = set(o[id]); render(g); } catch (e) { if (window.console) console.error(e); } finally { GHOST = false; if (typeof back === 'function') back(); }
         var gc = g.querySelector(sel);
         if (gc && real.parentNode) real.parentNode.replaceChild(gc, real);
+        else if (real.isConnected) { // 고른 조건으로는 이 항목이 만들어지지 않음(기준 지역과 같은 지역 등) → 따로 고른 조건을 지우고 화면 조건 그대로 두되, 그 사실을 알린다
+          delete o[id];
+          var rq = real.querySelector('.qc');
+          if (rq) { rq.classList.remove('own'); Array.prototype.forEach.call(rq.querySelectorAll('.qc-own, .qc-rs'), function (x) { x.remove(); }); }
+          var nn = el('p', 'qc-n'); nn.appendChild(svgIcon('i-info')); nn.appendChild(el('span', null, '고르신 조건으로는 이 항목을 만들 수 없어 화면 조건 그대로 보여 드립니다.'));
+          if (rq) rq.appendChild(nn); else real.insertBefore(nn, real.firstChild);
+        }
         g.remove();
       });
     }
@@ -1259,7 +1289,7 @@
         if (chipsEl) Array.prototype.forEach.call(chipsEl.children, function (b) { b.setAttribute('aria-pressed', pre != null && String(pre) === b.getAttribute('data-v') ? 'true' : 'false'); });
         if (preSel) preSel.value = pre == null ? '' : String(pre);
       }
-      function emit() { if (o.onChange) o.onChange({ a: ts[ia], b: ts[ib], pre: pre }); }
+      function emit() { if (o.onChange) { var v = { a: ts[ia], b: ts[ib], pre: pre }; qdefer(parent, function () { o.onChange(v); }); } }
       function usePre(v) { pre = +v; var r = rangeOf(pre); ia = Math.max(0, r[0]); ib = Math.min(n - 1, r[1]); paint(); emit(); }
       if (chipsEl) chipsEl.addEventListener('click', function (e) { var b = e.target.closest('.qp-chip'); if (b) usePre(b.getAttribute('data-v')); });
       if (preSel) preSel.addEventListener('change', function () { if (preSel.value !== '') usePre(preSel.value); else { pre = null; emit(); } });
@@ -1452,7 +1482,7 @@
       var l = el('label', 'q-unit'); l.appendChild(el('span', 'ec-bar-l', '단위'));
       var s = el('select', 'ec-sel'); s.setAttribute('aria-label', '시점 단위(월·분기·반기·연)');
       uopts(o.nat || 'M', o.only).forEach(function (x) { var op = new Option(x[1], x[0]); if (x[0] === ueff(o.v, o.nat, o.only)) op.selected = true; s.appendChild(op); });
-      s.addEventListener('change', function () { if (o.onChange) o.onChange(s.value); });
+      s.addEventListener('change', function () { var v = s.value; if (o.onChange) qdefer(parent, function () { o.onChange(v); }); });
       l.appendChild(s); parent.appendChild(l);
       return s;
     }
@@ -2326,7 +2356,7 @@
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
       path: path, grpOf: grpOf, GRP: GRP,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
-      period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
+      later: later, period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
       UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp,
       vparse: vparse, vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest, vlistSet: vlistSet };
   })();

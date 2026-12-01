@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261201c3';
+  var VER = '20261201c4';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, u: '', item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg', pmap: '0', preg: 'T81', pitem: 'J:2231', gbi: null, gbhi: null, gbhs: '포항시' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -341,7 +341,7 @@
     s.t.forEach(function (x, i) { var m = mi(x); if (m >= a && m <= b && s.v[i] != null && isFinite(s.v[i])) { out.t.push(x); out.v.push(s.v[i]); } });
     return out;
   }
-  function winLab() { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + Math.round(st.range / 12) + '년' : '자료 전체 기간'; }
+  function winLab() { if (st.m0 != null && Q) return Q.pkSpan(st.m0, st.m1, 'M'); return st.y0 != null ? (st.y0 === st.y1 ? st.y0 + '년' : st.y0 + '~' + st.y1 + '년') : st.range ? '최근 ' + (st.range % 12 ? st.range + '개월' : st.range / 12 + '년') : '자료 전체 기간'; }
   function read(c, lines, keep) { var cc = c && c.closest ? c.closest('.chart-card') : null; if (window.GBR) GBR.box(c, cc && cc.__ua && uOn() ? uRead(cc).concat(keep || []) : lines); } // 단위를 바꿨으면 묶은 값으로 다시 읽는다(keep: 단위와 상관없는 문장)
   function TR(o) { return window.GBR ? GBR.trend(o) : []; }
   function RO(w) { return window.GBR ? GBR.ro(w) : w + '로'; } // 숫자 뒤 '으로/로'
@@ -413,7 +413,7 @@
   function effY(yy, s) { // 기간 조건 → [시작 연도, 끝 연도](그래프에 보이는 해)
     s = s || st;
     if (s.y0 != null) return [s.y0, s.y1];
-    return [s.range ? Math.max(yy[0], yy[1] - Math.round(s.range / 12) + 1) : yy[0], yy[1]];
+    return [s.range ? Math.max(yy[0], yy[1] - Math.max(1, Math.ceil(s.range / 12)) + 1) : yy[0], yy[1]]; // 1년이 안 되는 기간(3·6개월)도 연 자료는 마지막 해 1년
   }
   function perLab(mm) { var e = effM(mm); return Q.pkSpan(e[0], e[1], 'M'); } // 정확한 기간(예: 2021.11~2026.10)
   function withQ(key, id, fn) { // 카드 하나를 그 카드에서 고른 조건(지역·기간·조사 연도)으로 그린다

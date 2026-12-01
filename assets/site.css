@@ -2301,6 +2301,10 @@ a.ec-more:hover { text-decoration: underline; }
 .rx-pick .q-go { align-self: flex-end; }
 .q-st { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; font-size: 0.88rem; font-weight: 600; color: var(--ink); line-height: 1.45; }
 .q-st .q-ok { width: 17px; height: 17px; flex: none; color: var(--nav-act-ink); background: var(--accent); border-radius: 50%; padding: 2px; }
+.q-st.q-wait > svg { width: 17px; height: 17px; flex: none; color: var(--accent); }
+.q-go.q-dirty { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 38%, transparent), var(--nav-act-sh); animation: q-dirty 1.1s ease-in-out 2; }
+@keyframes q-dirty { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .q-go.q-dirty { animation: none; } }
 .rx-pick + .q-st { margin: 10px 2px 0; }
 .ec-cond { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .ec-cond > .ec-reg, .ec-cond > .ec-bar-top { margin: 0; }

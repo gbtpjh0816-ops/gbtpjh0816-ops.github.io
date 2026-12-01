@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201c3';
+  var VER = '20261201c4';
   var CAT = {}, CATL = {}, SGG = {}, SGGL = {}, root = null, cur = null;
   var st = { reg: '37', sgg: '', range: 120, y0: null, y1: null, m0: null, m1: null, u: '', pick: {} };
   var GQ = window.GBQ; // 사이트 공통 조회(assets/site.js): 화면 조건 줄·카드 조건 띠·기간(달 단위 직접 고르기·두 손잡이 막대)·단위
@@ -414,7 +414,7 @@
   function cq() { return Q || st; } // 지금 그리는 카드의 조회 조건(없으면 화면 조건)
   function P(o) { var q = cq(); o.range = q.range; o.y0 = q.y0; o.y1 = q.y1; o.m0 = q.m0; o.m1 = q.m1; return o; }
   function win(s) { var q = cq(); return cutWin(s, { range: q.range, y0: q.y0, y1: q.y1, m0: q.m0, m1: q.m1 }); }
-  function perLab(q) { return q.m0 != null ? GQ.pkSpan(q.m0, q.m1, 'M') : q.y0 != null ? (q.y0 === q.y1 ? q.y0 + '년' : q.y0 + '~' + q.y1 + '년') : q.range ? '최근 ' + (q.range < 12 ? q.range + '개월' : Math.round(q.range / 12) + '년') : '자료 전체 기간'; }
+  function perLab(q) { return q.m0 != null ? GQ.pkSpan(q.m0, q.m1, 'M') : q.y0 != null ? (q.y0 === q.y1 ? q.y0 + '년' : q.y0 + '~' + q.y1 + '년') : q.range ? '최근 ' + (q.range % 12 ? q.range + '개월' : q.range / 12 + '년') : '자료 전체 기간'; }
   function perEnc(q) { return q.m0 != null ? q.m0 + '-' + q.m1 : 'p' + (q.range || 0); }
   function perDec(v, q) { var pm = /^p(\d+)$/.exec(v || ''), ab = String(v || '').split('-'); if (pm) { q.range = +pm[1]; q.m0 = q.m1 = null; } else if (/^\d{6}$/.test(ab[0]) && /^\d{6}$/.test(ab[1] || '')) { q.m0 = ab[0] < ab[1] ? ab[0] : ab[1]; q.m1 = ab[0] < ab[1] ? ab[1] : ab[0]; } q.y0 = q.y1 = null; return q; }
   /* ── 단위(assets/site.js GBQ.agg): 고른 단위가 그 자료의 공표 단위보다 길면 묶어 그린다 ── */
