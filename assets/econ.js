@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261201b1';
+  var VER = '20261201b2';
   var D = null, loading = null, root = null, cur = null;
   var st = { range: 60, y0: null, y1: null, u: '', item: 'A', cpi: 'cpi_A', bsi: 'bsi_m', reg: '경북', dq: 'dq_hh', rank: 'hhg', pmap: '0', preg: 'T81', pitem: 'J:2231', gbi: null, gbhi: null, gbhs: '포항시' };
   var SRC = '자료: 한국은행 경제통계시스템(ECOS)';
@@ -547,6 +547,22 @@
     uInit = true;
     if (q.p) { var pm = /^p(\d+)$/.exec(q.p), ab = q.p.split('-'); st.y0 = st.y1 = null; if (pm) { st.range = +pm[1]; st.m0 = st.m1 = null; } else if (/^\d{6}$/.test(ab[0]) && /^\d{6}$/.test(ab[1] || '')) { st.m0 = ab[0] < ab[1] ? ab[0] : ab[1]; st.m1 = ab[0] < ab[1] ? ab[1] : ab[0]; } } // 주소의 기간
   }
+  /* 지역 경로 줄(assets/site.js GBQ.path): 전국(경제 동향 한눈에) › 5극3특 권역 › 시도 */
+  function econPath(body, tab, regs) {
+    if (!Q || !Q.path) return;
+    var cd = function (r) { return r === '전남광주' ? '19' : Q.code(r); };
+    var sds = (regs || Object.keys(D.reg.hh_loan.regions)).map(cd).filter(function (c) { return c && c !== '00'; });
+    Q.path(body, { at: tab ? 'sd' : 'all', sd: tab ? cd(st.reg) : null, has: { all: true, sd: true }, sds: sds,
+      go: function (lv, c) {
+        if (lv === 'all') { location.hash = 'econ'; return; }
+        st.reg = c === '19' ? '전남광주' : Q.short(c); Q.reg.set(st.reg);
+        if (!tab) { location.hash = 'econ/region/r=' + c; return; }
+        var y = window.scrollY; show(tab); window.scrollTo(0, y);
+      },
+      depth: !tab ? '이 화면은 전국 자료 · 시도를 고르면 지역 경기·금융 화면으로'
+        : tab === 'prices' ? '공표 깊이: 소비자물가는 시도까지 · 밥상물가는 경상북도 시군까지'
+        : '공표 깊이: 시도까지(시군구 없음) · 지역 기업경기(BSI)는 포항·강릉·목포도 따로 조사' });
+  }
   function condBar(body, key, rows, describe) { // 화면 조건 묶음(지역·기간) + 끝에 「조회」
     var w = el('div', 'ec-cond'); rows.forEach(function (r) { if (r) w.appendChild(r); }); body.appendChild(w);
     if (Q) Q.bar(rows[rows.length - 1], { key: key, apply: function () { Q.reg.set(st.reg); qre(); }, describe: describe });
@@ -693,6 +709,7 @@
       src: '한국은행 경제통계시스템(ECOS). 변화는 비율 지표는 %p, 지수는 p, 금액·환율·주가·원자재 가격은 1년 전 대비 증감률(%). 원자재 가격 원자료는 국제통화기금(IMF)' };
   }
   function nationView(body) {
+    econPath(body, '');
     var cpi = N('cpi'), cy = yoy(cpi), rate = N('rate'), fx = N('fx_0000001'), ex = N('exp'), im = N('imp'), exy = yoy(ex), esi = N('esi'), cc = N('ccsi');
     var lc = last(cy), lr = last(rate), lf = last(fx), le = last(ex), ly = last(exy), ls = last(esi), lcc = last(cc);
     // 한 줄 요약(숫자의 크기와 방향만)
@@ -1045,6 +1062,7 @@
     })();
     var yyR = spanMonths([R('hh_loan', R0), R('hh_loan', '전국'), R(st.dq, R0), R(st.dq, '전국')]);
     var pb = el('div', 'ec-bar-top'); pb.appendChild(el('span', 'ec-bar-l', '그래프 기간')); rangeBar(pb, function () { var y = window.scrollY; show('region'); window.scrollTo(0, y); }, null, yyR);
+    econPath(body, 'region', regs);
     condBar(body, 'econ-region', [pick, pb], function () { return Q.lab(fullNm(st.reg), perLab(yyR), uOn() ? Q.UN[UU()] + ' 단위' : ''); });
 
     // 경기 날씨 지도
@@ -1432,6 +1450,7 @@
     sel.addEventListener('change', function () { go(sel.value); });
     pick.appendChild(sel);
     var bar = el('div', 'ec-bar-top');
+    econPath(body, 'prices', PR.regions.filter(function (r) { return r[0] !== 'T10' && PR.ri[r[0]] != null; }).map(function (r) { return PR.sh[r[0]]; }));
     var cond = el('div', 'ec-cond'); cond.appendChild(pick); cond.appendChild(bar); body.appendChild(cond);
     // 1. 17개 시도 물가 지도
     var hero = el('section', 'ec-hero ec-hero-wx ec-hero-pr');

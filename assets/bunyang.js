@@ -222,6 +222,18 @@
     K.chips(sel, [['', '전체']].concat(KINDS.map(function (k) { return [k, k]; })), st.kind, function (v) { st.kind = v; K.redraw(); }, '구분');
     K.chips(sel, STAGES, st.stage, function (v) { st.stage = v; K.redraw(); }, '단계');
     var mapA = el('a', 'rt-map', '지도에서 보기'); mapA.href = 'land/' + (st.sgg ? '#apt/' + st.sgg : st.sd ? '#apt/' + st.sd : ''); mapA.title = '부동산 지도의 「분양·임대」 표시로 공고 위치를 봅니다'; sel.appendChild(mapA);
+    if (Q && Q.path) { // 지역 경로 줄(assets/site.js GBQ.path): 공고 자료의 시도 코드(법정동 앞 두 자리) ↔ 사이트 시도 코드
+      var toC = function (k) { return Q.code(sdName(k)) || (k === '36' ? '29' : ''); }, ofC = function (c) { var f = Object.keys(sds).filter(function (k) { return toC(k) === c; })[0]; return f || ''; };
+      var sgOf = function (k) { var g = {}; all.forEach(function (it) { if (!inSd(it, k)) return; (it.locs || []).forEach(function (x) { if (x.sgg && x.sgg.slice(0, 2) === k) g[x.sgg] = 1; }); }); return Object.keys(g).sort(function (a, b) { return sgName(a) < sgName(b) ? -1 : 1; }); };
+      Q.path(body, { grpLink: false, at: st.sgg ? 'sg' : st.sd ? 'sd' : 'all', sd: st.sd ? toC(st.sd) : null, sg: st.sgg ? { code: st.sgg, name: st.sgg === '36110' ? '세종특별자치시' : sgName(st.sgg) } : null,
+        has: { all: true, sd: true, sg: true }, sds: Object.keys(sds).map(toC).filter(Boolean),
+        kids: function (c) { var k = ofC(c); return k ? sgOf(k).map(function (g) { return [g, g === '36110' ? '세종특별자치시' : sgName(g)]; }) : []; },
+        go: function (lv, c) {
+          if (lv === 'all') { st.sd = ''; st.sgg = ''; } else if (lv === 'sd') { st.sd = ofC(c); st.sgg = ''; if (st.sd) Q.reg.set(c); } else { st.sgg = c; }
+          st.q = ''; var y = window.scrollY; K.redraw(); window.scrollTo(0, y);
+        },
+        depth: '공고마다 공급 위치(시군구) 기준 · 접수 예정부터 계약까지 진행 중인 공고' });
+    }
     var cond = el('div', 'ec-cond rt-cond'); cond.appendChild(sel); body.appendChild(cond);
     if (Q) Q.bar(sel, { key: 'bunyang', before: mapA, apply: function () { var y = window.scrollY; K.redraw(); window.scrollTo(0, y); },
       describe: function () { return [st.sgg ? sdName(st.sgg.slice(0, 2)) + ' ' + sgName(st.sgg) : st.sd ? sdName(st.sd) : '전국', st.kind, st.stage ? STAGES.filter(function (x) { return x[0] === st.stage; })[0][1] : ''].filter(Boolean).join(' · '); } });

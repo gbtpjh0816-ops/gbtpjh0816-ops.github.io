@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201b1';
+  var VER = '20261201b2';
   var D = null, loading = null, root = null, cur = null, LIST = {};
   var st = { per: 'p0', u: '', reg: '경북', ov: 'v', vr: 'n', vg: 'nat', vl: '6', vi: 'reg', vt: 'reg', vn: 20, ir: 'n', ii: '', it: 'reg', br: 'n', bc: 'reg', by: 'found', bt: 'reg', lz: '', rc: 2, nk: 2, ug: '전체', um: 'stu_firm', uy: '', uk: '', ui: '', ud: '' };
   var JG = '전남광주';
@@ -267,6 +267,12 @@
     var nt = note ? el('span', 'sh-reg-n', note) : null;
     if (nt) bar.appendChild(nt);
     body.insertBefore(bar, body.firstChild); // 조건은 화면 맨 위
+    if (Q && Q.path) { // 지역 경로 줄(assets/site.js GBQ.path): 그 위에 전국 › 5극3특 권역 › 시도
+      var DEP = { '': '공표 깊이: 시도까지 · 벤처기업은 법인 주소로 시군구까지(벤처기업 화면)', lab: '연구소기업은 시도 구분 없이 연구개발특구 위치로 나눔', venture: '공표 깊이: 시도까지, 법인 주소로 시군구까지 모음',
+        innobiz: '공표 깊이: 시도까지', bi: '공표 깊이: 시도까지(광주·전남은 전남광주 하나)', rnd: '공표 깊이: 전국만(시도 구분 없음)', uni: '공표 깊이: 학교 소재지 시도까지' };
+      Q.path(body, { first: true, at: 'sd', sd: Q.code(st.reg), has: { all: false, sd: true }, sds: KK().map(function (k) { return Q.code(k); }).filter(Boolean),
+        go: function (lv, c) { if (lv !== 'sd') return; st.reg = Q.short(c); Q.reg.set(st.reg); redraw(); }, depth: DEP[cur] || '' });
+    }
     if (Q) Q.bar(bar, { key: 'sanhak-' + cur, before: nt, apply: function () { Q.reg.set(st.reg); redraw(); }, describe: function () { return NM(st.reg); } });
     return bar;
   }

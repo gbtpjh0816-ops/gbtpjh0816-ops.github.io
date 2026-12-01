@@ -920,6 +920,14 @@
     lab.appendChild(sel); tb.appendChild(lab);
     if (subs.length > 1) chips(tb, subs.map(function (x) { return [x[0], x[1]]; }), t, function (v) { st.sub[param] = v; st.sub['_' + param] = 1; show(cur); }, '유형');
     var mapA = el('a', 'rt-map', '지도에서 보기'); mapA.href = 'land/#' + t + '/' + code; mapA.title = full(code) + ' ' + TY[t].nm + ' 거래를 지도에서 봅니다'; tb.appendChild(mapA);
+    if (Q && Q.path) { // 지역 경로 줄(assets/site.js GBQ.path): 전국 › 5극3특 권역 › 시도 › 시군구 — 실거래는 시군구 단위 화면
+      var sdc = function (n) { return n === '전남광주' ? '19' : Q.code(n); };
+      Q.path(body, { grpLink: false, at: 'sg', sd: sdc(sd0), sg: { code: code, name: (sggOf(code) || {}).name || code }, has: { all: false, grp: false, sd: false, sg: true },
+        sds: sidoList().map(function (o) { return sdc(o.name); }).filter(Boolean),
+        kids: function (c) { var n = c === '19' ? '전남광주' : Q.short(c); return SUM.sgg.filter(function (x) { return x.sido === n; }).map(function (x) { return [x.code, x.name]; }); },
+        go: function (lv, c) { if (lv !== 'sg') return; st.sgg = c; st.q = ''; Q.reg.set(sidoOf(c)); show(cur); },
+        depth: '공표 깊이: 거래 한 건 단위(이 화면은 시군구별로 모음 · 단지·필지는 지도에서)' });
+    }
     var cond = el('div', 'ec-cond rt-cond'); cond.appendChild(tb); body.appendChild(cond);
     if (miss) { var mn = el('p', 'qc-n rt-miss'); mn.appendChild(el('span', null, miss)); cond.appendChild(mn); }
     PROW = el('div', 'ec-bar-top rt-per'); PROW.hidden = true; cond.appendChild(PROW);

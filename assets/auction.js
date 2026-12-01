@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var el = V.el;
-  var VER = '20261201b1';
+  var VER = '20261201b2';
   var A = null, IT = null, WN = null, AP = null, loading = null, K = null;
   var st = { sd: '경북', m: 'ra', sgg: '', q: '', qw: '', more: 100, moreW: 100, usgY: null, ld: 'm' };
   var SDN = { '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시', '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시', '울산': '울산광역시', '세종': '세종특별자치시',
@@ -633,6 +633,9 @@
     regs.forEach(function (sd) { var o = el('option', null, fullSd(sd)); o.value = sd; if (sd === st.sd) o.selected = true; s.appendChild(o); });
     s.addEventListener('change', function () { st.sd = s.value; st.sgg = ''; st.q = ''; st.qw = ''; if (Q) Q.reg.set(st.sd); K.redraw(); });
     lab.appendChild(s); sel.appendChild(lab);
+    if (Q && Q.path) Q.path(body, { grpLink: false, at: 'sd', sd: Q.code(st.sd), has: { all: false, sd: true }, sds: regs.map(function (x) { return Q.code(x); }).filter(Boolean), // 지역 경로 줄(assets/site.js GBQ.path)
+      go: function (lv, c) { if (lv !== 'sd') return; st.sd = Q.short(c); st.sgg = ''; st.q = ''; st.qw = ''; Q.reg.set(st.sd); K.redraw(); },
+      depth: '공표 깊이: 공매 통계는 시도까지 · 진행 중인 물건은 소재지 주소 기준' });
     var cond = el('div', 'ec-cond rt-cond'); cond.appendChild(sel); body.appendChild(cond);
     if (Q) Q.bar(sel, { key: 'auction', apply: function () { Q.reg.set(st.sd); K.redraw(); }, describe: function () { return fullSd(st.sd); } });
     var cov = el('p', 'rt-cov'); cov.appendChild(el('b', null, '공매(온비드)'));

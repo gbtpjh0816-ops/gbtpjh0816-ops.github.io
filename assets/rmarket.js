@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201b1';
+  var VER = '20261201b2';
   var CAT = {}, CATL = {}, SGG = {}, SGGL = {}, root = null, cur = null;
   var st = { reg: '37', sgg: '', range: 120, y0: null, y1: null, m0: null, m1: null, u: '', pick: {} };
   var GQ = window.GBQ; // 사이트 공통 조회(assets/site.js): 화면 조건 줄·카드 조건 띠·기간(달 단위 직접 고르기·두 손잡이 막대)·단위
@@ -705,7 +705,22 @@
   }
   function preFix(pre, P) { if (pre == null || P.some(function (p) { return +p[0] === +pre; })) return pre; var up = P.filter(function (p) { return p[0] && p[0] >= pre; }).sort(function (a, b) { return a[0] - b[0]; })[0]; return up ? up[0] : 0; }
   function rmHash() { if (GQ) GQ.hset('rmarket' + (cur ? '/' + cur : ''), { r: st.reg === '37' ? '' : st.reg, p: perEnc(st) === 'p120' ? '' : perEnc(st), u: st.u || '' }); }
+  var PBOX = null; // 지역 경로 줄 자리(화면 맨 위)
+  function pathLine(o) { // 지역 경로 줄(assets/site.js GQ.path): 전국 › 5극3특 권역 › 시도 › 시군구
+    if (!PBOX || !GQ || !GQ.path) return;
+    var rg = /^\d{2}$/.test(st.reg) ? st.reg : null, sdc = rg || sggSido(st.reg) || '37';
+    var atSg = !rg && !!o.sgg && sggOpts(o.sgg, sdc).some(function (x) { return x[0] === st.reg; });
+    GQ.path(PBOX, { grpLink: false, at: st.reg === '00' ? 'all' : atSg ? 'sg' : 'sd', sd: sdc === '00' ? null : sdc, sg: atSg ? { code: st.reg, name: rn(st.reg) } : null,
+      has: { all: true, sd: true, sg: !!o.sgg }, sds: SIDO.map(function (r) { return r[0]; }).concat(['19']),
+      kids: function (sd) { return sggOpts(o.sgg, sd); },
+      go: function (lv, c) {
+        st.reg = lv === 'all' ? '00' : c; GQ.clear('rmarket'); GQ.reg.set(/^\d{2}$/.test(st.reg) ? st.reg : (sggSido(st.reg) || st.reg));
+        keepY(function () { show(cur); }); rmHash();
+      },
+      depth: o.depth || (o.sgg ? '공표 깊이: 이 지표는 시군구까지' + (st.reg === '00' ? '(공표하는 시군구만)' : (sggOpts(o.sgg, sdc).length ? '(' + rn(sdc) + ' ' + sggOpts(o.sgg, sdc).length + '곳 공표)' : '(이 시도는 시군구 공표 없음)')) : '공표 깊이: 이 지표는 시도까지(시군구는 공표하지 않음)') });
+  }
   function screenBar(body, o) {
+    pathLine(o);
     var bar = el('div', 'ec-cond rm-qbar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '조회 조건');
     var r1 = el('div', 'ec-bar-top rm-qreg'); r1.appendChild(el('span', 'ec-bar-l', '지역')); bar.appendChild(r1);
     var rp = regPicker(r1, o.sgg, st.reg, '시도'), last = r1;
@@ -1052,7 +1067,7 @@
     ht.appendChild(el('p', 'ec-eyebrow', '부동산 경기지표 · ' + (newest ? ymL(newest) : '') + '까지 공표분 · 한국부동산원·국토교통부·한국은행'));
     ht.appendChild(el('h3', null, nm + ' 부동산 경기, 공식 통계로 한눈에'));
     ht.appendChild(el('p', 'ec-hero-p', '주택 가격·지가·거래량·미분양·공실률·금리·심리의 가장 최근 공표 값입니다. 고른 지역 값이 없는 지표(금리·전망 지수 등 전국 통계)는 전국 값을 보여 줍니다. 칸을 누르면 그 분야 화면으로 갑니다.'));
-    screenBar(ht, { period: false, note: '고른 지역 값을 공표하지 않는 지표(금리·주택가격전망CSI)는 칸에 「전국 단위로만 공표」라고 적습니다.' });
+    screenBar(ht, { period: false, depth: '이 화면은 시도 기준(금리·전망 지수는 전국만 공표) · 시군구는 분야별 화면에서', note: '고른 지역 값을 공표하지 않는 지표(금리·주택가격전망CSI)는 칸에 「전국 단위로만 공표」라고 적습니다.' });
     hd.appendChild(ht);
     // 경기 신호
     var sig = signals(R0), sb = el('div', 'rm-sigw');
@@ -1244,6 +1259,7 @@
     TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#rmarket' + (x[0] ? '/' + x[0] : ''); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     root.appendChild(tabs);
     var body = el('div', 'ec-body'); root.appendChild(body);
+    PBOX = el('div', 'rm-path'); body.appendChild(PBOX);
     try {
       if (!param) overview(body);
       else if (!Object.keys(CAT[param].sets || {}).length) body.appendChild(el('p', 'note', '이 분야 자료를 아직 받지 못했습니다.'));

@@ -5,7 +5,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, $$ = V.$$, bindTip = V.bindTip;
-  var VER = '20261201b1';
+  var VER = '20261201b2';
   var D = null, loading = null, host = null, openId = null, panel = null, built = false;
   var st = { reg: '37', ind: 'C', hhi: 'C30' };
 
@@ -854,6 +854,7 @@
     var pick = el('label', 'ia-reg'); pick.appendChild(el('span', null, '기준 지역'));
     pick.appendChild(regSelect(function () { if (openId) renderPanel(openId); }));
     var prow = el('div', 'ia-regrow'); prow.appendChild(pick); intro.appendChild(prow);
+    var pbox = el('div', 'ia-path'); host.appendChild(pbox); drawPath(pbox);
     host.appendChild(intro);
     if (window.GBQ) GBQ.bar(prow, { key: 'ind', apply: function () { refreshCards(); if (openId) renderPanel(openId); }, describe: function () { return GBQ.full(st.reg); },
       target: function () { return (openId && $('#ia-panel', host)) || $('.ia-card', host); } });
@@ -874,7 +875,14 @@
     var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { if (openId) { place(openId); renderPanel(openId); } }, 220); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openId) toggle(openId, true); });
   }
+  function drawPath(box) { // 지역 경로 줄(assets/site.js GBQ.path): 전국 › 5극3특 권역 › 기준 시도
+    box = box || $('.ia-path', host); if (!box || !window.GBQ || !GBQ.path) return;
+    GBQ.path(box, { label: '기준 지역', at: 'sd', sd: st.reg, has: { all: false, sd: true }, sds: SC.slice(),
+      go: function (lv, c) { if (lv !== 'sd') return; st.reg = c; GBQ.reg.set(c); refreshCards(); if (openId) renderPanel(openId); },
+      depth: '카드의 숫자는 고른 시도 기준(국가통계포털 시도 값)' });
+  }
   function refreshCards() {
+    drawPath();
     $$('.ia-card', host).forEach(function (b) {
       var h = headOf(BY[b.getAttribute('data-id')]);
       $('.ia-head b', b).textContent = h[0]; $('.ia-head small', b).textContent = h[1];

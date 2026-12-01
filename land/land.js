@@ -1021,10 +1021,25 @@
     box.appendChild(el('i', 'sp')); box.appendChild(el('span', null, text));
     if (p != null) { var bar = el('b', 'bar'), i = el('i'); i.style.width = Math.round(p * 100) + '%'; bar.appendChild(i); box.appendChild(bar); box.appendChild(el('small', 'num', Math.round(p * 100) + '%')); }
   }
+  // 5극3특 권역(법정동 시도 코드 앞 두 자리): 경로 줄의 권역 단계를 누르면 권역 전체가 보이게 지도를 맞춘다
+  var GRP5 = [['수도권', ['11', '28', '41']], ['동남권', ['26', '31', '48']], ['대경권', ['27', '47']], ['중부권', ['30', '36', '43', '44']], ['호남권', ['29', '46']], ['3특', ['42', '51', '45', '52', '50']]];
+  function grp5(c2) { for (var i = 0; i < GRP5.length; i++) if (GRP5[i][1].indexOf(c2) >= 0) return GRP5[i]; return null; }
+  var GRPV = null; // 경로 줄에서 고른 권역(넓게 본 동안)
+  function fitGroup(g) {
+    if (!map || !g) return;
+    var bb = null; g[1].forEach(function (c2) { var d = REG.sd[c2]; if (d && d.b) bb = bb ? [Math.min(bb[0], d.b[0]), Math.min(bb[1], d.b[1]), Math.max(bb[2], d.b[2]), Math.max(bb[3], d.b[3])] : d.b.slice(); });
+    if (!bb) return;
+    fitLock = Date.now() + 2000;
+    try { map.setBounds(new kakao.maps.LatLngBounds(new kakao.maps.LatLng(bb[0], bb[1]), new kakao.maps.LatLng(bb[2], bb[3])), 30, 60, 30 + sheetH(), 30); } catch (e) { /* 옛 SDK */ }
+  }
   function crumb() {
     var c = $('#crumb'); clear(c);
-    // 단계를 누르면 그 지역으로 조회(고르기 상자·목록·주소가 함께 바뀜)
-    var L = map ? map.getLevel() : 13, me = CUR.our || CUR.sgg, parts = [['전국', function () { setScope(''); }]];
+    // 단계를 누르면 그 지역으로 조회(고르기 상자·목록·주소가 함께 바뀜) — 전국 › 5극3특 권역 › 시도 › 시군구 › 읍면동
+    var L = map ? map.getLevel() : 13, me = CUR.our || CUR.sgg, parts = [['전국', function () { GRPV = null; setScope(''); }]];
+    var g5 = me ? grp5(me.slice(0, 2)) : null;
+    if (st.reg) GRPV = null; // 시도·시군구를 조회하면 권역 보기는 끝
+    if (L <= 11 && CUR.sido && me && g5 && g5[0] !== '3특') parts.push([g5[0], function () { GRPV = g5; setScope('', 'follow'); fitGroup(g5); }]);
+    else if (GRPV && !st.reg && (!g5 || g5 === GRPV)) parts.push([GRPV[0], function () { fitGroup(GRPV); }]); // 권역을 눌러 넓게 본 동안은 권역 단계를 남김
     if (L <= 11 && CUR.sido && me) parts.push([REG.sd[me.slice(0, 2)] ? REG.sd[me.slice(0, 2)].nm : CUR.sido, function () { setScope(me.slice(0, 2)); }]);
     if (L <= 8 && CUR.sggNm && me) parts.push([REG.sg[me] ? REG.sg[me].nm : CUR.sggNm, function () { setScope(me); }]);
     if (L <= 5 && CUR.dong) parts.push([CUR.dong, null]);

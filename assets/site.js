@@ -2169,10 +2169,118 @@
       else { var old = c.querySelector(':scope > .gv-out'); if (old) old.remove(); c.classList.remove('gv-on'); }
       vwriteSoon();
     }
+    /* ── 지역 경로 줄(모든 메뉴 공통): 전국 › 5극3특 권역 › 시도 › 시군구 ──
+       윗줄의 단계를 누르면 그 단계로 올라가고(위로), 아랫줄의 지역을 누르면 내려간다(아래로).
+       화면이 그 단계 자료를 갖지 않으면(예: 권역 합계가 없는 메뉴) 그 단계를 눌렀을 때 아랫줄에 그 아래 지역만 펼친다.
+       o {at: 'all'|'grp'|'sd'|'sg', sd: 시도 코드, grp: 권역 id, sg: {code, name},
+          has: {all, grp, sd, sg}(이 화면이 보여 줄 수 있는 단계), sds: [시도 코드](자료가 있는 시도), kids: function (시도) → [[코드, 이름]],
+          go: function (단계, 코드), href: function (단계, 코드) → 주소(있으면 링크), depth: 공표 깊이 안내, refs: 연구자료 잇기, label} */
+    var GRP = [['sudo', '수도권', ['11', '23', '31']], ['dongnam', '동남권', ['21', '26', '38']], ['daegyeong', '대경권', ['22', '37']],
+      ['jungbu', '중부권', ['25', '29', '33', '34']], ['honam', '호남권', ['24', '36']], ['3t', '3특', ['32', '35', '39']]]; // 3특: 강원·전북·제주 특별자치도
+    function grpOf(sd) { for (var i = 0; i < GRP.length; i++) if (GRP[i][2].indexOf(sd) >= 0) return GRP[i]; return sd === '19' ? GRP[4] : null; } // 19: 전남광주(통합)
+    function grpById(id) { for (var i = 0; i < GRP.length; i++) if (GRP[i][0] === id) return GRP[i]; return null; }
+    var REFS = [ // 지역을 다룬 연구보고서·저서(연구보고서·저서 화면의 책 id) — at: 시도 코드, 권역 id, '시도|시군구 이름'. 앞에 둔 것부터 보인다
+      ['bk-gyeongju-auto', '경주시 자동차산업의 20년 구조변화와 발전전략', '저서', ['37|경주시']],
+      ['rp-strategy', '경상북도 주력산업 및 성장 전략보고서', '연구보고서', ['37']],
+      ['rp-daegyeong', '대경권 지역혁신융복합단지 특화산업 분석 및 신규기획 유망업종 도출 보고서', '연구보고서', ['daegyeong', '22', '37']],
+      ['rp-dxax', '대경권 지역혁신융복합단지의 DX·AX 현황, 글로벌 경쟁력 및 발전전략', '연구보고서', ['daegyeong', '22', '37', '37|김천시', '37|구미시', '37|경산시']],
+      ['rp-motherfactory', '경상북도 소프트웨어형 마더팩토리 육성', '연구보고서', ['37']],
+      ['rp-fabless', '경상북도 차량용 반도체 팹리스 육성', '연구보고서', ['37']],
+      ['bk-mobility', '미래모빌리티 부품 특화 지역의 도약(경북·대구 자동차부품산업)', '저서', ['daegyeong', '22', '37']],
+      ['bk-auto20', '통계로 읽는 자동차산업 20년(경상북도와 대경권에서 바라본 전국)', '저서', ['daegyeong', '37']],
+      ['bk-food', '경상북도 식품산업 20년의 변화와 과제', '저서', ['37']]];
+    function refsOf(key) { return REFS.filter(function (r) { return r[3].indexOf(key) >= 0; }); }
+    function path(host, o) {
+      if (!host || GHOST) return null;
+      o = o || {};
+      var has = o.has || {}, canSd = has.sd !== false, sds = o.sds || SIDO.slice(1).map(function (s) { return s[0]; });
+      var nmSd = function (c) { return c === '19' ? '전남광주통합특별시' : full(c); }, shSd = function (c) { return c === '19' ? '전남광주' : short(c); };
+      var g0 = o.at === 'grp' ? grpById(o.grp) : o.sd ? grpOf(o.sd) : null;
+      var old = host.querySelector(':scope > .gpath'); if (old) old.remove();
+      var nav = el('nav', 'gpath'); nav.setAttribute('aria-label', '지역 경로: 누르면 위 단계, 아랫줄을 누르면 아래 지역으로');
+      var top = el('div', 'rgp-top'); nav.appendChild(top);
+      top.appendChild(el('span', 'rgp-l', o.label || '지역'));
+      var ol = el('ol', 'rgp-ol'); top.appendChild(ol);
+      var kidsBox = el('div', 'rgp-k'); nav.appendChild(kidsBox);
+      var steps = [['all', '00', '전국']];
+      if (g0 && (o.at === 'grp' || o.at === 'sd' || o.at === 'sg')) steps.push(['grp', g0[0], g0[0] === '3t' ? '3특(특별자치도)' : g0[1]]);
+      if (o.sd && (o.at === 'sd' || o.at === 'sg')) steps.push(['sd', o.sd, nmSd(o.sd)]);
+      if (o.sg && o.at === 'sg') steps.push(['sg', o.sg.code, o.sg.name]);
+      if (o.at === 'all') steps.length = 1;
+      if (o.tail) steps.push(['tail', '', o.tail]); // 지역 아래의 화면(예: 산업단지): 지역 단계는 모두 링크
+      var browse = null; // 화면이 보여 주지 못하는 단계를 누르면 그 아래 지역을 아랫줄에 펼친다
+      function can(lv, code) { return lv === 'all' ? !!has.all : lv === 'grp' ? !!has.grp && code !== '3t' : lv === 'sd' ? canSd && sds.indexOf(code) >= 0 : !!has.sg; }
+      function act(lv, code, label, cls) { // 링크(주소가 있는 화면) 또는 단추
+        var u = can(lv, code) && o.href ? o.href(lv, code) : null, a;
+        if (u) { a = el('a', cls, label); a.href = u; return a; }
+        a = el('button', cls, label); a.type = 'button';
+        a.addEventListener('click', function () {
+          if (can(lv, code)) { if (o.go) o.go(lv, code); return; }
+          browse = [lv, code]; kids(); // 이 화면에 없는 단계: 아래 지역만 펼친다
+          var f = kidsBox.querySelector('button, a'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+        });
+        if (!can(lv, code)) a.setAttribute('aria-expanded', 'false');
+        return a;
+      }
+      steps.forEach(function (s, i) {
+        var li = el('li', 'rgp-i'); ol.appendChild(li);
+        if (i === steps.length - 1) { li.appendChild(el('b', 'rgp-cur', s[2])); li.setAttribute('aria-current', 'location'); }
+        else li.appendChild(act(s[0], s[1], s[2], 'rgp-a'));
+      });
+      if (o.depth) top.appendChild(el('span', 'rgp-d', o.depth));
+      function chip(lv, code, label, on) { var b = act(lv, code, label, 'rgp-c' + (on ? ' on' : '')); if (on) b.setAttribute('aria-current', 'true'); return b; }
+      function kids() {
+        kidsBox.textContent = '';
+        var lv = browse ? browse[0] : o.at, code = browse ? browse[1] : (o.at === 'grp' ? o.grp : o.at === 'sd' || o.at === 'sg' ? o.sd : '00');
+        if (lv === 'sg') { kidsBox.hidden = true; return; }
+        if (browse) { var h0 = el('p', 'rgp-h', (lv === 'all' ? '전국' : lv === 'grp' ? (grpById(code) || [0, ''])[1] : nmSd(code)) + ' 자료는 이 화면에 없어 아래 지역만 펼쳤습니다. 고르면 그 지역으로 바뀝니다.'); kidsBox.appendChild(h0); }
+        var row = el('div', 'rgp-row'); kidsBox.appendChild(row);
+        if (lv === 'all') { // 5극3특 권역별로 묶은 시도
+          row.appendChild(el('span', 'rgp-kl', '5극3특 권역 · 시도'));
+          GRP.forEach(function (g) {
+            var gs = g[2].filter(function (c) { return sds.indexOf(c) >= 0; }).concat(g[0] === 'honam' && sds.indexOf('19') >= 0 ? ['19'] : []);
+            if (!gs.length) return;
+            var w = el('span', 'rgp-g'); row.appendChild(w);
+            if (can('grp', g[0])) w.appendChild(chip('grp', g[0], g[1], o.at === 'grp' && o.grp === g[0])); else w.appendChild(el('span', 'rgp-gn', g[0] === '3t' ? '3특' : g[1]));
+            gs.forEach(function (c) { w.appendChild(chip('sd', c, shSd(c), o.sd === c && o.at !== 'all' && o.at !== 'grp')); });
+          });
+        } else if (lv === 'grp') {
+          var g = grpById(code); if (!g) { kidsBox.hidden = true; return; }
+          row.appendChild(el('span', 'rgp-kl', g[1] + ' 시도'));
+          g[2].concat(g[0] === 'honam' && sds.indexOf('19') >= 0 ? ['19'] : []).filter(function (c) { return sds.indexOf(c) >= 0; }).forEach(function (c) { row.appendChild(chip('sd', c, nmSd(c), o.sd === c)); });
+          if (has.grp === false && code !== '3t' && o.grpLink !== false) { var ga = el('a', 'rgp-x', g[1] + ' 산업 분석 보기'); ga.href = '#analysis/' + g[0]; row.appendChild(ga); }
+        } else if (lv === 'sd') {
+          var ks = has.sg && o.kids ? o.kids(code) || [] : [];
+          if (!ks.length) { kidsBox.hidden = true; return; }
+          row.appendChild(el('span', 'rgp-kl', nmSd(code) + ' 시군구'));
+          ks.forEach(function (k) { row.appendChild(chip('sg', k[0], k[1], o.sg && o.sg.code === k[0])); });
+        }
+        kidsBox.hidden = !row.childNodes.length;
+        ol.querySelectorAll('[aria-expanded]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+        if (browse) ol.querySelectorAll('.rgp-a').forEach(function (b, i) { if (steps[i] && steps[i][0] === browse[0] && steps[i][1] === browse[1]) b.setAttribute('aria-expanded', 'true'); });
+      }
+      kids();
+      if (o.refs) { // 이 지역을 다룬 연구보고서·저서
+        var key = o.at === 'grp' ? o.grp : o.at === 'sg' && o.sg ? o.sd + '|' + o.sg.name : o.at === 'sd' ? o.sd : null, rs = key ? refsOf(key) : [];
+        if (rs.length) {
+          var rb = el('div', 'rgp-ref'); nav.appendChild(rb);
+          rb.appendChild(el('span', 'rgp-kl', '이 지역을 다룬 연구자료'));
+          var rest = [];
+          rs.forEach(function (r, i) { var a = el('a', 'rgp-rf'); a.href = '#' + r[0]; a.appendChild(el('span', null, r[1])); a.appendChild(el('small', null, r[2])); rb.appendChild(a); if (rs.length > 3 && i >= 2) { a.hidden = true; rest.push(a); } });
+          if (rest.length) { // 많으면 둘만 보이고 나머지는 「더 보기」
+            var mb = el('button', 'rgp-more', rest.length + '건 더 보기'); mb.type = 'button'; mb.setAttribute('aria-expanded', 'false'); rb.appendChild(mb);
+            mb.addEventListener('click', function () { rest.forEach(function (a) { a.hidden = false; }); mb.remove(); var f = rest[0]; if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } });
+          }
+        }
+      }
+      if (o.before && o.before.parentNode === host) host.insertBefore(nav, o.before); else if (o.first) host.insertBefore(nav, host.firstChild); else host.appendChild(nav);
+      return nav;
+    }
     function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
+      path: path, grpOf: grpOf, GRP: GRP,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
       period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
       UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp,
