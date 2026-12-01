@@ -2092,6 +2092,42 @@
   })();
   window.GBQ = GBQ;
 
+  // 사이트 소개 영상: 배속 고르기, 좁은 화면(휴대폰)은 세로판. 판이 바뀌면 보던 자리에서 이어 본다. 표지는 화면 가까이 왔을 때만 받는다.
+  (function () {
+    var boxes = document.querySelectorAll('[data-gv]'); if (!boxes.length) return;
+    var mq = window.matchMedia('(max-width: 860px)');
+    var rate = 1; try { rate = +(JSON.parse(localStorage.getItem('gb-gv') || 'null') || {}).rate || 1; } catch (e) { /* 저장 못 해도 됨 */ }
+    var all = [];
+    [].forEach.call(boxes, function (box) {
+      var v = box.querySelector('.gv-video'), rb = box.querySelector('.gv-rate'), near = false;
+      function press() { [].forEach.call(rb.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-rate') === rate)); }); }
+      function load(keep) {
+        var mob = mq.matches, m = mob ? 'mob' : 'pc', src = 'video/guide-' + m + '-f1.mp4';
+        v.classList.toggle('is-mob', mob);
+        if (near) v.poster = 'video/poster-' + m + '.jpg';
+        if (v.getAttribute('data-cur') === src) { v.playbackRate = rate; return; }
+        var t = keep ? v.currentTime : 0, playing = keep && !v.paused;
+        v.setAttribute('data-cur', src);
+        var tr = v.querySelector('track'); if (tr) v.removeChild(tr);
+        tr = document.createElement('track'); tr.kind = 'captions'; tr.srclang = 'ko'; tr.label = '한국어 자막'; tr.src = 'video/guide-' + m + '-f1.vtt';
+        v.src = src; v.appendChild(tr);
+        if (keep && t > 0) { v.preload = 'auto'; v.addEventListener('loadedmetadata', function once() { v.removeEventListener('loadedmetadata', once); try { v.currentTime = t; } catch (e) { /* 무시 */ } v.playbackRate = rate; if (playing) v.play().catch(function () {}); }); v.load(); }
+        v.playbackRate = rate;
+      }
+      rb.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; rate = +b.getAttribute('data-rate'); all.forEach(function (o) { o.playbackRate = rate; }); [].forEach.call(document.querySelectorAll('[data-gv] .gv-rate'), function (g) { [].forEach.call(g.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(+x.getAttribute('data-rate') === rate)); }); });
+        try { localStorage.setItem('gb-gv', JSON.stringify({ rate: rate })); } catch (e2) { /* 무시 */ } });
+      v.addEventListener('play', function () { v.playbackRate = rate; all.forEach(function (o) { if (o !== v && !o.paused) o.pause(); }); });
+      press(); load(false);
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { near = true; io.disconnect(); load(false); } }, { rootMargin: '600px 0px' });
+        io.observe(box);
+      } else { near = true; load(false); }
+      if (mq.addEventListener) mq.addEventListener('change', function () { load(true); }); else if (mq.addListener) mq.addListener(function () { load(true); });
+      all.push(v);
+    });
+    window.addEventListener('hashchange', function () { all.forEach(function (v) { if (!v.paused) v.pause(); }); });
+  })();
+
   window.GBV = { $: $, $$: $$, el: el, fmt: fmt, signed: signed, S: S, T: T, tw: tw, twx: twx, EXPORT_FONT: EXPORT_FONT, hbar: hbar, bindTip: bindTip, showTip: showTip, hideTip: hideTip,
     fresh: fresh, niceTicks: niceTicks, barChart: barChart, dotChart: dotChart, bubbleChart: bubbleChart, route: route };
   route();
