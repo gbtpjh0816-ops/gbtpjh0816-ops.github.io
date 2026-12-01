@@ -12,6 +12,7 @@
   data/market/daily.json        일별 지표 최근 3년(화면 첫 표시용)
   data/market/daily_long.json   일별 지표 1995년부터(긴 기간을 고를 때만 화면이 읽음)
   data/market/latest.json       지표마다 최신 값·전일 값·1년 전 값(홈 화면 띠·통합 검색이 읽는 작은 파일, 종목 시세 유무 표시)
+  data/market/world.json        주요국 주가지수(월별, 2015=100): 한국은행 「국제 주요국 주가지수」(902Y002, 원자료 OECD) 22개국
   data/market/stocks.json       가장 최근 거래일 전 종목 시세 + 최근 1년 종가 최고·최저, 기간 수익률, 본사 소재지, 업종
   data/market/hist/YYYY/NN.json 종목별 일별 종가(해마다, 종목코드로 50묶음: 화면이 종목 하나를 열 때 그 묶음만 읽음)
 모드(환경변수 MODE)
@@ -159,6 +160,38 @@ def fetch_ecos():
                        "t": [t for t, _ in rows], "v": [num(v) for _, v in rows]}
         log["notes"].append("ECOS %s %d일, 마지막 %s" % (key, len(rows), rows[-1][0] if rows else "-"))
     return series
+
+
+WORLD = [("KOR", "한국"), ("USA", "미국"), ("CHN", "중국"), ("JPN", "일본"), ("DEU", "독일"), ("GBR", "영국"), ("FRA", "프랑스"), ("ITA", "이탈리아"),
+         ("CAN", "캐나다"), ("AUS", "오스트레일리아"), ("IND", "인도"), ("IDN", "인도네시아"), ("BRA", "브라질"), ("MEX", "멕시코"), ("RUS", "러시아"),
+         ("TUR", "튀르키예"), ("ZAF", "남아프리카공화국"), ("CHE", "스위스"), ("SWE", "스웨덴"), ("NOR", "노르웨이"), ("DNK", "덴마크"), ("NZL", "뉴질랜드")]
+
+
+def fetch_world():
+    """한국은행 「국제 주요국 주가지수」(902Y002, 월, 2015=100, 원자료 OECD) 22개국. 지난 파일보다 크게 줄면 지난 값 유지."""
+    p = OUT / "world.json"
+    old = json.loads(p.read_text(encoding="utf-8")).get("s", {}) if p.exists() else {}
+    out = {}
+    for code, name in WORLD:
+        try:
+            rows = ecos("902Y002", "M", "199501", NOW.strftime("%Y%m"), code)
+        except Exception as e:  # noqa: BLE001
+            log["errors"].append("주요국 주가지수 %s: %s" % (code, hide(e)))
+            rows = []
+        o = old.get(code)
+        if o and len(rows) < len(o["t"]) * 0.9:
+            out[code] = o
+            continue
+        if rows:
+            out[code] = {"name": name, "t": [t for t, _ in rows], "v": [num(v) for _, v in rows]}
+    if not out:
+        return
+    last = max(s["t"][-1] for s in out.values())
+    dump(p, {"meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "last": last, "unit": "2015=100",
+                      "src": SRC_BOK + " 「국제 주요국 주가지수」(902Y002), 원자료 OECD 주가지수(Share prices, 월평균)",
+                      "note": "나라마다 대표 주가지수를 OECD가 2015년 평균 = 100으로 맞춘 월평균 지수다(미국은 OECD 기준 미국 주가지수로, 나스닥·S&P 500 자체와는 다름)."},
+              "s": out})
+    log["notes"].append("주요국 주가지수 %d개국, 마지막 %s" % (len(out), last))
 
 
 def write_daily(series):
@@ -649,6 +682,10 @@ def main():
                 write_daily(fetch_ecos())
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("한국은행: %s" % hide(e))
+            try:
+                fetch_world()
+            except Exception as e:  # noqa: BLE001
+                log["errors"].append("주요국 주가지수: %s" % hide(e))
             try:
                 first = not (OUT / "stocks.json").exists()
                 stocks_daily()
