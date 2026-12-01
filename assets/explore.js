@@ -6365,7 +6365,7 @@
       if (head.length < 2 || head.length > 10) return null;
       var body = Array.prototype.filter.call(t.rows, function (r) { return r !== hr && !(t.tHead && t.tHead.contains(r)) && r.cells.length === head.length && r.offsetParent !== null; });
       var N = 40, rows = body.slice(0, N).map(function (r) { return Array.prototype.map.call(r.cells, cell); }); if (!rows.length) return null;
-      var widths = head.map(function (hd, i) { var m = hd.length; rows.slice(0, 20).forEach(function (r) { m = Math.max(m, Math.min(24, (r[i] || '').length)); }); return Math.max(2, m); });
+      var widths = head.map(function (hd, i) { var m = hd.length; rows.slice(0, 20).forEach(function (r) { m = Math.max(m, (r[i] || '').length); }); return Math.sqrt(Math.max(4, Math.min(30, m))); }); // 글자 수의 제곱근: 짧은 칸도 세로로 쪼개지지 않고 긴 칸이 너무 넓지 않게
       return { head: head, rows: rows, widths: widths, more: body.length - rows.length };
     };
     var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { if (!c.offsetParent) return false; if (vis(c) || c._tbl) return true; c._dtbl = domTbl(c); return !!c._dtbl; });

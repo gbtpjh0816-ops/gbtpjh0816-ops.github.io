@@ -840,6 +840,9 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
   .ld-legend .lg-g { font-size: 0.76rem; }
   .ls .age { font-size: 0.75rem; }
   .aut { font-size: 0.75rem; line-height: 18px; }
-  .kpi small, .sec > h3 small, .dl dd small { font-size: 0.76rem; }
+  .kpi small, .sec > h3 small, .dl dd small, .ld-panel small { font-size: 0.76rem; }
   .ld-crumb { font-size: 0.82rem; }
+  .ls-k, .ls .pm, .kpi span { font-size: 0.78rem; }
+  .chip { padding: 7px 12px; }
+  .ld-bar .seg button, .ld-panel .seg button { padding-top: 7px; padding-bottom: 7px; }
 }
