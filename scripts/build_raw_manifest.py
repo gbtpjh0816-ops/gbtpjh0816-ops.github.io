@@ -353,6 +353,45 @@ def onbid_win_files():
              "url": portal("15157252", "openapi"), "page": "#realty/auction", "page_name": "공매(온비드)", "sub": "공매"}]
 
 
+# 분양·임대 공고(scripts/fetch_bunyang.py): 청약홈·LH 오픈API 원자료를 기능 묶음마다 한 줄(여러 파일은 한 CSV로 이어 받음)
+BUN_SETS = [
+    ("청약홈 분양정보(APT·오피스텔/도시형/민간임대·무순위/잔여세대·공공지원 민간임대·임의공급)", ["ch_apt", "ch_urbty", "ch_remndr", "ch_pvtrent", "ch_opt"], "15098547",
+     "전국 · 모집공고일 최근 400일 공고 · 공고 한 건이 한 줄 · 항목 이름 그대로(기능마다 항목이 다른 칸은 비움)", "청약홈_분양정보"),
+    ("청약홈 분양정보 주택형별 상세", ["ch_apt_mdl", "ch_urbty_mdl", "ch_remndr_mdl", "ch_pvtrent_mdl", "ch_opt_mdl"], "15098547",
+     "위 공고의 주택형 한 줄씩 · 공급면적·세대수·공급금액(분양최고금액, 만 원) · 항목 이름 그대로", "청약홈_주택형별_상세"),
+    ("청약홈 청약접수 경쟁률·당첨가점·특별공급 신청현황", ["ch_apt_cmpet", "ch_urbty_cmpet", "ch_remndr_cmpet", "ch_canc_cmpet", "ch_pvtrent_cmpet", "ch_opt_cmpet", "ch_apt_score", "ch_apt_spsply"], "15098905",
+     "위 공고 가운데 공개된 것 · 주택형·순위·거주지역별 접수건수·경쟁률, 당첨가점, 특별공급 유형별 접수건수 · 항목 이름 그대로", "청약홈_경쟁률_가점_특별공급"),
+    ("LH 분양임대공고문", ["lh_list"], "15058530", "전국 · 게시일 최근 400일 공고와 그 전 공고 가운데 마감 전·진행 중인 것 · 토지·분양주택·임대주택·주거복지·상가·신혼희망타운 · 항목 이름 그대로", "LH_분양임대공고"),
+    ("LH 분양임대공고별 상세정보", ["lh_dtl"], "15057999", "진행 중인 공고 · 공급 일정·단지·접수처·첨부파일 등 데이터셋마다 줄(첫 열에 공고 열쇠·데이터셋 이름) · 항목 이름 그대로", "LH_공고별_상세정보"),
+    ("LH 분양임대공고별 공급정보", ["lh_spl"], "15056765", "진행 중인 공고 · 주택형·세대수·분양가·임대보증금·월임대료, 필지·면적·공급(예정)가격 · 항목 이름 그대로", "LH_공고별_공급정보"),
+]
+
+
+def bunyang_files():
+    d = ROOT / "data" / "raw" / "place" / "bunyang"
+    out = []
+    for stat, names, pk, scope, nm in BUN_SETS:
+        parts = [str((d / (x + ".csv.gz")).relative_to(ROOT)) for x in names if (d / (x + ".csv.gz")).exists()]
+        rows, cols = 0, set()
+        for rel in parts:
+            n, head, _ = period(ROOT / rel)
+            rows += n
+            cols.update(head)
+        if not parts or not rows:
+            continue
+        try:
+            got = (json.loads((d / "log.json").read_text(encoding="utf-8")).get("run") or "")[:10]
+        except (OSError, ValueError):
+            got = ""
+        org = "한국부동산원" if pk in ("15098547", "15098905") else "한국토지주택공사"
+        out.append({"path": parts[0], "parts": parts if len(parts) > 1 else None, "org": org, "stat": stat, "scope": scope, "period": (got + " 받음") if got else "",
+                    "rows": rows, "cols": len(cols), "bytes": sum((ROOT / r).stat().st_size for r in parts), "name": nm, "grp": "부동산", "lic": LIC_PORTAL,
+                    "url": portal(pk, "openapi"), "page": "#realty/bunyang", "page_name": "분양·임대 공고", "sub": "분양·임대"})
+        if not out[-1]["parts"]:
+            del out[-1]["parts"]
+    return out
+
+
 # 국토교통부 부동산 실거래가: 원자료는 GitHub Release "rtms-raw" 자산(유형_연도.csv.gz, 큰 해는 시도별) — 목록은 data/rtms/release.json
 RTMS = {  # 유형: (공공데이터포털 자료 이름, 자료 번호, 내려받을 때 붙일 이름)
     "apt": ("아파트 매매 실거래가 상세 자료", "15126468", "국토교통부_아파트매매_실거래가_전국"),
@@ -553,6 +592,7 @@ def updates():
         {"what": "부동산 경기지표: 주택가격동향·지가·부동산거래·상업용 임대동향(한국부동산원), 미분양·주택건설실적(국토교통부), 주택 금융·전망(한국은행)", "how": A, "cycle": "매월 20일·29일", "last": _date("data/raw/rmarket/log.json", "finished")},
         {"what": "부동산 실거래가 12종(국토교통부, 전국 시군구)", "how": A, "cycle": ("가장 최근 달부터 거꾸로 받아 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일(최근 4개월 다시 받기)" if rt else "첫 자료는 국토교통부 서버에 인증키가 반영되는 대로(매시 확인) 가장 최근 달부터 받기 시작, 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일"), "last": rt},
         {"what": "공매(한국자산관리공사 온비드): 진행 중인 부동산 물건·입찰 결과·입찰 통계(오픈API), 지역별·용도별 통계(파일)", "how": A, "cycle": "매일(입찰 결과·통계), 매주 월요일(물건 목록 전체·통계 파일)", "last": _date("data/rtms/auction.json", "built")},
+        {"what": "분양·임대 공고: 청약홈 분양정보·경쟁률(한국부동산원), 분양·임대 공고문·상세·공급정보(한국토지주택공사), 공공데이터포털 오픈API", "how": A, "cycle": "매일 06시 40분", "last": _date("data/rtms/bunyang.json", "built")},
         {"what": "아파트 매매가격지수(한국부동산원 전국주택가격동향조사, 국가통계포털)", "how": A, "cycle": "매월 3일", "last": _date("data/rtms/hpi.json", "built")},
         {"what": "생활 인프라 위치: %s(공공데이터포털 파일·표준데이터)" % poi_names(), "how": A,
          "cycle": "매월 7일(원자료는 기관마다 분기·반기·수시로 바뀜)", "last": _date("data/poi/index.json", "built")},
@@ -621,6 +661,7 @@ def main():
     files.extend(rtms_files())
     files.extend(rmarket_files())
     files.extend(onbid_win_files())
+    files.extend(bunyang_files())
     files.extend(poi_files())
     ORDER = ["산업·사업체", "고용", "인구·지역", "입지·산업단지", "부동산", "생활 인프라", "무역", "물가·금융·경기", "농림수산·식품", "산학연", "기타"]
     files.sort(key=lambda f: (ORDER.index(f["grp"]) if f["grp"] in ORDER else 99, f["org"], f["stat"]))

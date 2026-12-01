@@ -889,6 +889,7 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .smart-box { display: flex; gap: 10px; margin: 6px 0 12px; }
 .smart-box input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
 .smart-box input:focus-visible { outline: 3px solid var(--accent-soft); }
+.smart-box .btn { flex: 0 0 auto; white-space: nowrap; }
 .chip-btn { font: inherit; font-size: 0.82rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
 .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
 .smart-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
@@ -901,6 +902,9 @@ th .dot { margin-right: 5px; vertical-align: 0; }
 .src-sub { margin: 34px 0 12px; font-size: 1.1rem; }
 .src-table td small { color: var(--muted); font-size: 0.8rem; }
 .src-table td:first-child { white-space: nowrap; }
+/* 자동 갱신 현황: 첫 칸(자료 설명)이 길어 줄바꿈하고, 짧은 칸(방식·마지막 반영)은 한 줄로 */
+#src-cycle td:first-child { white-space: normal; word-break: keep-all; }
+#src-cycle th, #src-cycle td:nth-child(2), #src-cycle td:nth-child(4) { white-space: nowrap; }
 .src-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--muted); font-size: 0.92rem; }
 
 /* 인사말 */
@@ -2383,6 +2387,43 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 .rt-tbl a.rt-ob:hover, .rt-tbl a.rt-ob:focus-visible { background: var(--accent, #1f5f8b); color: #fff; }
 .rt-sub a.rt-oblink { display: inline-flex; margin: 8px 0 4px; }
 
+/* ── 분양·임대 공고(#realty/bunyang, assets/bunyang.js): 부동산 지도의 같은 층과 같은 색(밝은 화면 짙은 산딸기색, 어두운 화면 분홍) ── */
+:root { --bn: #9D174D; --bn-ink: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn: #EC6A9A; --bn-ink: #0E141A; } }
+:root[data-theme="dark"] { --bn: #EC6A9A; --bn-ink: #0E141A; }
+.bnt { display: inline-block; font-style: normal; font-size: 0.72rem; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 6px; background: var(--bn); color: var(--bn-ink); white-space: nowrap; }
+.bnt.k-1 { background: var(--surface); color: var(--bn); box-shadow: inset 0 0 0 1.5px var(--bn); }
+.bnt.k-2, .bnt.k-3 { background: color-mix(in srgb, var(--bn) 14%, var(--surface)); color: var(--bn); }
+.bn-tbl td .bnt { margin-right: 2px; }
+.bn-tbl .bn-dd { font-weight: 700; color: var(--bn); font-variant-numeric: tabular-nums; }
+.bn-tbl td.bn-nm { font-weight: 600; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+.rt-tbl tr.rt-sub td > b, .rt-tbl tr.rt-sub td > div > b { display: block; margin: 10px 0 4px; font-size: 0.8rem; color: var(--ink); }
+.bn-sub-t { max-height: 260px; overflow: auto; margin: 0 0 4px; }
+.bn-sub-t table.mini td, .bn-sub-t table.mini th { white-space: nowrap; font-size: 0.78rem; }
+.bn-tbl table.mini td.bn-w { white-space: normal; min-width: 9em; max-width: 16em; line-height: 1.45; }
+.bn-tbl table.mini td.bn-nm { white-space: normal; min-width: 11em; max-width: 18em; line-height: 1.45; }
+@media (max-width: 640px) { /* 휴대폰: 공고 한 건을 한 장으로(표 머리 대신 칸마다 줄). 펼친 줄 안의 작은 표는 그대로 두고 옆으로 밂 */
+  .bn-tbl.rt-tbl { max-height: none; overflow: visible; border: 0; border-radius: 0; }
+  .bn-tbl > table.mini, .bn-tbl > table.mini > tbody { display: block; width: 100%; min-width: 0; }
+  .bn-tbl > table.mini > thead { display: none; }
+  .bn-tbl > table.mini > tbody > tr.rt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 12px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; max-width: none; font-size: 0.82rem; line-height: 1.5; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:nth-child(2) { grid-column: 1; grid-row: 1; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:nth-child(1) { grid-column: 2; grid-row: 1; text-align: right; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:nth-child(n+3) { grid-column: 1 / -1; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td.bn-nm { font-size: 0.92rem; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:nth-child(n+4):not(:last-child) { color: var(--muted); }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:last-child { margin-top: 2px; }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:empty { display: none; }
+  .bn-tbl.rt-tbl > table.mini > tbody > tr.rt-row > td, .bn-tbl.rt-tbl > table.mini > tbody > tr.rt-row:hover > td { background: none; }
+  .bn-tbl > table.mini > tbody > tr.rt-row[aria-expanded="true"] { border-color: var(--bn); }
+  .bn-tbl > table.mini > tbody > tr.rt-row > td:last-child a.rt-ob { margin-left: 0; }
+  .bn-tbl > table.mini > tbody > tr.rt-sub { display: block; margin: -4px 0 10px; }
+  .bn-tbl > table.mini > tbody > tr.rt-sub > td { display: block; max-width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .bn-tbl > table.mini > tbody > tr:not(.rt-row):not(.rt-sub) > td { display: block; }
+  .bn-tbl .bn-sub-t, .bn-tbl tr.rt-sub .rt-oblink { width: 0; min-width: 100%; box-sizing: border-box; } /* 안쪽 표가 넓어도 장의 너비를 늘리지 않게(표 안에서 옆으로 밂) */
+}
+
 /* 보기 설정(카드마다 같은 모양): 지표 · 보기 방식 · 값 변환 · 비교 지역 · 정렬과 상위 N (assets/site.js GBQ.card view) */
 .qv-t { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--accent); background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 8px; padding: 6px 11px; cursor: pointer; white-space: nowrap; box-shadow: var(--nav-raise); position: relative; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .qv-t svg { width: 15px; height: 15px; flex: none; }
@@ -2455,4 +2496,30 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 @media (max-width: 560px) { /* 휴대폰: 조건 이름은 한 줄 전체, 「조건 바꾸기」·「데이터 고르기」는 그 아래 나란히 */
   .qc:has(> .qv-t) > .qc-l { flex: 1 1 100%; }
   .qc:has(> .qv-t) > .qc-t, .qc > .qv-t { flex: 1 1 0; justify-content: center; min-height: 38px; }
+}
+
+/* 사이트 소개 영상 */
+.gv-band { padding-block: 8px 4px; }
+.gv { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; background: linear-gradient(135deg, var(--sf-deep) 0%, var(--sf-bg) 60%, #24506B 100%); color: var(--sf-ink); border-radius: 18px; padding: 36px 40px; box-shadow: var(--shadow-lift); }
+.gv-text { min-width: 0; }
+.gv-text h2, .gv-text h3 { font-family: var(--f-display); color: #FFFFFF; font-size: clamp(1.35rem, 2.4vw, 1.9rem); line-height: 1.3; margin: 14px 0 10px; word-break: keep-all; text-wrap: balance; }
+.gv-lead { color: rgba(242, 239, 231, 0.86); line-height: 1.75; word-break: keep-all; margin: 0 0 16px; }
+.gv-ctl { display: grid; gap: 8px; margin: 0 0 14px; }
+.gv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gv-l { min-width: 3em; font-size: 0.82rem; font-weight: 700; color: rgba(242, 239, 231, 0.7); }
+.gv-ctl .rx-seg { background: rgba(255, 255, 255, 0.06); border-color: rgba(226, 174, 85, 0.35); flex-wrap: wrap; }
+.gv-ctl .rx-seg button { color: #E4E9ED; }
+.gv-ctl .rx-seg button[aria-pressed="true"] { background: var(--sf-gold); color: var(--sf-deep); box-shadow: none; }
+.gv-ctl .rx-seg button:focus-visible { outline: 2px solid var(--sf-gold); outline-offset: 2px; }
+.gv-meta { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; }
+.gv-meta li { border: 1px solid rgba(242, 239, 231, 0.32); color: rgba(242, 239, 231, 0.92); border-radius: 6px; padding: 3px 9px; font-size: 0.82rem; }
+.gv-note { color: rgba(242, 239, 231, 0.7); font-size: 0.82rem; line-height: 1.6; margin: 0; word-break: keep-all; }
+.gv-frame { min-width: 0; border-radius: 12px; overflow: hidden; background: #081521; box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.6); border: 1px solid rgba(226, 174, 85, 0.35); }
+.gv-video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #081521; }
+#guide .gv-band { padding: 0; margin: 0 0 24px; }
+#guide .gv-band > .wrap { padding-left: 0; padding-right: 0; }
+@media (max-width: 860px) {
+  .gv { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px 20px; }
+  .gv-frame { justify-self: center; width: min(100%, 420px, calc(78vh * 9 / 16)); }
+  .gv-video.is-mob { aspect-ratio: 9 / 16; }
 }

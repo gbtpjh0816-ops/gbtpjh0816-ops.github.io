@@ -1,0 +1,244 @@
+{
+ "run": "2026-12-01T07:57:45+09:00",
+ "finished": "2026-12-01T08:26:20+09:00",
+ "days": 400,
+ "files": {
+  "ch_apt": 416,
+  "ch_apt_mdl": 2189,
+  "ch_apt_cmpet": 7996,
+  "ch_apt_score": 4178,
+  "ch_apt_spsply": 1831,
+  "ch_urbty": 122,
+  "ch_urbty_mdl": 546,
+  "ch_urbty_cmpet": 514,
+  "ch_remndr": 433,
+  "ch_remndr_mdl": 1049,
+  "ch_remndr_cmpet": 955,
+  "ch_canc_cmpet": 88,
+  "ch_pvtrent": 61,
+  "ch_pvtrent_mdl": 261,
+  "ch_pvtrent_cmpet": 1036,
+  "ch_opt": 304,
+  "ch_opt_mdl": 914,
+  "ch_opt_cmpet": 911,
+  "lh_list": 3404,
+  "lh_dtl": 7225,
+  "lh_spl": 4022
+ },
+ "calls": {
+  "ApplyhomeInfoDetailSvc": 13,
+  "ApplyhomeInfoCmpetRtSvc": 25,
+  "lhLeaseNoticeInfo1": 8,
+  "lhLeaseNoticeDtlInfo1": 1759,
+  "lhLeaseNoticeSplInfo1": 671
+ },
+ "detail": {
+  "ch": {
+   "getAPTLttotPblancDetail": {
+    "since": "2025-10-27",
+    "rows": 416,
+    "match": 416,
+    "total": 2965,
+    "pages": 1
+   },
+   "getAPTLttotPblancMdl": {
+    "rows": 2189,
+    "pages": 3,
+    "total": 15144,
+    "want": 416,
+    "found_by_paging": 416,
+    "missing_after_paging": 0,
+    "single_calls": 0
+   },
+   "getAPTLttotPblancCmpet": {
+    "rows": 7996,
+    "pages": 10,
+    "total": 56368,
+    "want": 416,
+    "found_by_paging": 353,
+    "missing_after_paging": 63,
+    "single_calls": 0
+   },
+   "getAptLttotPblancScore": {
+    "rows": 4178,
+    "pages": 6,
+    "total": 30493,
+    "want": 416,
+    "found_by_paging": 367,
+    "missing_after_paging": 49,
+    "single_calls": 0
+   },
+   "getAPTSpsplyReqstStus": {
+    "rows": 1831,
+    "pages": 3,
+    "total": 12697,
+    "want": 416,
+    "found_by_paging": 332,
+    "missing_after_paging": 84,
+    "single_calls": 0
+   },
+   "getUrbtyOfctlLttotPblancDetail": {
+    "since": "2025-10-27",
+    "rows": 122,
+    "match": 122,
+    "total": 637,
+    "pages": 1
+   },
+   "getUrbtyOfctlLttotPblancMdl": {
+    "rows": 546,
+    "pages": 1,
+    "total": 3293,
+    "want": 122,
+    "found_by_paging": 122,
+    "missing_after_paging": 0,
+    "single_calls": 0
+   },
+   "getUrbtyOfctlLttotPblancCmpet": {
+    "rows": 514,
+    "pages": 1,
+    "total": 2826,
+    "want": 122,
+    "found_by_paging": 120,
+    "missing_after_paging": 2,
+    "single_calls": 0
+   },
+   "getRemndrLttotPblancDetail": {
+    "since": "2025-10-27",
+    "rows": 433,
+    "match": 433,
+    "total": 1770,
+    "pages": 1
+   },
+   "getRemndrLttotPblancMdl": {
+    "rows": 1049,
+    "pages": 2,
+    "total": 4903,
+    "want": 433,
+    "found_by_paging": 433,
+    "missing_after_paging": 0,
+    "single_calls": 0
+   },
+   "getRemndrLttotPblancCmpet": {
+    "rows": 955,
+    "pages": 1,
+    "total": 4429,
+    "want": 433,
+    "found_by_paging": 371,
+    "missing_after_paging": 62,
+    "single_calls": 0
+   },
+   "getCancResplLttotPblancCmpet": {
+    "rows": 88,
+    "pages": 1,
+    "total": 468,
+    "want": 433,
+    "found_by_paging": 58,
+    "missing_after_paging": 375,
+    "single_calls": 0
+   },
+   "getPblPvtRentLttotPblancDetail": {
+    "since": "20251027",
+    "rows": 61,
+    "match": 61,
+    "total": 195,
+    "pages": 1
+   },
+   "getPblPvtRentLttotPblancMdl": {
+    "rows": 261,
+    "pages": 1,
+    "total": 1046,
+    "want": 61,
+    "found_by_paging": 61,
+    "missing_after_paging": 0,
+    "single_calls": 0
+   },
+   "getPblPvtRentLttotPblancCmpet": {
+    "rows": 1036,
+    "pages": 2,
+    "total": 4176,
+    "want": 61,
+    "found_by_paging": 60,
+    "missing_after_paging": 1,
+    "single_calls": 0
+   },
+   "getOPTLttotPblancDetail": {
+    "since": "20251027",
+    "rows": 304,
+    "match": 304,
+    "total": 718,
+    "pages": 1
+   },
+   "getOPTLttotPblancMdl": {
+    "rows": 914,
+    "pages": 1,
+    "total": 2263,
+    "want": 304,
+    "found_by_paging": 304,
+    "missing_after_paging": 0,
+    "single_calls": 0
+   },
+   "getOPTLttotPblancCmpet": {
+    "rows": 911,
+    "pages": 1,
+    "total": 2260,
+    "want": 304,
+    "found_by_paging": 302,
+    "missing_after_paging": 2,
+    "single_calls": 0
+   }
+  },
+  "lh": {
+   "list": {
+    "rows": 3404,
+    "queries": [
+     [
+      "recent p1",
+      1000,
+      1000
+     ],
+     [
+      "recent p2",
+      1000,
+      1000
+     ],
+     [
+      "recent p3",
+      1000,
+      1000
+     ],
+     [
+      "recent p4",
+      360,
+      360
+     ],
+     [
+      "old clsg>=today (got 30)",
+      30,
+      30
+     ],
+     [
+      "old 공고중",
+      15,
+      13
+     ],
+     [
+      "old 접수중",
+      1,
+      1
+     ],
+     [
+      "old 정정공고중",
+      7,
+      0
+     ]
+    ]
+   },
+   "candidates": 1759,
+   "live": 671,
+   "dtl_rows": 7225,
+   "spl_rows": 4022,
+   "errors": [],
+   "n_err": 0
+  }
+ }
+}

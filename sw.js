@@ -1,6 +1,6 @@
 /* 박종혁의 지역산업·공간정보 스마트 분석: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v112";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261201a4", "assets/insight.js?v=20261201a4", "assets/share.js?v=20261201a4", "assets/site.js?v=20261201a4", "assets/calcs.js?v=20261201a4", "assets/theme.js?v=20261201a4", "assets/explore.js?v=20261201a4", "assets/explain5g.js?v=20261201a4", "assets/indicators.js?v=20261201a4", "assets/econ.js?v=20261201a4", "assets/realty.js?v=20261201a4", "assets/sanhak.js?v=20261201a4", "assets/rmarket.js?v=20261201a4", "assets/taxcalc.js?v=20261201a4", "assets/explorer.js?v=20261201a4", "assets/explorer.css?v=20261201a4", "data/tax/rules.json?v=20261201a4", "assets/auction.js?v=20261201a4", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-dxax.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg", "covers/book-gyeongju-auto.jpg", "covers/book-auto-stats.jpg", "covers/book-food.jpg",
+const CACHE = "gbstat-v114";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261201a6", "assets/insight.js?v=20261201a6", "assets/share.js?v=20261201a6", "assets/site.js?v=20261201a6", "assets/calcs.js?v=20261201a6", "assets/theme.js?v=20261201a6", "assets/explore.js?v=20261201a6", "assets/explain5g.js?v=20261201a6", "assets/indicators.js?v=20261201a6", "assets/econ.js?v=20261201a6", "assets/realty.js?v=20261201a6", "assets/sanhak.js?v=20261201a6", "assets/rmarket.js?v=20261201a6", "assets/taxcalc.js?v=20261201a6", "assets/explorer.js?v=20261201a6", "assets/explorer.css?v=20261201a6", "data/tax/rules.json?v=20261201a6", "assets/auction.js?v=20261201a6", "assets/bunyang.js?v=20261201a6", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-dxax.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg", "covers/book-gyeongju-auto.jpg", "covers/book-auto-stats.jpg", "covers/book-food.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
@@ -23,8 +23,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // 매뉴얼 PDF는 서비스 워커를 거치지 않고 바로 받는다(용량이 커서 저장해 두지 않음).
   if (url.pathname.startsWith("/manual/") && url.pathname.endsWith(".pdf")) return;
+  // 소개 영상은 용량이 크고 구간 요청(Range)을 쓰므로 서비스 워커를 거치지 않는다(저장하지 않음).
+  if (url.pathname.startsWith("/video/")) return;
   // 부동산 지도(land/)가 읽는 큰 자료(시군구별 실거래·생활정보·공매·지수)는 저장하지 않고 늘 새로 받는다.
-  if (url.pathname.startsWith("/data/rtms/geo/") || url.pathname.startsWith("/data/poi/") || /^\/data\/rtms\/(hpi|auction_items)\.json$/.test(url.pathname)) return;
+  if (url.pathname.startsWith("/data/rtms/geo/") || url.pathname.startsWith("/data/poi/") || /^\/data\/rtms\/(hpi|auction_items|bunyang)\.json$/.test(url.pathname) || url.pathname.startsWith("/data/rtms/bunyang/")) return;
   // 화면(HTML)은 늘 새로 받아 오고, 연결이 끊겼을 때만 저장본을 보여 준다.
   // 첫 화면(/ 또는 /index.html)만 저장한다. 개인정보처리방침 같은 다른 문서가 첫 화면 저장본을 덮어쓰지 않게 한다.
   if (req.mode === "navigate") {

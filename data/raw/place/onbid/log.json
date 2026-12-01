@@ -1,11 +1,8 @@
 {
- "run": "2026-11-30T11:58:35.344593+09:00",
+ "run": "2026-12-01T07:29:25.242424+09:00",
  "parts": [
-  "items",
   "rank",
   "pbanc",
-  "gov",
-  "files",
   "stats",
   "rslt",
   "dtl"
@@ -29,33 +26,33 @@
   "run": "2026-11-30T11:58:35.344593+09:00"
  },
  "calls": {
-  "list": 57,
   "rank_v": 1,
   "rank_i": 1,
   "rank_d": 1,
-  "pb": 11,
-  "gov_k": 168,
-  "gov_j": 18,
-  "gov_p": 18,
-  "st_rg": 50,
-  "st_us": 50,
-  "rslt": 54,
-  "dtl": 745
+  "pb": 12,
+  "st_rg": 950,
+  "st_us": 950,
+  "rslt": 887
  },
- "stopped": {},
- "finished": "2026-11-30T12:55:17.135634+09:00",
+ "stopped": {
+  "st_rg": "호출 한도(950번)",
+  "st_us": "호출 한도(950번)",
+  "rslt": "시간 한도(200분)",
+  "dtl": "시간 한도(200분)"
+ },
+ "finished": "2026-12-01T10:49:29.687507+09:00",
  "rank": {
   "rank_v": 20,
   "rank_i": 20,
   "rank_d": 20
  },
  "pbanc": {
-  "from": "20261031",
-  "to": "20270228",
-  "total": 10874,
-  "rows": 10874,
+  "from": "20261101",
+  "to": "20270301",
+  "total": 11060,
+  "rows": 11060,
   "full": true,
-  "fetched": "2026-11-30"
+  "fetched": "2026-12-01"
  },
  "gov": {
   "counts": 108,
@@ -233,36 +230,156 @@
  },
  "st_rg": {
   "calls0": 0,
-  "error": "HTTP 429 {\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\",\n      \"returnAuthMsg\": \"일일 서비스 요청제한 횟수 초과 에러\",\n      \"returnReasonCo",
-  "rows": 1080,
-  "new": 1080,
-  "calls": 50
+  "stopped": "호출 한도(950번)",
+  "rows": 23712,
+  "new": 22632,
+  "calls": 950
  },
  "st_us": {
   "calls0": 0,
-  "error": "HTTP 429 {\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\",\n      \"returnAuthMsg\": \"일일 서비스 요청제한 횟수 초과 에러\",\n      \"returnReasonCo",
-  "rows": 810,
-  "new": 810,
-  "calls": 50
+  "stopped": "호출 한도(950번)",
+  "rows": 17766,
+  "new": 16956,
+  "calls": 950
  },
  "rslt": {
   "calls0": 0,
   "months": [
    [
-    "202611",
-    45364,
-    2105
+    "202612",
+    11269,
+    0
+   ],
+   [
+    "202610",
+    56689,
+    2000
+   ],
+   [
+    "202609",
+    33542,
+    1056
+   ],
+   [
+    "202608",
+    39419,
+    1367
+   ],
+   [
+    "202607",
+    48149,
+    1644
+   ],
+   [
+    "202606",
+    32730,
+    1154
+   ],
+   [
+    "202605",
+    28507,
+    996
+   ],
+   [
+    "202604",
+    35379,
+    1320
+   ],
+   [
+    "202603",
+    30162,
+    1174
+   ],
+   [
+    "202602",
+    23340,
+    1045
+   ],
+   [
+    "202601",
+    30560,
+    1245
+   ],
+   [
+    "202512",
+    34133,
+    1428
+   ],
+   [
+    "202511",
+    36119,
+    1465
+   ],
+   [
+    "202510",
+    40812,
+    1510
+   ],
+   [
+    "202509",
+    40838,
+    1775
+   ],
+   [
+    "202508",
+    42363,
+    1657
+   ],
+   [
+    "202507",
+    48547,
+    2131
+   ],
+   [
+    "202506",
+    41573,
+    1979
+   ],
+   [
+    "202505",
+    40771,
+    1975
+   ],
+   [
+    "202504",
+    35444,
+    1676
+   ],
+   [
+    "202503",
+    25741,
+    1314
+   ],
+   [
+    "202502",
+    22033,
+    1161
+   ],
+   [
+    "202501",
+    22253,
+    1088
+   ],
+   [
+    "202412",
+    32940,
+    1471
+   ],
+   [
+    "202411",
+    33115,
+    1532
    ]
   ],
-  "error": "HTTP 429 {\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\",\n      \"returnAuthMsg\": \"일일 서비스 요청제한 횟수 초과 에러\",\n      \"returnReasonCo",
-  "calls": 54,
-  "months_done": 1,
-  "first_done": "202611"
+  "stopped": "시간 한도(200분)",
+  "calls": 887,
+  "months_done": 26,
+  "first_done": "202411"
  },
  "dtl": {
-  "todo": 21965,
-  "got": 740,
-  "error": "HTTP 429 {\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\",\n      \"returnAuthMsg\": \"일일 서비스 요청제한 횟수 초과 에러\",\n      \"returnReasonCo",
+  "todo": 21225,
+  "got": 0,
+  "stopped": "시간 한도(200분)",
   "rows": 740
  }
 }

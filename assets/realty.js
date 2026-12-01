@@ -9,7 +9,7 @@
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
   var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, u: '', sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
-  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)']];
+  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)'], ['bunyang', '분양·임대 공고']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
     rent: [['apt_rent', '아파트'], ['rh_rent', '연립다세대'], ['sh_rent', '단독/다가구'], ['offi_rent', '오피스텔']],
@@ -784,7 +784,7 @@
       for (k = a; k <= e; k++) if (ws[k] != null && r(ws[k], 1) === mx) kx++;
       if (cn >= 6) L.push('고른 기간(' + ym(ts[a]) + '~' + ym(ts[e]) + ') 월세 비중이 가장 높았던 달은 ' + ym(ts[ix]) + (kx > 1 ? ' 등 ' + kx + '개월(각 ' + fmt(mx, 1) + '%)' : '(' + fmt(mx, 1) + '%)'));
       var rc = cmpRank(t, 'nw', F.code), cmp = SUM.cmp[t];
-      if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') 전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + (tot ? fmt(row.l[3] / tot * 100, 1) : '–') + '%)'); }
+      if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') ' + (tot ? '전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + fmt(row.l[3] / tot * 100, 1) + '%)' : '신고된 전월세 거래가 없습니다')); }
     }
     read(c, c.__ua ? Q.uread(c.__ua, { span: Q.pkSpan(ts[a], ts[b], 'M') }).concat(L.filter(function (x) { return /^최근 12개월/.test(x); })) : L); // 묶은 단위: 묶은 건수로 읽고, 최근 12개월 문장은 그대로
     var dl = dlBar(c);
@@ -870,6 +870,12 @@
       if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 자료를 불러오는 중입니다.')); // auction.js 가 늦게 읽히면 그쪽에서 다시 그림
       return;
     }
+    if (param === 'bunyang') { // 분양·임대 공고(청약홈·LH): assets/bunyang.js
+      root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
+      root.textContent = ''; root.appendChild(tabsNav(param)); var bb = el('div', 'ec-body'); root.appendChild(bb);
+      if (window.GBB) GBB.show(bb, KIT); else bb.appendChild(el('p', 'note', '분양·임대 공고를 불러오는 중입니다.')); // bunyang.js 가 늦게 읽히면 그쪽에서 다시 그림
+      return;
+    }
     if (!SUM) {
       load().then(function () { if (cur === param) show(raw); }, function () {
         root.textContent = ''; root.appendChild(tabsNav(param)); var body = el('div', 'ec-body'); root.appendChild(body);
@@ -942,8 +948,8 @@
   }
   function tabsNav(param) {
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '부동산 실거래 화면');
-    var rq = Q && SUM && sggOf(st.sgg) ? '/r=' + encodeURIComponent(Q.code(sidoOf(st.sgg)) || sidoOf(st.sgg)) + (param === 'auction' ? '' : '/s=' + st.sgg) : '';
-    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
+    var rq = Q && SUM && sggOf(st.sgg) ? '/r=' + encodeURIComponent(Q.code(sidoOf(st.sgg)) || sidoOf(st.sgg)) + (param === 'auction' || param === 'bunyang' ? '' : '/s=' + st.sgg) : '';
+    TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' || x[0] === 'bunyang' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     return tabs;
   }
   function coverage(t) {
