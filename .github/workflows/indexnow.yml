@@ -1,0 +1,25 @@
+name: 검색엔진 변경 알림(IndexNow)
+
+# 네이버 서치어드바이저 IndexNow로 바뀐 페이지를 알린다(같은 알림이 Bing·Yandex 등 IndexNow 참여 검색엔진에 공유됨).
+# 사이트맵이 바뀌어 배포될 때, 또는 Actions 화면에서 직접 실행할 때 보낸다.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sitemap.xml']
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pages 배포 기다리기
+        run: sleep 120
+      - name: 키 파일 확인
+        run: test "$(curl -fsS https://gbstatistics.kr/0ffcd9bfacfa69df32ebdaf070131a59.txt)" = "0ffcd9bfacfa69df32ebdaf070131a59"
+      - name: 네이버 IndexNow 알림
+        run: |
+          code=$(curl -sS -o resp.txt -w '%{http_code}' -X POST 'https://searchadvisor.naver.com/indexnow' \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d '{"host":"gbstatistics.kr","key":"0ffcd9bfacfa69df32ebdaf070131a59","keyLocation":"https://gbstatistics.kr/0ffcd9bfacfa69df32ebdaf070131a59.txt","urlList":["https://gbstatistics.kr/","https://gbstatistics.kr/privacy/","https://gbstatistics.kr/land/"]}')
+          echo "HTTP $code"; cat resp.txt; echo
+          case "$code" in 200|202) ;; *) exit 1;; esac
