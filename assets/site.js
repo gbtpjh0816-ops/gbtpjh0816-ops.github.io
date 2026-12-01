@@ -19,13 +19,14 @@
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
     if (!h || h === 'top') return { view: 'home' };
     var slash = h.indexOf('/');
-    if (slash > 0 && VIEWS.indexOf(h.slice(0, slash)) >= 0) return { view: h.slice(0, slash), param: h.slice(slash + 1) };
+    if (slash > 0 && VIEWS.indexOf(h.slice(0, slash)) >= 0) return { view: h.slice(0, slash), param: h.slice(slash + 1).split('/').filter(function (p) { return !/^v=/.test(p); }).join('/') }; // v=…(카드 보기 설정)는 화면이 아닌 GBQ 가 읽는다
     if (VIEWS.indexOf(h) >= 0) return { view: h };
     var el = document.getElementById(h);
     var v = el && el.closest ? el.closest('.view') : null;
     return v ? { view: v.getAttribute('data-view'), target: el } : { view: 'home' };
   }
   function route() {
+    if (typeof GBQ !== 'undefined' && GBQ && GBQ.vparse) GBQ.vparse(); // 공유 링크의 카드 보기(v=…)는 화면이 주소를 고치기 전에 읽어 둔다
     var c = current();
     var changed = c.view !== shown;
     if (changed) {
@@ -944,13 +945,15 @@
       var s = '#' + base; Object.keys(q || {}).forEach(function (k) { if (q[k] != null && q[k] !== '') s += '/' + k + '=' + encodeURIComponent(q[k]); });
       return s;
     }
+    function now0() { return location.hash; }
     function hset(base, q) { // 화면을 다시 그리지 않고 주소만 바꾼다(같은 화면일 때만)
       if (GHOST) return;
-      var want = hpath(base, q), now = location.hash;
+      var vm0 = /\/v=[^/]*/.exec(now0()), want = hpath(base, q) + (vm0 ? vm0[0] : ''), now = location.hash; // 카드 보기(v=…)는 그대로
       var v0 = base.split('/')[0], cur = now.slice(1).split('/')[0];
       try { cur = decodeURIComponent(cur); } catch (e) { /* 그대로 */ }
       if (cur !== v0 || now === want) return;
       try { history.replaceState(null, '', want); } catch (e) { /* 무시 */ }
+      vwriteSoon(); // 카드 보기 설정(v=…)을 다시 붙인다
     }
     /* 카드별 조건 */
     var OV = {};
@@ -1119,6 +1122,7 @@
       var at = top ? top.nextSibling : c.firstChild;
       if (o.after && o.after.parentNode === c) at = o.after.nextSibling;
       c.insertBefore(q, at);
+      if (o.view) vattach(c, q, o); // 보기 설정(지표·보기 방식·값 변환·비교·정렬)
       return q;
     }
     /* 카드별 조건을 화면 전체 그리기 함수로 적용: 조건을 바꾼 카드만 그 조건으로 다시 그려(같은 너비의 보이지 않는 칸에서) 제자리에 바꿔 넣는다.
@@ -1288,10 +1292,10 @@
           var nu = 0, de = 0; for (var i = 0; i < sl.length; i++) { var wv = M[y * 100 + sl[i]], bv = B[y * 100 + sl[i]]; if (wv == null) return null; if (bv != null && wv > 0) { nu += bv * wv; de += wv; } }
           return de ? nu / de : null;
         }
-        if (rule === 'pop') { // 바로 전 기간 대비(다 찬 기간끼리)
+        if (rule === 'pop' || rule === 'popd') { // 바로 전 기간 대비(다 찬 기간끼리): 증감률(%) 또는 증감(popd)
           if (sl.length < slotsOf(q, u, nat).length) return null;
           var pq = q - 1, py = y; if (pq < 1) { pq = 12 / UM[u]; py--; }
-          var c2 = pick(B, y, sl), p2 = pick(B, py, slotsOf(pq, u, nat)); if (!c2 || !p2) return null; var pw = rv(br, p2); return pw ? (rv(br, c2) / pw - 1) * 100 : null;
+          var c2 = pick(B, y, sl), p2 = pick(B, py, slotsOf(pq, u, nat)); if (!c2 || !p2) return null; var pw = rv(br, p2); return rule === 'popd' ? rv(br, c2) - pw : pw ? (rv(br, c2) / pw - 1) * 100 : null;
         }
         var a = pick(M, y, sl); return a ? rv(rule, a) : null;
       }
@@ -1305,7 +1309,7 @@
       order.forEach(function (gk) {
         var g = G[gk], sl = g.sl, all = slotsOf(g.q, u, nat), full = sl.length >= all.length, v = cl(valAt(g.y, sl, g.q));
         if (v == null) return;
-        var end = rule === 'end' || (/^(yoy|yoyd|pop)$/.test(rule) && br === 'end');
+        var end = rule === 'end' || (/^(yoy|yoyd|pop|popd)$/.test(rule) && br === 'end');
         out.t.push(pkey(g.y, g.q, u)); out.v.push(v); out.full.push(full); out.n.push(sl.length);
         out.lab.push(plab(g.y, g.q, u) + (full ? '' : '(' + slTxt(sl, nat, end) + ')'));
         out.m.push(g.y * 12 + UM[u] * (g.q - 1));
@@ -1437,13 +1441,654 @@
         return [0, n - 1];
       };
     }
+    /* ───── 데이터 고르기: 그래프·표 카드마다 같은 모양의 「데이터 고르기」(지표 고르기 · 보기 방식 · 값 변환 · 비교 지역 · 정렬과 상위 N) ─────
+       화면은 카드마다 고를 수 있는 지표와 그 성격을 적어 준다(화면이 짐작하지 않음). 처음 열면 카드는 지금 그대로이고,
+       무엇이든 바꾸면 이 공통 그리기가 그 카드의 그래프·표·그래프 읽기·CSV·보고서 그림을 맡는다(조건 띠 이름표와 주소도 함께 바뀜).
+       GBQ.card(카드, {..., view: spec})
+       시계열 spec { kind:'ts', nat:'M'|'Q'|'Y'(자료 단위), u:지금 단위, win:[시작 키, 끝 키], span:'2021.11~2026.10', reg:지역 코드, regName, regs:[[코드, 이름]](비교 후보), nat0:전국 코드,
+                    popKey(코드)→인구 자료 코드, ms:[{k, name, unit, d, type, rule, ser(코드)→[{name, t, v}], parts, pc:1|10000, pcu, pcd, src}], m, g, t }
+       한 시점 비교 spec { kind:'xs', at:'2026년 10월', focus:코드, popKey, py:인구 연도, ms:[{k, name, unit, d, type, rows()→[{k, name, v, pv}], pc, natV, total, src}], m, g, t, s, n }
+       지표 종류(type)마다 쓸 수 있는 값 변환: flow 합계형(거래량·금액) · stock 잔량형(잔액·인구·사업체 수) · price 가격·환율 · index 지수(기준=100) · rate 비율(%) · chg 변동률(%) · pt 점수(BSI 등) */
+    var VTF = { flow: ['raw', 'yoy', 'pop', 'r12', 'r12y', 'idx', 'cum', 'share', 'pc', 'nr'], stock: ['raw', 'yoy', 'pop', 'idx', 'share', 'pc', 'nr'], price: ['raw', 'yoy', 'pop', 'idx'], index: ['raw', 'yoy', 'pop', 'idx'],
+      rate: ['raw', 'yoyd', 'popd'], chg: ['raw', 'r12c', 'cum'], pt: ['raw', 'yoyd', 'popd'] }; // r12·r12y·r12c: 그 달까지 12개월 합계·그 합계의 1년 전 대비·12개월 누적 변동률(월 자료를 월로 볼 때만)
+    var XTF = { flow: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], stock: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], price: ['raw', 'nr', 'yoy'], index: ['raw', 'yoy'], rate: ['raw', 'yoyd'], chg: ['raw'], pt: ['raw', 'yoyd'] };
+    var VS = {}, VSP = {}, VSH = null, VOPEN = {}, VWT = null, VFOC = null;
+    function vcode(k) { var h = 5381; for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return h.toString(36); }
+    function vparse() { // 주소의 v 조각(공유 링크) → 카드 코드별 보기 상태
+      var raw = hq(location.hash.slice(1)).v || '';
+      if (raw === VSH) return;
+      VSH = raw; VSP = {};
+      raw.split('!').forEach(function (e) {
+        var f = e.split('~'), o = {}; if (!f[0]) return;
+        f.slice(1).forEach(function (x) { var k = x.charAt(0), v = x.slice(1); if (k === 'c') o.c = v.split(','); else if (k === 'n') o.n = +v || 0; else if ('mgtbs'.indexOf(k) >= 0) o[k] = v; });
+        VSP[f[0]] = o;
+      });
+    }
+    function vdef(sp) { // 처음 보기: 화면이 정한 값(그 단위·지표로 쓸 수 없는 값이면 원값 — 처음 보기는 늘 화면이 그린 그대로)
+      var m0 = vms(sp, sp.m || (sp.ms[0] && sp.ms[0].k)), g0 = sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t0 = sp.t || 'raw';
+      if (vtfs(sp, m0).indexOf(t0) < 0) t0 = 'raw';
+      if (vviews(sp, m0).map(function (x) { return x[0]; }).indexOf(g0) < 0) g0 = sp.kind === 'xs' ? 'rank' : 'line';
+      return { m: m0.k, g: g0, t: t0, b: '', c: vmulti(sp, m0) || sp.kind !== 'ts' ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg) && (sp.regs || []).some(function (r) { return String(r[0]) === x; }); }).slice(0, 4), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
+    function vms(sp, k) { return sp.ms.filter(function (m) { return m.k === k; })[0] || sp.ms[0]; }
+    function vmulti(sp, m) { return !!(m.multi || m.parts); } // 계열이 여럿인 지표(비교 지역을 더하지 않음)
+    function vtfs(sp, m) { // 이 지표로 쓸 수 있는 값 변환(지표 종류와 자료가 있는 것만)
+      var L = (sp.kind === 'xs' ? XTF : VTF)[m.type] || ['raw'];
+      if (m.tf) L = L.filter(function (t) { return m.tf.indexOf(t) >= 0; });
+      return L.filter(function (t) {
+        if (t === 'share') return sp.kind === 'xs' ? m.sum !== false : !!m.parts;
+        if (t === 'pc') return !!m.pc && !!sp.popKey;
+        if (t === 'nr') return sp.kind === 'xs' ? m.natV != null : !!sp.nat0 && !vmulti(sp, m) && sp.reg !== sp.nat0 && !!(m.ser(sp.nat0) || []).length;
+        if (t === 'yoy' || t === 'yoyd') return sp.kind !== 'xs' || !!m.prev;
+        if (/^r12/.test(t)) return sp.kind !== 'xs' && sp.nat === 'M' && sp.u === 'M';
+        return true;
+      });
+    }
+    function vviews(sp, m) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 선·막대·표는 데이터 탐색기와 같은 말 // 계열이 여럿인 지표는 지역 순위 없음
+    function vget(kid, sp) { // 지금 보기 상태(화면이 바뀌어 맞지 않는 값은 기본값으로)
+      var d = vdef(sp), o = VS[kid] || {}, k;
+      for (k in o) if (o[k] != null) d[k] = o[k];
+      var m = vms(sp, d.m); d.m = m.k;
+      if (vviews(sp, m).map(function (x) { return x[0]; }).indexOf(d.g) < 0) d.g = vviews(sp, m).map(function (x) { return x[0]; }).indexOf(sp.g || '') >= 0 ? sp.g : 'line';
+      if (vtfs(sp, m).indexOf(d.t) < 0) d.t = vtfs(sp, m).indexOf(sp.t) >= 0 ? sp.t : 'raw';
+      var ok = (sp.regs || []).map(function (r) { return String(r[0]); });
+      d.c = sp.kind === 'ts' && !vmulti(sp, m) ? (d.c || []).slice(0, 4).map(function (x) { return x && ok.indexOf(String(x)) >= 0 && String(x) !== String(sp.reg) ? String(x) : ''; }) : [];
+      while (d.c.length && !d.c[d.c.length - 1]) d.c.pop();
+      return d;
+    }
+    function vsame(a, b) { return a.m === b.m && a.g === b.g && a.t === b.t && (a.t !== 'idx' || !a.b) && a.c.filter(Boolean).join(',') === b.c.filter(Boolean).join(',') && a.s === b.s && +a.n === +b.n; }
+    function venc(kid, sp) {
+      var s = vget(kid, sp), d = vdef(sp), f = [];
+      if (vsame(s, d)) return '';
+      if (s.m !== d.m) f.push('m' + s.m); if (s.g !== d.g) f.push('g' + s.g); if (s.t !== d.t) f.push('t' + s.t); if (s.t === 'idx' && s.b) f.push('b' + s.b);
+      if (s.c.filter(Boolean).join(',') !== d.c.filter(Boolean).join(',')) f.push('c' + s.c.join(',')); if (s.s !== d.s) f.push('s' + s.s); if (+s.n !== +d.n) f.push('n' + s.n);
+      return vcode(kid) + '~' + f.join('~');
+    }
+    function vwrite() { // 주소에 지금 화면 카드들의 보기 상태(v=…)를 적는다(공유 링크가 같은 보기로 열리게)
+      VWT = null; if (GHOST) return;
+      var ent = []; Array.prototype.forEach.call(document.querySelectorAll('[data-gv]'), function (c) { var vw = c.closest('.view'); if (c.__gv && c.isConnected && !(vw && vw.hidden)) { var e = venc(c.__gv.kid, c.__gv.sp); if (e && ent.indexOf(e) < 0) ent.push(e); } });
+      var v = ent.join('!'), parts = location.hash.slice(1).split('/').filter(function (p) { return p && !/^v=/.test(p); });
+      if (!parts.length) return;
+      if (v) parts.push('v=' + encodeURIComponent(v));
+      var want = '#' + parts.join('/'); VSH = v;
+      if (want !== location.hash) try { VWIN = true; history.replaceState(null, '', want); } catch (e) { /* 무시 */ } finally { VWIN = false; }
+    }
+    var VWIN = false;
+    (function () { // 화면이 주소를 바꿔도(지역·비교 지역 등) 카드 보기(v=…)를 다시 붙인다
+      try {
+        var RS = history.replaceState;
+        history.replaceState = function () { var r = RS.apply(history, arguments); if (!VWIN && VSH) vwriteSoon(); return r; };
+      } catch (e) { /* 무시 */ }
+      window.addEventListener('hashchange', function () { if (VSH && !/\/v=/.test(location.hash)) vwriteSoon(); });
+    })();
+    function vwriteSoon() { if (!VWT) VWT = setTimeout(vwrite, 60); }
+    /* 인구(1인당·인구 1만 명당): 행정안전부 주민등록인구(연말), data/pop/pop.json */
+    var POP = null, POPL = null;
+    function popLoad() {
+      if (POP) return Promise.resolve(POP);
+      if (!POPL) { var vs = (document.querySelector('script[src*="assets/site.js"]') || {}).src || '', vm = /[?&]v=([^&]+)/.exec(vs); POPL = fetch('data/pop/pop.json' + (vm ? '?v=' + vm[1] : ''), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { POP = j; return j; }); }
+      return POPL;
+    }
+    function popOf(pk) { // 인구 자료 코드(여럿이면 해마다 더함, 예: 통합 전 광주+전남)
+      if (!POP || !pk) return null; var ks = [].concat(pk); if (ks.some(function (k) { return !POP.r[k] || !POP.r[k].pop; })) return null;
+      return { y: POP.meta.years.map(Number), v: POP.meta.years.map(function (y, i) { var t = 0; for (var j = 0; j < ks.length; j++) { var x = POP.r[ks[j]].pop[i]; if (x == null) return null; t += x; } return t; }) };
+    }
+    function popYear(y) { if (!POP) return null; var ys = POP.meta.years.map(Number).filter(function (x) { return x <= +y; }); return ys.length ? ys[ys.length - 1] : null; } // 자료 연도 이전의 가장 최근 인구 연도
+    var POPSRC = '행정안전부 「주민등록인구현황」 연말 인구';
+    /* 값 변환 이름 */
+    function vstep(u) { return u === 'M' ? '전월' : u === 'Q' ? '전 분기' : u === 'H' ? '전 반기' : '전년'; }
+    function pcl(m) { return m.pcl || (m.pc === 1 ? '1인당' : '인구 1만 명당'); }
+    function vtfShort(t, m, sp) {
+      var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
+      return { raw: '원값', yoy: '1년 전 대비', pop: vstep(sp.u) + ' 대비', yoyd: '1년 전 대비 증감', popd: vstep(sp.u) + ' 대비 증감', idx: '지수(기준=100)', r12: '12개월 합계', r12y: '12개월 합계 1년 전 대비', r12c: '12개월 누적',
+        cum: '누적', share: '구성비', pc: pcl(m), nr: nn + ' 대비' }[t] || t; // 데이터 탐색기(assets/explorer.js)와 같은 말
+    }
+    function vtfLong(t, m, sp, bl) {
+      var pp = m.unit === '%' ? '%p' : m.unit || 'p', nn = sp.natName || '전국';
+      if (sp.kind === 'xs' && t === 'yoy') return '1년 전 대비 증감률(%)';
+      return { raw: '원값', yoy: '1년 전 대비 증감률(%)', pop: vstep(sp.u) + ' 대비 증감률(%)', yoyd: '1년 전 대비 증감(' + pp + ')', popd: vstep(sp.u) + ' 대비 증감(' + pp + ')', r12: '최근 12개월 합계(그 달까지)', r12y: '최근 12개월 합계의 1년 전 대비 증감률(%)', r12c: '최근 12개월 누적 변동률(%)',
+        idx: '지수(' + (bl || '기준 시점') + '=100)', cum: m.type === 'chg' ? '고른 기간 누적 변동률(%)' : '고른 기간 누적 합계', share: '구성비(%)', pc: pcl(m) + '(연말 주민등록인구로 나눔)', nr: nn + ' 대비 비율(%)' }[t] || t;
+    }
+    function vtfWord(t, m, sp) { // 문장 속 값 이름(괄호 단위 없이)
+      return { raw: '', yoy: '1년 전 대비 증감률', pop: vstep(sp.u) + ' 대비 증감률', yoyd: '1년 전 대비 증감', popd: vstep(sp.u) + ' 대비 증감', idx: '지수', r12: '최근 12개월 합계', r12y: '최근 12개월 합계 1년 전 대비 증감률', r12c: '최근 12개월 누적 변동률', cum: m.type === 'chg' ? '누적 변동률' : '누적 합계', share: '구성비', pc: pcl(m), nr: (sp.natName || '전국') + ' 대비 비율' }[t] || '';
+    }
+    function vunit(t, m) { // 변환한 값의 단위·소수 자리·읽는 방법
+      if (t === 'yoy' || t === 'pop' || t === 'share' || t === 'nr' || t === 'r12y') return { u: '%', d: 1, k: 'rate' };
+      if (t === 'r12') return { u: m.unit || '', d: m.d == null ? 0 : m.d, k: 'amount' };
+      if (t === 'r12c') return { u: '%', d: 2, k: 'rate' };
+      if (t === 'yoyd' || t === 'popd') return m.unit === '%' ? { u: '%p', d: m.d == null ? 1 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 1 : m.d, k: 'index' };
+      if (t === 'idx') return { u: '', d: 1, k: 'index' };
+      if (t === 'cum') return m.type === 'chg' ? { u: '%', d: m.d == null ? 2 : m.d, k: 'rate' } : { u: m.unit || '', d: m.d == null ? 0 : m.d, k: m.kind || 'amount' };
+      if (t === 'pc') return { u: m.pcu != null ? m.pcu : (m.unit || ''), d: m.pcd == null ? 1 : m.pcd, k: m.kind || 'amount' };
+      return { u: m.unit || '', d: m.d == null ? 1 : m.d, k: m.kind || ({ flow: 'amount', stock: 'amount', price: 'price', index: 'price', rate: 'rate', chg: 'rate', pt: 'index' }[m.type] || 'price') };
+    }
+    /* 시계열 한 줄을 고른 단위로 묶고 값 변환(1년 전·전기 대비는 원값 수준끼리, 지수는 고른 기준 시점, 누적은 고른 기간 처음부터) */
+    function vroll(s, tf) { // 그 달까지 12개월 합계(r12)·그 합계의 1년 전 대비(r12y)·12개월 누적 변동률(r12c): 12개월이 모두 있는 달만
+      var mp = {}, out = { t: [], v: [] }, cm = tf === 'r12c';
+      function key(mm) { var y = Math.floor(mm / 12), mo = mm % 12 + 1; return y + (mo < 10 ? '0' : '') + mo; }
+      function mi2(k) { return +String(k).slice(0, 4) * 12 + (+String(k).slice(4, 6)) - 1; }
+      s.t.forEach(function (k, i) { if (s.v[i] != null && isFinite(s.v[i])) mp[k] = +s.v[i]; });
+      s.t.forEach(function (k) { var tot = cm ? 1 : 0, m0 = mi2(k); for (var j = 0; j < 12; j++) { var x = mp[key(m0 - j)]; if (x == null) return; tot = cm ? tot * (1 + x / 100) : tot + x; } out.t.push(k); out.v.push(cm ? (tot - 1) * 100 : tot); });
+      if (tf !== 'r12y') return out;
+      var rm = {}, y = { t: [], v: [] }; out.t.forEach(function (k, i) { rm[k] = out.v[i]; });
+      out.t.forEach(function (k, i) { var b = rm[key(mi2(k) - 12)]; if (b) { y.t.push(k); y.v.push((out.v[i] / b - 1) * 100); } });
+      return y;
+    }
+    function vtf(sp, m, st, s, X) {
+      var tf = st.t;
+      if (/^r12/.test(tf)) { var AR = agg(vroll(s, tf), { nat: 'M', u: 'M', rule: 'avg', a: sp.win[0], b: sp.win[1] }), o2 = { t: [], lab: [], v: [], full: [] }; AR.t.forEach(function (k, j) { o2.t.push(k); o2.lab.push(AR.lab[j]); o2.v.push(cl(AR.v[j])); o2.full.push(AR.full[j]); }); return o2; }
+      var o = { nat: sp.nat, u: sp.u, rule: s.rule || m.rule || 'avg', a: sp.win[0], b: sp.win[1] };
+      if (s.base) { o.base = s.base; o.baseRule = s.br || 'avg'; } // 계열마다 묶는 방법이 다른 지표(예: 물가 상승률은 지수를 묶어 1년 전과 견줌)
+      if (/^(yoy|pop|yoyd|popd)$/.test(tf)) { o.base = s; o.baseRule = s.rule || m.rule || 'avg'; o.rule = tf; }
+      var A = agg(s, o), out = { t: [], lab: [], v: [], full: [] }, i;
+      var put = function (j, v) { if (v == null || !isFinite(v)) return; out.t.push(A.t[j]); out.lab.push(A.lab[j]); out.v.push(cl(v)); out.full.push(A.full[j]); };
+      if (tf === 'idx') {
+        var bi = -1; for (i = 0; i < A.t.length; i++) if (A.t[i] === st.bk) { bi = i; break; }
+        if (bi < 0 || !A.full[bi] || !(A.v[bi] > 0)) return out;
+        for (i = 0; i < A.t.length; i++) put(i, A.v[i] / A.v[bi] * 100);
+      } else if (tf === 'cum') {
+        var acc = m.type === 'chg' ? 1 : 0;
+        for (i = 0; i < A.t.length; i++) { acc = m.type === 'chg' ? acc * (1 + A.v[i] / 100) : acc + A.v[i]; put(i, m.type === 'chg' ? (acc - 1) * 100 : acc); }
+      } else if (tf === 'pc') {
+        var P = X && X.pop; if (!P) return out;
+        for (i = 0; i < A.t.length; i++) { var pj = P.y.indexOf(+String(A.t[i]).slice(0, 4)), pv = pj < 0 ? null : P.v[pj]; put(i, pv ? A.v[i] / pv * m.pc : null); }
+      } else if (tf === 'nr') {
+        var NA = X && X.nr ? agg(X.nr, { nat: sp.nat, u: sp.u, rule: m.rule || 'avg', a: sp.win[0], b: sp.win[1] }) : null; if (!NA) return out;
+        var nm = {}; NA.t.forEach(function (k, j) { nm[k] = NA.v[j]; });
+        for (i = 0; i < A.t.length; i++) put(i, nm[A.t[i]] ? A.v[i] / nm[A.t[i]] * 100 : null);
+      } else for (i = 0; i < A.t.length; i++) put(i, A.v[i]);
+      return out;
+    }
+    function vshare(lines) { // 구성비: 기간마다 모든 계열 값이 있는 기간만, 계열 합계 대비(%)
+      var ks = {}; lines.forEach(function (L) { L.t.forEach(function (k, i) { (ks[k] = ks[k] || []).push(L.v[i]); }); });
+      return lines.map(function (L) {
+        var o = { t: [], lab: [], v: [], full: [] };
+        L.t.forEach(function (k, i) { var a = ks[k]; if (a.length !== lines.length) return; var tot = a.reduce(function (x, y) { return x + y; }, 0); if (!(tot > 0)) return; o.t.push(k); o.lab.push(L.lab[i]); o.v.push(cl(L.v[i] / tot * 100)); o.full.push(L.full[i]); });
+        o.name = L.name; o.slot = L.slot; o.code = L.code; return o;
+      });
+    }
+    /* 그래프 읽기(보기 설정으로 바꾼 그래프): 보이는 숫자로만, 정해진 꼴로(tools/check/unit_check.py 가 따로 다시 만들어 맞춰 본다) */
+    function vread(R) {
+      var J = window.GBR, out = []; if (!J) return out;
+      R.lines.slice(0, 5).forEach(function (L, i) {
+        var n = L.v.length, u = L.lu != null ? L.lu : R.unit, d = L.ld != null ? L.ld : R.d; if (!n) return; // 단위가 다른 지표를 따로 그린 경우(작은 그래프 여럿)는 계열마다 제 단위로
+        var s = L.lab[n - 1] + ' ' + J.jo(L.name, '은', '는') + ' **' + ufmt(L.v[n - 1], d) + u + '**';
+        out.push(i === 0 && n > 1 ? J.ro(s) + ' ' + uchg(R.kind, L.v[n - 1], L.v[0], d, '고른 기간 첫 시점 ' + L.lab[0], u) : s + '임');
+      });
+      var L0 = R.lines[0], u = L0 && L0.lu != null ? L0.lu : R.unit, d = L0 && L0.ld != null ? L0.ld : R.d;
+      if (L0 && L0.v.length >= 3) {
+        var ix = 0, im = 0; L0.v.forEach(function (x, j) { if (urd(x, d) > urd(L0.v[ix], d)) ix = j; if (urd(x, d) < urd(L0.v[im], d)) im = j; });
+        out.push('고른 기간(' + R.span + ') ' + L0.name + ' 최고는 ' + L0.lab[ix] + ' ' + ufmt(L0.v[ix], d) + u + ', 최저는 ' + L0.lab[im] + ' ' + ufmt(L0.v[im], d) + u);
+      }
+      if (L0 && R.lines.length >= 2 && L0.v.length && !R.nocmp) {
+        var K = L0.t[L0.t.length - 1], KL = L0.lab[L0.lab.length - 1], it = [];
+        R.lines.forEach(function (L) { var j = L.t.indexOf(K); if (j >= 0) it.push({ name: L.name, v: L.v[j], d: L.ld != null ? L.ld : R.d }); });
+        if (it.length >= 2) {
+          var srt = it.slice().sort(function (a, b) { return urd(b.v, b.d) - urd(a.v, a.d); }), w = R.cmp ? '곳' : '것', A1 = srt[0], Z1 = srt[srt.length - 1];
+          if (urd(A1.v, A1.d) !== urd(Z1.v, Z1.d)) out.push(KL + ' 기준 가장 높은 ' + w + '은 ' + A1.name + '(' + ufmt(A1.v, A1.d) + R.unit + '), 가장 낮은 ' + w + '은 ' + Z1.name + '(' + ufmt(Z1.v, Z1.d) + R.unit + ')');
+        }
+      }
+      return out;
+    }
+    function vrread(items, o) { // 순위: 상위 3곳·가장 낮은 곳, 고른 지역 순위
+      var J = window.GBR, out = []; if (!J) return out;
+      var d = o.d, u = o.unit, it = items.filter(function (x) { return x.v != null && isFinite(x.v); });
+      if (it.length < 3) return out;
+      var srt = it.slice().sort(function (a, b) { return urd(b.v, d) - urd(a.v, d); }), k = Math.min(3, srt.length - 1);
+      out.push(o.lab + ' 기준 ' + o.what + ' 상위는 ' + srt.slice(0, k).map(function (x) { return x.name + '(' + ufmt(x.v, d) + u + ')'; }).join(', ') + (o.item ? ', 가장 낮은 것은 ' : ', 가장 낮은 곳은 ') + srt[srt.length - 1].name + '(' + ufmt(srt[srt.length - 1].v, d) + u + ')');
+      var me = srt.filter(function (x) { return String(x.k) === String(o.focus); })[0];
+      if (me) { // 보이는 값(반올림)이 같으면 같은 순위(공동)
+        var mv = urd(me.v, d), pos = srt.filter(function (x) { return urd(x.v, d) > mv; }).length + 1, tie = srt.some(function (x) { return x !== me && urd(x.v, d) === mv; });
+        out.push(J.jo(me.name, '은', '는') + ' ' + srt.length + (o.item ? '개' : '곳') + ' 가운데 **' + (tie ? '공동 ' : '') + pos + '위**(' + ufmt(me.v, d) + u + ')');
+      }
+      return out;
+    }
+    /* 그리기: 선 · 막대(기간마다) · 표 · 순위 막대. 색은 사이트 공통 범주 색(--g-1~--g-8, 밝은·어두운 화면 모두 검증한 순서) */
+    function vticks(lo, hi, n) {
+      var raw = (hi - lo) / n || 1, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+      var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag, out = [];
+      for (var v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(8));
+      return out;
+    }
+    function vtd(tks) { for (var d = 0; d < 3; d++) if (tks.every(function (t) { return Math.abs(t * Math.pow(10, d) - Math.round(t * Math.pow(10, d))) < 1e-6; })) return d; return 3; }
+    function vshort(k, u) { k = String(k); return u === 'M' ? k.slice(2, 4) + '.' + k.slice(4, 6) : u === 'Q' ? k.slice(2, 4) + '.' + k.slice(-1) + '분기' : u === 'H' ? k.slice(2, 4) + '.' + (k.slice(-1) === '1' ? '상' : '하') : k.slice(0, 4); }
+    function vlegend(box, lines) {
+      if (lines.length < 2) return;
+      var lg = el('div', 'legend gv-lg');
+      lines.forEach(function (L) { var s = el('span'); s.appendChild(el('i', 'line gv-c' + L.slot)); s.appendChild(document.createTextNode(L.name)); lg.appendChild(s); });
+      box.appendChild(lg);
+    }
+    function vchart(box, R, bars) { // 선(bars=false) 또는 기간마다 묶은 막대
+      var keys = {}, lab = {}; R.lines.forEach(function (L) { L.t.forEach(function (k, i) { keys[k] = 1; lab[k] = L.lab[i]; }); });
+      var K = Object.keys(keys).sort(), n = K.length; if (!n) { box.appendChild(el('p', 'note', '고른 조건에는 그릴 자료가 없습니다.')); return; }
+      var W = Math.max(R.small ? 240 : 290, Math.round(box.clientWidth || 560)), narrow = W < 520, H = R.small ? 170 : narrow ? 230 : 260, top = 14, bot = 26, d = R.d, u = R.unit;
+      var all = []; R.lines.forEach(function (L) { all = all.concat(L.v); });
+      if (bars && R.stack) all = [0, 100];
+      var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+      if (bars || R.zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+      var pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1; hi += pad; if (lo < 0 || !(bars || R.zero)) lo -= (bars || R.zero) && lo === 0 ? 0 : pad;
+      var tks = vticks(lo, hi, narrow ? 4 : 5), td = Math.max(vtd(tks), 0);
+      lo = Math.min(lo, tks[0]); hi = Math.max(hi, tks[tks.length - 1]);
+      var endL = bars || narrow || R.small ? [] : R.lines.map(function (L) { var m = L.v.length; return m ? L.name + ' ' + ufmt(L.v[m - 1], L.ld != null ? L.ld : d) + u : ''; });
+      var rw = endL.length ? Math.min(180, Math.max.apply(null, endL.map(function (x) { return twx(x, 12, 600); })) + 14) : 10;
+      var lw = Math.max.apply(null, tks.map(function (t) { return tw(ufmt(t, td), 12); })) + 12;
+      var svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': R.aria || '' }, box);
+      var x0 = lw, x1 = W - rw, cw = (x1 - x0) / (bars ? n : Math.max(1, n - 1));
+      function X(i) { return bars ? x0 + cw * (i + 0.5) : n === 1 ? (x0 + x1) / 2 : x0 + i * cw; }
+      function Y(v) { return top + (hi - v) / (hi - lo) * (H - top - bot); }
+      tks.forEach(function (t) { var y = Y(t); S('line', { x1: x0, x2: x1, y1: y, y2: y, 'class': 'grid' }, svg); T(svg, x0 - 6, y + 4, ufmt(t, td), '', 'end'); });
+      // 가로 눈금: 해가 바뀌는 기간마다(글자가 겹치면 건너뜀), 기간이 짧으면 기간마다
+      var yrs = []; K.forEach(function (k, i) { if (i === 0 || String(k).slice(0, 4) !== String(K[i - 1]).slice(0, 4)) yrs.push(i); });
+      if (yrs.length >= 3 && R.u !== 'Y' && !/^(\d{4})(01|Q1|H1)$/.test(String(K[0]))) yrs.shift(); // 첫 기간이 그해 처음이 아니면 첫해 이름은 빼고 다음 해부터
+      var tix = R.u === 'Y' || yrs.length < 3 ? K.map(function (k, i) { return i; }) : yrs, lastX = -1e9;
+      tix.forEach(function (i) {
+        var x = X(i), lb = R.u === 'Y' || tix === yrs ? String(K[i]).slice(0, 4) : vshort(K[i], R.u), w2 = tw(lb, 12);
+        S('line', { x1: x, x2: x, y1: H - bot, y2: H - bot + 4, 'class': 'axis' }, svg);
+        if (x - w2 / 2 < lastX + 8 || x + w2 / 2 > W) return;
+        T(svg, x, H - 8, lb, '', 'middle'); lastX = x + w2 / 2;
+      });
+      var y0 = Y(Math.max(lo, Math.min(hi, 0)));
+      if (lo < 0 && hi > 0 || bars) S('line', { x1: x0, x2: x1, y1: y0, y2: y0, 'class': 'axis' }, svg);
+      var nl = R.lines.length, ends = [];
+      if (bars && R.stack) { // 구성비: 기간마다 쌓은 막대(합 100%), 조각 사이 1px 바탕색 틈
+        var sw = Math.max(1, Math.min(cw * 0.72, 26)), acc = {};
+        R.lines.forEach(function (L) {
+          L.t.forEach(function (k, j) { var i = K.indexOf(k), a0 = acc[k] || 0, a1 = a0 + L.v[j]; acc[k] = a1; var ya = Y(a1), yb = Y(a0); S('rect', { x: X(i) - sw / 2, y: ya, width: sw, height: Math.max(0, yb - ya - (a0 > 0 ? 1 : 0)), 'class': 'gv-bar gv-f' + L.slot }, svg); });
+        });
+      } else if (bars) {
+        var gw = Math.min(cw * 0.78, 18 * nl + 2 * (nl - 1)), bw = Math.max(1, (gw - 2 * (nl - 1)) / nl);
+        R.lines.forEach(function (L, li) {
+          L.t.forEach(function (k, j) {
+            var i = K.indexOf(k), v = L.v[j], x = X(i) - gw / 2 + li * (bw + (bw > 3 ? 2 : 0)), ya = Y(v), hh = Math.abs(ya - y0), r = Math.min(3, bw / 2, hh);
+            var up = v >= 0, yt = up ? ya : y0, dd = hh < 0.6 ? 'M' + x + ',' + (y0 - 0.5) + 'h' + bw + 'v1h' + (-bw) + 'Z'
+              : up ? 'M' + x + ',' + y0 + 'V' + (yt + r) + 'Q' + x + ',' + yt + ' ' + (x + r) + ',' + yt + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + yt + ' ' + (x + bw) + ',' + (yt + r) + 'V' + y0 + 'Z'
+                : 'M' + x + ',' + y0 + 'V' + (ya - r) + 'Q' + x + ',' + ya + ' ' + (x + r) + ',' + ya + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + ya + ' ' + (x + bw) + ',' + (ya - r) + 'V' + y0 + 'Z';
+            S('path', { d: dd, 'class': 'gv-bar gv-f' + L.slot }, svg);
+          });
+        });
+      } else {
+        R.lines.forEach(function (L) {
+          if (!L.v.length) return;
+          var dd = '', prev = -2;
+          L.t.forEach(function (k, j) { var i = K.indexOf(k), x = X(i), y = Y(L.v[j]); dd += (i === prev + 1 && dd ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1); prev = i; });
+          S('path', { d: dd, 'class': 'gv-l gv-c' + L.slot }, svg);
+          var m = L.v.length, xe = X(K.indexOf(L.t[m - 1])), ye = Y(L.v[m - 1]);
+          if (m === 1 || L.t.length < 40) L.t.forEach(function (k, j) { S('circle', { cx: X(K.indexOf(k)), cy: Y(L.v[j]), r: m === 1 ? 4 : 2.2, 'class': 'gv-d gv-c' + L.slot }, svg); });
+          S('circle', { cx: xe, cy: ye, r: 4, 'class': 'gv-d gv-c' + L.slot }, svg);
+          ends.push({ y: ye, t: endL[R.lines.indexOf(L)] });
+        });
+        if (endL.length) { ends.sort(function (a, b) { return a.y - b.y; }); for (var e = 1; e < ends.length; e++) if (ends[e].y - ends[e - 1].y < 15) ends[e].y = ends[e - 1].y + 15; ends.forEach(function (x) { if (x.t) T(svg, x1 + 8, x.y + 4, x.t, 'strong', 'start'); }); }
+      }
+      // 마우스·손가락·방향 키를 따라가는 세로선과 값 상자
+      var hair = S('line', { x1: 0, x2: 0, y1: top, y2: H - bot, 'class': 'hair' }, svg); hair.style.display = 'none';
+      var hit = S('rect', { x: x0, y: top, width: Math.max(1, x1 - x0), height: H - top - bot, 'class': 'hit', tabindex: 0 }, svg), cur = null;
+      hit.setAttribute('aria-label', (R.aria || '') + ': 방향 키로 기간을 옮기며 값 보기');
+      function at(i) {
+        cur = i; var x = X(i); hair.style.display = ''; hair.setAttribute('x1', x); hair.setAttribute('x2', x);
+        var info = { title: lab[K[i]], rows: R.lines.map(function (L) { var j = L.t.indexOf(K[i]); return [L.name, j < 0 ? '–' : ufmt(L.v[j], L.ld != null ? L.ld : d) + u]; }) };
+        var bx = box.getBoundingClientRect(), sv = svg.getBoundingClientRect(), k2 = sv.width / W;
+        showTip(box, info, x * k2 + (sv.left - bx.left), (top + 4) * k2 + (sv.top - bx.top));
+      }
+      function off() { cur = null; hair.style.display = 'none'; hideTip(box); }
+      function move(e) { var sv = svg.getBoundingClientRect(), x = (e.clientX - sv.left) * (W / sv.width), i = bars ? Math.floor((x - x0) / cw) : Math.round((x - x0) / cw); i = Math.max(0, Math.min(n - 1, n === 1 ? 0 : i)); if (i !== cur) at(i); }
+      hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', off);
+      hit.addEventListener('focus', function () { at(n - 1); }); hit.addEventListener('blur', off);
+      hit.addEventListener('keydown', function (e) { var s = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!s) return; e.preventDefault(); at(Math.max(0, Math.min(n - 1, (cur == null ? n - 1 : cur) + s))); });
+    }
+    function vtable(box, head, rows, numFrom) {
+      var wrap = el('div', 'table-wrap gv-tw'), tb = el('table', 'mini gv-tbl'), th = el('thead'), tr = el('tr');
+      head.forEach(function (x, i) { var e = el('th', i >= numFrom ? 'num' : null, x); e.scope = 'col'; tr.appendChild(e); }); th.appendChild(tr); tb.appendChild(th);
+      var bd = el('tbody'); rows.forEach(function (r) { var rr = el('tr', r.on ? 'on' : null); r.cells.forEach(function (x, i) { rr.appendChild(el('td', i >= numFrom ? 'num' : null, x)); }); bd.appendChild(rr); });
+      tb.appendChild(bd); wrap.appendChild(tb); box.appendChild(wrap);
+    }
+    function vrank(box, items, o) { // 가로 순위 막대: items [{name, v, slot(강조 색) | 0}]
+      var W = Math.max(290, Math.round(box.clientWidth || 560)), rh = 24, bh = 14, top = 6, d = o.d, u = o.unit;
+      var lw = Math.max.apply(null, items.map(function (r) { return twx(r.name, 12, r.slot ? 700 : 400); })) + 12;
+      var vw = Math.max.apply(null, items.map(function (r) { return twx(ufmt(r.v, d) + u, 12, 600); })) + 10;
+      var lo = Math.min(0, Math.min.apply(null, items.map(function (r) { return r.v; }))), hi = Math.max(0, Math.max.apply(null, items.map(function (r) { return r.v; }))); if (hi === lo) hi = lo + 1;
+      var H = top + items.length * rh + 6, svg = S('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': o.aria || '' }, box), x0 = lw, x1 = W - vw;
+      function X(v) { return x0 + (v - lo) / (hi - lo) * (x1 - x0); }
+      var xb = X(0);
+      items.forEach(function (r, i) {
+        var y = top + i * rh + (rh - bh) / 2, g = S('g', { 'class': 'row', tabindex: 0 }, svg);
+        S('rect', { x: 0, y: top + i * rh, width: W, height: rh, 'class': 'hit' }, g);
+        T(g, x0 - 8, y + bh / 2 + 4, r.name, r.slot ? 'strong' : 'ink', 'end');
+        var xa = Math.min(X(r.v), xb), xz = Math.max(X(r.v), xb), bw = Math.max(1, xz - xa), rr = Math.min(4, bw / 2, bh / 2), pos = r.v >= 0;
+        var dd = pos ? 'M' + xa + ',' + y + 'H' + (xz - rr) + 'Q' + xz + ',' + y + ' ' + xz + ',' + (y + rr) + 'V' + (y + bh - rr) + 'Q' + xz + ',' + (y + bh) + ' ' + (xz - rr) + ',' + (y + bh) + 'H' + xa + 'Z'
+          : 'M' + xz + ',' + y + 'H' + (xa + rr) + 'Q' + xa + ',' + y + ' ' + xa + ',' + (y + rr) + 'V' + (y + bh - rr) + 'Q' + xa + ',' + (y + bh) + ' ' + (xa + rr) + ',' + (y + bh) + 'H' + xz + 'Z';
+        S('path', { d: dd, 'class': 'gv-bar ' + (r.slot ? 'gv-f' + r.slot : 'gv-mu') }, g);
+        T(g, pos ? xz + 6 : xb + 6, y + bh / 2 + 4, ufmt(r.v, d) + u, r.slot ? 'strong' : 'ink halo', 'start');
+        bindTip(box, g, { title: r.name, rows: [[o.what, ufmt(r.v, d) + u]].concat(r.raw != null && o.rawName ? [[o.rawName, ufmt(r.raw, o.rawD) + o.rawU]] : []) });
+      });
+      S('line', { x1: xb, x2: xb, y1: top - 2, y2: top + items.length * rh, 'class': 'axis' }, svg);
+    }
+    function vsort(items, s, n) {
+      var it = items.slice();
+      if (s === 'k') it.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
+      else it.sort(function (a, b) { return s === 'a' ? a.v - b.v : b.v - a.v; });
+      return n ? it.slice(0, n) : it;
+    }
+    function vcsv(name, head, rows) {
+      var lines = head.concat(rows).map(function (r) { return r.map(function (x) { x = x == null ? '' : String(x); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(','); });
+      var url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      var a = el('a'); a.href = url; a.download = String(name).replace(/[\\/:*?"<>|\s]+/g, '_') + '.csv';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    }
+    function r6(x) { return x == null || !isFinite(x) ? '' : Math.round(x * 1e6) / 1e6; }
+    function vprop(c, k) { // 보고서·자동 검증이 읽는 카드 값(_read·_rep·_tbl): 보기 설정을 쓰는 동안만 그 값으로
+      if (c['__gvp' + k]) return;
+      var keep = c[k];
+      try {
+        Object.defineProperty(c, k, { configurable: true, get: function () { return this.classList.contains('gv-on') && this['__gv' + k] !== undefined ? this['__gv' + k] : this['__m' + k]; }, set: function (v) { this['__m' + k] = v; } });
+        c['__m' + k] = keep; c['__gvp' + k] = 1;
+      } catch (e) { /* 무시 */ }
+    }
+    /* 카드 하나를 지금 보기 상태로 다시 그린다(기본이면 화면이 그린 그대로 되돌린다) */
+    function vapply(c) {
+      var G = c.__gv; if (!G || !c.isConnected && !GHOST) return;
+      var sp = G.sp, st = vget(G.kid, sp), d0 = vdef(sp), m = vms(sp, st.m), q = G.q;
+      var old = c.querySelector(':scope > .gv-out'); if (old) old.remove();
+      ['_read', '_rep', '_tbl'].forEach(function (k) { vprop(c, k); c['__gv' + k] = undefined; });
+      c.__gbqv = null;
+      var lv = q && q.querySelector('.qc-v');
+      if (vsame(st, d0)) { c.classList.remove('gv-on', 'gv-src'); if (lv) lv.textContent = G.label0 || ''; vpanel(c); return; }
+      var out = el('div', 'gv-out'); out.setAttribute('aria-live', 'polite');
+      if (q && q.parentNode === c) c.insertBefore(out, q.nextSibling); else { var tp = c.querySelector(':scope > .card-top'); c.insertBefore(out, tp ? tp.nextSibling : c.firstChild); }
+      c.classList.add('gv-on'); c.classList.toggle('gv-src', !!m.src);
+      if (m.need) { // 아직 받지 않은 지역 자료가 있으면 받은 뒤 다시 그린다
+        var cds = sp.kind === 'ts' ? [sp.reg].concat(st.c.filter(Boolean), st.g === 'rank' ? (sp.regs || []).map(function (r) { return String(r[0]); }).filter(function (x) { return !sp.rankRegs || sp.rankRegs.indexOf(x) >= 0; }) : [], st.t === 'nr' && sp.nat0 ? [sp.nat0] : []) : [];
+        var pr = m.need(cds);
+        if (pr && typeof pr.then === 'function') { out.appendChild(el('p', 'note', '고른 지역 자료를 불러오는 중입니다.')); pr.then(function () { vapply(c); }, function () { out.textContent = ''; out.appendChild(el('p', 'note', '자료를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.')); }); vpanel(c); return; }
+      }
+      var need = st.t === 'pc' && !POP;
+      if (need) { out.appendChild(el('p', 'note', '인구 자료를 불러오는 중입니다.')); popLoad().then(function () { vapply(c); }, function () { out.textContent = ''; out.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.')); }); vpanel(c); return; }
+      try { (sp.kind === 'xs' ? vdrawX : vdrawT)(c, out, sp, st, m); } catch (e) { if (window.console) console.error(e); out.textContent = ''; out.appendChild(el('p', 'note', '이 조건으로는 그릴 수 없습니다. 「처음 보기로」를 눌러 주세요.')); }
+      vpanel(c);
+    }
+    function vfoot(c, out, m, csvFn, csvName, extra) {
+      var f = el('div', 'gv-foot');
+      var b = el('button', 'csv gv-csv', 'CSV'); b.type = 'button'; b.title = '지금 보이는 변환 값으로 자료 전체를 CSV로 내려받기'; b.setAttribute('aria-label', csvName + ' CSV 내려받기');
+      b.addEventListener('click', csvFn); f.appendChild(b);
+      if (m.src) f.appendChild(el('p', 'src gv-s', '자료: ' + m.src.replace(/^자료\s*:\s*/, '')));
+      else Array.prototype.forEach.call(c.querySelectorAll('p.src'), function (p) { if (!p.closest('.gv-out') && p.textContent.trim()) f.appendChild(el('p', 'src gv-s', p.textContent.trim())); }); // 화면이 적은 자료 줄을 그대로
+      if (extra) f.appendChild(el('p', 'src gv-s', extra));
+      out.appendChild(f);
+    }
+    function vdrawT(c, out, sp, st, m) {
+      var cmpC = st.c.filter(Boolean), cmp = cmpC.length > 0, codes = [sp.reg].concat(st.c), RN = {};
+      (sp.regs || []).forEach(function (r) { RN[String(r[0])] = r[1]; }); RN[String(sp.reg)] = RN[String(sp.reg)] || sp.regName || String(sp.reg);
+      var U = vunit(st.t, m), raw = [], miss = [];
+      // 지수 기준 시점: 고른 기간 안 다 찬 기간(첫 지역 기준)
+      var A0 = agg((m.ser(sp.reg) || [])[0] || { t: [], v: [] }, { nat: sp.nat, u: sp.u, rule: m.rule || 'avg', a: sp.win[0], b: sp.win[1] }), bks = [];
+      A0.t.forEach(function (k, i) { if (A0.full[i] && A0.v[i] > 0) bks.push([k, A0.lab[i]]); });
+      st.bk = st.t === 'idx' ? (bks.filter(function (x) { return x[0] === st.b; })[0] || bks[0] || [''])[0] : '';
+      var bl = (bks.filter(function (x) { return x[0] === st.bk; })[0] || [0, ''])[1];
+      var dropN = /^(flow|stock)$/.test(m.type) && /^(raw|cum)$/.test(st.t) && sp.nat0 && String(sp.reg) !== String(sp.nat0) ? (sp.regs || []).filter(function (r) { return String(r[0]) === String(sp.nat0); }).map(function (r) { return r[1]; })[0] || '' : '';
+      codes.forEach(function (code, ci) {
+        if (ci > 0 && !code) return;
+        if (ci > 0 && dropN && String(code) === String(sp.nat0)) return; // 합계·잔량의 원값은 전국 합계와 크기가 달라 한 눈금에 그리지 않는다
+        var S0 = m.ser(code) || [];
+        if (!S0.length) { if (ci > 0) miss.push(RN[code] || code); return; }
+        (cmp || !vmulti(sp, m) ? S0.slice(0, 1) : S0.slice(0, 8)).forEach(function (s, si) {
+          var pk = sp.popKey ? sp.popKey(code) : null, X = { pop: st.t === 'pc' ? popOf(pk) : null, nr: st.t === 'nr' ? (m.ser(sp.nat0) || [])[0] : null };
+          var L = vtf(sp, m, st, s, X); L.name = cmp || (!vmulti(sp, m) && sp.cmpName) ? RN[code] || code : vmulti(sp, m) ? s.name : (m.short || m.name); L.code = code; L.slot = cmp ? (ci === 0 ? 1 : ci + 1) : si + 1;
+          if (m.sm && st.t === 'raw') { L.lu = s.unit != null ? s.unit : (m.unit || ''); L.ld = s.d != null ? s.d : (m.d == null ? 1 : m.d); } // 단위·크기가 다른 계열: 원값은 작은 그래프 여럿으로
+          else if (st.t === 'raw' && s.d != null) L.ld = s.d; // 계열마다 소수 자리가 다른 원값(예: 물가 상승률 1자리·기준금리 2자리)
+          L.src = s; L.pop = X.pop; L.nrs = X.nr; L.pk = pk;
+          if (!L.v.length && ci > 0) miss.push(RN[code] || code);
+          raw.push(L);
+        });
+      });
+      var lines = st.t === 'share' ? vshare(raw).map(function (L, i) { L.src = raw[i].src; return L; }) : raw;
+      lines = lines.filter(function (L, i) { return L.v.length || i === 0; });
+      var mainName = RN[String(sp.reg)] || '', regLab = cmp ? codes.filter(Boolean).map(function (x) { return RN[x] || x; }).join('·') : mainName;
+      var tfl = vtfLong(st.t, m, sp, bl), uLab = sp.u === sp.nat ? UN[sp.u] : ulab(sp.u, [[m.name, m.rule || 'avg']]); // 자료 단위 그대로면 단위 이름만
+      G_label(c, lab(regLab, sp.span, uLab, m.short || m.name, st.t === 'raw' ? '' : vtfShort(st.t, m, sp)));
+      var sub = el('p', 'sub gv-sub'); sub.textContent = m.name + (st.t === 'raw' ? '' : ' · ' + tfl) + (st.t === 'pc' ? ' · ' + POPSRC : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ' 값 = 100' : '') + (st.t === 'idx' ? ' · 기준 시점은 「데이터 고르기」에서 고릅니다' : '');
+      out.appendChild(sub);
+      if (miss.length) out.appendChild(el('p', 'note gv-miss', miss.join('·') + '는 이 지표 자료가 없어 그래프에서 뺐습니다.'));
+      if (dropN && st.c.indexOf(String(sp.nat0)) >= 0 && st.g !== 'rank') out.appendChild(el('p', 'note gv-miss', dropN + ' 값은 지역 값과 크기가 달라 원값·누적 그래프에서는 뺐습니다. ' + dropN + '과 견주려면 값을 「' + (sp.natName || '전국') + ' 대비(%)」·「지수」' + (m.pc ? '·「' + pcl(m) + '」' : '') + '·「1년 전 대비(%)」로 바꿔 보세요.'));
+      var SM = !!(m.sm && st.t === 'raw' && lines.length > 1);
+      var R = { lines: lines, unit: U.u, d: U.d, kind: U.k, span: sp.span, cmp: cmp, u: sp.u, aria: regLab + ' ' + m.name + ' ' + tfl, zero: st.t === 'share', stack: st.t === 'share' && lines.length > 1, nocmp: SM };
+      var reads;
+      if (st.g === 'rank') {
+        var K = lines[0] && lines[0].t.length ? lines[0].t[lines[0].t.length - 1] : null, KL = lines[0] && lines[0].lab.length ? lines[0].lab[lines[0].lab.length - 1] : '';
+        var items = [], recs = [];
+        var RR = (sp.regs || []).filter(function (r) { return !sp.rankRegs || sp.rankRegs.indexOf(String(r[0])) >= 0; });
+        RR.forEach(function (r) {
+          var code = String(r[0]); if (code === String(sp.nat0)) return;
+          var s = (m.ser(code) || [])[0]; if (!s) return;
+          var pk = sp.popKey ? sp.popKey(code) : null, X = { pop: st.t === 'pc' ? popOf(pk) : null, nr: st.t === 'nr' ? (m.ser(sp.nat0) || [])[0] : null };
+          var L = vtf(sp, m, st, s, X), j = L.t.indexOf(K); if (j < 0) return;
+          var ci = codes.indexOf(code), slot = ci === 0 ? 1 : ci > 0 ? ci + 1 : 0;
+          items.push({ k: code, name: r[1], v: L.v[j], slot: slot }); recs.push({ k: code, name: r[1], t: s.t, v: s.v, pop: X.pop, nr: X.nr ? { t: X.nr.t, v: X.nr.v } : null });
+        });
+        (sp.dedupe || []).forEach(function (dd) { if (items.some(function (x) { return x.k === dd[0]; })) { items = items.filter(function (x) { return dd[1].indexOf(x.k) < 0; }); recs = recs.filter(function (x) { return dd[1].indexOf(x.k) < 0; }); } }); // 통합 지역이 있으면 통합 전 지역은 뺀다
+        var what = (m.short || m.name) + (st.t === 'raw' ? '' : ' ' + vtfWord(st.t, m, sp));
+        out.appendChild(el('p', 'gv-cap', KL + ' 기준 · ' + items.length + '개 지역 · ' + (st.s === 'a' ? '작은 값부터' : st.s === 'k' ? '이름순' : '큰 값부터') + (st.n ? ' 상위 ' + st.n + '곳' : '')));
+        var bx = el('div', 'chart gv-chart'); out.appendChild(bx);
+        vrank(bx, vsort(items, st.s, st.n), { d: U.d, unit: U.u, what: what, aria: KL + ' ' + what + ' 지역 순위' });
+        reads = vrread(items, { lab: KL, what: what, focus: sp.reg, d: U.d, unit: U.u });
+        c.__gbqv = { kind: 'rank', tf: st.t, nat: sp.nat, u: sp.u, a: sp.win[0], b: sp.win[1], rule: m.rule || 'avg', type: m.type, d: U.d, unit: U.u, pc: m.pc || 0, bk: st.bk, K: K, lab: KL, what: what, focus: String(sp.reg), items: recs, lines: lines.map(function (L) { return { name: L.name, code: L.code }; }) };
+        c.__gv_tbl = { head: ['순위', '지역', what + (U.u ? '(' + U.u + ')' : '')], widths: [1, 3, 3], rows: vsort(items, st.s, 0).map(function (x, i) { return [String(i + 1), x.name, ufmt(x.v, U.d) + U.u]; }) };
+        c.__gvcsv = function () {
+          var srt = vsort(items, 'd', 0);
+          vcsv((G_title(c) || m.name) + '_' + KL + '_지역순위', [['지표: ' + m.name + ' · 값: ' + tfl + ' · 단위: ' + (uLab || '월') + ' · 기준 시점: ' + KL + (st.t === 'pc' ? ' · 인구: ' + POPSRC : '') + (m.src ? ' · 자료: ' + m.src.replace(/^자료\s*:\s*/, '') : '')], ['순위', '지역', what + (U.u ? '(' + U.u + ')' : '')]],
+            srt.map(function (x, i) { return [i + 1, x.name, r6(x.v)]; }));
+        };
+      } else {
+        if (!SM) vlegend(out, lines);
+        if (st.g === 'table') {
+          var keys = {}, lb = {}; lines.forEach(function (L) { L.t.forEach(function (k, i) { keys[k] = 1; lb[k] = L.lab[i]; }); });
+          var KS = Object.keys(keys).sort(); if (st.s !== 'a') KS.reverse();
+          var hu = function (L) { var uu = L.lu != null ? L.lu : U.u; return L.name + (uu ? '(' + uu + ')' : ''); }, cv = function (L, k) { var j = L.t.indexOf(k); return j < 0 ? '–' : ufmt(L.v[j], L.ld != null ? L.ld : U.d); };
+          vtable(out, ['기간'].concat(lines.map(hu)), KS.map(function (k) { return { cells: [lb[k]].concat(lines.map(function (L) { return cv(L, k); })) }; }), 1);
+          c.__gv_tbl = { head: ['기간'].concat(lines.map(hu)), widths: [2].concat(lines.map(function () { return 2; })), rows: KS.slice(0, 40).map(function (k) { return [lb[k]].concat(lines.map(function (L) { return cv(L, k); })); }) };
+        } else if (SM) { // 작은 그래프 여럿(계열마다 제 단위·눈금)
+          var gr = el('div', 'gv-sm'); out.appendChild(gr);
+          lines.map(function (L) { // 칸을 모두 붙인 뒤에 그려야 그림이 칸 너비에 맞는다
+            var cell = el('div', 'gv-smi'), n2 = L.v.length, uu = L.lu || '';
+            var hd = el('p', 'gv-smh'); hd.appendChild(el('b', null, L.name)); if (n2) hd.appendChild(el('span', null, L.lab[n2 - 1] + ' ' + ufmt(L.v[n2 - 1], L.ld) + (uu ? ' ' + uu : ''))); cell.appendChild(hd);
+            var bx3 = el('div', 'chart gv-chart'); cell.appendChild(bx3); gr.appendChild(cell);
+            return [bx3, L, uu];
+          }).forEach(function (x) {
+            var L = x[1], uu = x[2], L2 = {}; for (var k2 in L) L2[k2] = L[k2]; L2.slot = 1;
+            vchart(x[0], { lines: [L2], unit: uu ? ' ' + uu : '', d: L.ld, u: sp.u, aria: L.name + (uu ? '(' + uu + ')' : ''), small: true }, st.g === 'bar');
+          });
+        } else { var bx2 = el('div', 'chart gv-chart'); out.appendChild(bx2); vchart(bx2, R, st.g === 'bar'); }
+        reads = vread(R);
+        c.__gbqv = { kind: 'ts', tf: st.t, nat: sp.nat, u: sp.u, a: sp.win[0], b: sp.win[1], rule: m.rule || 'avg', type: m.type, d: U.d, unit: U.u, rk: U.k, pc: m.pc || 0, bk: st.bk, span: sp.span, cmp: cmp,
+          nocmp: SM, lines: raw.map(function (L) { return { name: L.name, t: L.src.t, v: L.src.v, rule: L.src.rule || null, bt: L.src.base ? L.src.base.t : null, bv: L.src.base ? L.src.base.v : null, br: L.src.br || null, lu: L.lu == null ? null : L.lu, ld: L.ld == null ? null : L.ld, pop: L.pop, nr: L.nrs ? { t: L.nrs.t, v: L.nrs.v } : null }; }) };
+        c.__gvcsv = function () { // 자료 전체 기간(누적은 고른 기간 처음부터)
+          var sp2 = {}; for (var k in sp) sp2[k] = sp[k]; if (st.t !== 'cum') sp2.win = [null, null];
+          var full = raw.map(function (L) { var F = vtf(sp2, m, st, L.src, { pop: L.pop, nr: L.nrs }); F.name = L.name; return F; });
+          if (st.t === 'share') full = vshare(full).map(function (F, i) { F.name = full[i].name; return F; });
+          var ks = {}, lb2 = {}; full.forEach(function (F) { F.t.forEach(function (k, i) { ks[k] = 1; lb2[k] = F.lab[i]; }); });
+          vcsv((G_title(c) || m.name) + '_' + (st.t === 'raw' ? '원값' : vtfShort(st.t, m, sp).replace(/[()%]/g, '')), [['지표: ' + m.name + ' · 지역: ' + regLab + ' · 값: ' + tfl + ' · 단위: ' + (uLab || '월') + ' · 묶는 방법: ' + (ruleLab(sp.u, m.rule || 'avg') || '자료 그대로') + (st.t === 'cum' ? ' · 기간: ' + sp.span : ' · 기간: 자료 전체') + (st.t === 'pc' ? ' · 인구: ' + POPSRC : '') + (m.src ? ' · 자료: ' + m.src.replace(/^자료\s*:\s*/, '') : '')],
+            ['기간', '기간 이름'].concat(full.map(function (F) { return F.name + (U.u ? '(' + U.u + ')' : ''); }))],
+            Object.keys(ks).sort().map(function (k) { return [k, lb2[k]].concat(full.map(function (F) { var j = F.t.indexOf(k); return j < 0 ? '' : r6(F.v[j]); })); }));
+        };
+      }
+      vfoot(c, out, m, function () { c.__gvcsv(); }, G_title(c) || m.name, st.t === 'pc' ? '인구: ' + POPSRC + '(그해 값으로 나눔).' : '');
+      vbox(c, reads, out);
+      c.__gv_read = (reads || []).map(function (x) { return x.replace(/\*\*/g, ''); });
+      c.__gv_rep = { note: m.name + ' · ' + tfl + (st.t === 'pc' ? '(' + POPSRC + ')' : ''), src: m.src ? m.src.replace(/^자료\s*:\s*/, '') : (c.__m_rep && c.__m_rep.src) || '', y: null };
+      if (c.__gbqv) c.__gbqv.read = c.__gv_read;
+    }
+    function vdrawX(c, out, sp, st, m) {
+      var U = vunit(st.t, m), rows = (m.rows() || []).filter(function (r) { return r.v != null && isFinite(r.v); }), AT = m.at || sp.at, PY = m.py || sp.py || (st.t === 'pc' ? popYear(m.y || sp.y || 9999) : null);
+      var tot = m.total != null ? m.total : rows.reduce(function (a, r) { return a + r.v; }, 0), recs = [];
+      var items = rows.map(function (r) {
+        var v = r.v, pk = sp.popKey ? sp.popKey(r.k) : null, P = st.t === 'pc' ? popOf(pk) : null, pv = null;
+        if (st.t === 'share') v = tot > 0 ? r.v / tot * 100 : null;
+        else if (st.t === 'nr') v = m.natV ? r.v / m.natV * 100 : null;
+        else if (st.t === 'pc') { var j = P ? P.y.indexOf(+PY) : -1; pv = j < 0 ? null : P.v[j]; v = pv ? r.v / pv * m.pc : null; }
+        else if (st.t === 'yoy') v = r.pv > 0 && r.v >= 0 ? (r.v / r.pv - 1) * 100 : null;
+        else if (st.t === 'yoyd') v = r.pv != null ? r.v - r.pv : null;
+        recs.push({ k: String(r.k), name: r.name, v: r.v, pv: r.pv == null ? null : r.pv, pop: pv });
+        return { k: String(r.k), name: r.name, v: v == null ? null : cl(v), raw: r.v, slot: String(r.k) === String(sp.focus) ? 1 : 0 };
+      }).filter(function (x) { return x.v != null && isFinite(x.v); });
+      var tfl = vtfLong(st.t, m, sp, ''), what = (m.short || m.name) + (st.t === 'raw' ? '' : ' ' + vtfWord(st.t, m, sp));
+      G_label(c, lab(c.__gv.label0 || '', m.k !== vdef(sp).m ? m.short || m.name : '', st.t === 'raw' ? '' : vtfShort(st.t, m, sp), st.n ? '상위 ' + st.n : '', st.s === 'a' ? '작은 값부터' : st.s === 'k' ? '이름순' : ''));
+      var sub = el('p', 'sub gv-sub'); sub.textContent = m.name + (st.t === 'raw' ? '' : ' · ' + tfl) + ' · ' + AT + ' 기준' + (st.t === 'share' ? ' · 합계 = 100' : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ' 값 = 100' : '') + (st.t === 'pc' ? ' · ' + PY + '년 ' + POPSRC : '');
+      out.appendChild(sub);
+      out.appendChild(el('p', 'gv-cap', items.length + '개 ' + (sp.unitWord || '지역') + ' · ' + (st.s === 'a' ? '작은 값부터' : st.s === 'k' ? '이름순' : '큰 값부터') + (st.n ? ' 상위 ' + Math.min(st.n, items.length) + '개' : ' 전체')));
+      var shown = vsort(items, st.s, st.n);
+      if (st.g === 'table') {
+        vtable(out, ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')].concat(st.t === 'raw' ? [] : [(m.short || m.name) + (m.unit ? '(' + m.unit + ')' : '')]),
+          shown.map(function (x) { var rk = vsort(items, 'd', 0).indexOf(x) + 1; return { on: !!x.slot, cells: [String(rk), x.name, ufmt(x.v, U.d)].concat(st.t === 'raw' ? [] : [ufmt(x.raw, m.d == null ? 0 : m.d)]) }; }), 2);
+      } else { var bx = el('div', 'chart gv-chart'); out.appendChild(bx); vrank(bx, shown, { d: U.d, unit: U.u, what: what, rawName: st.t === 'raw' ? '' : m.name, rawD: m.d == null ? 0 : m.d, rawU: m.unit || '', aria: AT + ' ' + what }); }
+      var ITEM = !/(지역|시도|시군|시군구|권역|곳)$/.test(sp.unitWord || '지역'); // 업종·품목처럼 장소가 아닌 것은 '것·개'
+      var reads = vrread(items, { lab: AT, what: what, focus: sp.focus, d: U.d, unit: U.u, item: ITEM });
+      c.__gbqv = { kind: 'xs', item: ITEM, tf: st.t, d: U.d, unit: U.u, pc: m.pc || 0, py: PY, lab: AT, what: what, focus: String(sp.focus), total: m.total == null ? null : m.total, natV: m.natV == null ? null : m.natV, items: recs, read: null };
+      c.__gv_tbl = { head: ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : '')], widths: [1, 3, 3], rows: vsort(items, 'd', 0).map(function (x, i) { return [String(i + 1), x.name, ufmt(x.v, U.d) + U.u]; }) };
+      c.__gvcsv = function () {
+        vcsv((G_title(c) || m.name) + '_' + AT + (st.t === 'raw' ? '' : '_' + vtfShort(st.t, m, sp).replace(/[()%]/g, '')), [['지표: ' + m.name + ' · 값: ' + tfl + ' · 기준: ' + AT + (st.t === 'pc' ? ' · 인구: ' + PY + '년 ' + POPSRC : '') + (st.t === 'share' ? ' · 합계: ' + r6(tot) : '') + (st.t === 'nr' ? ' · ' + (sp.natName || '전국') + ': ' + r6(m.natV) : '') + (m.src ? ' · 자료: ' + m.src.replace(/^자료\s*:\s*/, '') : '')],
+          ['순위', sp.colName || '지역', what + (U.u ? '(' + U.u + ')' : ''), (m.short || m.name) + (m.unit ? '(' + m.unit + ')' : '')].concat(st.t === 'pc' ? ['인구(명)'] : st.t === 'yoy' || st.t === 'yoyd' ? ['1년 전 값'] : [])],
+          vsort(items, 'd', 0).map(function (x, i) { var r = recs.filter(function (y) { return y.k === x.k; })[0]; return [i + 1, x.name, r6(x.v), r6(x.raw)].concat(st.t === 'pc' ? [r.pop] : st.t === 'yoy' || st.t === 'yoyd' ? [r6(r.pv)] : []); }));
+      };
+      vfoot(c, out, m, function () { c.__gvcsv(); }, G_title(c) || m.name, st.t === 'pc' ? '인구: ' + PY + '년 ' + POPSRC + '.' : '');
+      vbox(c, reads, out);
+      c.__gv_read = (reads || []).map(function (x) { return x.replace(/\*\*/g, ''); });
+      c.__gv_rep = { note: what, src: m.src ? m.src.replace(/^자료\s*:\s*/, '') : (c.__m_rep && c.__m_rep.src) || '', y: null };
+      c.__gbqv.read = c.__gv_read;
+    }
+    function vbox(c, reads, out) { var keep = c.__m_read; if (window.GBR) window.GBR.box(c, reads, { before: out.querySelector('.gv-foot') }); c.__m_read = keep; } // 화면이 남긴 해설(기본 보기용)은 그대로 둔다
+    function G_title(c) { var h = c.querySelector('h4, h3'); return h ? h.textContent.trim() : ''; }
+    function G_label(c, text) { var lv = c.__gv && c.__gv.q && c.__gv.q.querySelector('.qc-v'); if (lv) lv.textContent = text; }
+    /* 「데이터 고르기」 칸(조건 띠 안, 펼치면 띠 아래로) */
+    function vseg(parent, label, opts, val, on, aria) {
+      var row = el('div', 'qv-r'); row.appendChild(el('span', 'qv-k', label));
+      var g = el('div', 'ec-chips qv-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria || label);
+      opts.forEach(function (o) { var b = el('button', 'ec-chip qv-b', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0]) === String(val) ? 'true' : 'false'); if (o[2]) b.title = o[2]; b.addEventListener('click', function () { if (String(o[0]) !== String(val)) { VFOC = '.qv-seg[aria-label="' + (aria || label) + '"] [aria-pressed="true"]'; on(o[0]); } }); g.appendChild(b); });
+      row.appendChild(g); parent.appendChild(row); return row;
+    }
+    function vsel(parent, label, opts, val, on, aria) {
+      var row = el('div', 'qv-r'); row.appendChild(el('span', 'qv-k', label));
+      var s = el('select', 'ec-sel qc-sel qv-sel'); s.setAttribute('aria-label', aria || label);
+      opts.forEach(function (o) { var x = new Option(o[1], String(o[0])); if (String(o[0]) === String(val)) x.selected = true; if (o[2]) x.disabled = true; s.appendChild(x); });
+      s.addEventListener('change', function () { VFOC = 'select[aria-label="' + (aria || label) + '"]'; on(s.value); }); row.appendChild(s); parent.appendChild(row); return row;
+    }
+    function vset(c, patch) {
+      var G = c.__gv, st = vget(G.kid, G.sp), k, wasM = vmulti(G.sp, vms(G.sp, st.m)); for (k in patch) st[k] = patch[k];
+      if (patch.m && wasM && !vmulti(G.sp, vms(G.sp, st.m)) && !st.c.filter(Boolean).length) st.c = (G.sp.c0 || []).map(String).filter(function (x) { return x !== String(G.sp.reg); }); // 묶음에서 한 지표로 옮기면 화면이 처음 견주던 지역(예: 전국)을 함께
+      var keepY = c.getBoundingClientRect().top;
+      VS[G.kid] = st; vapply(c); vwriteSoon();
+      var d = c.getBoundingClientRect().top - keepY; if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d);
+      var p = c.querySelector('.qv'), f = p && VFOC ? p.querySelector(VFOC) : null; VFOC = null;
+      if (f && (document.activeElement === document.body || !document.activeElement || !document.activeElement.isConnected)) f.focus({ preventScroll: true });
+    }
+    function vpanel(c) {
+      var G = c.__gv, sp = G.sp, q = G.q; if (!q) return;
+      var st = vget(G.kid, sp), d0 = vdef(sp), m = vms(sp, st.m), on = !vsame(st, d0), open = !!VOPEN[G.kid];
+      var tg = q.querySelector(':scope > .qv-t');
+      if (!tg) {
+        tg = el('button', 'qv-t'); tg.type = 'button';
+        var ic = S('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, tg);
+        S('path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' }, ic);
+        S('circle', { cx: 15, cy: 7, r: 2.2, fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }, ic); S('circle', { cx: 9, cy: 17, r: 2.2, fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }, ic);
+        tg.appendChild(el('span', null, '데이터 고르기'));
+        var fid = 'qv-' + vcode(G.kid); tg.setAttribute('aria-controls', fid);
+        q.insertBefore(tg, q.querySelector(':scope > .qc-n'));
+        tg.addEventListener('click', function () { VOPEN[G.kid] = !VOPEN[G.kid]; vpanel(c); if (VOPEN[G.kid]) { var b = q.querySelector('.qv [aria-pressed="true"], .qv select'); if (b) b.focus({ preventScroll: true }); } });
+      }
+      tg.setAttribute('aria-expanded', open ? 'true' : 'false'); tg.classList.toggle('on', on);
+      var oldB = tg.querySelector('.qv-dot'); if (oldB) oldB.remove(); if (on) { var dot = el('i', 'qv-dot'); dot.setAttribute('aria-hidden', 'true'); tg.appendChild(dot); }
+      tg.title = on ? '고른 지표·보기로 보는 중(처음 보기와 다름)' : '지표·보기 방식·값 변환·비교 지역·정렬 고르기';
+      var p = q.querySelector(':scope > .qv'); if (p) p.remove();
+      q.classList.toggle('qv-open', open);
+      if (!open) return;
+      p = el('div', 'qv'); p.id = 'qv-' + vcode(G.kid); p.setAttribute('role', 'group'); p.setAttribute('aria-label', (G.title || '이 그래프') + ' 데이터 고르기');
+      if (sp.ms.length > 1) {
+        var mo = sp.ms.map(function (x) { return [x.k, x.short || x.name]; });
+        (mo.length <= 4 && mo.every(function (x) { return x[1].length <= 12; }) ? vseg : vsel)(p, '지표', mo, st.m, function (v) { vset(c, { m: v }); }, '지표 고르기');
+      }
+      vseg(p, '보기', vviews(sp, m), st.g, function (v) { vset(c, { g: v }); }, '보기 방식');
+      var tfs = vtfs(sp, m);
+      if (tfs.length > 1) vseg(p, '값', tfs.map(function (t) { return [t, vtfShort(t, m, sp), vtfLong(t, m, sp)]; }), st.t, function (v) { vset(c, { t: v }); }, '값 변환');
+      if (st.t === 'idx' && sp.kind === 'ts') {
+        var A0 = agg((m.ser(sp.reg) || [])[0] || { t: [], v: [] }, { nat: sp.nat, u: sp.u, rule: m.rule || 'avg', a: sp.win[0], b: sp.win[1] }), bo = [];
+        A0.t.forEach(function (k, i) { if (A0.full[i] && A0.v[i] > 0) bo.push([k, A0.lab[i]]); });
+        if (bo.length) vsel(p, '기준', bo, st.b || bo[0][0], function (v) { vset(c, { b: v }); }, '지수 기준 시점(=100)');
+      }
+      if (sp.kind === 'ts' && sp.regs && sp.regs.length > 1 && !vmulti(sp, m) && st.g !== 'rank') {
+        var row = el('div', 'qv-r qv-cmp'); row.appendChild(el('span', 'qv-k', '비교'));
+        var box = el('div', 'qv-chips');
+        var me = el('span', 'qv-me'); me.appendChild(el('i', 'gv-c1')); me.appendChild(document.createTextNode((sp.regs.filter(function (r) { return String(r[0]) === String(sp.reg); })[0] || [0, sp.regName || sp.reg])[1])); box.appendChild(me);
+        st.c.forEach(function (x, i) {
+          if (!x) return; var nm = (sp.regs.filter(function (r) { return String(r[0]) === x; })[0] || [0, x])[1];
+          var b = el('button', 'qv-chip'); b.type = 'button'; b.appendChild(el('i', 'gv-c' + (i + 2))); b.appendChild(document.createTextNode(nm)); b.appendChild(el('span', 'qv-x', '×'));
+          b.setAttribute('aria-label', nm + ' 비교에서 빼기'); b.addEventListener('click', function () { var cc = st.c.slice(); cc[i] = ''; vset(c, { c: cc }); }); box.appendChild(b);
+        });
+        var free = st.c.filter(Boolean).length < 4;
+        if (free) {
+          var s = el('select', 'ec-sel qc-sel qv-add'); s.setAttribute('aria-label', '비교할 지역 더하기(4곳까지)');
+          s.appendChild(new Option('+ 지역 더하기', ''));
+          sp.regs.forEach(function (r) { var k = String(r[0]); if (k === String(sp.reg) || st.c.indexOf(k) >= 0) return; s.appendChild(new Option(r[1], k)); });
+          s.addEventListener('change', function () { if (!s.value) return; var cc = st.c.slice(), at2 = cc.indexOf(''); if (at2 < 0) at2 = cc.length; cc[at2] = s.value; vset(c, { c: cc }); });
+          box.appendChild(s);
+          if (sp.nat0 && String(sp.reg) !== String(sp.nat0) && st.c.indexOf(String(sp.nat0)) < 0 && sp.regs.some(function (r) { return String(r[0]) === String(sp.nat0); })) {
+            var nb = el('button', 'qv-chip qv-q', '+ ' + ((sp.regs.filter(function (r) { return String(r[0]) === String(sp.nat0); })[0] || [])[1] || '전국')); nb.type = 'button';
+            nb.addEventListener('click', function () { var cc = st.c.slice(), at3 = cc.indexOf(''); if (at3 < 0) at3 = cc.length; cc[at3] = String(sp.nat0); vset(c, { c: cc }); }); box.appendChild(nb);
+          }
+        } else box.appendChild(el('span', 'qv-hint', '4곳까지 더할 수 있습니다'));
+        row.appendChild(box); p.appendChild(row);
+      }
+      if (st.g === 'rank' || sp.kind === 'xs') {
+        vseg(p, '정렬', [['d', '큰 값부터'], ['a', '작은 값부터'], ['k', '이름순']], st.s, function (v) { vset(c, { s: v }); }, '정렬');
+        var NO = [5, 10, 20]; if (sp.n && NO.indexOf(+sp.n) < 0) NO.push(+sp.n); NO.sort(function (a, b) { return a - b; });
+        vseg(p, '보이기', NO.map(function (x, i) { return [x, (i ? '' : '상위 ') + x]; }).concat([[0, '전체']]), st.n, function (v) { vset(c, { n: +v }); }, '상위 몇 개를 보일지');
+      } else if (st.g === 'table') vseg(p, '순서', [['d', '최근부터'], ['a', '처음부터']], st.s === 'a' ? 'a' : 'd', function (v) { vset(c, { s: v }); }, '표 순서');
+      var ft2 = el('div', 'qv-f');
+      ft2.appendChild(el('p', 'qv-h', on ? '고른 지표·보기는 이 카드에만 적용되고, 링크를 보내면 같은 보기로 열립니다.' : '고르면 바로 이 카드에 적용됩니다. 처음 보기는 화면이 정한 그대로입니다.'));
+      if (on) { var rs = el('button', 'qv-rs', '처음 보기로'); rs.type = 'button'; rs.addEventListener('click', function () { delete VS[G.kid]; vapply(c); vwriteSoon(); var b = q.querySelector('.qv-t'); if (b) b.focus({ preventScroll: true }); }); ft2.appendChild(rs); }
+      p.appendChild(ft2);
+      q.insertBefore(p, q.querySelector(':scope > .qc-n'));
+    }
+    /* 자동 검증(tools/check/verify_readings.py): 카드마다 대표 조합(값 변환 전부·다른 지표·비교·순위·표·정렬)을 차례로 그려 본다 */
+    function vcombos(c) {
+      var G = c && c.__gv; if (!G) return [];
+      var sp = G.sp, d = vdef(sp), m0 = vms(sp, d.m), out = [], seen = {};
+      function add(o) { var s2 = {}, k; for (k in d) s2[k] = d[k]; s2.c = d.c.slice(); for (k in o) s2[k] = o[k]; VS['__t'] = s2; var g = vget('__t', sp); delete VS['__t']; var key = JSON.stringify(g); if (vsame(g, d) || seen[key]) return; seen[key] = 1; out.push(g); }
+      var g0 = sp.kind === 'xs' ? 'rank' : 'line';
+      vtfs(sp, m0).forEach(function (t) { add({ t: t, g: t === d.t ? (sp.kind === 'xs' ? 'table' : 'bar') : g0 }); });
+      sp.ms.filter(function (m) { return m.k !== m0.k; }).slice(0, 3).forEach(function (m) { var ts = vtfs(sp, m); add({ m: m.k, t: 'raw' }); if (ts.length > 1) add({ m: m.k, t: ts[ts.length > 2 ? 2 : 1] }); });
+      if (sp.kind === 'ts' && sp.regs && sp.regs.length > 2 && !vmulti(sp, m0)) {
+        var oth = sp.regs.map(function (r) { return String(r[0]); }).filter(function (x) { return x !== String(sp.reg) && d.c.indexOf(x) < 0; });
+        add({ c: d.c.concat(oth.slice(0, 2)) });
+        if (vtfs(sp, m0).indexOf('pc') >= 0) add({ c: d.c.concat(oth.slice(0, 1)), t: 'pc' });
+        if (vtfs(sp, m0).indexOf('idx') >= 0) add({ c: d.c.concat(oth.slice(0, 1)), t: 'idx' });
+        if (sp.regs.length >= 3) { add({ g: 'rank' }); ['nr', 'pc', 'yoy'].forEach(function (t) { if (vtfs(sp, m0).indexOf(t) >= 0) add({ g: 'rank', t: t }); }); }
+      }
+      if (sp.kind === 'ts') add({ g: 'table', s: 'a' });
+      else { add({ s: 'a', n: 5 }); add({ s: 'k', n: 10, g: 'table' }); }
+      return out;
+    }
+    function vtest(c, st) { // 상태 하나로 그리고 다 그려지면(인구·지역 자료를 받는 경우 포함) 기록을 돌려준다
+      var G = c && c.__gv; if (!G) return Promise.resolve(null);
+      if (st) VS[G.kid] = st; else delete VS[G.kid];
+      vapply(c);
+      return new Promise(function (res) { var n = 0; (function wait() { if (!st || c.__gbqv || ++n > 60) res(c.__gbqv ? JSON.parse(JSON.stringify(c.__gbqv)) : null); else setTimeout(wait, 100); })(); });
+    }
+    function vattach(c, q, o) {
+      var sp = o.view; if (!sp || !sp.ms || !sp.ms.length) return;
+      var kid = o.key + '|' + o.id;
+      vparse(); var code = vcode(kid); if (VSP[code] && !VSP[code]._u) { VS[kid] = VSP[code]; VSP[code]._u = 1; }
+      c.setAttribute('data-gv', kid);
+      c.__gv = { sp: sp, kid: kid, q: q, label0: o.label || '', title: o.title || G_title(c) };
+      var st = vget(kid, sp);
+      vpanel(c);
+      if (!vsame(st, vdef(sp))) { c.classList.add('gv-on'); setTimeout(function () { if (c.__gv && c.__gv.sp === sp) vapply(c); }, 0); }
+      else { var old = c.querySelector(':scope > .gv-out'); if (old) old.remove(); c.classList.remove('gv-on'); }
+      vwriteSoon();
+    }
     function years(a, b) { var out = []; for (var y = +b; y >= +a; y--) out.push([y, y + '년']); return out; }
     function span(y0, y1) { return y0 == null || y1 == null ? '' : +y0 === +y1 ? y0 + '년' : y0 + '~' + y1 + '년'; }
     function lab() { return Array.prototype.slice.call(arguments).filter(function (x) { return x != null && x !== ''; }).join(' · '); }
     return { SIDO: SIDO, code: code, short: short, full: full, reg: { get: regGet, set: regSet }, hq: hq, hpath: hpath, hset: hset,
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
       period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
-      UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp };
+      UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp,
+      vparse: vparse, vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest };
   })();
   window.GBQ = GBQ;
 

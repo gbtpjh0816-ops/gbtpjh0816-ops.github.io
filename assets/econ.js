@@ -440,9 +440,101 @@
     }
     (o.extra || []).forEach(function (x) { f.push(x); base[x.k] = x.base; });
     (o.post || []).forEach(function (x) { parts.push(x); });
-    Q.card(c, { key: key, id: id, title: o.title, fields: f, base: base, label: Q.lab.apply(null, parts), note: o.note, after: o.after, redraw: qre });
+    Q.card(c, { key: key, id: id, title: o.title, fields: f, base: base, label: Q.lab.apply(null, parts), note: o.note, after: o.after, redraw: qre, view: o.view || null });
   }
   function regOpts(list) { return list.map(function (r) { return [r, fullNm(r)]; }); }
+
+  /* ── 보기 설정(assets/site.js GBQ.card view): 카드마다 고를 수 있는 지표 ──
+     이 화면이 이미 불러온 공표 자료만 고르게 하고, 지표마다 종류(값 변환을 정함)·묶는 방법(월→분기·반기·연)·자료를 적는다.
+     처음 보기(기본)는 지금 그래프 그대로이고, 첫 지표는 그 카드가 그리는 묶음이다. */
+  var ESRC = '한국은행 경제통계시스템(ECOS)';
+  function vm(k, name, short, type, rule, unit, d, srcT, ser, x) { var o = { k: k, name: name, short: short, type: type, rule: rule, unit: unit, d: d, src: srcT, ser: ser }; if (x) for (var j in x) o[j] = x[j]; return o; }
+  function vS(s, name, f, d) { return s && s.t && s.t.length ? [{ name: name, t: s.t, v: f ? s.v.map(f) : s.v, d: d }] : []; }
+  function eokV(x) { return x / 100000; } // 천 달러 → 억 달러
+  var NMD = {
+    cpi: ['소비자물가지수(총지수, 2020=100)', '소비자물가지수', 'index', 'avg', '', 1, '「소비자물가지수」(901Y009)'],
+    cpi_A: ['소비자물가지수: 식료품·비주류음료(2020=100)', '식료품·비주류음료', 'index', 'avg', '', 1, '「소비자물가지수」(901Y009)'],
+    cpi_D: ['소비자물가지수: 주거·수도·전기·연료(2020=100)', '주거·수도·전기·연료', 'index', 'avg', '', 1, '「소비자물가지수」(901Y009)'],
+    cpi_G: ['소비자물가지수: 교통(2020=100)', '교통', 'index', 'avg', '', 1, '「소비자물가지수」(901Y009)'],
+    cpi_K: ['소비자물가지수: 음식·숙박(2020=100)', '음식·숙박', 'index', 'avg', '', 1, '「소비자물가지수」(901Y009)'],
+    ppi: ['생산자물가지수(총지수, 2020=100)', '생산자물가지수', 'index', 'avg', '', 1, '「생산자물가지수」(404Y014)'],
+    mpi: ['수입물가지수(원화 기준, 2020=100)', '수입물가지수', 'index', 'avg', '', 1, '「수입물가지수」(401Y015)'],
+    xpi: ['수출물가지수(원화 기준, 2020=100)', '수출물가지수', 'index', 'avg', '', 1, '「수출물가지수」(402Y014)'],
+    rate: ['한국은행 기준금리(연%)', '기준금리', 'rate', 'end', '%', 2, '「한국은행 기준금리」(722Y001)'],
+    fx_0000001: ['원/미국 달러 환율(매매기준율 월평균)', '원/달러', 'price', 'avg', '원', 1, '「주요국 통화의 대원화환율」(731Y004)'],
+    fx_0000053: ['원/중국 위안 환율(매매기준율 월평균)', '원/위안', 'price', 'avg', '원', 2, '「주요국 통화의 대원화환율」(731Y004)'],
+    fx_0000002: ['원/일본 엔(100엔) 환율(매매기준율 월평균)', '원/100엔', 'price', 'avg', '원', 1, '「주요국 통화의 대원화환율」(731Y004)'],
+    fx_0000003: ['원/유로 환율(매매기준율 월평균)', '원/유로', 'price', 'avg', '원', 1, '「주요국 통화의 대원화환율」(731Y004)'],
+    kospi: ['코스피 지수(월말 종가, 1980.1.4=100)', '코스피', 'price', 'end', '', 2, '「주식시장(월,년)」(901Y014)'],
+    kosdaq: ['코스닥 지수(월말 종가, 1996.7.1=1,000)', '코스닥', 'price', 'end', '', 2, '「주식시장(월,년)」(901Y014)'],
+    exp: ['수출(통관 기준, 억 달러)', '수출', 'flow', 'sum', '억 달러', 0, '「수출입 총괄」(901Y118)', eokV],
+    imp: ['수입(통관 기준, 억 달러)', '수입', 'flow', 'sum', '억 달러', 0, '「수출입 총괄」(901Y118)', eokV],
+    esi: ['경제심리지수(순환변동치)', '경제심리지수', 'pt', 'avg', '', 1, '「경제심리지수」(513Y001)'],
+    ccsi: ['소비자심리지수', '소비자심리지수', 'pt', 'avg', '', 1, '「소비자동향조사」(511Y002)'],
+    bsi_C0000: ['제조업 업황 BSI(실적)', '제조업 BSI', 'pt', 'avg', '', 0, '「기업경기실사지수」(512Y013)'],
+    bsi_Y9900: ['비제조업 업황 BSI(실적)', '비제조업 BSI', 'pt', 'avg', '', 0, '「기업경기실사지수」(512Y013)'],
+    bsi_99988: ['전산업 업황 BSI(실적)', '전산업 BSI', 'pt', 'avg', '', 0, '「기업경기실사지수」(512Y013)']
+  };
+  function NM(k) { // 전국 지표 하나
+    var x = NMD[k];
+    if (!x && /^cm_/.test(k) && N(k)) { var s0 = N(k); x = [cmName(k) + ' 국제 가격(' + s0.unit + ')', cmName(k), 'price', 'avg', s0.unit, cmDec(s0.v[s0.v.length - 1]), '「국제상품가격」(902Y003, 원자료: 국제통화기금)']; }
+    if (!x || !N(k)) return null;
+    return vm(k, x[0], x[1], x[2], x[3], x[4], x[5], ESRC + ' ' + x[6], function () { return vS(N(k), x[1], x[7]); });
+  }
+  function balM() { // 무역수지(수출 − 수입): 음수가 있어 증감률·지수는 쓰지 않는다
+    var ex = N('exp'), im = N('imp'); if (!ex || !im) return null;
+    return vm('bal', '무역수지(수출 − 수입, 억 달러)', '무역수지', 'flow', 'sum', '억 달러', 0, ESRC + ' 「수출입 총괄」(901Y118)', function () { var b = { t: [], v: [] }; ex.t.forEach(function (t, i) { var m = at(im, t); if (m != null) { b.t.push(t); b.v.push((ex.v[i] - m) / 100000); } }); return [{ name: '무역수지', t: b.t, v: b.v }]; }, { tf: ['raw', 'cum'], kind: 'diff' }); // 흑자·적자: 변화는 증감률 대신 차이(억 달러)
+  }
+  function combo(k, name, short, keys, x) { // 이 카드가 처음 그리는 묶음(같은 종류 계열 여럿). sm: 단위·크기가 달라 원값은 작은 그래프 여럿으로
+    var ms = keys.map(NM).filter(Boolean); if (ms.length < 2) return ms[0] || null;
+    var srcs = []; ms.forEach(function (m) { var t = m.src.replace(ESRC + ' ', ''); if (srcs.indexOf(t) < 0) srcs.push(t); });
+    return vm(k, name, short, ms[0].type, ms[0].rule, ms[0].unit, ms[0].d, ESRC + ' ' + srcs.join('·'), function () {
+      return [].concat.apply([], ms.map(function (m) { var a = m.ser(); if (a[0] && x && x.sm) { a[0].unit = m.unit; a[0].d = m.d; } return a.slice(0, 1); }));
+    }, Object.assign({ multi: true }, x || {}));
+  }
+  function vNat(list, ms, m0, t0) { // 전국 카드(비교 지역 없음)
+    if (!Q) return null; ms = ms.filter(Boolean); if (!ms.length) return null;
+    var W = uWin(list.filter(Boolean));
+    return { kind: 'ts', nat: 'M', u: UU(), win: W, span: Q.pkSpan(W[0], W[1], 'M'), reg: '00', regName: '전국', ms: ms, m: ms.some(function (m) { return m.k === m0; }) ? m0 : ms[0].k, t: t0 || 'raw' };
+  }
+  /* 지역 금융·부동산 지표(시도): 한국은행 지역 통계 */
+  var RMD = {
+    dq_hh: ['은행 가계대출 연체율(%)', '가계대출 연체율', 'rate', 'end', '%', 2, '「예금은행 지역별 연체율」(141Y005)'],
+    dq_sme: ['은행 중소기업대출 연체율(%)', '중소기업대출 연체율', 'rate', 'end', '%', 2, '「예금은행 지역별 연체율」(141Y005)'],
+    dq_all: ['은행 원화대출금 연체율(%)', '원화대출금 연체율', 'rate', 'end', '%', 2, '「예금은행 지역별 연체율」(141Y005)'],
+    hh_loan: ['예금은행 가계대출 잔액(십억 원)', '가계대출 잔액', 'stock', 'end', '십억 원', 0, '「예금은행 지역별 가계대출」(151Y003)', { pc: 1e5, pcu: '만 원', pcl: '1인당', pcd: 0 }],
+    loan: ['예금은행 원화대출금 잔액(십억 원)', '원화대출금 잔액', 'stock', 'end', '십억 원', 0, '「예금은행 지역별 원화대출금」(141Y003)', { pc: 1e5, pcu: '만 원', pcl: '1인당', pcd: 0 }],
+    land: ['지가변동률(전월 대비, %)', '지가변동률', 'chg', 'cum', '%', 3, '「지가변동률」(901Y064, 한국부동산원)'],
+    unsold: ['미분양주택(호)', '미분양주택', 'stock', 'end', '호', 0, '「미분양주택현황」(901Y074, 국토교통부)', { pc: 1e4, pcu: '호', pcd: 1 }]
+  };
+  function RMk(k) { var x = RMD[k]; if (!x || !D.reg[k]) return null; return vm(k, x[0], x[1], x[2], x[3], x[4], x[5], ESRC + ' ' + x[6], function (r) { return vS(R(k, r), x[1]); }, x[7]); }
+  function popK(r) { return r === '전남광주' ? ['24', '36'] : (Q && Q.code(r)) || null; } // 시도 → 인구 자료 코드(통합 전남광주는 광주+전남)
+  function xsReg(regs, R0, rk0) { // 17개 시도 비교(한 시점): 비교 지표마다 그 지표의 최근 공표 달, 1년 전 같은 달과 함께
+    if (!Q) return null;
+    function rowsOf(key, f) { // 지표 → 최근 달에 값이 있는 시도
+      var tm = null; regs.forEach(function (r) { var l = last(R(key, r)); if (l && (!tm || l.t > tm)) tm = l.t; });
+      var rows = []; regs.forEach(function (r) { var s = R(key, r), v = f ? f(s, tm) : at(s, tm); if (v != null && isFinite(v)) rows.push({ k: r, name: Q.short(r) || r, v: v, pv: f ? null : at(s, tOf(mi(tm) - 12)) }); });
+      if (rows.some(function (x) { return x.k === '전남광주'; })) rows = rows.filter(function (x) { return x.k !== '광주' && x.k !== '전남'; }); // 통합 뒤에는 통합 전남광주로만(겹쳐 세지 않게)
+      return { t: tm, rows: rows, nat: f ? f(R(key, '전국'), tm) : at(R(key, '전국'), tm) };
+    }
+    function X(k, key, name, short, type, unit, d, x, f) {
+      var o = rowsOf(key, f), m = vm(k, name, short, type, 'end', unit, d, ESRC + ' ' + RMD[key][6], null, x);
+      m.rows = function () { return o.rows; }; m.at = o.t ? ym(o.t) : ''; m.y = o.t ? +o.t.slice(0, 4) : null; m.prev = !f; m.natV = /^(stock|flow)$/.test(type) ? o.nat : null; m.sum = false; // 구성비 대신 전국 대비 비율
+      return o.rows.length >= 3 ? m : null;
+    }
+    var l12 = function (s, tm) { if (!s) return null; var i = s.t.indexOf(tm); if (i < 11 || mi(s.t[i]) - mi(s.t[i - 11]) !== 11) return null; var k = 1; for (var j = i - 11; j <= i; j++) k *= 1 + s.v[j] / 100; return (k - 1) * 100; };
+    var ms = [X('hhg', 'hh_loan', '예금은행 가계대출 잔액(십억 원)', '가계대출 잔액', 'stock', '십억 원', 0, RMD.hh_loan[7]), X('dqh', 'dq_hh', '은행 가계대출 연체율(%)', '가계 연체율', 'rate', '%', 2),
+      X('dqs', 'dq_sme', '은행 중소기업대출 연체율(%)', '중소기업 연체율', 'rate', '%', 2), X('land', 'land', '지가 최근 12개월 누적 변동률(%)', '땅값 12개월 변동', 'chg', '%', 2, null, l12),
+      X('uns', 'unsold', '미분양주택(호)', '미분양주택', 'stock', '호', 0, RMD.unsold[7])].filter(Boolean);
+    if (!ms.length) return null;
+    var T0 = { hhg: 'yoy', dqh: 'raw', dqs: 'raw', land: 'raw', uns: 'yoyd' };
+    return { kind: 'xs', focus: R0, popKey: popK, unitWord: '시도', colName: '시도', ms: ms, m: rk0, t: T0[rk0] || 'raw', g: 'rank' };
+  }
+  function vReg(list, keys, m0, t0, regs) { // 시도 카드: 비교 지역(전국·다른 시도 4곳까지)·지역 순위
+    if (!Q) return null; var ms = keys.map(RMk).filter(Boolean); if (!ms.length) return null;
+    var W = uWin(list.filter(Boolean)), rr = [['전국', '전국']].concat(regs.filter(function (r) { return r !== '전국'; }).map(function (r) { return [r, Q.short(r) || r]; }));
+    return { kind: 'ts', nat: 'M', u: UU(), win: W, span: Q.pkSpan(W[0], W[1], 'M'), reg: st.reg, regName: Q.short(st.reg) || st.reg, regs: rr, nat0: '전국', c0: ['전국'], popKey: popK, dedupe: [['전남광주', ['광주', '전남']]], ms: ms, m: m0, t: t0 || 'raw' };
+  }
   function econHash(tab) { if (Q) Q.hset('econ' + (tab ? '/' + tab : ''), { r: tab === 'region' || tab === 'prices' ? Q.code(st.reg) || st.reg : '', p: perEnc() === 'p60' ? '' : perEnc(), u: st.u || '' }); }
   var regInit = false, uInit = false;
   function regFromHash(raw) { // 주소의 r=(시도 코드나 이름) → 이 메뉴의 지역. 주소에 없으면 다른 메뉴에서 고른 시도를 이어 쓴다
@@ -645,7 +737,9 @@
       withQ('econ', 'c1', function () {
       // 물가와 금리
       var c1 = card(cards, '물가와 기준금리', '소비자물가 상승률(1년 전 같은 달 대비)과 한국은행 기준금리. 점선은 물가안정목표 2%입니다.', true);
-      cardQ(c1, 'econ', 'c1', { mm: spanMonths([cy, rate]), ru: [['물가 상승률', 'yoy', 'avg', '지수'], ['기준금리', 'end']], pre: ['전국'], note: '전국 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 소비자물가는 「지역 물가」에 있습니다(기준금리는 전국 단일 값)' });
+      cardQ(c1, 'econ', 'c1', { view: vNat([cy, rate], [vm('c1', '소비자물가 상승률(1년 전 대비)과 한국은행 기준금리(%)', '물가 상승률·기준금리', 'rate', 'avg', '%', 2, ESRC + ' 「소비자물가지수」(901Y009)·「한국은행 기준금리」(722Y001). 물가 상승률은 지수로 계산',
+          function () { return [{ name: '소비자물가 상승률', t: cy.t, v: cy.v, rule: 'yoy', base: cpi, br: 'avg', d: 1 }, { name: '기준금리', t: rate.t, v: rate.v, rule: 'end', d: 2 }]; }, { multi: true, tf: ['raw'] }), NM('cpi'), NM('ppi'), NM('rate')], 'c1'),
+        mm: spanMonths([cy, rate]), ru: [['물가 상승률', 'yoy', 'avg', '지수'], ['기준금리', 'end']], pre: ['전국'], note: '전국 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 소비자물가는 「지역 물가」에 있습니다(기준금리는 전국 단일 값)' });
       legend(c1, [['소비자물가 상승률', 'a'], ['기준금리', 'b']]);
       tchart(chartBox(c1), [{ name: '물가 상승률', rn: '소비자물가 상승률', t: cy.t, v: cy.v, cls: 'a', td: 1, rule: 'yoy', base: cpi, bn: '지수' }, { name: '기준금리', t: rate.t, v: rate.v, cls: 'b', step: true, td: 2, rule: 'end' }], P({ unit: '%', td: 2, ref: [{ v: 2, label: '물가안정목표 2%' }], aria: '소비자물가 상승률과 기준금리 추이' }));
       tableView(c1, ['월', '물가 상승률', '기준금리'], recentRows([cy, rate], 13, 2, '%'), true);
@@ -663,14 +757,17 @@
       withQ('econ', 'c2', function () {
       // 품목별 물가: 품목 전체(소비자물가 품목 자료)를 찾거나 분류로 골라 전체 물가와 비교
       var c2 = card(cards, '품목별 물가', '소비자물가를 이루는 품목을 이름으로 찾거나 분류를 눌러 고르면, 전체 물가와 1년 전 대비 상승률을 나란히 봅니다.', true);
-      cardQ(c2, 'econ', 'c2', { mm: spanMonths([cy]), ru: [['상승률', 'yoy', 'avg', '지수']], pre: ['전국'], note: '전국 품목 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 품목 물가는 「지역 물가」에 있습니다' });
+      var v2 = vNat([cy], [vm('c2', '소비자물가지수: 총지수와 고른 품목(2020=100)', '총지수·고른 품목', 'index', 'avg', '', 1, ESRC + ' 「소비자물가지수」(901Y009, 품목별, 2020=100)',
+          function () { var it = CI && (CI.by[st.item] || CI.by.A); return [{ name: '전체(총지수)', t: cpi.t, v: cpi.v }].concat(it && it.c !== '0' ? [{ name: it.n, t: it.t, v: it.v }] : []); }, { multi: true }),
+        NM('cpi'), NM('cpi_A'), NM('cpi_D'), NM('cpi_G'), NM('cpi_K')], 'c2', 'yoy');
+      cardQ(c2, 'econ', 'c2', { view: v2, mm: spanMonths([cy]), ru: [['상승률', 'yoy', 'avg', '지수']], pre: ['전국'], note: '전국 품목 자료입니다. ' + (st.reg && st.reg !== '전국' ? fullNm(st.reg) + ' 등 ' : '') + '시도별 품목 물가는 「지역 물가」에 있습니다' });
       var itemBox = el('div', 'ec-item'); c2.appendChild(itemBox);
       itemBox.appendChild(el('p', 'note', '품목 자료를 불러오는 중입니다.'));
       src(c2, SRC + ' 「소비자물가지수」(901Y009, 품목별, 2020=100). 상승률은 화면이 1년 전 같은 달 지수와 비교해 계산. 가중치는 소비자 지출에서 그 품목이 차지하는 몫(1,000분비)입니다.');
       csvBtn(c2, '품목별_소비자물가_한국은행', ['시점', '총지수(2020=100)', '총지수 상승률(%)', '고른 품목', '고른 품목 지수(2020=100)', '고른 품목 상승률(%)'], function () {
         return loadItems().then(function () { var it = CI.by[st.item] || CI.by['A'], iy = yoy(it); return csvRows([cpi, cy, it, iy]).map(function (r) { return r.slice(0, 3).concat([it.n], r.slice(3)); }); });
       });
-      loadItems().then(function () { withQ('econ', 'c2', function () { itemView(itemBox, cy, draw); }); }, function () { withQ('econ', 'c2', function () {
+      loadItems().then(function () { withQ('econ', 'c2', function () { itemView(itemBox, cy, draw); }); if (Q && Q.vstate('econ', 'c2')) Q.vapply(c2); }, function () { withQ('econ', 'c2', function () {
         itemBox.textContent = '';
         var CPIS = [['cpi_A', '식료품·비주류음료'], ['cpi_D', '주거·수도·전기·연료'], ['cpi_G', '교통'], ['cpi_K', '음식·숙박']].filter(function (x) { return N(x[0]); });
         chips(itemBox, CPIS, st.cpi, function (v) { st.cpi = v; draw(); }, '품목');
@@ -683,7 +780,8 @@
       // 물가 단계
       var ppy = yoy(N('ppi')), mpy = yoy(N('mpi'));
       var c3 = card(cards, '물가가 전해지는 길', '수입물가(원화 기준) → 생산자물가 → 소비자물가 순으로 1년 전 대비 상승률을 겹쳐 봅니다.');
-      cardQ(c3, 'econ', 'c3', { mm: spanMonths([N('mpi'), N('ppi'), cy]), ru: [['상승률', 'yoy', 'avg', '지수']], pre: ['전국'], note: '수입물가·생산자물가는 전국 단위로만 공표됩니다' });
+      cardQ(c3, 'econ', 'c3', { view: vNat([N('mpi'), N('ppi'), cy], [combo('c3', '수입·생산자·소비자물가지수(2020=100)', '세 단계 물가', ['mpi', 'ppi', 'cpi']), NM('mpi'), NM('ppi'), NM('cpi'), NM('xpi')], 'c3', 'yoy'),
+        mm: spanMonths([N('mpi'), N('ppi'), cy]), ru: [['상승률', 'yoy', 'avg', '지수']], pre: ['전국'], note: '수입물가·생산자물가는 전국 단위로만 공표됩니다' });
       legend(c3, [['수입물가', 'k', 1], ['생산자물가', 'b'], ['소비자물가', 'a']]);
       tchart(chartBox(c3), [{ name: '수입', rn: '수입물가 상승률', t: mpy.t, v: mpy.v, cls: 'k', dash: true, rule: 'yoy', base: N('mpi'), bn: '지수' }, { name: '생산자', rn: '생산자물가 상승률', t: ppy.t, v: ppy.v, cls: 'b', rule: 'yoy', base: N('ppi'), bn: '지수' }, { name: '소비자', rn: '소비자물가 상승률', t: cy.t, v: cy.v, cls: 'a', rule: 'yoy', base: cpi, bn: '지수' }], P({ kind: 'rate', unit: '%', td: 1, ref: [{ v: 0 }], aria: '수입·생산자·소비자 물가 상승률' }));
       src(c3, SRC + ' 「수입물가지수」(401Y015, 원화기준), 「생산자물가지수」(404Y014), 「소비자물가지수」(901Y009)');
@@ -704,7 +802,8 @@
       withQ('econ', 'c4', function () {
       // 수출입
       var c4 = card(cards, '수출과 수입', '통관 기준 월별 금액(억 달러)입니다.', true);
-      cardQ(c4, 'econ', 'c4', { mm: spanMonths([ex, im]), ru: [['수출·수입·무역수지', 'sum']], pre: ['전국'], note: '전국 통관 자료입니다. 시도별 수출 품목은 「지역통계 분석」의 수출 항목에 있습니다' });
+      cardQ(c4, 'econ', 'c4', { view: vNat([ex, im], [combo('c4', '수출과 수입(통관 기준, 억 달러)', '수출·수입', ['exp', 'imp']), NM('exp'), NM('imp'), balM()], 'c4'),
+        mm: spanMonths([ex, im]), ru: [['수출·수입·무역수지', 'sum']], pre: ['전국'], note: '전국 통관 자료입니다. 시도별 수출 품목은 「지역통계 분석」의 수출 항목에 있습니다' });
       legend(c4, [['수출', 'a'], ['수입', 'b']]);
       var exE = { t: ex.t, v: ex.v.map(function (x) { return x / 100000; }) }, imE = { t: im.t, v: im.v.map(function (x) { return x / 100000; }) };
       tchart(chartBox(c4), [{ name: '수출', t: exE.t, v: exE.v, cls: 'a', rule: 'sum' }, { name: '수입', t: imE.t, v: imE.v, cls: 'b', rule: 'sum' }], P({ unit: '억 달러', td: 0, tdy: 0, kind: 'amount', aria: '수출과 수입 금액' }));
@@ -732,7 +831,9 @@
       withQ('econ', 'c5', function () {
       // 환율
       var c5 = card(cards, '주요 통화 환율', '월평균 매매기준율. 통화마다 단위가 달라 따로 그렸습니다.', true);
-      cardQ(c5, 'econ', 'c5', { mm: spanMonths([N('fx_0000001'), N('fx_0000053'), N('fx_0000002'), N('fx_0000003')]), ru: [['환율', 'avg']], pre: ['전국'], note: NAT + '(지역 구분 없음)' });
+      cardQ(c5, 'econ', 'c5', { view: vNat([N('fx_0000001'), N('fx_0000053'), N('fx_0000002'), N('fx_0000003')], [combo('c5', '주요 통화 환율(매매기준율 월평균, 원)', '4개 통화', ['fx_0000001', 'fx_0000053', 'fx_0000002', 'fx_0000003'], { sm: true }),
+          NM('fx_0000001'), NM('fx_0000053'), NM('fx_0000002'), NM('fx_0000003')], 'c5'),
+        mm: spanMonths([N('fx_0000001'), N('fx_0000053'), N('fx_0000002'), N('fx_0000003')]), ru: [['환율', 'avg']], pre: ['전국'], note: NAT + '(지역 구분 없음)' });
       var fxg = el('div', 'ec-fx'); c5.appendChild(fxg);
       [['fx_0000001', '원/미국 달러', 1], ['fx_0000053', '원/중국 위안', 2], ['fx_0000002', '원/일본 엔(100엔)', 1], ['fx_0000003', '원/유로', 1]].forEach(function (f) {
         var s = N(f[0]); if (!s) return;
@@ -765,7 +866,8 @@
       if (CMS.length) {
         if (!st.cm) st.cm = ['cm_040101', 'cm_010102', 'cm_010103', 'cm_010101'].filter(function (k) { return N(k); });
         var c9 = card(cards, '국제 원자재 가격', '금·원유 등 국제 상품의 달러 표시 월별 가격입니다. 품목 단추를 누르면 그래프를 더하거나 뺍니다(단위는 품목마다 다름).', true);
-      cardQ(c9, 'econ', 'c9', { mm: spanMonths((st.cm || []).map(N)), ru: [['가격', 'avg']], pre: ['전국'], note: '국제 시장 가격이라 지역 구분이 없습니다' });
+      cardQ(c9, 'econ', 'c9', { view: vNat((st.cm || []).map(N), [combo('c9', '고른 원자재 국제 가격', '고른 품목', st.cm || [], { sm: true })].concat(CMS.map(NM)), 'c9'),
+        mm: spanMonths((st.cm || []).map(N)), ru: [['가격', 'avg']], pre: ['전국'], note: '국제 시장 가격이라 지역 구분이 없습니다' });
         var cg = el('div', 'ec-chips'); cg.setAttribute('role', 'group'); cg.setAttribute('aria-label', '원자재 품목');
         CMS.forEach(function (k) {
           var on = st.cm.indexOf(k) >= 0, b = el('button', 'ec-chip', cmName(k)); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -807,7 +909,8 @@
       // 주가지수(코스피·코스닥은 기준이 달라 따로 그린다)
       if (N('kospi') || N('kosdaq')) {
         var c8 = card(cards, '주가지수', '월말 종가입니다. 두 지수는 기준값이 달라 따로 그렸습니다.', true);
-      cardQ(c8, 'econ', 'c8', { mm: spanMonths([N('kospi'), N('kosdaq')]), ru: [['지수', 'end']], pre: ['전국'], note: NAT + '(지역 구분 없음)' });
+      cardQ(c8, 'econ', 'c8', { view: vNat([N('kospi'), N('kosdaq')], [combo('c8', '코스피·코스닥 지수(월말 종가)', '코스피·코스닥', ['kospi', 'kosdaq'], { sm: true }), NM('kospi'), NM('kosdaq')], 'c8'),
+        mm: spanMonths([N('kospi'), N('kosdaq')]), ru: [['지수', 'end']], pre: ['전국'], note: NAT + '(지역 구분 없음)' });
         var sx = el('div', 'ec-fx'); c8.appendChild(sx);
         [['kospi', '코스피', '1980.1.4 = 100'], ['kosdaq', '코스닥', '1996.7.1 = 1,000']].forEach(function (f) {
           var s = N(f[0]); if (!s) return;
@@ -836,7 +939,8 @@
       withQ('econ', 'c6', function () {
       // 심리
       var c6 = card(cards, '경제 심리', '100보다 크면 경기를 좋게 보는 응답이 장기 평균보다 많다는 뜻입니다.');
-      cardQ(c6, 'econ', 'c6', { mm: spanMonths([esi, cc]), ru: [['심리지수', 'avg']], pre: ['전국'], note: '경제심리지수는 전국 단위로만 공표됩니다' });
+      cardQ(c6, 'econ', 'c6', { view: vNat([esi, cc], [combo('c6', '경제심리지수와 소비자심리지수', '두 심리지수', ['esi', 'ccsi']), NM('esi'), NM('ccsi'), NM('bsi_99988')], 'c6'),
+        mm: spanMonths([esi, cc]), ru: [['심리지수', 'avg']], pre: ['전국'], note: '경제심리지수는 전국 단위로만 공표됩니다' });
       legend(c6, [['경제심리지수', 'b'], ['소비자심리지수', 'a']]);
       tchart(chartBox(c6), [{ name: '경제심리', rn: '경제심리지수', t: esi.t, v: esi.v, cls: 'b', rule: 'avg' }, { name: '소비자심리', rn: '소비자심리지수', t: cc.t, v: cc.v, cls: 'a', rule: 'avg' }], P({ td: 1, kind: 'index', ref: [{ v: 100, label: '기준 100' }], aria: '경제심리지수와 소비자심리지수' }));
       src(c6, SRC + ' 「경제심리지수」(513Y001, 순환변동치), 「소비자심리지수」(511Y002)');
@@ -850,7 +954,8 @@
       });
       withQ('econ', 'c7', function () {
       var c7 = card(cards, '기업이 본 경기(BSI)', '업황 실적 기업경기실사지수. 100보다 낮으면 "나쁘다"는 기업이 "좋다"는 기업보다 많습니다.');
-      cardQ(c7, 'econ', 'c7', { mm: spanMonths([N('bsi_C0000'), N('bsi_Y9900')]), ru: [['BSI', 'avg']], pre: ['전국'], note: '전국 자료입니다. 시도별 업황 BSI는 「지역 경기·금융」의 경기 날씨 지도에 있습니다' });
+      cardQ(c7, 'econ', 'c7', { view: vNat([N('bsi_C0000'), N('bsi_Y9900')], [combo('c7', '제조업·비제조업 업황 BSI(실적)', '제조업·비제조업', ['bsi_C0000', 'bsi_Y9900']), NM('bsi_C0000'), NM('bsi_Y9900'), NM('bsi_99988')], 'c7'),
+        mm: spanMonths([N('bsi_C0000'), N('bsi_Y9900')]), ru: [['BSI', 'avg']], pre: ['전국'], note: '전국 자료입니다. 시도별 업황 BSI는 「지역 경기·금융」의 경기 날씨 지도에 있습니다' });
       legend(c7, [['제조업', 'a'], ['비제조업', 'b']]);
       var bm = N('bsi_C0000'), bs = N('bsi_Y9900');
       tchart(chartBox(c7), [{ name: '제조업', rn: '제조업 업황 BSI', t: bm.t, v: bm.v, cls: 'a', rule: 'avg' }, { name: '비제조업', rn: '비제조업 업황 BSI', t: bs.t, v: bs.v, cls: 'b', rule: 'avg' }], P({ td: 0, tdy: 0, kind: 'index', ref: [{ v: 100, label: '기준 100' }], aria: '제조업과 비제조업 업황 BSI' }));
@@ -1025,7 +1130,8 @@
     withQ('econ-region', 'c1', function () {
     var R0 = st.reg, nm = FULL[R0] || R0;
     var c1 = card(cards, nm + ' 은행 연체율', '같은 종류 대출의 전국 연체율과 나란히 봅니다.');
-    cardQ(c1, 'econ-region', 'c1', { regs: regOpts(regs), mm: spanMonths([R('dq_hh', R0), R('dq_sme', R0), R('dq_all', R0), R('dq_hh', '전국')]), ru: [['연체율', 'end']], post: [{ dq_hh: '가계대출', dq_sme: '중소기업대출', dq_all: '원화대출금 전체' }[st.dq]] });
+    cardQ(c1, 'econ-region', 'c1', { view: vReg([R('dq_hh', R0), R('dq_sme', R0), R('dq_all', R0), R('dq_hh', '전국')], ['dq_hh', 'dq_sme', 'dq_all', 'hh_loan', 'loan', 'land', 'unsold'], st.dq, 'raw', regs),
+      regs: regOpts(regs), mm: spanMonths([R('dq_hh', R0), R('dq_sme', R0), R('dq_all', R0), R('dq_hh', '전국')]), ru: [['연체율', 'end']], post: [{ dq_hh: '가계대출', dq_sme: '중소기업대출', dq_all: '원화대출금 전체' }[st.dq]] });
     chips(c1, [['dq_hh', '가계'], ['dq_sme', '중소기업'], ['dq_all', '전체']], st.dq, function (v) { st.dq = v; show('region'); }, '대출 종류');
     legend(c1, [[nm, 'a'], ['전국', 'b']]);
     var s1 = R(st.dq, R0), s0 = R(st.dq, '전국');
@@ -1042,7 +1148,8 @@
     withQ('econ-region', 'c2', function () {
     var R0 = st.reg, nm = FULL[R0] || R0, hh = R('hh_loan', R0), hl = last(hh), hy = yoy(hh);
     var c2 = card(cards, nm + ' 가계대출 증가율', '예금은행 가계대출 잔액의 1년 전 대비 증가율입니다.');
-    cardQ(c2, 'econ-region', 'c2', { regs: regOpts(regs), mm: spanMonths([hh, R('hh_loan', '전국')]), ru: [['증가율', 'yoy', 'end', '잔액']] });
+    cardQ(c2, 'econ-region', 'c2', { view: vReg([hh, R('hh_loan', '전국')], ['hh_loan', 'loan', 'dq_hh', 'dq_sme', 'dq_all', 'land', 'unsold'], 'hh_loan', 'yoy', regs),
+      regs: regOpts(regs), mm: spanMonths([hh, R('hh_loan', '전국')]), ru: [['증가율', 'yoy', 'end', '잔액']] });
     legend(c2, [[nm, 'a'], ['전국', 'b']]);
     var g0 = yoy(R('hh_loan', '전국'));
     tchart(chartBox(c2), [{ name: nm, rn: nm + ' 가계대출 증가율', t: hy ? hy.t : [], v: hy ? hy.v : [], cls: 'a', rule: 'yoy', base: hh, br: 'end', bn: '잔액' }, { name: '전국', rn: '전국 가계대출 증가율', t: g0.t, v: g0.v, cls: 'b', rule: 'yoy', base: R('hh_loan', '전국'), br: 'end', bn: '잔액' }], P({ unit: '%', td: 1, kind: 'rate', ref: [{ v: 0 }], aria: nm + ' 가계대출 증가율' }));
@@ -1073,7 +1180,7 @@
     rows = rows.filter(function (r) { return r.t === tmax; }).sort(function (a, b) { return b.v - a.v; });
     var nat = rk[2]('전국');
     c3.appendChild(el('p', 'ec-sub-t', rk[1] + ' · ' + ym(tmax) + ' 기준'));
-    cardQ(c3, 'econ-region', 'c3', { regs: regOpts(regs), regLab: fullNm(R0) + ' 강조', post: [rk[1], ym(tmax) + ' 기준'] });
+    cardQ(c3, 'econ-region', 'c3', { view: xsReg(regs, R0, rk[0]), regs: regOpts(regs), regLab: fullNm(R0) + ' 강조', post: [rk[1], ym(tmax) + ' 기준'] });
     hbars(chartBox(c3), rows, { fmt: rk[3], name: rk[1], ref: nat && nat.t === tmax ? { v: nat.v, label: '전국' } : null, aria: '시도별 ' + rk[1] });
     src(c3, SRC + ' · 통합 전 광주·전남과 통합 뒤 전남광주가 함께 있으면 같은 시점 자료만 비교합니다.');
     (function () { // 비교 지표의 바탕 계열을 시도마다 공표 첫 달부터
@@ -1277,6 +1384,26 @@
   }
   function lvl(g, gm) { if (!g) return 'pr-0'; var k = Math.max(1, Math.min(3, Math.ceil(Math.abs(g) / gm * 3 - 1e-9))); return (g > 0 ? 'pr-a' : 'pr-b') + k; }
 
+  /* 지역 물가 보기 설정: 시도 지수(2020=100)는 시도마다 따로 받으므로, 비교·순위에 필요한 시도 자료를 받은 뒤 그린다 */
+  function PM(key) {
+    var short = key === '0' ? '소비자물가지수' : inm(key), tb = ptbl(key);
+    return vm(key, short + (key === '0' ? '(총지수, 2020=100)' : '(2020=100)'), short, 'index', 'avg', '', 2, PSRC.replace(/^자료:\s*/, '') + ' 「' + tb[1] + '」(' + tb[0] + ', 시도별)', function (c) { return vS(pser(c, key), short); },
+      { need: function (cs) { var miss = cs.filter(function (c) { return c && !PRF[c]; }); return miss.length ? Promise.all(miss.map(loadPF)) : null; } });
+  }
+  function vPr(list, keys, m0, t0, R0) {
+    if (!Q) return null; var W = uWin(list.filter(Boolean));
+    return { kind: 'ts', nat: 'M', u: UU(), win: W, span: Q.pkSpan(W[0], W[1], 'M'), reg: R0, regName: PR.sh[R0], regs: PR.regions.map(function (r) { return [r[0], r[2]]; }), nat0: 'T10', c0: ['T10'], rankRegs: sido17().map(function (r) { return r[0]; }),
+      ms: keys.filter(function (k, i) { return keys.indexOf(k) === i && (k === '0' || PR.by[k]); }).map(PM), m: m0, t: t0 || 'yoy' };
+  }
+  function xsPr(R0, mk) { // 17개 시도 지수와 1년 전 같은 달 지수(최근 공표 달)
+    var LT = PR.snap.t[0];
+    var ms = pmapOpts().map(function (x) {
+      var tb = ptbl(x[0]), m = vm(x[0], (x[0] === '0' ? '소비자물가지수(총지수, 2020=100)' : x[1] + '(2020=100)'), x[0] === '0' ? '소비자물가' : x[1], 'index', 'avg', '', 2, PSRC.replace(/^자료:\s*/, '') + ' 「' + tb[1] + '」(' + tb[0] + ', 시도별)');
+      m.rows = function () { return sido17().map(function (r) { var a = snapAt(x[0], r[0]); return a && a.v != null ? { k: r[0], name: r[2], v: a.v, pv: a.y } : null; }).filter(Boolean); };
+      m.prev = true; m.at = ym(LT); return m;
+    });
+    return { kind: 'xs', focus: R0, unitWord: '시도', colName: '시도', ms: ms, m: mk, t: 'yoy', g: 'rank' };
+  }
   function pricesView(body) {
     if (!PR) {
       body.appendChild(el('p', 'note', '지역 물가 자료를 불러오는 중입니다.'));
@@ -1373,7 +1500,7 @@
       withQ('econ-prices', 'c1', function () {
       var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0], tA = pser(R0, '0'), yA = yoy(tA);
       var c1 = card(cards, nm + ' 소비자물가 상승률', '총지수를 1년 전 같은 달과 비교한 상승률입니다. 점선은 0%입니다.', true);
-      cardQ(c1, 'econ-prices', 'c1', { regs: pregs, mm: spanMonths([tA, tN]), ru: [['상승률', 'yoy', 'avg', '지수']], post: ['소비자물가 총지수'] });
+      cardQ(c1, 'econ-prices', 'c1', { view: vPr([tA, tN], PMAP.map(function (x) { return x[0]; }), '0', 'yoy', R0), regs: pregs, mm: spanMonths([tA, tN]), ru: [['상승률', 'yoy', 'avg', '지수']], post: ['소비자물가 총지수'] });
       legend(c1, [[nm, 'a'], ['전국', 'b']]);
       tchart(chartBox(c1), [{ name: nm, rn: nm + ' 소비자물가 상승률', t: yA.t, v: yA.v, cls: 'a', rule: 'yoy', base: tA, bn: '지수' }, { name: '전국', rn: '전국 소비자물가 상승률', t: yN.t, v: yN.v, cls: 'b', rule: 'yoy', base: tN, bn: '지수' }], P({ unit: '%', td: 1, kind: 'rate', ref: [{ v: 0 }], aria: nm + '과 전국 소비자물가 상승률 추이' }));
       tableView(c1, ['월', nm + ' 상승률', '전국 상승률', nm + ' 지수'], yA.t.slice(-13).reverse().map(function (t) { var a = at(yA, t), n = at(yN, t); return [ym(t), a == null ? '–' : fmt(a, 1) + '%', n == null ? '–' : fmt(n, 1) + '%', fmt(at(tA, t), 2)]; }), true);
@@ -1393,7 +1520,7 @@
       withQ('econ-prices', 'c2', function () {
       var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0];
       var c2 = card(cards, '17개 시도 ' + (mk === '0' ? '소비자물가' : mname) + ' 상승률', ym(LT) + ', 1년 전 같은 달 대비입니다. 고른 시도는 진하게, 점선은 전국입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
-      cardQ(c2, 'econ-prices', 'c2', { regs: pregs, regLab: fullNm(st.reg) + ' 강조', post: [mk === '0' ? '소비자물가' : mname, ym(LT) + ' 기준'] });
+      cardQ(c2, 'econ-prices', 'c2', { view: xsPr(R0, mk), regs: pregs, regLab: fullNm(st.reg) + ' 강조', post: [mk === '0' ? '소비자물가' : mname, ym(LT) + ' 기준'] });
       chips(c2, pmapOpts(), mk, function (v) { st.pmap = v; keepY(function () { show('prices'); }); }, '비교할 물가');
       hbars(chartBox(c2), rows.map(function (x) { return { label: x.s, v: x.v, hi: x.c === R0, on: function () { go(x.c); } }; }), { fmt: function (v) { return sg(v, 1) + '%'; }, name: '1년 전 대비', ref: nat == null ? null : { v: nat, label: '전국' }, aria: '시도별 ' + mname + ' 상승률' });
       tableView(c2, ['시도', '1년 전 대비', '전월 대비', '지수(2020=100)'], [['전국', sg(nat, 1) + '%', sg(snapM(mk, 'T10'), 1) + '%', fmt((snapAt(mk, 'T10') || {}).v, 2)]].concat(rows.map(function (x) { return [x.s, sg(x.v, 1) + '%', sg(x.m, 1) + '%', fmt(x.x, 2)]; })));
@@ -1424,7 +1551,7 @@
       withQ('econ-prices', 'c3', function () {
       var R0 = pcode(st.reg) || 'T81', nm = PR.sh[R0];
       var c3 = card(cards, nm + ' 품목별 물가', '품목 이름으로 찾거나 분류를 눌러 고르면 ' + josa(nm, '과', '와') + ' 전국의 1년 전 대비 상승률을 나란히 보고, 17개 시도와 견줍니다.', true);
-      cardQ(c3, 'econ-prices', 'c3', { regs: pregs, mm: spanMonths([pser(R0, '0'), tN]), ru: [['상승률', 'yoy', 'avg', '지수']], post: [inm(st.pitem)] });
+      cardQ(c3, 'econ-prices', 'c3', { view: vPr([pser(R0, '0'), tN], [st.pitem, '0'].concat(PMAP.map(function (x) { return x[0]; })), st.pitem, 'yoy', R0), regs: pregs, mm: spanMonths([pser(R0, '0'), tN]), ru: [['상승률', 'yoy', 'avg', '지수']], post: [inm(st.pitem)] });
       var ib = el('div', 'ec-item'); c3.appendChild(ib);
       prItemView(ib, c3, R0, nm, draw, go);
       src(c3, PSRC + ' ' + (PR.meta.src || []).filter(function (x) { return x.tbl !== 'DT_1J22003'; }).map(function (x) { return '「' + x.name + '」(' + x.tbl + ')'; }).join('·') + ', 시도별. 상승률은 화면이 지수로 계산했습니다. 시도마다 조사하는 품목이 달라 공표 값이 없는 품목도 있습니다.');
@@ -1551,7 +1678,12 @@
     if (its.indexOf(st.gbi) < 0) st.gbi = its[0];
     var I = st.gbi, gi = B.regions.indexOf('경상북도'), avg = V[I][gi];
     var c = card(cards, '경북 22개 시군 밥상물가', '경상북도가 시군마다 조사한 주요 식료품 가격(원)입니다. 품목을 고르면 시군 순위와 경북 평균과의 차이를 봅니다. 조사 시점: 자료를 받은 달 기준(' + ym(M) + ').', true);
-    cardQ(c, 'econ-prices', 'gb', { pre: ['경상북도 22개 시군', I, ym(M) + ' 받음'], note: st.reg !== '경북' ? '경상북도 시군 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
+    var gbv = Q ? { kind: 'xs', focus: '', unitWord: '시군', colName: '시군', natName: '경북 평균', m: I, t: 'raw', g: 'rank', ms: its.map(function (it) {
+      var m = vm(it, it + ' 가격(원)', it, 'price', 'avg', '원', 0, '경상북도 「경상북도_밥상물가 정보조회」(공공데이터포털 15143783, 오픈API, ' + ym(M) + ' 받음)'), a = V[it][gi];
+      m.rows = function () { var o = []; B.regions.forEach(function (r, i) { if (r !== '경상북도' && V[it][i] != null) o.push({ k: r, name: r, v: V[it][i] }); }); return o; };
+      m.natV = a == null ? null : a; m.at = ym(M); return m;
+    }) } : null;
+    cardQ(c, 'econ-prices', 'gb', { view: gbv, pre: ['경상북도 22개 시군', I, ym(M) + ' 받음'], note: st.reg !== '경북' ? '경상북도 시군 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
     chips(c, its.map(function (i) { return [i, i]; }), I, function (v) { st.gbi = v; keepY(redraw); }, '품목');
     var rows = [];
     B.regions.forEach(function (r, i) { if (r === '경상북도') return; var v = V[I][i]; if (v != null) rows.push({ label: r, v: v }); });
@@ -1606,7 +1738,9 @@
       w.appendChild(sel); ctl.appendChild(w);
       function ser(r) { var a = H.v[I][r] || [], t = [], v = []; a.forEach(function (x, i) { if (x != null) { t.push(H.months[i]); v.push(x); } }); return { t: t, v: v }; }
       var sA = ser(S0), sG = ser('경상북도');
-      cardQ(c, 'econ-prices', 'gbh', { pre: ['경상북도 ' + S0 + '·경북 평균', I], mm: spanMonths([sA, sG]), ru: [['가격', 'avg']], note: st.reg !== '경북' ? '경상북도 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
+      var gW = Q ? uWin([sA, sG]) : null, gbhv = Q ? { kind: 'ts', nat: 'M', u: UU(), win: gW, span: Q.pkSpan(gW[0], gW[1], 'M'), reg: S0, regName: S0, regs: H.regions.map(function (r) { return [r, r === '경상북도' ? '경북 평균' : r]; }), nat0: '경상북도', natName: '경북 평균', c0: ['경상북도'],
+        ms: H.items.map(function (it) { var u2 = H.units[it]; return vm(it, it + ' 가격(원' + (u2 ? ', ' + u2[1] : '') + ')', it, 'price', 'avg', '원', 0, H.src + ', ' + ym(H.months[0]) + '~' + ym(H.months[H.months.length - 1]) + ' 공표분', function (r) { var a = H.v[it][r] || [], t = [], v = []; a.forEach(function (x, i) { if (x != null) { t.push(H.months[i]); v.push(x); } }); return t.length ? [{ name: it, t: t, v: v }] : []; }); }), m: I, t: 'raw' } : null;
+      cardQ(c, 'econ-prices', 'gbh', { view: gbhv, pre: ['경상북도 ' + S0 + '·경북 평균', I], mm: spanMonths([sA, sG]), ru: [['가격', 'avg']], note: st.reg !== '경북' ? '경상북도 밥상물가는 경상북도만 조사·공표합니다(지금 고른 지역: ' + fullNm(st.reg) + ')' : '' });
       hold.appendChild(el('p', 'ec-sub-t', I + (u ? ' · 규격 ' + u[1] : '') + ' · 원'));
       legend(hold, [[S0, 'a'], ['경북 평균', 'b']]);
       tchart(chartBox(hold), [{ name: S0, rn: S0 + ' ' + I + ' 가격', t: sA.t, v: sA.v, cls: 'a', td: 0, rule: 'avg' }, { name: '경북 평균', rn: '경북 평균 ' + I + ' 가격', t: sG.t, v: sG.v, cls: 'b', td: 0, rule: 'avg' }], P({ unit: '원', td: 0, tdy: 0, kind: 'price', aria: S0 + '과 경북 평균 ' + I + ' 가격 추이' }));
