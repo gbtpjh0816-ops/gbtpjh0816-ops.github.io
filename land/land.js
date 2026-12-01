@@ -3238,7 +3238,7 @@
   // 나란히 비교: 용도지역·공시지가·면적(브이월드), 같은 지번 최근 거래(받은 실거래), 가까운 역·학교 직선거리(생활정보)
   function favCompare(list, hold) {
     clear(hold); hold.appendChild(el('div', 'sk')); hold.appendChild(el('div', 'sk'));
-    var ROWS = ['구분', '주소', '용도지역', '지목', '면적', '개별공시지가', '같은 지번 최근 거래', '가까운 역(직선)', '가까운 학교(직선)'];
+    var ROWS = ['구분', '주소', '용도지역', '지목', '면적', '개별공시지가', '같은 지번 최근 거래', '가까운 역(직선)', '가까운 초·중·고(직선)'];
     Promise.all(list.map(function (f) {
       var o = { f: f, v: {} };
       o.v['구분'] = { parcel: '필지', site: '단지·건물', bun: '분양·임대 공고', auc: '공매 물건' }[f.k] || '';
@@ -3248,7 +3248,7 @@
         o.v['용도지역'] = [r.prposArea1Nm, r.prposArea2Nm].filter(function (v) { return v && v !== '지정되지않음'; }).join(' · ');
         o.v['지목'] = r.lndcgrCodeNm || ''; var ar = num(r.lndpclAr); if (ar != null) o.v['면적'] = fmt(ar, ar < 100 ? 1 : 0) + '㎡(' + fmt(ar / PY, 1) + '평)';
         var pc = num(r.pblntfPclnd); if (pc) o.v['개별공시지가'] = fmt(pc) + '원/㎡(' + (r.stdrYear || '') + '년)';
-      }, function () { /* 못 받으면 빈칸 */ }) : Promise.resolve();
+      }, function () { o.vwFail = true; }) : Promise.resolve();
       var dv = Promise.resolve();
       if (f.k === 'parcel' && f.bjd && f.jb && IDX && sggInfo(f.sgg)) {
         var P = { kind: 'parcel', bjd: f.bjd, sgg: f.sgg, jb: f.jb, pnu: f.pnu, addr: f.addr, dongNm: f.dong };
@@ -3262,8 +3262,8 @@
         if (!p) return; o.p = p;
         return loadPoiIndex().then(function () {
           if (PIXS !== 'ok') return;
-          var sggs = poiSggNear(p.lat, p.lng, 15, 4), pick = function (re) { return Object.keys(PIX.cats).filter(function (k) { return re.test(catInfo(k).ic); }); };
-          return Promise.all([['가까운 역(직선)', pick(/^c-(subway|rail)$/)], ['가까운 학교(직선)', pick(/^c-school$/)]].map(function (g) {
+          var sggs = poiSggNear(p.lat, p.lng, 15, 6), pick = function (ks) { return ks.filter(function (k) { return PIX.cats[k]; }); }; // 생활정보 분류 열쇠: 역=지하철·도시철도역·철도역, 학교=초·중·고등학교
+          return Promise.all([['가까운 역(직선)', pick(['subway', 'rail'])], ['가까운 초·중·고(직선)', pick(['school'])]].map(function (g) {
             return Promise.all(g[1].map(function (cat) { return poiRows(cat, sggs); })).then(function (aa) {
               var best = null, bd = 1e12; [].concat.apply([], aa).forEach(function (q) { var dd = haversine(p.lat, p.lng, q.lat, q.lng); if (dd < bd) { bd = dd; best = q; } });
               o.v[g[0]] = best && bd <= 10000 ? best.n + ' ' + distTxt(bd) : '직선 10km 안에 없음';
@@ -3276,7 +3276,7 @@
       clear(hold);
       var w = el('div', 'rgw'), t = el('table', 'rgt cmp'), thd = el('thead'), tr = el('tr'); tr.appendChild(el('th', null, '항목'));
       os.forEach(function (o) { tr.appendChild(el('th', null, o.f.name || o.f.addr)); }); thd.appendChild(tr); t.appendChild(thd);
-      var tb = el('tbody'); ROWS.forEach(function (k) { var r = el('tr'); r.appendChild(el('th', null, k)); os.forEach(function (o) { r.appendChild(el('td', null, o.v[k] || '–')); }); tb.appendChild(r); });
+      var tb = el('tbody'); ROWS.forEach(function (k) { var r = el('tr'); r.appendChild(el('th', null, k)); os.forEach(function (o) { r.appendChild(el('td', null, o.v[k] || (o.vwFail && /^(용도지역|지목|면적|개별공시지가)$/.test(k) ? '브이월드 응답 없음' : !o.f.pnu && /^(용도지역|지목|면적|개별공시지가)$/.test(k) ? '필지 번호 없음' : '–'))); }); tb.appendChild(r); });
       if (os.length >= 2 && os[0].p && os[1].p) { var r2 = el('tr'); r2.appendChild(el('th', null, '첫 곳에서 직선거리')); os.forEach(function (o, i) { r2.appendChild(el('td', null, i === 0 ? '–' : o.p ? distTxt(haversine(os[0].p.lat, os[0].p.lng, o.p.lat, o.p.lng)) : '–')); }); tb.appendChild(r2); }
       t.appendChild(tb); w.appendChild(t); hold.appendChild(w);
       var ft = el('div', 'tblfoot'); ft.appendChild(csvBtn('비교 CSV', function () { return '관심필지_비교'; }, function () { return ['항목'].concat(os.map(function (o) { return o.f.name || o.f.addr; })); }, function () { return ROWS.map(function (k) { return [k].concat(os.map(function (o) { return o.v[k] || ''; })); }); })); hold.appendChild(ft);
