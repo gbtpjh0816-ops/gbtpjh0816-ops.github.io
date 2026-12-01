@@ -351,6 +351,9 @@
     return { fill: fill };
   }
   // 「데이터 고르기」 목록(이름 목록·명단): 바꾸는 값 없이 정렬·보이기·검색·필터만. 카드 만들기 바로 앞에서 XV = LV(...)
+  function XS(o) { return Q ? { kind: 'xs', focus: o.focus || '', unitWord: o.unitWord || '업종', colName: o.colName || o.unitWord || '업종', g: 'rank', t: 'raw', s: 'd', n: o.n == null ? 15 : o.n, m: o.m || o.ms[0].k, popKey: o.popKey || null, natName: o.natName, ms: o.ms } : null; } // 「데이터 고르기」 단면(업종·품목·지역 순위)
+  function XM(k, name, type, unit, d, src, at, rows, x) { var m = { k: k, name: name, short: name.replace(/\(.*$/, ''), type: type, unit: unit, d: d, src: src, at: at, rows: rows }; for (var key in x || {}) m[key] = x[key]; return m; }
+  function XR(list, f, nm) { return function () { return list().map(function (o) { var v0 = f(o); return v0 == null || !isFinite(v0) ? null : { k: String(o.k), name: nm(o), v: v0 }; }).filter(Boolean); }; }
   function LV(name, fcols, unitWord) { return { kind: 'list', ms: [{ k: 'list', name: name }], s: '', n: 20, fcols: fcols || [], unitWord: unitWord || '곳' }; }
   function xlist(c, head, nText, rows) { if (Q && Q.vlistSet && c) Q.vlistSet(c, rows ? { head: head, nText: nText, rows: rows } : null); }
   // 직접 만든 표(thead 한 줄, 칸 합치기 없음)에도 같은 정렬 단추를 단다. nText: 왼쪽 글자 칸 수
@@ -1212,6 +1215,14 @@
     }).filter(function (i) { return i.lq != null && i.diff != null && i.size > 0; });
     var total = v(b, st.node, si, yi) || 1;
     items = items.filter(function (i) { return i.size >= total * 0.005; });
+    if (items.length >= 3) { // 업종별 입지계수·증가율 격차·연평균 증가율·규모
+      var pmn = D.unit[si] === '백만 원', pu = pmn ? '억 원' : D.unit[si], pdv = pmn ? 100 : 1, psrc = D.org + ' 「' + D.name + '」(국가통계포털 ' + D.tbl + ')', pw = yrs[w0(yrs)] + '~' + yrs[endIdx(yrs)] + '년';
+      var pl = function () { return items; }, pnm = function (o) { return kname(o.k, ds); };
+      XV = XS({ unitWord: '업종', n: 15, ms: [XM('lq', '입지계수(' + refName(ds) + ' = 1.00)', 'pt', '', 2, psrc, yrs[yi] + '년', XR(pl, function (o) { return o.lq; }, pnm)),
+        XM('diff', '연평균 증가율의 ' + refName(ds) + ' 대비 차이(%p)', 'pt', '%p', 1, psrc, pw, XR(pl, function (o) { return o.diff; }, pnm), { short: '증가율 격차' }),
+        XM('ga', '연평균 증가율(%)', 'rate', '%', 1, psrc, pw, XR(pl, function (o) { return o.ga; }, pnm)),
+        XM('size', D.series[si] + '(' + pu + ')', pmn ? 'flow' : 'stock', pu, 0, psrc, yrs[yi] + '년', XR(pl, function (o) { return o.size / pdv; }, pnm), { total: total / pdv })] });
+    }
     var c = card(grid, 'rx-port', '업종 포트폴리오', '가로 입지계수(' + yrs[yi] + '년), 세로 연평균 증가율의 ' + refName(ds) + josa(refName(ds)) + ' 차이(%p), 원 크기 ' + D.series[si] + ' · ' + kname(st.node, ds) + ' 하위 업종', true);
     if (items.length < 3) { c.appendChild(el('p', 'note', '이 단계에서는 비교할 업종이 3개보다 적어 그림을 그리지 않았습니다.')); return; }
     var wyP = yrs.slice(w0(yrs), endIdx(yrs) + 1);
@@ -1353,6 +1364,14 @@
       var x = tr.hs[h][0][ti], n = N.hs[h] ? N.hs[h][0][ti] : 0;
       return { h: h, name: tr.names[h] || h, x: x, rca: !isNat && x && n && ex && nex ? (x / ex) / (n / nex) : null, g: cagrW(tr.hs[h][0], ty), imp: tr.hs[h][1][ti] };
     }).sort(function (a, b) { return b.x - a.x; });
+    if (items.length >= 3) { // 품목별 수출액·수입액(1년 전 대비)·현시비교우위·연평균 증가율
+      var tsrc = '관세청 「시도별 품목별 수출입실적」(HS 2단위)', tat = ty[ti] + '년', tpv = ti > 0;
+      var trw = function (j) { return function () { return items.filter(function (i) { return tr.hs[i.h][j][ti] > 0; }).map(function (i) { var a = tr.hs[i.h][j]; return { k: i.h, name: i.name, v: a[ti] / 1e3, pv: tpv && a[ti - 1] != null ? a[ti - 1] / 1e3 : null }; }); }; };
+      var tlist = function () { return items.filter(function (i) { return i.x > 0; }).map(function (i) { return { k: i.h, i: i }; }); }, tnm = function (o) { return o.i.name; };
+      XV = XS({ unitWord: '품목', n: 15, ms: [XM('x', '수출액(백만 달러)', 'flow', '백만 달러', 0, tsrc, tat, trw(0), { total: ex / 1e3, prev: tpv }), XM('imp', '수입액(백만 달러)', 'flow', '백만 달러', 0, tsrc, tat, trw(1), { total: tot(tr, ti, 1) / 1e3, prev: tpv })]
+        .concat(isNat ? [] : [XM('rca', '현시비교우위(전국 = 1.00)', 'pt', '', 2, tsrc + '. 현시비교우위 = (지역 수출 가운데 품목 비중) ÷ (전국 수출 가운데 품목 비중)', tat, XR(tlist, function (o) { return o.i.rca; }, tnm))])
+        .concat([XM('g', '수출액 연평균 증가율(%)', 'rate', '%', 1, tsrc, ty[w0(ty)] + '~' + ty[ti] + '년', XR(tlist, function (o) { return o.i.g; }, tnm))]) });
+    }
     var c = card(grid, 'rx-trade', '수출 품목', '관세청 시도별 품목별 수출입실적 · HS 2단위 · ' + ty[ti] + '년 수출액 상위 15개', true);
     if (!isNat) legend(c, [['a', '전국보다 수출 비중이 큰 품목(현시비교우위 1.0 이상)'], ['m', '그 밖']]);
     var allX = items.filter(function (i) { return i.x > 0; }), ax = axis(allX.length ? allX[0].x / 1e3 : 1, 4);
@@ -1404,6 +1423,10 @@
     // 국민연금
     if (R0.nps && R0.nps.length) {
       if (R0.nps.some(function (p) { return p.file; })) XV = LV('가입자 10명 이상 법인', ['업종']);
+      else if ((R0.nps[0].ind || []).length >= 3) { // 업종별 가입자·사업장(업종 미상 제외)
+        var np0 = R0.nps[0], nym = (IDX.nps.ym || '').replace('-', '년 ') + '월', nsrc = '국민연금공단 「국민연금 가입 사업장 내역」 ' + nym, nind = function () { return (np0.ind || []).filter(function (x) { return x[0] !== '업종 미상'; }).map(function (x) { return { k: x[0], x: x }; }); }, nnm = function (o) { return o.x[0].replace(/\s+/g, ' '); };
+        XV = XS({ unitWord: '업종', n: 12, ms: [XM('emp', '국민연금 가입자 수(명)', 'stock', '명', 0, nsrc, nym, XR(nind, function (o) { return o.x[1]; }, nnm), { total: np0.emp }), XM('n', '국민연금 가입 사업장 수(곳)', 'stock', '곳', 0, nsrc, nym, XR(nind, function (o) { return o.x[2]; }, nnm), { total: np0.n })] });
+      }
       var c = card(grid, 'rx-firms', '국민연금 가입 사업장', (IDX.nps.ym || '').replace('-', '년 ') + '월 · 가입자 3명 이상 법인, 10명 이상 개인사업장', true);
       rmeta(c, '가입자 3명 이상 법인과 10명 이상 개인사업장의 국민연금 가입자 기준으로 실제 종사자 수와 다를 수 있음, 사업장 단위 신고라 다른 지역 근무 인력이 본사 소재지에 집계될 수 있음, 업종 옆 ※는 원자료 업종코드가 실제 주된 사업과 달라 보정한 업종', '국민연금공단 「국민연금 가입 사업장 내역」 ' + (IDX.nps.ym || '').replace('-', '년 ') + '월', +(IDX.nps.ym || '0').slice(0, 4));
       var parts = R0.nps, cur = 0;
@@ -1501,6 +1524,7 @@
       csvButton(f2, fullName(r) + '_상장기업', ['회사명', '종목코드', '시장', '업종코드', '업종', '설립연도', '홈페이지'], function () { return rows2.map(function (x) { return [x[0], x[1], x[2], kcode(x[3]), KSIC[x[3]] || '', x[4], x[5]]; }); });
       src(f2, '자료: 금융감독원 전자공시시스템(DART) 오픈API 기업개황. 유가증권·코스닥·코넥스 상장사의 본사 주소로 지역을 나눴습니다.');
     } else if (R0.listed_by_sido) {
+      XV = XS({ unitWord: '시도', n: 0, popKey: xPop, ms: [XM('n', '상장기업 수(곳)', 'stock', '곳', 0, '금융감독원 전자공시시스템(DART) 기업개황(본사 주소 기준)', '2026년 11월', XR(function () { return Object.keys(R0.listed_by_sido).filter(function (k) { return BY[k]; }).map(function (k) { return { k: k }; }); }, function (o) { return R0.listed_by_sido[o.k]; }, function (o) { return BY[o.k].short || BY[o.k].name; }), { pc: 1e6, pcl: '인구 100만 명당', pcu: '곳', pcd: 1, y: 2026 })] });
       var c3 = card(grid, 'rx-listed', '시도별 상장기업 수', '본사 주소 기준 · 금융감독원 전자공시(DART)', true);
       rmeta(c3, '유가증권·코스닥·코넥스 상장사의 본사 주소 기준', '금융감독원 전자공시시스템(DART) 기업개황 2026년 11월', 2026);
       var arr = Object.keys(R0.listed_by_sido).map(function (k) { return [k, R0.listed_by_sido[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
@@ -1520,6 +1544,8 @@
     // 등록공장
     if (R0.factory) {
       if (R0.factory.file) XV = LV('법인 공장', ['산업단지']);
+      else if (Object.keys(R0.factory.sub || {}).length >= 3) { var F0 = R0.factory;
+        XV = XS({ unitWord: r.level === 0 ? '시도' : '시군구', n: 20, popKey: xPop, ms: [XM('n', '등록공장 수(곳)', 'stock', '곳', 0, '한국산업단지공단 「전국등록공장현황」', '2024년 12월 말', XR(function () { return Object.keys(F0.sub).filter(function (k) { return BY[k]; }).map(function (k) { return { k: k }; }); }, function (o) { return F0.sub[o.k]; }, function (o) { return BY[o.k].name; }), { total: F0.n, pc: 1e4, pcu: '곳', pcd: 1, y: 2024 })] }); }
       var F = R0.factory, c4 = card(grid, 'rx-factory', '등록공장 ' + fmt(F.n) + '곳', '한국산업단지공단 팩토리온 · 2024년 12월 말 등록 기준', true);
       rmeta(c4, (r.level === 0 ? '시도별' : '시군구별') + ' 등록공장 수' + (Object.keys(F.sub || {}).length > 20 ? ' 상위 20곳' : '') + ', 공장 등록을 한 제조시설 기준', '한국산업단지공단 「전국등록공장현황」 2024년 12월 말', 2024);
       var mini = el('div', 'stats rx-mini');
@@ -1604,6 +1630,16 @@
     var yrs = FILES[st.rid].years[ds], si = st.si, yi = lastYi(b, yrs, si), i0 = w0(yrs);
     var y0 = yrs[i0], y1 = yrs[yi];
     var kids = listCodes(b);
+    if (kids.length >= 3) { // 업종별 규모·입지계수·점유율·증가율·변이할당(지역할당·산업구조 효과)
+      var kmn = D.unit[si] === '백만 원', ku = kmn ? '억 원' : D.unit[si], kdv = kmn ? 100 : 1, ksrc = D.org + ' 「' + D.name + '」(국가통계포털 ' + D.tbl + ')' + (kmn ? '. 백만 원을 억 원으로 나눠 적음' : ''), kat = y1 + '년', kw = y0 + '~' + y1 + '년';
+      var kl = function () { return (typeof rows === 'undefined' || !rows ? [] : rows); }, knm = function (o) { return kname(o.k, ds); };
+      XV = XS({ unitWord: '업종', n: 15, ms: [XM('e', D.series[si] + '(' + ku + ')', kmn ? 'flow' : 'stock', ku, 0, ksrc, kat, XR(kl, function (o) { return o.e1 == null ? null : o.e1 / kdv; }, knm), { total: (v(b, st.node, si, yi) || 0) / kdv || null }),
+        XM('lq', '입지계수(' + refName(ds) + ' = 1.00)', 'pt', '', 2, ksrc + '. 입지계수 = (지역 안 업종 비중) ÷ (' + refName(ds) + ' 비중)', kat, XR(kl, function (o) { return o.lq1; }, knm)),
+        XM('sh', refName(ds) + ' 같은 업종 가운데 비중(%)', 'rate', '%', 1, ksrc, kat, XR(kl, function (o) { return o.share; }, knm), { short: refName(ds) + ' 점유율' }),
+        XM('gr', '연평균 증가율(%)', 'rate', '%', 1, ksrc, kw, XR(kl, function (o) { return o.gr; }, knm)),
+        XM('rs', '지역할당효과(' + D.unit[si] + ')', 'chg', D.unit[si], 0, ksrc + '. 변이할당분석: 같은 업종의 ' + refName(ds) + ' 증감률과 견준 몫', kw, XR(kl, function (o) { return o.si ? o.si.rs : null; }, knm)),
+        XM('im', '산업구조효과(' + D.unit[si] + ')', 'chg', D.unit[si], 0, ksrc + '. 변이할당분석: 업종 구성 덕분에 늘거나 준 몫', kw, XR(kl, function (o) { return o.si ? o.si.im : null; }, knm))] });
+    }
     var c = card(grid, 'rx-kpi', '분석지표: ' + kname(st.node, ds), D.series[si] + ' 기준 · 입지계수·점유율 ' + y1 + '년 · 변이할당과 증가율 ' + y0 + '~' + y1 + '년 · ' + refName(ds) + josa(refName(ds)) + ' 비교', true);
     if (!kids.length) { c.appendChild(el('p', 'note', '아래 단계 업종이 없어 지표를 계산하지 않았습니다.')); return; }
     var E0 = v(rb, '0', si, i0), E1 = v(rb, '0', si, yi), G = E0 && E1 ? E1 / E0 - 1 : null;
@@ -2122,6 +2158,33 @@
       ['1인당 부가가치', function (b) { var a = val(b, 'C', 3, last), e = val(b, 'C', 1, last); return a != null && e ? a / e : null; }, function (x) { return fmt(x) + '백만 원'; }]);
     metrics.push(['국민연금 가입자(' + (IDX.nps.ym || '') + ')', function (b, id) { var n = FILES[id].nps; return n ? n.reduce(function (t, z) { return t + z.emp; }, 0) : null; }, function (x) { return fmt(x) + '명'; }]);
     metrics.push(['등록공장', function (b, id) { var f = FILES[id].factory; return f ? f.n : null; }, function (x) { return fmt(x) + '곳'; }]);
+    if (Q) (function () { // 데이터 고르기: 고른 지역들을 핵심지표 하나로 줄 세우기(인구 1만 명당 포함)
+      var cc = hold.closest ? hold.closest('.chart-card') : null; if (!cc) return;
+      var dq = (cc.getAttribute('data-q') || ('vs-' + (st.vs || 'rx') + ':rx-cmp')).split(':'), at0 = yrs[last] + '년', csrc = D.org + ' 「' + D.name + '」(국가통계포털 ' + D.tbl + ')';
+      var meta = function (t) {
+        if (/^종사자수/.test(t)) return ['stock', '명', 0, at0, csrc, { pc: 1e4, pcu: '명', pcd: 1, y: yrs[last] }];
+        if (/연평균 증가율/.test(t)) return ['rate', '%', 1, yrs[i0] + '~' + yrs[last] + '년', csrc];
+        if (/비중/.test(t)) return ['rate', '%', 1, at0, csrc];
+        if (/입지계수/.test(t)) return ['pt', '', 2, at0, csrc + '. 입지계수는 전국 = 1.00'];
+        if (/^출하액/.test(t)) return ['flow', '억 원', 0, at0, csrc + '. 백만 원을 억 원으로 나눠 적음', { div: 100, pc: 1e4, pcu: '억 원', pcd: 2, y: yrs[last] }];
+        if (/1인당 부가가치/.test(t)) return ['price', '백만 원', 0, at0, csrc];
+        if (/^국민연금/.test(t)) return ['stock', '명', 0, (IDX.nps.ym || '').replace('-', '년 ') + '월', '국민연금공단 「국민연금 가입 사업장 내역」', { pc: 1e4, pcu: '명', pcd: 1, y: +(IDX.nps.ym || '0').slice(0, 4) }];
+        if (/^등록공장/.test(t)) return ['stock', '곳', 0, '2024년 12월 말', '한국산업단지공단 「전국등록공장현황」', { pc: 1e4, pcu: '곳', pcd: 2, y: 2024 }];
+        return null;
+      };
+      var ms = [];
+      metrics.forEach(function (mt, j) {
+        var M = meta(mt[0]); if (!M) return;
+        var dv = M[5] && M[5].div || 1, rows = function () { return ids.map(function (id, i) { var x = mt[1](bl[i], id); return x == null || !isFinite(x) ? null : { k: id, name: names[i], v: x / dv }; }).filter(Boolean); };
+        if (rows().length < 2) return;
+        var x = { short: mt[0].replace(/\(.*$/, ''), sum: false }; if (M[5]) for (var kk in M[5]) if (kk !== 'div') x[kk] = M[5][kk];
+        ms.push(XM('m' + j, mt[0].replace(/\(.*$/, '') + (M[1] ? '(' + M[1] + ')' : ''), M[0], M[1], M[2], M[4], M[3], rows, x));
+      });
+      if (!ms.length) return;
+      cc.__xv = { kind: 'xs', focus: ids[0], unitWord: '지역', colName: '지역', g: 'rank', t: 'raw', s: 'd', n: 0, m: ms[0].k, popKey: xPop, ms: ms }; // 화면이 띠를 다시 달아도 같은 설명
+      if (!cc.querySelector(':scope > .card-top')) { var top = el('div', 'card-top'); top.appendChild(el('h4', null, '고른 지역 핵심지표 비교')); cc.insertBefore(top, cc.firstChild); }
+      Q.card(cc, { key: dq[0], id: dq.slice(1).join(':'), title: (cc.querySelector('h4') || {}).textContent, label: names.join('·'), fields: [], view: cc.__xv });
+    })();
     var grid = el('div', 'cmp-grid'); hold.appendChild(grid);
     var rowsCsv = [];
     metrics.forEach(function (mt) {
