@@ -1,0 +1,20 @@
+{
+ "checked_at": "2026-12-01T17:35+09:00",
+ "cells": 749988,
+ "by": {
+  "est": 146966,
+  "mmc": 238376,
+  "gbs": 59248,
+  "moel": 172180,
+  "trade": 84144,
+  "esh": 49074
+ },
+ "mismatch": 0,
+ "null_mismatch": 0,
+ "missing": {},
+ "known_skip": {
+  "gbs:name:군위군": 1932
+ },
+ "examples": {},
+ "ok": true
+}

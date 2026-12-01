@@ -6468,6 +6468,13 @@
     ensure();
   }
 
+  function eul(w) { var c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); }
+  function regNote(t) { // 지역 분석 화면 맨 위 안내(주소의 지역 코드를 찾지 못했을 때)
+    var v = document.getElementById('analysis'); if (!v) return;
+    var o = v.querySelector(':scope > .reg-note'); if (o) o.remove();
+    if (!t) return;
+    var p = document.createElement('p'); p.className = 'fresh-warn reg-note'; p.setAttribute('role', 'status'); p.textContent = t; v.insertBefore(p, v.firstChild);
+  }
   var GBX = window.GBX = {
     pageReport: pageReport,
     reportButton: reportButton,
@@ -6476,6 +6483,7 @@
       boot().then(function () {
         autoReportBar();
         var parts = (param || '').split('/'), id = parts[0];
+        regNote('');
         document.documentElement.setAttribute('data-rx', id === 'theme' || id === 'pop' ? 'theme' : '');
         if (id === 'cx') { st.vs = null; renderCx(parts[1] || '0'); return; }
         if (id === 'smart') { st.vs = null; renderSmart(parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : ''); syncPicker(BY[SM.regs[0]] || BY['00']); if (Q) Q.say('rx'); return; }
@@ -6495,7 +6503,11 @@
           return pick.then(function (ids) { syncPicker(BY[ids[0]]); renderVs(kind, ids); var sg = $('#rx-sgg'); if (sg && kind === 'sido') sg.disabled = true; if (Q) Q.say('rx'); });
         }
         st.vs = null;
-        if (!BY[id]) id = st.rid || '00';
+        if (!BY[id]) { // 주소에 없는 지역 코드: 법정 시도 코드(행정표준코드)면 같은 시도로, 아니면 지금 지역(처음이면 전국)으로 보여 주고 알린다
+          var ask = id, LAW = { '27': '22', '28': '23', '30': '25', '41': '31', '42': '32', '51': '32', '43': '33', '44': '34', '45': '35', '52': '35', '46': '36', '47': '37', '48': '38', '50': '39' };
+          id = LAW[ask] && BY[LAW[ask]] ? LAW[ask] : (st.rid || '00');
+          if (ask) regNote(LAW[ask] && BY[LAW[ask]] ? '주소에 적힌 지역 코드: ' + ask + ' — 법정 시도 코드여서 이 사이트 코드로 바꿔 ' + eul(BY[id].name) + ' 보여 드립니다.' : '주소에 적힌 지역 코드: ' + ask + ' — 찾지 못해 ' + eul(BY[id].name) + ' 보여 드립니다. 위쪽 지역 고르기나 「찾기」로 지역을 골라 주세요.');
+        }
         var cq = parts.filter(function (x) { return x.indexOf('c=') === 0; })[0];
         var yq = parts.filter(function (x) { return /^y=\d{4}-\d{4}$/.test(x); })[0]; // 주소의 분석 기간
         if (yq) { var ya = +yq.slice(2, 6), yb = +yq.slice(7, 11); if (ya > yb) { var yt = ya; ya = yb; yb = yt; } st.y0 = ya; st.y1 = yb; st.span = Math.max(1, yb - ya); }

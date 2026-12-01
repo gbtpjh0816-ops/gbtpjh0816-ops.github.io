@@ -758,6 +758,15 @@
           (late.length ? '늦어진 작업 ' + late.length + '개(' + late.map(function (x) { return x.name; }).join(', ') + ') — 관리자에게 알림이 갔습니다.' : '모두 정해진 주기 안에 받았습니다.');
         if (!p2.parentNode) pv.parentNode.insertBefore(p2, pv.nextSibling);
       }).catch(function () {});
+      // 원자료 전수 대조 결과(tools/check/raw_vs_site.py, 매일 아침 해설 검증과 함께)
+      fetch('data/check/raw_check.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+        var pv = $('#src-verify'); if (!pv || !c || !c.cells) return;
+        var p3 = $('#src-raw') || el('p', 'src-note'); p3.id = 'src-raw';
+        var bad = (c.mismatch || 0) + (c.null_mismatch || 0);
+        p3.textContent = '원자료 전수 대조(매일 아침): 마지막 대조 ' + String(c.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 기관 원자료 ' + fmt(c.cells) + '칸과 사이트 자료를 칸마다 맞춰 본 결과 ' +
+          (bad ? '다른 칸 ' + fmt(bad) + '개 — 관리자에게 알림이 갔습니다.' : '모두 같습니다(비공개 칸 처리 포함).');
+        var after = $('#src-fresh') || pv; after.parentNode.insertBefore(p3, after.nextSibling);
+      }).catch(function () {});
       var cy = $('#src-cycle tbody');
       if (cy && m.updates) {
         cy.textContent = '';
@@ -1666,7 +1675,12 @@
     function vrread(items, o) { // 순위: 상위 3곳·가장 낮은 곳, 고른 지역 순위
       var J = window.GBR, out = []; if (!J) return out;
       var d = o.d, u = o.unit, it = items.filter(function (x) { return x.v != null && isFinite(x.v); });
-      if (it.length < 3) return out;
+      if (it.length < 3) { // 값이 있는 곳이 두 곳 이하: 순위 대신 있는 곳을 그대로 적는다
+        var w = o.item ? '개' : '곳', s2 = it.slice().sort(function (a, b) { return urd(b.v, d) - urd(a.v, d); });
+        out.push(it.length ? o.lab + ' 기준 ' + o.what + ' 값이 있는 ' + (o.item ? '항목' : '곳') + '은 ' + s2.map(function (x) { return x.name + '(' + ufmt(x.v, d) + u + ')'; }).join(', ') + ' ' + (it.length === 1 ? '한 ' : '두 ') + w + '뿐'
+          : o.lab + ' 기준 ' + o.what + ' 값이 있는 ' + (o.item ? '항목' : '곳') + '이 없음(공표하지 않았거나 없음)');
+        return out;
+      }
       var srt = it.slice().sort(function (a, b) { return urd(b.v, d) - urd(a.v, d); }), k = Math.min(3, srt.length - 1);
       out.push(o.lab + ' 기준 ' + o.what + ' 상위는 ' + srt.slice(0, k).map(function (x) { return x.name + '(' + ufmt(x.v, d) + u + ')'; }).join(', ') + (o.item ? ', 가장 낮은 것은 ' : ', 가장 낮은 곳은 ') + srt[srt.length - 1].name + '(' + ufmt(srt[srt.length - 1].v, d) + u + ')');
       var me = srt.filter(function (x) { return String(x.k) === String(o.focus); })[0];

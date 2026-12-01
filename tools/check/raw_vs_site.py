@@ -191,3 +191,19 @@ for k in ('checked', 'mismatch', 'null_mismatch', 'missing_in_site'):
     print(k, dict(res[k]))
 for k, v in res['examples'].items():
     print(' ', k, v[:4])
+# 매일 자동 검증(.github/workflows/verify-readings.yml)용 요약 → data/check/raw_check.json(자료 출처 화면에 표시)
+# 군위군(2023년 7월 대구 편입)의 경상북도 사업체조사 줄은 경북 자료 화면에 일부러 넣지 않으므로 '알려진 제외'로 센다.
+KNOWN = {'gbs:name:군위군'}
+odd = {k: v for k, v in res['missing_in_site'].items() if k not in KNOWN}
+from datetime import datetime, timezone, timedelta
+summ = {'checked_at': datetime.now(timezone(timedelta(hours=9))).isoformat(timespec='minutes'),
+        'cells': sum(res['checked'].values()), 'by': dict(res['checked']),
+        'mismatch': sum(res['mismatch'].values()), 'null_mismatch': sum(res['null_mismatch'].values()),
+        'missing': odd, 'known_skip': {k: v for k, v in res['missing_in_site'].items() if k in KNOWN},
+        'examples': {k: v[:6] for k, v in res['examples'].items()}}
+summ['ok'] = not (summ['mismatch'] or summ['null_mismatch'] or odd)
+os.makedirs(os.path.join(ROOT, 'data', 'check'), exist_ok=True)
+json.dump(summ, open(os.path.join(ROOT, 'data', 'check', 'raw_check.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('원자료 대조', summ['cells'], '칸 · 다름', summ['mismatch'], '· 비공개 처리 다름', summ['null_mismatch'], '· 빠짐', sum(odd.values()))
+if not summ['ok']:
+    raise SystemExit(1)

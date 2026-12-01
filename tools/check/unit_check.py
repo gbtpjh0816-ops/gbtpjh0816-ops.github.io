@@ -407,9 +407,14 @@ def _share(lines):
 
 def _rank_lines(items, o):
     it = [x for x in items if x["v"] is not None and math.isfinite(x["v"])]
-    if len(it) < 3:
-        return []
     d, u = o["d"], o["unit"]
+    if len(it) < 3:  # 두 곳 이하: 있는 곳을 그대로(사이트 vrread와 같은 규칙)
+        w, nm = ("개", "항목") if o.get("item") else ("곳", "곳")
+        if not it:
+            return [o["lab"] + " 기준 " + o["what"] + " 값이 있는 " + nm + ("이" if nm == "항목" else "이") + " 없음(공표하지 않았거나 없음)"]
+        s2 = sorted(it, key=lambda x: -urd(x["v"], d))
+        return [o["lab"] + " 기준 " + o["what"] + " 값이 있는 " + nm + "은 " + ", ".join(x["name"] + "(" + fmt(x["v"], d) + u + ")" for x in s2)
+                + " " + ("한 " if len(it) == 1 else "두 ") + w + "뿐"]
     srt = sorted(it, key=lambda x: -urd(x["v"], d))
     k = min(3, len(srt) - 1)
     out = [o["lab"] + " 기준 " + o["what"] + " 상위는 " + ", ".join(x["name"] + "(" + fmt(x["v"], d) + u + ")" for x in srt[:k])

@@ -64,6 +64,11 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 2
           python -u tools/check/verify_readings.py
+      # 원자료(data/raw) ↔ 사이트 지역 자료(data/region/r) 전수 대조: 값·비공개 처리가 하나라도 다르면 실패(관리자 메일·이슈)
+      - name: 원자료와 사이트 자료 전수 대조
+        id: raw
+        if: always()
+        run: python -u tools/check/raw_vs_site.py
       # 예비 사이트(Cloudflare Pages)는 stable 가지를 보여 준다: 검증을 통과한 판본만 stable 로 넘긴다.
       # 본 사이트에 문제가 생겨도 예비 사이트는 마지막으로 통과한 판본을 그대로 보여 준다.
       - name: 검증 통과 판본을 예비 사이트(stable)로 넘기기
@@ -112,3 +117,17 @@ jobs:
           PY
           n=$(gh issue list --state open --search "그래프 해설 자동 검증 실패 in:title" --json number -q '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/body.md; else gh issue create --title "그래프 해설 자동 검증 실패" --body-file /tmp/body.md; fi
+      - name: 원자료 대조가 틀리면 이슈로 알림
+        if: failure() && steps.raw.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY' > /tmp/raw.md
+          import json
+          d = json.load(open("data/check/raw_check.json", encoding="utf-8"))
+          print("원자료 전수 대조(%s)에서 사이트 자료와 다른 칸이 나왔습니다. 값 다름 %d칸, 비공개 처리 다름 %d칸, 사이트에 없는 줄 %s.\n" % (d["checked_at"], d["mismatch"], d["null_mismatch"], d["missing"] or "없음"))
+          for k, v in d["examples"].items():
+              print("- %s: %s" % (k, v[:4]))
+          PY
+          n=$(gh issue list --state open --search "원자료 대조 실패 in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/raw.md; else gh issue create --title "원자료 대조 실패" --body-file /tmp/raw.md; fi

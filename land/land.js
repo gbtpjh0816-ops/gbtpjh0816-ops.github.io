@@ -242,7 +242,8 @@
   var PER = [['1m', 1, '최근 1개월'], ['3m', 3, '최근 3개월'], ['6m', 6, '최근 6개월'], ['1y', 12, '최근 1년'], ['3y', 36, '최근 3년'], ['5y', 60, '최근 5년'], ['10y', 120, '최근 10년'], ['all', 0, '전체']];
   var PERBY = {}; PER.forEach(function (x) { PERBY[x[0]] = x; });
   function perKey(v) { if (/^(1m|3m|6m|1y|3y|5y|10y|all)$/.test(v)) return v; var o = { 1: '1y', 3: '3y', 5: '5y', 0: 'all' }; return o[v] || '1y'; } // 예전 저장값(1·3·5·0년)도 받음(상태를 만들 때 먼저 불리므로 표 없이)
-  function firstYm() { var f = 0; activeTypes().forEach(function (t) { var x = IDX && IDX.types[t] && +String(IDX.types[t].first || '').slice(0, 6); if (x && (!f || x < f)) f = x; }); return f || 200601; }
+  function firstYm() { var f = 0; activeTypes().forEach(function (t) { var x = IDX && IDX.types[t] && +String(IDX.types[t].geo_from || IDX.types[t].first || '').slice(0, 6); if (x && (!f || x < f)) f = x; }); return f || 200601; } // 지도 파일에 담긴 첫 달(저장 용량 한도로 자른 달 geo_from이 있으면 그 달)
+  function mapCut() { var c = 0; activeTypes().forEach(function (t) { var o = IDX && IDX.types[t]; if (o && o.geo_from && String(o.geo_from) > String(o.first || '')) c = Math.max(c, +String(o.geo_from).slice(0, 6)); }); return c; } // 0이면 자르지 않음
   function perRange() { // [시작 달, 끝 달](yyyymm)
     var last = lastYm() || 202611, first = Math.min(firstYm(), last);
     if (st.per === 'custom' && st.pa && st.pb) { var a = Math.min(st.pa, st.pb), b = Math.max(st.pa, st.pb); return [Math.max(first, Math.min(a, last)), Math.max(first, Math.min(b, last))]; }
@@ -250,8 +251,9 @@
     return [q[1] ? Math.max(first, addMonths(last, -q[1] + 1)) : first, last];
   }
   function ymD(ym) { var t = String(ym); return t.slice(0, 4) + '.' + t.slice(4, 6); }
-  function perTxt() { var r = perRange(); if (st.per === 'custom') return ymD(r[0]) + '~' + ymD(r[1]); var q = PERBY[st.per] || PERBY['1y']; return q[0] === 'all' ? '전체 기간 ' + ymD(r[0]) + '~' : q[2]; }
-  function perChip() { var r = perRange(); return st.per === 'custom' ? ymD(r[0]) + '~' + ymD(r[1]) : st.per === 'all' ? '전체(' + String(r[0]).slice(0, 4) + '년~)' : (PERBY[st.per] || PERBY['1y'])[2]; }
+  function perShort() { var q = PERBY[st.per]; if (!q || !q[1]) return false; var r = perRange(); return addMonths(r[1], -q[1] + 1) < r[0]; } // 고른 기간이 지도에 담긴 기간보다 긴가
+  function perTxt() { var r = perRange(); if (st.per === 'custom' || perShort()) return ymD(r[0]) + '~' + ymD(r[1]); var q = PERBY[st.per] || PERBY['1y']; return q[0] === 'all' ? '전체 기간 ' + ymD(r[0]) + '~' : q[2]; }
+  function perChip() { var r = perRange(); return st.per === 'custom' || perShort() ? ymD(r[0]) + '~' + ymD(r[1]) : st.per === 'all' ? '전체(' + String(r[0]).slice(0, 4) + '년~)' : (PERBY[st.per] || PERBY['1y'])[2]; }
   function cutoff() { return perRange()[0] * 100 + 1; }
   function cutEnd() { return perRange()[1] * 100 + 31; }
   function perTok() { if (st.per === 'custom') { var r = perRange(); return r[0] + '-' + r[1]; } return st.per; }
@@ -1454,8 +1456,9 @@
     // 지번 일부 공개(예: 3**)의 별표 두 개가 '굵은 글씨' 표시로 읽히지 않게 별표 사이에 폭 없는 빈칸
     var nmOf = function (x) { var s0 = x[0]; return ((all && s0.name ? TSHORT[s0.t] + ' ' : '') + siteTitle(s0)).replace(/\*/g, '*\u200b'); };
     if (hi && lo && n > 1) lines.push('가장 높은 거래는 ' + nmOf(hi) + ' ' + areaTxt(areaOf(hi[0], hi[2]), hi[0].t) + ' ' + man(hi[1]) + '(' + ymdL(hi[2][hi[0].C.ymd]) + '), 가장 낮은 거래는 ' + nmOf(lo) + ' ' + areaTxt(areaOf(lo[0], lo[2]), lo[0].t) + ' ' + man(lo[1]) + '(' + ymdL(lo[2][lo[0].C.ymd]) + ')');
-    var m1 = median(a1), m0 = median(a0);
-    if (all) {
+    var m1 = median(a1), m0 = median(a0), noPrev = y0 < firstYm() * 100 + 1;
+    if (noPrev) lines.push('지도에는 ' + ymD(firstYm()) + '부터의 거래만 담겨 있어 1년 전과는 견주지 않음(전체 기간 비교는 ‘실거래 분석’ 화면)');
+    else if (all) {
       if (c1 >= 10 && c0 >= 10) { var pcn = (c1 / c0 - 1) * 100; lines.push('최근 12개월(' + ymL(addMonths(pe, -11)) + '~' + ymL(pe) + ') 거래 ' + fmt(c1) + '건은 그 앞 12개월(' + fmt(c0) + '건)' + (rnd(pcn, 1) === 0 ? '과 같은 수준' : '보다 ' + fmt(Math.abs(pcn), 1) + '% ' + (pcn > 0 ? '많음' : '적음')) + '(거래 수 비교, 면적·가격 거름 반영)'); }
       else if (c1 || c0) lines.push('1년 전과 견주기에는 거래가 적음(최근 12개월 ' + fmt(c1) + '건, 그 앞 12개월 ' + fmt(c0) + '건, 각 10건 이상일 때 비교)');
     } else if (a1.length >= 10 && a0.length >= 10 && m0) {
@@ -1688,13 +1691,14 @@
     var C = s.C, ok = rows.filter(function (r) { return !r[C.cancel]; }), lines = [];
     if (!ok.length) return ['해제되지 않은 거래가 없음'];
     var first = ok[ok.length - 1], last = ok[0];
-    lines.push('거래 **' + fmt(ok.length) + '건**' + (rows.length > ok.length ? '(해제 ' + fmt(rows.length - ok.length) + '건 제외)' : '') + ', 첫 거래 ' + ymdL(first[C.ymd]) + ', 최근 거래 ' + ymdL(last[C.ymd]));
+    lines.push('거래 **' + fmt(ok.length) + '건**' + (rows.length > ok.length ? '(해제 ' + fmt(rows.length - ok.length) + '건 제외)' : '') + ', ' + (mapCut() ? '지도 자료(' + ymD(firstYm()) + '~) 안 첫 거래 ' : '첫 거래 ') + ymdL(first[C.ymd]) + ', 최근 거래 ' + ymdL(last[C.ymd]));
     lines.push('최근 거래는 ' + areaTxt(areaOf(s, last), s.t) + (C.floor != null && last[C.floor] != null ? ' ' + last[C.floor] + '층' : '') + ' **' + priceTxt(s, last) + '**');
     var hi = ok[0], lo = ok[0]; ok.forEach(function (r) { if (priceOf(s, r) > priceOf(s, hi)) hi = r; if (priceOf(s, r) < priceOf(s, lo)) lo = r; });
     if (ok.length > 1) lines.push('가장 높은 거래 ' + man(priceOf(s, hi)) + '(' + ymdL(hi[C.ymd]) + ', ' + areaTxt(areaOf(s, hi), s.t) + '), 가장 낮은 거래 ' + man(priceOf(s, lo)) + '(' + ymdL(lo[C.ymd]) + ', ' + areaTxt(areaOf(s, lo), s.t) + ')');
     var y1 = addMonths(lastYm(), -11) * 100 + 1, y0 = addMonths(lastYm(), -23) * 100 + 1;
     var p1 = ok.filter(function (r) { return r[C.ymd] >= y1; }).map(function (r) { return priceOf(s, r); }), p0 = ok.filter(function (r) { return r[C.ymd] >= y0 && r[C.ymd] < y1; }).map(function (r) { return priceOf(s, r); });
-    if (p1.length >= 3 && p0.length >= 3) {
+    if (y0 < firstYm() * 100 + 1) lines.push('지도에는 ' + ymD(firstYm()) + '부터의 거래만 담겨 있어 1년 전과는 견주지 않음');
+    else if (p1.length >= 3 && p0.length >= 3) {
       var m1 = median(p1), m0 = median(p0), pc = (m1 / m0 - 1) * 100;
       var prev = '그 앞 12개월 ' + man(m0) + '(' + fmt(p0.length) + '건)';
       lines.push('최근 12개월 중위 가격 ' + man(m1) + '(' + fmt(p1.length) + '건)은 ' + (rnd(pc, 1) === 0 ? J(prev, '과', '와') + ' 같은 수준' : prev + '보다 ' + fmt(Math.abs(pc), 1) + '% ' + (pc > 0 ? '높음' : '낮음')) + (st.band && st.band.k === s.key ? '' : '(면적이 섞인 값이므로 면적을 골라 보면 더 정확함)'));
@@ -3613,8 +3617,12 @@
     p.classList.add('perpop');
     p.appendChild(el('h5', null, '계약 기간'));
     var pr = el('div', 'presets'), r0 = perRange();
-    PER.forEach(function (x) { var b = btn('', x[0] === 'all' ? '전체(' + String(Math.min(firstYm(), r0[1])).slice(0, 4) + '년~)' : x[2].replace('최근 ', '')); b.setAttribute('aria-pressed', st.per === x[0] ? 'true' : 'false'); b.addEventListener('click', function () { st.per = x[0]; closePop(); applyFilters(); }); pr.appendChild(b); });
+    var f0 = Math.min(firstYm(), r0[1]), cutM = mapCut();
+    PER.forEach(function (x) { var b = btn('', x[0] === 'all' ? '전체(' + String(f0).slice(0, 4) + '년~)' : x[2].replace('최근 ', '')); b.setAttribute('aria-pressed', st.per === x[0] ? 'true' : 'false');
+      if (cutM && x[1] && addMonths(r0[1], -x[1] + 1) < f0 && x[0] !== '1y') { b.disabled = true; b.title = '지도에는 ' + ymD(f0) + '부터 담겨 있습니다'; } // 지도 자료보다 긴 기간(1년은 담긴 만큼 보여 줌)
+      b.addEventListener('click', function () { st.per = x[0]; closePop(); applyFilters(); }); pr.appendChild(b); });
     p.appendChild(pr);
+    if (cutM) p.appendChild(el('p', 'hint', '저장 용량 한도로 지도에는 ' + ymD(f0) + '부터의 거래를 담았습니다. 그 앞 거래와 장기 추이는 ‘실거래 분석’ 화면과 원자료 내려받기(전체 기간)에서 볼 수 있습니다.'));
     if (!IDX) { p.appendChild(el('p', 'hint', '실거래 자료가 준비되면 시작 달·끝 달을 직접 고를 수 있습니다.')); return; }
     var first = Math.min(firstYm(), lastYm()), last = lastYm(), ms = [];
     for (var m = first; m <= last && ms.length < 600; m = addMonths(m, 1)) ms.push(m);
