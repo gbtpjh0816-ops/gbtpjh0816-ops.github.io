@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-01T17:19+09:00",
+ "checked_at": "2026-12-01T17:29+09:00",
  "stale": [],
  "items": [
   {
@@ -150,6 +150,21 @@
    "last_run": null,
    "last_conclusion": null,
    "stale": false
+  }
+ ],
+ "size": {
+  "mb": 755.8,
+  "limit_mb": 1024,
+  "warn_mb": 870,
+  "over": false
+ },
+ "keys": [
+  {
+   "name": "브이월드 인증키(개발키, gbstatistics.kr·pages.dev)",
+   "until": "2027-06-01",
+   "days_left": 181,
+   "how": "브이월드 누리집 → 인증키 관리에서 6개월 연장(3번까지) 또는 운영키 전환 신청",
+   "soon": false
   }
  ]
 }
