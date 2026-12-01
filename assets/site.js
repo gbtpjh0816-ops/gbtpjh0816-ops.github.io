@@ -895,7 +895,7 @@
     function say(msg, ok) { if (!state) return; state.textContent = msg; state.classList.toggle('ok', !!ok); }
     function setState() {
       if (standalone) return say('지금 앱으로 열려 있습니다. 설치가 끝난 상태입니다.', true);
-      if (installed) return say('설치했습니다. 홈 화면(PC는 바탕화면·시작 메뉴)의 ‘지역산업통계’ 아이콘으로 여세요.', true);
+      if (installed) return say('설치했습니다. 홈 화면(PC는 바탕화면·시작 메뉴)의 ‘지역산업·공간정보’ 아이콘으로 여세요.', true);
       if (inApp) return say('카카오톡·네이버 같은 앱 안에서 연 화면에서는 설치가 되지 않습니다. 화면 위나 아래 메뉴에서 ‘다른 브라우저로 열기’를 누른 뒤 다시 들어와 설치하세요.');
       if (deferred) return say('이 기기에 바로 설치할 수 있습니다. 아래 ‘이 기기에 설치’ 버튼을 누르세요.');
       if (ios) return say('아이폰·아이패드는 사파리의 공유 버튼에서 ‘홈 화면에 추가’를 눌러 설치합니다. 아래 순서를 따라 하세요.');
