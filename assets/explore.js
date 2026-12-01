@@ -3849,6 +3849,7 @@
             late.forEach(function (f) { B.push(f); });
           }
         }
+        evidence(B, $('#rx-body') || null); // 화면 핵심 숫자 칸의 계산식·출처·기준 시점
         return figBlocks(B).then(hwpxBlob).then(function (b) { saveBlob(b, fileName(B[0].text) + '.hwpx'); });
       });
     }).then(restore, function (e) { restore(); throw e; });
@@ -6368,6 +6369,22 @@
   function gae(x) { // 화면의 '~습니다' 문장을 보고서 개조식(~음·~임)으로
     return x.replace(/\s+$/, '').replace(/입니다\.?$/, '임').replace(/됩니다\.?$/, '됨').replace(/합니다\.?$/, '함').replace(/습니다\.?$/, '음').replace(/\.$/, '');
   }
+  // 보고서 '숫자 근거' 표: 화면 핵심 숫자 칸(assets/numinfo.js가 설명을 단 칸)의 값·계산식·출처·기준 시점
+  function evidence(B, scope) {
+    if (!window.GBN || !GBN.info) return;
+    var v = scope || document.querySelector('.view:not([hidden])'); if (!v) return;
+    var seen = {}, rows = [];
+    // 화면 설명의 '칸 아래·칸 오른쪽 위'는 보고서 표에서는 값 칸의 괄호·덧붙인 설명에 해당
+    var pos = function (s) { return String(s || '').replace(/칸 오른쪽 위(?= [달날])/g, '값 옆 괄호의').replace(/칸 오른쪽 위/g, '값 옆 괄호').replace(/칸 아래는/g, '값 뒤 설명은').replace(/칸 아래(?=[:)에])/g, '값 뒤 설명').replace(/칸 아래 /g, '값 뒤에 적은 ').replace(/칸 위(?=[는에])/g, '화면 칸 위'); };
+    Array.prototype.forEach.call(v.querySelectorAll('[data-ni="1"]'), function (t) {
+      if (!t.offsetParent) return; var f = GBN.info(t); if (!f || seen[f.lab + f.v]) return; seen[f.lab + f.v] = 1;
+      rows.push([f.lab, f.v + (f.when ? ' (' + f.when + ')' : '') + (f.more ? ' — ' + f.more : ''), pos(f.c).replace(/\n/g, ' / '), pos(f.s) + (f.t ? ' · 기준: ' + pos(f.t) : '')]);
+    });
+    if (!rows.length) return;
+    B.push({ t: 'h', text: '□ 숫자 근거(계산식·출처·기준 시점)' });
+    B.push({ t: 'table', head: ['항목', '값', '계산식', '출처·기준 시점'], widths: [2.2, 2.2, 4.6, 4.6], rows: rows.slice(0, 40) });
+    B.push({ t: 'r', text: '※ 화면에서 숫자 칸을 누르면 같은 내용(뜻·주의할 점 포함)을 볼 수 있습니다.' });
+  }
   function pageReport(o) {
     var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'], no = 0;
     var B = [{ t: 'title', text: o.title }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr)' + (o.sub ? ' · ' + o.sub : '') }];
@@ -6416,6 +6433,7 @@
         (c._read || []).forEach(function (x) { B.push({ t: 'b', text: '○ ' + x }); });
       });
     }
+    evidence(B);
     if (o.notes && o.notes.length) { B.push({ t: 'h', text: '□ 참고' }); o.notes.forEach(function (x) { B.push({ t: 'r', text: '※ ' + x }); }); }
     return figBlocks(B).then(hwpxBlob).then(function (b) { saveBlob(b, fileName(o.file || o.title) + '.hwpx'); });
   }

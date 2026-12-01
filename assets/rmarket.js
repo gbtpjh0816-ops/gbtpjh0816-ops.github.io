@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201b6';
+  var VER = '20261201b7';
   var CAT = {}, CATL = {}, SGG = {}, SGGL = {}, root = null, cur = null;
   var st = { reg: '37', sgg: '', range: 120, y0: null, y1: null, m0: null, m1: null, u: '', pick: {} };
   var GQ = window.GBQ; // 사이트 공통 조회(assets/site.js): 화면 조건 줄·카드 조건 띠·기간(달 단위 직접 고르기·두 손잡이 막대)·단위

@@ -749,6 +749,15 @@
         if (!v) { pv.textContent = '그래프 해설 자동 검증: 첫 검증을 준비 중입니다.'; return; }
         pv.textContent = '그래프 해설 자동 검증(매일 아침, 자료 갱신 직후): 마지막 검증 ' + v.checked_at + ' · 해설 문장 ' + fmt(v.sentences) + '개 가운데 원자료 재계산·표 대조로 확인 ' + fmt(v.verified) + '개, 틀린 문장 ' + fmt(v.fail.length) + '개' + (v.fail.length ? '(바로잡는 중)' : '') + '.';
       }).catch(function () {});
+      // 자료 갱신 자동 점검 결과(scripts/check_freshness.py, 매일 09:07)
+      fetch('data/check/freshness.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) {
+        var pv = $('#src-verify'); if (!pv || !f || !f.items) return;
+        var p2 = $('#src-fresh') || el('p', 'src-note'); p2.id = 'src-fresh';
+        var late = f.items.filter(function (x) { return x.stale; });
+        p2.textContent = '자료 갱신 자동 점검(매일 아침): 마지막 점검 ' + String(f.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 자동 갱신 작업 ' + f.items.length + '개 가운데 ' +
+          (late.length ? '늦어진 작업 ' + late.length + '개(' + late.map(function (x) { return x.name; }).join(', ') + ') — 관리자에게 알림이 갔습니다.' : '모두 정해진 주기 안에 받았습니다.');
+        if (!p2.parentNode) pv.parentNode.insertBefore(p2, pv.nextSibling);
+      }).catch(function () {});
       var cy = $('#src-cycle tbody');
       if (cy && m.updates) {
         cy.textContent = '';

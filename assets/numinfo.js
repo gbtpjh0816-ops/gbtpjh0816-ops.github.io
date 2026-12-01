@@ -364,5 +364,9 @@
     if (window.MutationObserver) new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.GBN = { open: open, scan: scan, def: function (k) { return DEF[k] || null; }, keyOf: function (lab) { return norm(lab); }, ctx: ctx, has: function (lab) { return !!find(lab, ctx()); } };
+  function info(tile) { // 보고서의 '숫자 근거' 표에 쓰는 글자(assets/explore.js evidence)
+    var x = ctx(), p = parts(tile), d = p.lab ? find(p.lab, x) : null; if (!d) return null;
+    return { lab: p.lab, v: p.v + (p.u ? ' ' + p.u : ''), when: p.when, more: p.more.join(' · '), m: val(d.m, x) || '', c: val(d.c, x) || '', s: val(d.s, x) || '', t: val(d.t, x) || '' };
+  }
+  window.GBN = { open: open, scan: scan, info: info, def: function (k) { return DEF[k] || null; }, keyOf: function (lab) { return norm(lab); }, ctx: ctx, has: function (lab) { return !!find(lab, ctx()); } };
 })();

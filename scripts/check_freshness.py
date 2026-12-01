@@ -76,7 +76,33 @@ for wf, name, max_d, menus, data in JOBS:
     if late:
         stale.append(name)
     items.append(o)
-out = {'checked_at': iso(now), 'stale': stale, 'items': items}
+# 용량: GitHub Pages는 올린 사이트가 1GB를 넘으면 안 된다. 85%를 넘으면 관리자 알림(점검 실패)
+def tracked_mb():
+    out = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True)
+    tot = 0
+    for f in out.stdout.split(b'\0'):
+        if f:
+            try:
+                tot += (ROOT / f.decode('utf-8')).stat().st_size
+            except OSError:
+                pass
+    return round(tot / 1048576, 1)
+
+
+size = {'mb': tracked_mb(), 'limit_mb': 1024, 'warn_mb': 870}
+size['over'] = size['mb'] >= size['warn_mb']
+if size['over']:
+    stale.append('사이트 용량 %.0fMB(한도 1GB의 85%% 넘음)' % size['mb'])
+# 인증키 만료: 만료 30일 전부터 관리자 알림(연장·운영키 전환은 관리자가 기관 누리집에서 직접)
+KEYS = [('브이월드 인증키(개발키, gbstatistics.kr·pages.dev)', '2027-06-01', '브이월드 누리집 → 인증키 관리에서 6개월 연장(3번까지) 또는 운영키 전환 신청')]
+keys = []
+for nm, until, how in KEYS:
+    left = (datetime.fromisoformat(until).replace(tzinfo=KST) - now).days
+    k = {'name': nm, 'until': until, 'days_left': left, 'how': how, 'soon': left <= 30}
+    keys.append(k)
+    if k['soon']:
+        stale.append('%s 만료 %d일 전(%s) — %s' % (nm, left, until, how))
+out = {'checked_at': iso(now), 'stale': stale, 'items': items, 'size': size, 'keys': keys}
 dst = ROOT / 'data/check/freshness.json'
 dst.parent.mkdir(parents=True, exist_ok=True)
 json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
