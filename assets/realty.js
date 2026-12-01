@@ -784,7 +784,7 @@
       for (k = a; k <= e; k++) if (ws[k] != null && r(ws[k], 1) === mx) kx++;
       if (cn >= 6) L.push('고른 기간(' + ym(ts[a]) + '~' + ym(ts[e]) + ') 월세 비중이 가장 높았던 달은 ' + ym(ts[ix]) + (kx > 1 ? ' 등 ' + kx + '개월(각 ' + fmt(mx, 1) + '%)' : '(' + fmt(mx, 1) + '%)'));
       var rc = cmpRank(t, 'nw', F.code), cmp = SUM.cmp[t];
-      if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') 전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + (tot ? fmt(row.l[3] / tot * 100, 1) : '–') + '%)'); }
+      if (rc && cmp) { var row = cmp.rows[F.code], tot = (row.l[0] || 0) + (row.l[3] || 0); L.push('최근 12개월(' + ym(cmp.win[0]) + '~' + ym(cmp.win[1]) + ') ' + (tot ? '전월세 ' + fmt(tot) + '건 가운데 월세는 ' + fmt(row.l[3]) + '건(' + fmt(row.l[3] / tot * 100, 1) + '%)' : '신고된 전월세 거래가 없습니다')); }
     }
     read(c, c.__ua ? Q.uread(c.__ua, { span: Q.pkSpan(ts[a], ts[b], 'M') }).concat(L.filter(function (x) { return /^최근 12개월/.test(x); })) : L); // 묶은 단위: 묶은 건수로 읽고, 최근 12개월 문장은 그대로
     var dl = dlBar(c);
