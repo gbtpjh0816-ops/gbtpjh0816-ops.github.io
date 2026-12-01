@@ -3584,25 +3584,43 @@
     document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) { box.hidden = true; if (!q.value) wrap.classList.remove('open'); } });
   }
 
-  /* ───────── 20. 휴대폰 아래 서랍 ───────── */
-  function sheet(state) {
+  /* ───────── 20. 휴대폰 아래 서랍: 얇은 막대(bar) · 반(half) · 전체(full) ───────── */
+  // 지도를 손으로 움직이거나 확대·축소하면 서랍이 얇은 막대로 내려가 지도가 넓게 보이고, 땅·단지·물건을 누를 때만 반으로 올라온다.
+  // 손으로 고른 높이는 기억해 다음에 열 때 쓴다(가장 높아도 반까지).
+  var SHEET = { st: 'bar', hold: 0 };
+  function sheetPx(state, H) { return state === 'bar' ? 92 : state === 'half' ? Math.round(H * 0.5) : state === 'full' ? H - 104 : +state; }
+  function sheet(state, how) {
     if (!isPhone()) return;
-    var H = window.innerHeight, v = state === 'peek' ? 168 : state === 'half' ? Math.round(H * 0.5) : state === 'full' ? H - 104 : +state;
-    document.documentElement.style.setProperty('--sheet', Math.max(120, Math.min(H - 96, v)) + 'px');
+    if (state === 'peek') state = 'bar';
+    var H = window.innerHeight, pnl = $('#panel'), g = $('#grab');
+    if (typeof state === 'string') { SHEET.st = state; if (state !== 'bar' && how !== 'user') SHEET.hold = Date.now(); }
+    document.documentElement.style.setProperty('--sheet', Math.max(84, Math.min(H - 96, sheetPx(state, H))) + 'px');
+    if (pnl) pnl.classList.toggle('bar', SHEET.st === 'bar');
+    if (SHEET.st === 'bar') { var pb = $('#pbody'); if (pb) pb.scrollTop = 0; }
+    if (g) g.setAttribute('aria-label', SHEET.st === 'bar' ? '목록 펼치기' : SHEET.st === 'half' ? '목록 크게 보기' : '목록 접고 지도 크게 보기');
+    if (how === 'user') store.set('ld-sheet', SHEET.st);
   }
+  // 지도를 손으로 움직이면 얇게(방금 무엇을 눌러 올라온 직후는 그대로)
+  function sheetAuto() { if (isPhone() && SHEET.st !== 'bar' && Date.now() - SHEET.hold > 900) sheet('bar'); }
   function sheetBuild() {
     var g = $('#grab'), pnl = $('#panel'), y0 = 0, h0 = 0, moving = false;
+    g.appendChild(el('b', 'gh', '목록·지도 읽기 ▲'));
     g.addEventListener('pointerdown', function (e) { moving = true; y0 = e.clientY; h0 = pnl.getBoundingClientRect().height; pnl.classList.add('drag'); g.setPointerCapture(e.pointerId); });
-    g.addEventListener('pointermove', function (e) { if (!moving) return; document.documentElement.style.setProperty('--sheet', Math.max(110, Math.min(window.innerHeight - 96, h0 + (y0 - e.clientY))) + 'px'); });
+    g.addEventListener('pointermove', function (e) { if (!moving) return; document.documentElement.style.setProperty('--sheet', Math.max(84, Math.min(window.innerHeight - 96, h0 + (y0 - e.clientY))) + 'px'); });
     function up(e) {
       if (!moving) return; moving = false; pnl.classList.remove('drag');
       var h = pnl.getBoundingClientRect().height, H = window.innerHeight, moved = Math.abs(e.clientY - y0) > 6;
-      if (!moved) { sheet(h < H * 0.3 ? 'half' : h < H * 0.7 ? 'full' : 'peek'); return; }
-      var opts = [168, H * 0.5, H - 104]; opts.sort(function (a, b) { return Math.abs(a - h) - Math.abs(b - h); }); sheet(opts[0]);
+      if (!moved) { sheet(SHEET.st === 'bar' ? 'half' : SHEET.st === 'half' ? 'full' : 'bar', 'user'); return; }
+      var opts = ['bar', 'half', 'full']; opts.sort(function (a, b) { return Math.abs(sheetPx(a, H) - h) - Math.abs(sheetPx(b, H) - h); }); sheet(opts[0], 'user');
     }
     g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-    sheet('peek');
-    window.addEventListener('resize', debounce(function () { if (isPhone()) sheet(Math.min(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sheet'), 10) || 168, window.innerHeight - 96)); if (map) map.relayout(); }, 200));
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(SHEET.st === 'bar' ? 'half' : SHEET.st === 'half' ? 'full' : 'bar', 'user'); } });
+    g.tabIndex = 0; g.setAttribute('role', 'button');
+    // 얇은 막대일 때는 서랍 어디를 눌러도 반으로 펼친다(안의 단추가 눌리지 않게)
+    pnl.addEventListener('click', function (e) { if (isPhone() && SHEET.st === 'bar' && !g.contains(e.target)) { e.preventDefault(); e.stopPropagation(); sheet('half', 'user'); } }, true);
+    var saved = store.get('ld-sheet');
+    sheet(saved === 'half' || saved === 'full' ? 'half' : 'bar');
+    window.addEventListener('resize', debounce(function () { if (isPhone()) sheet(SHEET.st); if (map) map.relayout(); }, 200));
   }
 
   /* ───────── 21. 주소(#) ───────── */
@@ -3699,6 +3717,7 @@
     addTilesets();
     kakao.maps.event.addListener(map, 'idle', function () { regionAsk(); renderSoon(); hashSync(); crumb(); });
     kakao.maps.event.addListener(map, 'click', onMapClick);
+    kakao.maps.event.addListener(map, 'dragstart', sheetAuto); kakao.maps.event.addListener(map, 'zoom_start', sheetAuto); // 휴대폰: 지도를 움직이면 서랍을 얇게
     ctxBind(); // 오른쪽 단추·길게 누르기 메뉴, Esc
     kakao.maps.event.addListener(map, 'mousemove', function (e) { if (TOOL.k) toolMove(e.latLng); });
     $('#zoom').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) map.setLevel(map.getLevel() + (+b.getAttribute('data-z')), { animate: true }); });
