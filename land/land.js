@@ -1259,6 +1259,7 @@
     if (au != null || bnc != null) { /* 공매·공고 수를 보이면 아래 두 칸은 생략 */ }
     else if (x && x.live && st.reg.length >= 4) kpi(kp, '거래 있는 곳', fmt(x.sites) + '곳', '단지·건물·필지 묶음');
     else if (x) kpi(kp, '자료 있는 시군구', fmt(x.sggD) + '곳', (st.reg ? regName(st.reg) + ' ' : '전국 ') + fmt(x.sggs) + '곳 가운데');
+    kp.classList.toggle('k4', kp.children.length === 4); // 네 칸이면 두 줄 두 칸씩
     if (kp.children.length >= 2 || x) body.appendChild(kp); // 보여 줄 숫자가 없으면 띠를 그리지 않음
     // 평균지가(토지 실거래) 한 줄: 조회 지역 값이 있으면
     var lv = st.reg.length === 5 ? lpSgg(st.reg) : st.reg.length === 2 ? lpSido(st.reg) : null;
