@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201a3';
+  var VER = '20261201a4';
   var D = null, loading = null, root = null, cur = null, LIST = {};
   var st = { per: 'p0', u: '', reg: '경북', ov: 'v', vr: 'n', vg: 'nat', vl: '6', vi: 'reg', vt: 'reg', vn: 20, ir: 'n', ii: '', it: 'reg', br: 'n', bc: 'reg', by: 'found', bt: 'reg', lz: '', rc: 2, nk: 2, ug: '전체', um: 'stu_firm', uy: '', uk: '', ui: '', ud: '' };
   var JG = '전남광주';
@@ -292,7 +292,7 @@
     var id = cardId(title), m = CMODE.filter(function (x) { return x[0].test(id); })[0], mode = m ? m[1] : 'reg';
     if (mode === 'skip') return;
     if (SEEN[id]) id += ' #' + (++SEEN[id]); else SEEN[id] = 1;
-    var T = NEXTT; NEXTT = null;
+    var T = NEXTT; NEXTT = null; var VW = NEXTV; NEXTV = null;
     var key = 'sanhak-' + cur, scr = SCRR || st.reg, nm = NM(st.reg), regs = D.regions.map(function (r) { return [r.k, r.name]; });
     var lab = nm, note = '', f = [{ k: 'reg', label: '지역', opts: regs, v: st.reg }];
     if (mode === 'hl') lab = nm + ' 강조';
@@ -309,7 +309,7 @@
       f.push({ k: 'per', label: '기간', type: 'period', ts: T.ts, freq: T.freq, presets: T.freq === 'Y' ? PRE_SY : PRE_SM, v: st.per || 'p0', uk: T.freq === 'M' && T.rules ? 'u' : null }); base.per = SCRT.per;
       lab = Q.lab(lab, tlab(T.ts, T.freq), T.freq === 'M' && T.rules ? Q.ulab(UU(), T.rules) : '');
     }
-    Q.card(c, { key: key, id: id, title: title, fields: f, base: base, label: lab, note: note, redraw: redraw });
+    Q.card(c, { key: key, id: id, title: title, fields: f, base: base, label: lab, note: note, redraw: redraw, view: VW });
   }
   var SCRR = null, SCRT = { per: 'p0', u: '' }; // 화면 조건(카드마다 바꾼 조건과 견줌)
   function ghostCards(body, view) { // 지역·기간·단위를 따로 고른 카드만 그 조건으로 다시 그린다
@@ -324,6 +324,19 @@
      연도 자료는 기간만 고른다. 카드 그리기 전에 tspec({ts, freq, rules})을 적어 두면 그 카드 조건 띠에 기간(·단위) 칸이 붙는다. */
   var NEXTT = null, PRE_SM = [[3, '최근 3개월'], [6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년'], [120, '10년'], [0, '전체']], PRE_SY = [[3, '최근 3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
   function tspec(o) { NEXTT = o; }
+  /* ── 데이터 고르기(assets/site.js GBQ.card view): 카드 만들기 바로 앞에서 vspec(설명)을 적어 둔다. 지표는 이 화면이 이미 센 공공데이터 값만 ── */
+  var NEXTV = null;
+  function vspec(o) { NEXTV = Q ? o : null; }
+  function shPop(k) { return k === JG ? ['24', '36'] : (Q && Q.code(k)) || null; } // 인구(행정안전부 주민등록인구) 코드: 전남광주는 광주+전남
+  function dYear(key) { var d = String((D.meta.src[key] || {}).date || ''); return +(d.match(/\d{4}/) || [9999])[0]; }
+  function mCnt(k, name, short, key, tot, rows, x) { // 시도별 기업 수(그 기준일의 잔량): 구성비·인구 1만 명당·전국 대비·정렬
+    var m = { k: k, name: name, short: short, type: 'stock', rule: 'end', unit: '곳', d: 0, src: SR(key) + '(공공데이터포털, ' + dt(D.meta.src[key].date) + ' 기준)', total: tot, pc: 1e4, pcu: '곳', pcd: 2, y: dYear(key), at: dt(D.meta.src[key].date), rows: rows };
+    if (x) for (var j in x) m[j] = x[j]; return m;
+  }
+  function mR1k(k, name, short, key, rows) { // 1천 개 사업체당(화면 계산 비율): 원값·정렬만
+    return { k: k, name: name, short: short, type: 'pt', unit: '곳', d: 2, src: SR(key) + ', ' + EST_SRC() + '. 1천 개 사업체당 = 기업 수 ÷ 사업체 수 × 1,000', at: dt(D.meta.src[key].date), rows: rows };
+  }
+  function xs17(k0, ms, m0) { return { kind: 'xs', focus: k0, popKey: shPop, unitWord: '시도', colName: '시도', g: 'rank', t: 'raw', s: 'd', n: 0, m: m0, ms: ms.filter(Boolean) }; }
   function UU() { return Q ? Q.ueff(st.u, 'M') : 'M'; }
   function twin(ts, freq) { // 고른 기간 → [첫 칸, 끝 칸]
     var n = ts.length, per = st.per || 'p0', pm = /^p(\d+)$/.exec(per), ab = per.split('-');
@@ -501,6 +514,11 @@
 
     // 1. 시도 비교(지표 고르기)
     var M = [['v', '벤처기업 수'], ['i', '혁신형 중소기업 수'], ['b', '창업보육 입주기업 수'], ['vr', '1천 개 사업체당 벤처기업'], ['ir', '1천 개 사업체당 혁신형 중소기업']];
+    vspec(xs17(k0, [mCnt('v', '벤처기업 수(곳)', '벤처기업', 'venture', VV.n, function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].n }; }); }),
+      mCnt('i', '혁신형 중소기업 수(곳)', '혁신형 중소기업', 'innobiz', I.n, function () { return KK().map(function (k) { return { k: k, name: k, v: I.by[k].n }; }); }),
+      mCnt('b', '창업보육 입주기업 수(곳)', '창업보육 입주기업', 'bi_tenant', B.n, function () { return B.keys.map(function (k) { return { k: k, name: bkL(k), v: B.by[k].n }; }); }),
+      mR1k('vr', '1천 개 사업체당 벤처기업(곳)', '1천 개 사업체당 벤처', 'venture', function () { return KK().map(function (k) { return { k: k, name: k, v: per1k(VV.by[k].n, k) }; }); }),
+      mR1k('ir', '1천 개 사업체당 혁신형 중소기업(곳)', '1천 개 사업체당 혁신형', 'innobiz', function () { return KK().map(function (k) { return { k: k, name: k, v: per1k(I.by[k].n, k) }; }); })], st.ov));
     var c1 = card(cards, '17개 시도 산학연 기업 분포', '지표를 고르면 시도 순위가 바뀝니다. 진한 막대가 고른 시도입니다.', true);
     chips(c1, M, st.ov, function (v) { st.ov = v; redraw(); }, '비교 지표');
     var ks = st.ov === 'b' ? B.keys : KK(), rows = ks.map(function (k) {
@@ -618,6 +636,12 @@
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
     // 1. 시도
+    vspec(xs17(k0, [mCnt('n', '벤처기업 수(곳)', '벤처기업', 'venture', VV.n, function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].n }; }); }),
+      mR1k('r', '1천 개 사업체당 벤처기업(곳)', '1천 개 사업체당', 'venture', function () { return KK().map(function (k) { return { k: k, name: k, v: per1k(VV.by[k].n, k) }; }); }),
+      mCnt('corp', '법인 표기 벤처기업 수(곳)', '법인', 'venture', VV.corp, function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].corp }; }); }),
+      mCnt('new', '신규 확인 벤처기업 수(곳)', '신규 확인', 'venture', sum(KK().map(function (k) { return VV.by[k].nr['신규'] || 0; })), function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].nr['신규'] || 0 }; }); }),
+      mCnt('re', '재확인 벤처기업 수(곳)', '재확인', 'venture', sum(KK().map(function (k) { return VV.by[k].nr['재확인'] || 0; })), function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].nr['재확인'] || 0 }; }); })]
+      .concat(VV.types.map(function (t, j) { return mCnt('t' + j, '벤처확인 유형: ' + t[0] + '(곳)', t[0], 'venture', t[1], function () { return KK().map(function (k) { return { k: k, name: k, v: VV.by[k].type[t[0]] || 0 }; }); }); })), st.vr));
     var c1 = card(cards, '17개 시도 벤처기업', '‘1천 개 사업체당’은 지역 경제 규모를 고려한 집적도입니다.', true);
     chips(c1, [['n', '기업 수'], ['r', '1천 개 사업체당']], st.vr, function (v) { st.vr = v; redraw(); }, '지표');
     var R1 = KK().map(function (k) { return { label: k, v: st.vr === 'n' ? VV.by[k].n : per1k(VV.by[k].n, k), hi: k === k0, tip: [['벤처기업', fmt(VV.by[k].n) + '곳'], ['전국 비중', fmt(pc(VV.by[k].n, VV.n), 1) + '%'], ['1천 개 사업체당', fmt(per1k(VV.by[k].n, k), 1) + '곳']] }; }).sort(function (a, c) { return c.v - a.v; });
@@ -714,6 +738,13 @@
     // 6. 확인 시작 시기
     var YMa = Object.keys(VV.start).sort(), K6 = YMa.map(function (m) { return m.slice(0, 4) + m.slice(5, 7); });
     tspec({ ts: K6, freq: 'M', rules: [['기업 수', 'sum']] });
+    if (Q) (function () {
+      var w = twin(K6, 'M'), sv2 = function (r, t) { return { t: K6, v: YMa.map(function (ym) { var o = VV.start[ym][t]; return r === '00' ? sum(Object.keys(o).map(function (k) { return o[k]; })) : (o[r] || 0); }) }; };
+      var mk = function (k, name, short, ts) { return { k: k, name: name, short: short, type: 'flow', rule: 'sum', unit: '곳', d: 0, src: SR('venture') + '(공공데이터포털, ‘벤처유효시작일’ 기준)', multi: ts.length > 1, parts: ts.length > 1, pc: 1e4, pcu: '곳', pcd: 2, ser: function (r) { return ts.map(function (t) { var x = sv2(r, t); return { name: t, t: x.t, v: x.v }; }); } }; };
+      vspec({ kind: 'ts', nat: 'M', u: UU(), win: [K6[w[0]], K6[w[1]]], span: Q.pkSpan(K6[w[0]], K6[w[1]], 'M'), reg: st.vt === 'reg' ? k0 : '00', regName: st.vt === 'reg' ? k0 : '전국',
+        regs: [['00', '전국']].concat(KK().map(function (k) { return [k, k]; })), nat0: '00', popKey: function (k) { return k === '00' ? '00' : shPop(k); },
+        ms: [mk('both', '벤처확인 시작 월별 기업 수(신규·재확인)', '신규·재확인', ['신규', '재확인']), mk('new', '벤처확인 시작 월별 신규 기업 수', '신규', ['신규']), mk('re', '벤처확인 시작 월별 재확인 기업 수', '재확인', ['재확인'])], m: 'both', g: 'bar', t: 'raw' });
+    })();
     var c6 = card(cards, '벤처확인 시작 월별 기업 수', '기준일에 유효한 확인서의 시작 달입니다. 유효기간은 모두 시작일부터 3년이라, 시작이 이를수록 유효기간이 먼저 끝납니다.', true);
     chips(c6, [['reg', nm], ['nat', '전국']], st.vt, function (v) { st.vt = v; redraw(); }, '범위');
     legend(c6, [['신규', 'b'], ['재확인', 'a']]);
@@ -774,6 +805,10 @@
     regBar(body);
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
+    if (!(st.ir === 'r' && st.ii)) vspec(xs17(k0, [mCnt('n', '혁신형 중소기업 수(곳)', '전체', 'innobiz', I.n, function () { return KK().map(function (k) { return { k: k, name: k, v: I.by[k].n }; }); }),
+      mR1k('r', '1천 개 사업체당 혁신형 중소기업(곳)', '1천 개 사업체당', 'innobiz', function () { return KK().map(function (k) { return { k: k, name: k, v: per1k(I.by[k].n, k) }; }); })]
+      .concat(I.ind.map(function (x, j) { return mCnt('i' + j, '관련업종 ' + x.nm + ' 혁신형 중소기업 수(곳)', x.nm, 'innobiz', x.n, function () { return KK().map(function (k) { return { k: k, name: k, v: x.r[k] || 0 }; }); }); })),
+      st.ii ? 'i' + I.ind.map(function (x) { return x.nm; }).indexOf(st.ii) : st.ir));
     var c1 = card(cards, '17개 시도 혁신형 중소기업', '관련업종을 고르면 그 업종만 시도별로 비교합니다.', true);
     var ctl = el('div', 'sh-ctl'); c1.appendChild(ctl);
     chips(ctl, [['n', '기업 수'], ['r', '1천 개 사업체당']], st.ir, function (v) { st.ir = v; redraw(); }, '지표');
@@ -939,6 +974,10 @@
     regBar(body, kb === JG ? '창업보육 자료는 광주·전남이 전남광주통합특별시 한 지역입니다.' : '');
     var cards = el('div', 'chart-grid ec-grid'); body.appendChild(cards);
 
+    var bx = xs17(kb, [mCnt('n', '창업보육 입주기업 수(곳)', '입주기업', 'bi_tenant', B.n, function () { return B.keys.map(function (k) { return { k: k, name: bkL(k), v: B.by[k].n }; }); }),
+      mR1k('r', '1천 개 사업체당 창업보육 입주기업(곳)', '1천 개 사업체당', 'bi_tenant', function () { return B.keys.map(function (k) { return { k: k, name: bkL(k), v: per1k(B.by[k].n, k) }; }); }),
+      mCnt('c', '창업보육센터 수(곳)', '센터 수', 'bi_tenant', B.centers.length, function () { return B.keys.map(function (k) { return { k: k, name: bkL(k), v: B.centers.filter(function (x) { return x[0] === k; }).length }; }); })], st.br);
+    bx.unitWord = '지역'; bx.colName = '지역'; vspec(bx);
     var c1 = card(cards, '지역별 창업보육센터 입주기업', '원자료 소재지 기준 16개 지역입니다(광주·전남은 전남광주통합특별시 하나).', true);
     chips(c1, [['n', '기업 수'], ['r', '1천 개 사업체당']], st.br, function (v) { st.br = v; redraw(); }, '지표');
     var R1 = B.keys.map(function (k) { var cn = B.centers.filter(function (x) { return x[0] === k; }).length; return { label: bkL(k), v: st.br === 'n' ? B.by[k].n : per1k(B.by[k].n, k), hi: k === kb, tip: [['입주기업', fmt(B.by[k].n) + '곳'], ['센터', cn + '곳'], ['1천 개 사업체당', fmt(per1k(B.by[k].n, k), 2) + '곳']] }; }).sort(function (a, c) { return c.v - a.v; });

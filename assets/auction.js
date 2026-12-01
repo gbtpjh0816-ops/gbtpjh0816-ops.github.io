@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var el = V.el;
-  var VER = '20261201a3';
+  var VER = '20261201a4';
   var A = null, IT = null, WN = null, AP = null, loading = null, K = null;
   var st = { sd: '경북', m: 'ra', sgg: '', q: '', qw: '', more: 100, moreW: 100, usgY: null, ld: 'm' };
   var SDN = { '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시', '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시', '울산': '울산광역시', '세종': '세종특별자치시',
@@ -111,6 +111,16 @@
 
   function sidoCard(cards) {
     var M = A.m, i = M.months.length - 1, K1 = K, m = MET.filter(function (x) { return x[0] === st.m; })[0] || MET[0];
+    if (Q) { // 데이터 고르기: 최근 12개월 시도별 지표(건수는 구성비·인구 1만 명당·전국 대비·1년 전 12개월 대비, 비율은 1년 전 대비 증감)
+      var tot0 = function (j) { var t = { bid: 0, win: 0, bidders: 0, raS: 0, raN: 0, rlS: 0, rlN: 0 }; M.regions.forEach(function (sd) { var s2 = sum12(sd, j); if (s2) ['bid', 'win', 'bidders', 'raS', 'raN', 'rlS', 'rlN'].forEach(function (k) { t[k] += s2[k]; }); }); return { bid: t.bid, win: t.win, wr: t.bid ? t.win / t.bid * 100 : null, ra: t.raN ? t.raS / t.raN : null, rl: t.rlN ? t.rlS / t.rlN : null, comp: t.win ? t.bidders / t.win : null }; };
+      var TV0 = tot0(i);
+      AV = { kind: 'xs', focus: st.sd, popKey: aPop, unitWord: '시도', colName: '시도', g: 'rank', t: 'raw', s: 'd', n: 0, m: m[0], ms: MET.map(function (x) {
+        var isN0 = x[0] === 'bid' || x[0] === 'win';
+        return { k: x[0], name: '최근 12개월 ' + x[1] + (x[2] ? '(' + x[2] + ')' : ''), short: x[1], type: isN0 ? 'flow' : x[0] === 'comp' ? 'pt' : 'rate', unit: x[2], d: x[3], src: SRC_M, at: K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]), y: +M.months[i].slice(0, 4),
+          prev: i >= 23, natV: isN0 ? TV0[x[0]] : null, total: isN0 ? TV0[x[0]] : null, pc: isN0 ? 1e4 : 0, pcu: x[2], pcd: 2,
+          rows: function () { return M.regions.map(function (sd) { var s2 = sum12(sd, i), p2 = i >= 23 ? sum12(sd, i - 12) : null; if (!(s2 && s2.months === 12 && s2[x[0]] != null && (x[0] === 'bid' || s2.win > 0))) return null; return { k: sd, name: sd, v: s2[x[0]], pv: p2 && p2.months === 12 && (x[0] === 'bid' || p2.win > 0) ? p2[x[0]] : null }; }).filter(Boolean); } };
+      }) };
+    }
     var c = acard(cards, '시도별 비교(최근 12개월)', K1.ym(M.months[Math.max(0, i - 11)]) + '~' + K1.ym(M.months[i]) + ' 압류재산 공매를 시도별로 모았습니다. 건수와 참가자 수는 열두 달을 더했고, 낙찰률은 낙찰 ÷ 입찰, 경쟁률은 입찰 참가자 ÷ 낙찰입니다. 낙찰가율은 달마다 공표된 값(낙찰 물건마다의 낙찰가율 평균)을 낙찰 건수로 가중 평균한 열두 달 낙찰 물건 평균입니다. 막대를 누르면 그 시도로 바뀝니다.', true);
     K1.chips(c, MET.map(function (x) { return [x[0], x[1]]; }), m[0], function (v) { st.m = v; K1.redraw(); }, '비교 지표');
     var rows = M.regions.map(function (sd) { var s = sum12(sd, i); return s && s.months === 12 && s[m[0]] != null && (m[0] === 'bid' || s.win > 0) ? { sd: sd, s: s } : null; }).filter(Boolean);
@@ -151,6 +161,7 @@
   }
   function monthCard(cards) {
     var M = A.m, K1 = K, sd = st.sd, ts = M.months, U = Q ? Q.ueff(st.mu, 'M') : 'M', per = st.mper || 'p0', w = mWin(ts, per, U), a = Math.max(0, w[0]), b = w[1];
+    if (Q && b >= a) AV = aMonthView(sd, [a, b], U);
     var c = acard(cards, '월별 입찰·낙찰 건수와 낙찰가율', fullSd(sd) + ' 압류재산 공매의 ' + (U === 'M' ? '달마다' : Q.UN[U] + '마다') + ' 입찰·낙찰 건수(막대)와 감정가 대비 낙찰가율(선, 공표값: 낙찰 물건마다의 낙찰가율 평균' + (U === 'M' ? '' : '을 낙찰 건수로 가중 평균') + ')입니다. 낙찰이 없는 ' + (U === 'M' ? '달' : '기간') + '은 선이 끊깁니다.', true,
       Q ? function (f, base) { // 기간·단위 칸
         f.push({ k: 'u', type: 'unit', nat: 'M', v: U }); base.u = Q.ueff(SCRU.u, 'M');
@@ -540,17 +551,28 @@
   }
 
   /* ── 조회(assets/site.js GBQ): 시도 조건, 카드마다 조건 띠 ── */
-  var Q = window.GBQ, SCRS = null, SCRU = { per: 'p0', u: '' };
+  var Q = window.GBQ, SCRS = null, SCRU = { per: 'p0', u: '' }, AV = null; // AV: 바로 다음 카드의 「데이터 고르기」 설명
+  /* 데이터 고르기(assets/site.js GBQ.card view): 압류재산 시도별 월간 공표 통계(입찰·낙찰 건수, 낙찰가율)를 지표로 */
+  function aSer(sd, f) { var M = A.m, out = { t: [], v: [] }; M.months.forEach(function (t, k) { var z = mrow(sd, k); var x = z ? f(z) : null; if (x != null && isFinite(x)) { out.t.push(t); out.v.push(x); } }); return out; }
+  function aPop(sd) { return sd === '전남광주' ? ['24', '36'] : (Q && Q.code(sd)) || null; }
+  function aMonthView(sd, w, U) {
+    var M = A.m, srcT = SRC_M.replace(/^자료:\s*/, ''), cnt = function (k, name, short, f, x) { var o = { k: k, name: name, short: short, type: 'flow', rule: 'sum', unit: '건', d: 0, src: srcT, pc: 1e4, pcu: '건', pcd: 2, ser: function (r) { var s2 = aSer(r, f); return s2.t.length ? [{ name: short, t: s2.t, v: s2.v }] : []; } }; if (x) for (var j in x) o[j] = x[j]; return o; };
+    return { kind: 'ts', nat: 'M', u: U, win: [M.months[w[0]], M.months[w[1]]], span: Q.pkSpan(M.months[w[0]], M.months[w[1]], 'M'), reg: sd, regName: sd, regs: M.regions.map(function (r) { return [r, r]; }), popKey: aPop, dedupe: [['전남광주', ['광주', '전남']]], m: 'both', g: 'bar', t: 'raw',
+      ms: [cnt('both', '압류재산 공매 낙찰·낙찰되지 않은 입찰 건수(건)', '낙찰·유찰', null, { multi: true, parts: true, pc: 0, ser: function (r) { var a1 = aSer(r, function (z) { return z[MC.win] || 0; }), b1 = aSer(r, function (z) { return Math.max(0, (z[MC.bid] || 0) - (z[MC.win] || 0)); }); return a1.t.length ? [{ name: '낙찰', t: a1.t, v: a1.v }, { name: '낙찰되지 않은 입찰', t: b1.t, v: b1.v }] : []; } }),
+        cnt('bid', '압류재산 공매 입찰 건수(건)', '입찰 건수', function (z) { return z[MC.bid] || 0; }), cnt('win', '압류재산 공매 낙찰 건수(건)', '낙찰 건수', function (z) { return z[MC.win] || 0; }),
+        { k: 'ra', name: '감정가 대비 낙찰가율(%, 낙찰 건수 가중)', short: '낙찰가율', type: 'rate', rule: 'wavg', unit: '%', d: 1, src: srcT + '. 공표값은 낙찰 물건마다의 낙찰가율 평균, 여러 달은 낙찰 건수로 가중 평균', tf: ['raw'],
+          ser: function (r) { var wt = aSer(r, function (z) { return z[MC.win] || 0; }), rt = aSer(r, function (z) { return rateOk(z, 'ra') && z[MC.win] ? z[MC.ra] : null; }); return wt.t.length ? [{ name: '낙찰가율', t: wt.t, v: wt.v, rule: 'wavg', base: rt, br: 'avg' }] : []; } }] };
+  }
   var AMODE = [[/^시도별 비교|^정부재산/, 'hl'], [/^용도별 낙찰가율/, 'nat', '이 자료(온비드 용도별 통계분석)는 전국 단위로만 공표됩니다'],
     [/^많이 본·관심·저감률/, 'nat', '이 순위는 온비드가 전국 단위로만 공개합니다'], [/^온비드 부동산 공고 목록/, 'nat', '공고 목록에는 소재지 항목이 없어 전국으로 보여 줍니다']];
   function acard(parent, title, sub, wide, more) { // more(fields, base) → 이름표에 더할 조건(기간·단위 칸을 쓰는 카드)
-    var c = K.card(parent, title, sub, wide);
+    var c = K.card(parent, title, sub, wide), VW = AV; AV = null;
     if (!Q || !A || !A.m) return c;
     var nmF = fullSd(st.sd), id = String(title).split(nmF).join('@').replace(/\s+/g, ' ').trim(), m = AMODE.filter(function (x) { return x[0].test(id); })[0], mode = m ? m[1] : 'reg';
     var regs = A.m.regions.map(function (sd) { return [sd, fullSd(sd)]; });
     var f = mode === 'nat' ? [] : [{ k: 'sd', label: '시도', opts: regs, v: st.sd }], base = { sd: SCRS || st.sd }, extra = more ? more(f, base) : [];
     Q.card(c, { key: 'auction', id: id, title: title, fields: f, base: base,
-      label: Q.lab.apply(null, [mode === 'nat' ? '전국' : mode === 'hl' ? nmF + ' 강조' : nmF].concat(extra)), note: m && m[2] ? m[2] : '', redraw: K.redraw });
+      label: Q.lab.apply(null, [mode === 'nat' ? '전국' : mode === 'hl' ? nmF + ' 강조' : nmF].concat(extra)), note: m && m[2] ? m[2] : '', redraw: K.redraw, view: VW });
     return c;
   }
   function draw(body) {

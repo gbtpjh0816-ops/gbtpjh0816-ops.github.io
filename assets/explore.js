@@ -401,6 +401,7 @@
     if (sub) c.appendChild(el('p', 'sub', sub));
     parent.appendChild(c);
     pngButton(c);
+    c.__xv = XV; XV = null; // 이 카드의 「데이터 고르기」 설명(조건 띠가 넘긴다)
     if (XQ) XQ(c, id);
     return c;
   }
@@ -578,7 +579,26 @@
     }, describe: rxDescribe, target: function () { var b = $('#rx-body'); return b && (b.querySelector('.rx-stats, .chart-card, .ks-ctl, .rx-cmp') || b); } });
   }
   /* ── 조회(assets/site.js GBQ) ── */
-  var Q = window.GBQ, XQ = null, SCRX = null, XSEEN = {};
+  var Q = window.GBQ, XQ = null, SCRX = null, XSEEN = {}, XV = null; // XV: 바로 다음에 만드는 카드의 「데이터 고르기」 설명(card() 바로 앞에서 정함)
+  /* ── 데이터 고르기(assets/site.js GBQ.card view): 이 화면이 이미 쓰는 공표 통계(사업체·종사자·출하액·부가가치)를 지표로 ── */
+  function xMeas(ds, si, node) { // 한 통계·한 계열(고른 업종): 사업체·종사자 수는 그해 값(잔량형), 출하액·부가가치는 한 해 합계(흐름형, 억 원)
+    var D = DS[ds], u = D.unit[si], money_ = u === '백만 원';
+    return { k: ds + si, name: D.series[si] + '(' + (money_ ? '억 원' : u) + ') · ' + D.name, short: D.series[si] + (ds !== st.ds ? '·' + D.name.replace(/조사$/, '') : ''), type: money_ ? 'flow' : 'stock', rule: money_ ? 'sum' : 'end', unit: money_ ? '억 원' : u, d: 0,
+      src: D.org + ' 「' + D.name + '」(국가통계포털 ' + D.tbl + ')' + (money_ ? '. 백만 원을 억 원으로 나눠 적음' : ''), pc: 1e4, pcu: money_ ? '억 원' : u, pcl: '', pcd: money_ ? 2 : 1,
+      ser: function (code) { var b = block(code, ds), ys = FILES[code] && FILES[code].years[ds], row = b && b[node]; if (!row || !ys) return []; var t = [], v = []; ys.forEach(function (y, i) { var x = row[si] ? row[si][i] : null; if (x != null) { t.push(String(y)); v.push(money_ ? x / 100 : x); } }); return t.length ? [{ name: D.series[si], t: t, v: v, unit: money_ ? '억 원' : u, d: 0 }] : []; },
+      need: function (codes) { var miss = codes.filter(function (c) { return c && BY[c] && !FILES[c]; }); return miss.length ? Promise.all(miss.map(region)) : null; } };
+  }
+  function xRegs(rid) { // 비교 후보: 전국·17개 시도·5극3특 권역·같은 시도 시군구
+    var r = BY[rid], out = [['00', '전국']];
+    kidsOfRegion('00').forEach(function (x) { out.push([x.id, x.short || x.name]); });
+    IDX.regions.filter(isGroup).forEach(function (x) { out.push([x.id, x.name]); });
+    var sd = r && r.level === 2 ? r.parent : r && r.level === 1 ? r.id : null;
+    if (sd && BY[sd] && !isGroup(BY[sd])) kidsOfRegion(sd).forEach(function (x) { out.push([x.id, (BY[sd].short || BY[sd].name) + ' ' + x.name]); });
+    return out;
+  }
+  function xRank(rid) { var r = BY[rid]; return isGroup(r) ? IDX.regions.filter(isGroup).map(function (x) { return x.id; }) : r && r.level === 2 ? kidsOfRegion(r.parent).map(function (x) { return x.id; }) : kidsOfRegion('00').map(function (x) { return x.id; }); }
+  function xPop(id) { var r = BY[id]; if (!r) return null; return isGroup(r) ? r.members : id; } // 인구 자료(행정안전부 주민등록인구)는 같은 지역 코드, 권역은 시도 합
+  function xShort(id) { var r = BY[id]; return !r ? id : r.level === 2 ? (BY[r.parent] ? (BY[r.parent].short || BY[r.parent].name) + ' ' : '') + r.name : r.short || r.name; }
   function rxDescribe() {
     if (st.page === 'ksic') return Q.lab(kst.rid === '00' ? '전국' : fullName(BY[kst.rid]), kLvName(kst.lv) || '', kst.y1 ? kst.y1 + '년' : '');
     if (st.page === 'vs') return (st.cmp || []).map(function (id) { return BY[id] ? fullName(BY[id]) : id; }).join('·') + ' 비교';
@@ -636,6 +656,7 @@
   var LONGLAB = ''; // 20년 추이 카드의 그래프 기간(카드 자체 기간 줄)
   var XPER = /^rx-(ind|kpi|trend|port|peer)$/, YPRE = [[1, '최근 1년'], [3, '3년'], [5, '5년'], [10, '10년'], [20, '20년'], [0, '전체']];
   function xqcard(c, id) { // 지역 화면 카드마다: 지역(+ 기간을 쓰는 카드는 분석 기간)
+    var view = c.__xv || null;
     if (!Q || !id || st.page !== 'region') return;
     if (XSEEN[id]) id = id + '-' + (++XSEEN[id]); else XSEEN[id] = 1; // 같은 id 카드(상장기업 두 장 등)
     var r = BY[st.rid], scr = SCRX || { rid: st.rid, y0: st.y0, y1: st.y1, span: st.span }, sr = BY[scr.rid] || r;
@@ -658,12 +679,12 @@
     } else if (id === 'rx-long') parts.push(LONGLAB);
     else if (/^rx-(firms|listed|factory|cx)/.test(id)) parts.push('최근 자료');
     else if (id === 'rx-stats') parts.push('지표마다 최근 연도');
-    Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); } });
+    Q.card(c, { key: 'rx', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: base, label: Q.lab.apply(null, parts), redraw: function () { return GBX.show(st.rid); }, view: view });
   }
   var SCRK = null;
   function labHook(key, fn) { XQ = function (c, id) { var x = fn(id); if (x) qlabel(c, key, x[0], x[1]); }; }
   function sharedSido(ok) { var g = Q && Q.reg.get(); return g && BY[g] && BY[g].level === 1 && (!ok || ok(g)) ? g : null; } // 마지막으로 고른 시도
-  function qlabel(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [] }); } // 조건 표시(카드 안 고르기는 그대로)
+  function qlabel(c, key, label, note) { if (Q && c) Q.card(c, { key: key, id: c.id || 'c', label: label, note: note || '', fields: [], view: c.__xv || null }); } // 조건 표시(카드 안 고르기는 그대로)
   function topBar(body, key, o) { // 화면 조건 줄(시도·시군구 + 조회): o {sd, s, sido: 전국 포함 여부, onSd(id), onS(id), apply(), describe()}
     var row = el('div', 'rx-pick tm-pick'); row.setAttribute('role', 'search'); row.setAttribute('aria-label', '지역 고르기');
     var l1 = el('label'); l1.appendChild(el('span', null, '시도')); var s1 = el('select'); l1.appendChild(s1); row.appendChild(l1);
@@ -690,7 +711,7 @@
     var y1 = kst.y1 && ys.indexOf(kst.y1) >= 0 ? kst.y1 : ly, f = regFields(kst.rid);
     f.push({ k: 'y1', label: '마지막 연도', opts: ys.slice().reverse().map(function (y) { return [y, y + '년']; }), v: y1 });
     Q.card(c, { key: 'ks', id: id, title: (c.querySelector('h4') || {}).textContent, fields: f, base: { sd: sr.level === 2 ? sr.parent : sr.id, s: sr.level === 2 ? sr.id : '', y1: String(scr.y1 && ys.indexOf(scr.y1) >= 0 ? scr.y1 : ly) },
-      label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); } });
+      label: Q.lab(r.id === '00' ? '전국' : fullName(r), kLvName(kst.lv), (kst.dae ? kcode(kst.dae) + ' ' + kname(kst.dae, kst.ds) : '전체 산업'), y1 + '년'), redraw: function () { return GBX.show('ksic/' + kst.rid + '/' + kst.lv + '/' + kst.dae); }, view: c.__xv || null });
   }
   function ghostRegion(body) { // 지역·기간을 따로 고른 카드만 그 조건으로 다시 그린다
     if (!Q) return;
@@ -921,6 +942,14 @@
     var r = BY[st.rid], ds = st.ds, D = DS[ds], b = block(st.rid, ds), rb = block(refId(ds), ds);
     var yrs = FILES[st.rid].years[ds], si = st.si, yi = lastYi(b, yrs, si);
     var isRef = st.rid === refId(ds);
+    if (Q && b) { // 데이터 고르기: 하위 업종을 계열·값 변환(구성비·1년 전 대비)·정렬·상위 N 으로
+      var kc = listCodes(b);
+      XV = { kind: 'xs', focus: '', unitWord: '업종', colName: '업종', g: 'rank', t: 'raw', s: 'd', n: 15, m: ds + si,
+        ms: D.series.map(function (sn, sj) { var m = xMeas(ds, sj, st.node); m.at = yrs[yi] + '년'; m.y = yrs[yi]; m.prev = yi > 0; m.total = v(b, st.node, sj, yi); m.pc = 0;
+          m.rows = function () { return kc.map(function (k) { var x = v(b, k, sj, yi), px = yi > 0 ? v(b, k, sj, yi - 1) : null, mo = DS[ds].unit[sj] === '백만 원'; return x == null ? null : { k: k, name: kname(k, ds), v: mo ? x / 100 : x, pv: px == null ? null : mo ? px / 100 : px }; }).filter(Boolean); };
+          if (m.total != null && DS[ds].unit[sj] === '백만 원') m.total /= 100; return m; }).concat(isRef ? [] : [{ k: 'lq', name: '입지계수(' + refName(ds) + ' = 1.0, ' + D.series[si] + ' 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: D.org + ' 「' + D.name + '」. 입지계수 = (이 지역 업종 비중) ÷ (' + refName(ds) + ' 업종 비중)', prev: yi > 0, at: yrs[yi] + '년',
+          rows: function () { return kc.map(function (k) { var l = lq(b, rb, k, si, yi), pl = yi > 0 ? lq(b, rb, k, si, yi - 1) : null; return l == null ? null : { k: k, name: kname(k, ds), v: l, pv: pl }; }).filter(Boolean); } }]) };
+    }
     var c = card(grid, 'rx-ind', '산업 구조', D.org + ' 「' + D.name + '」 ' + yrs[yi] + '년 · ' + D.scope, true);
     dsSwitch(c, 'rx-ind');
     b = block(st.rid, st.ds);
@@ -1013,6 +1042,13 @@
     var allY = FILES[st.rid].years[ds], isRef = st.rid === rid0, ti0 = w0(allY), ti1 = endIdx(allY);
     var yrs = allY.slice(ti0, ti1 + 1);
     var cut = function (arr) { return arr ? arr.slice(ti0, ti1 + 1) : arr; };
+    if (Q) { // 데이터 고르기: 처음은 이 통계 계열 모두(첫해 = 100), 한 계열을 고르면 비교 지역(기준 지역)을 함께
+      var xms = D.series.map(function (sn, sj) { return xMeas(ds, sj, st.node); });
+      ['est', 'mmc', 'moel', 'gbs'].forEach(function (k) { var bk = k !== ds && block(st.rid, k); if (bk && bk[st.node]) DS[k].series.forEach(function (sn, sj) { xms.push(xMeas(k, sj, st.node)); }); });
+      XV = { kind: 'ts', nat: 'Y', u: 'Y', win: [String(yrs[0]), String(yrs[yrs.length - 1])], span: Q.span(yrs[0], yrs[yrs.length - 1]), reg: st.rid, regName: xShort(st.rid), regs: xRegs(st.rid), rankRegs: xRank(st.rid), nat0: rid0, natName: refName(ds), c0: isRef ? [] : [rid0], popKey: xPop,
+        ms: [{ k: 'all', name: kname(st.node, ds) + ' ' + D.series.join('·') + '(' + D.name + ')', short: D.series.join('·'), type: 'stock', rule: 'end', unit: '', d: 0, src: xms[0].src, multi: true, sm: true, tf: ['raw', 'idx', 'yoy', 'pop'],
+          ser: function (code) { return [].concat.apply([], D.series.map(function (sn, sj) { return xms[sj].ser(code); })); }, need: xms[0].need }].concat(xms), m: 'all', t: 'idx' };
+    }
     var c = card(grid, 'rx-trend', '추이: ' + kname(st.node, ds), (isRef ? '' : refName(ds) + josa(refName(ds)) + ' 견준 ') + '지수(첫해 = 100) · ' + yrs[0] + '~' + yrs[yrs.length - 1] + '년(분석 기간) · ' + D.name, true);
     legend(c, isRef ? [['line a', fullName(r)]] : [['line a', fullName(r)], ['line b', refName(ds)]]);
     var panels = D.series.map(function (s, i) {
@@ -1213,6 +1249,21 @@
   function peers(grid) {
     var r = BY[st.rid], ds = st.ds, D = DS[ds], si = st.si, rid0 = st.rid; // 받은 뒤에도 그린 때의 지역(카드별 조건)
     var par = isGroup(r) ? 'kw' : r.level === 0 ? '00' : r.parent;
+    if (Q) { // 데이터 고르기: 비교 지역을 계열·입지계수·값 변환(구성비·기준 지역 대비·인구 1만 명당)·정렬·상위 N 으로(비교 자료를 받은 뒤 그린다)
+      var PC = { d: null }, pf = cmpFile(ds, par, st.node), node0 = st.node;
+      var pctx = function () { var rb = block(refId(ds), ds), yrs = FILES[refId(ds)].years[ds] || FILES[rid0].years[ds]; return { rb: rb, yrs: yrs }; };
+      var pneed = function () { return PC.d ? null : get(pf).then(function (d) { PC.d = d; }); };
+      var prow = function (sj) { var X = pctx(), yi = sj === 1 ? endIdx(X.yrs) : X.yrs.length - 1; return { yi: yi, yrs: X.yrs, at: function (row, k) { if (!row) return null; var i = yi - (k || 0); return sj === 1 && row[2] && row[2].length === X.yrs.length ? (i >= 0 ? row[2][i] : null) : k ? null : row[sj]; }, rb: X.rb }; };
+      var tot = function (d, P) { var t = d['0'] ? P.at(d['0']) : null; if (ds === 'gbs' && t == null) { if (d.T) t = P.at(d.T); else { t = 0; Object.keys(d).forEach(function (k) { if (k.length === 1) t += P.at(d[k]) || 0; }); } } return t; };
+      XV = { kind: 'xs', focus: rid0, unitWord: '지역', colName: '지역', g: 'rank', t: 'raw', s: 'd', n: 0, m: node0 === '0' ? ds + si : 'lq', popKey: xPop, natName: refName(ds),
+        ms: D.series.map(function (sn, sj) {
+          var m = xMeas(ds, sj, node0), mo = DS[ds].unit[sj] === '백만 원', dv = function (x) { return x == null ? null : mo ? x / 100 : x; };
+          m.need = pneed; m.prev = sj === 1; m.sum = true;
+          m.rows = function () { if (!PC.d) return []; var P = prow(sj); m.at = P.yrs[P.yi] + '년'; m.y = P.yrs[P.yi]; m.natV = dv(v(P.rb, node0, sj, P.yi)); return Object.keys(PC.d).filter(function (id) { return BY[id]; }).map(function (id) { var d = PC.d[id], row = d[node0] || (node0 === '0' && ds === 'gbs' ? d.T : null); var x = P.at(row); return x == null ? null : { k: id, name: BY[id].name, v: dv(x), pv: dv(P.at(row, 1)) }; }).filter(Boolean); };
+          return m;
+        }).concat(node0 === '0' ? [] : [{ k: 'lq', name: kname(node0, ds) + ' 입지계수(' + refName(ds) + ' = 1.0, ' + D.series[si] + ' 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: D.org + ' 「' + D.name + '」. 입지계수 = (지역 안 업종 비중) ÷ (' + refName(ds) + ' 업종 비중)', need: pneed,
+          rows: function () { if (!PC.d) return []; var P = prow(si), nt = v(P.rb, '0', si, P.yi), nv = v(P.rb, node0, si, P.yi); this.at = P.yrs[P.yi] + '년'; return Object.keys(PC.d).filter(function (id) { return BY[id]; }).map(function (id) { var d = PC.d[id], x = d[node0] ? P.at(d[node0]) : null, t = tot(d, P), l = x != null && t && nv && nt ? (x / t) / (nv / nt) : null; return l == null ? null : { k: id, name: BY[id].name, v: l }; }).filter(Boolean); } }]) };
+    }
     var c = card(grid, 'rx-peer', '지역 비교: ' + kname(st.node, ds), (isGroup(r) ? '5극3특 8개 권역' : r.level === 2 ? BY[par].name + ' 안 시군구' : '17개 시도') + (st.node === '0' ? '의 ' + D.series[si] + ' · 업종을 고르면 입지계수로 견줍니다' : '의 입지계수(' + refName(ds) + ' 대비) · ' + D.series[si] + ' 기준'), true);
     var box = el('div'); c.appendChild(box);
     box.appendChild(el('p', 'note', '불러오는 중…'));
@@ -4032,6 +4083,14 @@
       })();
       function topBars(id, title, sub, all, val, f, cls, rd) {
         if (!all.length) return;
+        if (Q) { // 데이터 고르기: 업종을 종사자 수(구성비)·입지계수·연평균 증가율로, 정렬·상위 N
+          var kr = function (f, flt) { return function () { return all.filter(flt || function () { return true; }).map(function (o) { var v0 = f(o); return v0 == null ? null : { k: o.c, name: o.name, v: v0 }; }).filter(Boolean); }; };
+          var ksrc = DS[K.ds] ? DS[K.ds].org + ' 「' + DS[K.ds].name + '」(국가통계포털 ' + DS[K.ds].tbl + ')' : '';
+          XV = { kind: 'xs', focus: '', unitWord: '업종', colName: '업종', g: 'rank', t: 'raw', s: 'd', n: 20, m: id === 'ks-topl' ? 'lq' : 'e',
+            ms: [{ k: 'e', name: '종사자 수(명, ' + K.Y1 + '년)', short: '종사자 수', type: 'stock', unit: '명', d: 0, src: ksrc, at: K.Y1 + '년', total: (kst.dae ? v(K.b, kst.dae, 1, K.i1) : K.t1) || null, rows: kr(function (o) { return o.e1; }) }]
+              .concat(K.isRef ? [] : [{ k: 'lq', name: '입지계수(' + K.refName + ' = 1.00, 종사자 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: ksrc + '. 입지계수 = (지역 안 업종 종사자 비중) ÷ (' + K.refName + ' 비중)', at: K.Y1 + '년', rows: kr(function (o) { return o.lq; }, id === 'ks-topl' ? function (o) { return o.e1 >= minE; } : null) }])
+              .concat([{ k: 'cg', name: '종사자 연평균 증가율(%)', short: '연평균 증가율', type: 'rate', unit: '%', d: 1, src: ksrc, at: K.Y1 + '년', rows: kr(function (o) { return o.cg; }) }]) };
+        }
         var c = card(grid, id, title, sub, false), mx = Math.max.apply(null, all.map(val)), ax = axis(mx, 4);
         if (id === 'ks-tope' && !K.isRef) legend(c, [['a', '입지계수 1.25 이상(특화)'], ['b', '그 밖의 업종']]);
         chartMore(c, all, 20, function (box, list) {
@@ -4538,6 +4597,15 @@
   }
   function thSidoCard(grid, f, g, codes, rows, nat, gName) {
     var Y = TH.meta.years, yl = Y[Y.length - 1];
+    if (Q) { // 데이터 고르기: 17개 시도를 종사자·사업체 수(구성비·인구 1만 명당)·입지계수·1년 증감률로
+      var tsrc = TH.meta.est_src + ', ' + yl + '년, ' + gName + ' 세세분류 합계';
+      var tr = function (f) { return function () { return rows.map(function (r) { var v = f(r); return v == null || !BY[r.id] ? null : { k: r.id, name: BY[r.id].short || BY[r.id].name, v: v }; }).filter(Boolean); }; };
+      XV = { kind: 'xs', focus: tm.sid, popKey: function (k) { return k; }, unitWord: '시도', colName: '시도', g: 'rank', t: 'raw', s: 'd', n: 0, m: tm.mm === 'lq' ? 'lq' : tm.mm === 'growth' ? 'g' : 'e',
+        ms: [{ k: 'e', name: gName + ' 종사자 수(명)', short: '종사자 수', type: 'stock', unit: '명', d: 0, src: tsrc, at: yl + '년', y: yl, natV: nat.e, total: nat.e, pc: 1e4, pcu: '명', pcd: 1, rows: tr(function (r) { return r.o.e > 0 ? r.o.e : null; }) },
+          { k: 'n', name: gName + ' 사업체 수(개)', short: '사업체 수', type: 'stock', unit: '개', d: 0, src: tsrc, at: yl + '년', y: yl, natV: nat.n, total: nat.n, pc: 1e4, pcu: '개', pcd: 2, rows: tr(function (r) { return r.o.n > 0 ? r.o.n : null; }) },
+          { k: 'lq', name: gName + ' 입지계수(전국 = 1.00, 종사자 기준)', short: '입지계수', type: 'pt', unit: '', d: 2, src: tsrc + '. 입지계수 = (시도 안 이 업종 종사자 비중) ÷ (전국 비중)', at: yl + '년', rows: tr(function (r) { return r.lq; }) },
+          { k: 'g', name: gName + ' 종사자 ' + Y[Y.length - 2] + '→' + yl + '년 증감률(%)', short: '1년 증감률', type: 'rate', unit: '%', d: 1, src: tsrc, at: yl + '년', rows: tr(function (r) { return r.o.g; }) }] };
+    }
     var c = card(grid, 'tm-sido', '광역 비교: 17개 시도', gName + ' · 지역을 누르면 아래 세세분류 표와 시군구 지도가 그 시도로 바뀝니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     seg(ctl, [['size', '종사자 수'], ['lq', '입지계수'], ['growth', '1년 증감률']], tm.mm, function (k) { tm.mm = k; rerenderTheme(); }, '지도 색 기준');
@@ -5890,6 +5958,19 @@
   }
   function popDetail(grid, R) {
     var id = pp.sel, o = R[id], r = BY[id], P = R[r.parent] || {}, N = R['00'], Y = PP.meta.years;
+    if (Q) (function () { // 데이터 고르기: 주민등록인구·출생아·순이동·제조업 종사자를 다른 지역과 견주기(행정안전부·국가데이터처, 이 화면 자료)
+      var YS0 = Y.map(String), w = yWin(YS0, pp.per), NY = PP.meta.netYears.map(String), MY = ['2020', '2021', '2022', '2023', '2024'];
+      var ps = function (key, ys) { return function (code) { var q = R[code]; if (!q || !q[key]) return []; var t = [], v = []; ys.forEach(function (y, i) { var x = q[key][i]; if (x != null) { t.push(y); v.push(x); } }); return t.length ? [{ name: '', t: t, v: v }] : []; }; };
+      var mk = function (k, name, short, type, key, ys, srcT, x) { var o = { k: k, name: name, short: short, type: type, rule: type === 'flow' ? 'sum' : 'end', unit: '명', d: 0, src: srcT, pc: 1e4, pcu: '명', pcd: 1, ser: ps(key, ys) }; if (x) for (var j in x) o[j] = x[j]; return o; };
+      var sd = r.level === 2 ? r.parent : r.level === 1 ? r.id : null, regs = [['00', '전국']].concat(kidsOfRegion('00').map(function (x) { return [x.id, x.short || x.name]; }));
+      if (sd) kidsOfRegion(sd).forEach(function (x) { regs.push([x.id, (BY[sd].short || BY[sd].name) + ' ' + x.name]); });
+      XV = { kind: 'ts', nat: 'Y', u: 'Y', win: [YS0[w[0]], YS0[w[1]]], span: Q.span(YS0[w[0]], YS0[w[1]]), reg: id, regName: xShort(id), regs: regs.filter(function (x) { return R[x[0]]; }), nat0: '00', popKey: function (k) { return k; },
+        rankRegs: r.level === 2 ? kidsOfRegion(r.parent).map(function (x) { return x.id; }) : kidsOfRegion('00').map(function (x) { return x.id; }), m: 'pop', t: 'raw',
+        ms: [mk('pop', '주민등록인구(명, 연말)', '주민등록인구', 'stock', 'pop', YS0, PP.meta.src.pop, { tf: ['raw', 'yoy', 'idx', 'share', 'nr'] }),
+          mk('birth', '출생아 수(명)', '출생아 수', 'flow', 'birthS', NY, PP.meta.src.birth, { tf: ['raw', 'yoy', 'idx', 'cum', 'pc', 'nr'] }),
+          mk('net', '순이동(전입 − 전출, 명)', '순이동', 'flow', 'netY', NY, PP.meta.src.mig, { tf: ['raw', 'cum', 'pc'], kind: 'diff' }),
+          mk('mfg', '제조업 종사자 수(명)', '제조업 종사자', 'stock', 'mfg', MY, PP.meta.src.kosis_idx + ' 제조업 종사자 수(DT_1YL5802)', { tf: ['raw', 'yoy', 'idx', 'pc', 'nr'] })] };
+    })();
     var c = card(grid, 'pp-detail', fullName(r) + ' 인구·지역소멸 상세', '주민등록인구 ' + Y[0] + '~' + Y[Y.length - 1] + '년, 연령 구조 2025년 12월, 국민연금 ' + '2026년 10월', true);
     var bd = el('div', 'pp-badges'); c.appendChild(bd);
     function badge(t, cls) { bd.appendChild(el('span', 'pp-badge ' + cls, t)); }
@@ -6112,12 +6193,13 @@
       B.push({ t: 'table', head: tb.head, widths: tb.widths, rows: tb.rows });
       if (tb.src) B.push({ t: 'r', text: '자료: ' + tb.src });
     });
-    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (c.querySelector('.chart svg, .map-box svg') || c._tbl); });
+    var vis = function (c) { return Array.prototype.some.call(c.querySelectorAll('.chart svg, .map-box svg'), function (sv) { var bx = sv.getBoundingClientRect(); return bx.width > 80 && bx.height > 40; }); }; // 보이는 그림만(「데이터 고르기」로 표를 고른 카드는 표로)
+    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (vis(c) || c._tbl); });
     if (cards.length) {
       B.push({ t: 'h', text: RN[no++] + '. ' + (o.figH || '그래프와 해설') });
       cards.forEach(function (c) {
         var m = c._rep || repFallback(c), h = c.querySelector('h4');
-        if (c.querySelector('.chart svg, .map-box svg')) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
+        if (vis(c)) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
         // 그래프 그림이 없는 카드(막대를 글상자로 그린 것): 표 + 해설
         B.push({ t: 'h', text: '□ ' + (h ? h.textContent : '') });
         B.push({ t: 'table', head: c._tbl.head, widths: c._tbl.widths, rows: c._tbl.rows });
