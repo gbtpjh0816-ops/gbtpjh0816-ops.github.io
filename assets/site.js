@@ -1452,12 +1452,13 @@
     var VTF = { flow: ['raw', 'yoy', 'pop', 'r12', 'r12y', 'idx', 'cum', 'share', 'pc', 'nr'], stock: ['raw', 'yoy', 'pop', 'idx', 'share', 'pc', 'nr'], price: ['raw', 'yoy', 'pop', 'idx'], index: ['raw', 'yoy', 'pop', 'idx'],
       rate: ['raw', 'yoyd', 'popd'], chg: ['raw', 'r12c', 'cum'], pt: ['raw', 'yoyd', 'popd'] }; // r12·r12y·r12c: 그 달까지 12개월 합계·그 합계의 1년 전 대비·12개월 누적 변동률(월 자료를 월로 볼 때만)
     var XTF = { flow: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], stock: ['raw', 'share', 'pc', 'nr', 'yoy', 'yoyd'], price: ['raw', 'nr', 'yoy'], index: ['raw', 'yoy'], rate: ['raw', 'yoyd'], chg: ['raw'], pt: ['raw', 'yoyd'] };
-    var VS = {}, VSP = {}, VSH = null, VOPEN = {}, VWT = null, VFOC = null;
+    var VS = {}, VSP = {}, VSH = null, VOPEN = {}, VWT = null, VFOC = null, VSPT = 0;
     function vcode(k) { var h = 5381; for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return h.toString(36); }
     function vparse() { // 주소의 v 조각(공유 링크) → 카드 코드별 보기 상태
       var raw = hq(location.hash.slice(1)).v || '';
       if (raw === VSH) return;
-      VSH = raw; VSP = {};
+      if (!raw && VSH && Date.now() - VSPT < 5000) return; // 화면이 막 열리며 주소를 v= 없이 다시 쓴 경우(공유 링크): 아직 카드에 쓰지 않은 보기는 잠깐 지킨다(곧 vwrite가 다시 붙임)
+      VSH = raw; VSP = {}; VSPT = raw ? Date.now() : 0;
       raw.split('!').forEach(function (e) {
         var f = e.split('~'), o = {}; if (!f[0]) return;
         f.slice(1).forEach(function (x) { var k = x.charAt(0), v = x.slice(1); if (k === 'c') o.c = v.split(','); else if (k === 'n') o.n = +v || 0; else if ('mgtbsqf'.indexOf(k) >= 0) o[k] = v; });
