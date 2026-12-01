@@ -36,10 +36,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261201c7">
-<link rel="stylesheet" href="assets/explorer.css?v=20261201c7">
-<script src="assets/theme.js?v=20261201c7"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261201c7"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261202m1">
+<link rel="stylesheet" href="assets/explorer.css?v=20261202m1">
+<script src="assets/theme.js?v=20261202m1"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261202m1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -97,6 +97,7 @@
             <div class="nav-col">
               <p class="nav-col-t">경제 동향</p>
               <a href="#econ"><b>경제 동향 한눈에</b><span>물가·금리·환율·수출·경기심리</span></a>
+              <a href="#econ/market"><b>증시·환율·금리(매일)</b><span>코스피·코스닥 지수, 환율, 시장금리를 날마다</span></a>
               <a href="#econ/region"><b>지역 경기·금융</b><span>경기 날씨 지도, 대출·연체율, 땅값, 미분양</span></a>
               <a href="#econ/prices"><b>지역 물가</b><span>17개 시도 물가 지도, 품목별 비교, 경북 시군 밥상물가</span></a>
               <a href="#rmarket"><b>부동산 경기지표 →</b><span>주택 가격·지가·거래·미분양·공실률(특별관)</span></a>
@@ -263,6 +264,13 @@
     </div>
   </section>
 
+  <section class="mk-strip" data-mk-strip hidden aria-labelledby="mk-strip-t">
+    <div class="wrap">
+      <div class="mk-strip-h"><h2 id="mk-strip-t">오늘의 금융시장</h2><span class="mk-strip-asof"></span><a href="#econ/market">증시·환율·금리 보기 →</a></div>
+      <div class="mk-strip-row"></div>
+    </div>
+  </section>
+
   <section class="block gv-band" id="guide-video" aria-labelledby="guide-video-t">
     <div class="wrap">
       <div class="gv" data-gv>
@@ -424,7 +432,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>주요 경제지표 동향<small id="econ-title">경제 동향 한눈에</small></h2>
-        <p>한국은행 경제통계시스템의 물가·금리·환율·수출·국제 원자재 가격·경기심리와 지역 경기·금융, 국가통계포털의 시도별 소비자물가와 경상북도 밥상물가 자료를 자동으로 받아 그래프로 보여 줍니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p>
+        <p>한국은행 경제통계시스템의 물가·금리·환율·수출·국제 원자재 가격·경기심리와 지역 경기·금융, 국가통계포털의 시도별 소비자물가와 경상북도 밥상물가 자료를 자동으로 받아 그래프로 보여 줍니다. 주가지수·환율·금리는 평일 매일, 나머지는 기관이 새 달 자료를 공표하는 대로 반영합니다.</p>
       </div>
       <div id="econ-root" class="econ" aria-live="polite"><p class="note">한국은행 자료를 불러오는 중입니다.</p></div>
     </div>
@@ -450,7 +458,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>부동산 경기지표<small id="rmarket-title">한눈에</small></h2>
-        <p>한국부동산원·국토교통부가 국가통계포털에, 한국은행이 경제통계시스템에 공표하는 부동산 통계를 매달 받아 가격·지가·거래·공급·상업용 부동산·금융과 심리로 나누어 보여 줍니다. 그래프마다 공표 첫 시점부터의 바탕 자료를 CSV로 받을 수 있습니다.</p>
+        <p>한국부동산원·국토교통부가 국가통계포털에, 한국은행이 경제통계시스템에 공표하는 부동산 통계를 매주 월·목요일 확인해 공표되는 대로 받아 가격·지가·거래·공급·상업용 부동산·금융과 심리로 나누어 보여 줍니다. 그래프마다 공표 첫 시점부터의 바탕 자료를 CSV로 받을 수 있습니다.</p>
       </div>
       <div id="rmarket-root" class="econ rmarket" aria-live="polite"><p class="note">부동산 경기지표를 불러오는 중입니다.</p></div>
     </div>
@@ -1109,12 +1117,13 @@
         <section class="g-step" id="g-econ">
           <div class="g-num">15</div>
           <div class="g-body">
-            <h3>경제지표·동향<small>물가·금리·환율·수출·지역 경기</small></h3>
+            <h3>경제지표·동향<small>물가·금리·환율·증시·수출·지역 경기</small></h3>
             <div class="g-text"><ul><li><b>경제 동향 한눈에</b> — 소비자물가, 생산자물가, 기준금리, 환율, 코스피·코스닥, 수출, 경제·소비자심리지수와 품목별 물가, 국제 원자재 가격, 기업경기(BSI)</li>
+<li><b>증시·환율·금리(매일)</b> — 코스피·코스닥 지수와 거래대금·외국인 순매수, 원/달러 등 환율, 국고채·회사채·CD·콜금리와 기준금리를 날마다의 값으로 봅니다. 홈 화면의 ‘오늘의 금융시장’ 칸을 눌러도 이 화면으로 옵니다.</li>
 <li><b>지역 경기·금융</b> — 업황 기업경기실사지수를 지역의 평소 수준과 견준 <b>지역 경기 날씨</b>, 은행 연체율, 가계대출 증가율, 17개 시도 비교, 가구 살림살이</li>
 <li><b>지역 물가</b> — 17개 시도 소비자물가 상승률 지도, 품목별 물가, 경상북도 22개 시군 밥상물가</li>
 <li><b>물가 계산기</b> — 그때 그 돈이 지금 얼마인지 소비자물가지수로 계산</li></ul>
-<p>한국은행 경제통계시스템과 국가통계포털 자료를 자동으로 받아 그립니다. 그래프에 손가락이나 마우스를 올리면 그달 값이 나옵니다.</p></div>
+<p>한국은행 경제통계시스템과 국가통계포털 자료를 자동으로 받아 그립니다. 주가지수·환율·금리는 평일 하루 네 번 확인해 한국은행이 공표하는 대로 반영하고(주가지수는 다음 날 아침), 한국은행 월별 지표는 평일 매일 아침 확인합니다. 그래프에 손가락이나 마우스를 올리면 그날·그달 값이 나옵니다.</p></div>
             <figure class="g-fig"><img src="guide/econ-hero.webp?v=1" width="1200" height="697" alt="물가·금리·환율·수출·경기심리 최근 값과 작은 추이 그래프" loading="lazy"><figcaption>경제 동향 한눈에</figcaption></figure>
           </div>
         </section>
@@ -1170,7 +1179,7 @@
           <div class="g-num">Q</div>
           <div class="g-body">
             <h3>자주 묻는 질문</h3>
-            <div class="g-faq"><details class="term"><summary>통계마다 같은 업종 숫자가 왜 다른가요?</summary><div class="term-body"><p>조사 대상(종사자 1명 이상인지 10명 이상인지), 자영업자를 세는지, 공공행정을 넣는지가 통계마다 달라서입니다. <a href="#indicators/diff">주요 경제지표 소개 → 통계마다 숫자가 다른 이유</a>에 경북·대구 실제 수치로 설명해 두었습니다.</p></div></details><details class="term"><summary>표에 ‘비공개’나 ‘–’가 있습니다.</summary><div class="term-body"><p>사업체가 적어 개별 기업이 드러날 수 있는 칸은 통계법에 따라 공표되지 않습니다. 0이 아니므로 추정해 채우지 않았습니다. 한 단계 위 분류로 보면 대부분 값이 나옵니다.</p></div></details><details class="term"><summary>여러 업종을 합쳐 한 업종처럼 볼 수 있나요?</summary><div class="term-body"><p>스마트 분석의 ‘업종코드표에서 고르기’에서 코드를 여러 개 고르면 됩니다. 세세분류가 공표되지 않는 시군구나 2020~2022년은 ‘보완 추정’으로 상위 업종 값에 구성비를 곱해 채우고, 보고서에 그 사실을 적습니다. 비공개 칸은 추정하지 않습니다.</p></div></details><details class="term"><summary>보고서의 차이·비중이 반올림한 두 값으로 계산한 것과 조금 다릅니다.</summary><div class="term-body"><p>증가율 차이와 비중은 반올림 전 값으로 계산한 뒤 반올림합니다. 예를 들어 1.15%와 0.82%는 1.2%와 0.8%로 보이지만 차이는 0.3%p로 적습니다.</p></div></details><details class="term"><summary>새 통계는 언제 반영되나요?</summary><div class="term-body"><p>국가통계포털과 관세청 자료는 매월 2일 새벽 자동으로 다시 받아 반영합니다. 원 기관이 새 해 자료를 공표하면 다음 갱신 때 기간 선택과 지도, 그래프에 저절로 들어옵니다.</p></div></details><details class="term"><summary>화면이 예전 그대로입니다.</summary><div class="term-body"><p>PC에서는 Ctrl+F5(맥은 Cmd+Shift+R)를 누릅니다. 휴대폰 앱은 완전히 닫았다가 다시 엽니다.</p></div></details><details class="term"><summary>공식 통계인가요?</summary><div class="term-body"><p>국가통계포털 등 공공기관이 공개한 통계를 가공해 보여 주는 개인 비영리 사이트입니다. 원자료는 각 화면의 ‘자료:’ 줄에 적힌 기관 누리집에서 확인할 수 있습니다.</p></div></details><details class="term"><summary>그래프를 막대나 표로 바꾸거나 다른 지역과 겹쳐 보고 싶습니다.</summary><div class="term-body"><p>그래프 카드의 ‘데이터 고르기’를 누릅니다. 바꾼 보기는 그 카드에만 적용되며, 링크를 보내면 같은 보기로 열립니다. ‘처음 보기로’를 누르면 되돌아갑니다.</p></div></details><details class="term"><summary>부동산 지도의 공매 물건·분양 공고는 언제 바뀌나요?</summary><div class="term-body"><p>매일 아침 새로 받아 입찰 마감이나 접수 마감이 지난 것은 자동으로 뺍니다. 지도 범례에 마지막 갱신 시각이 나옵니다.</p></div></details><details class="term"><summary>잘못된 수치를 발견했습니다.</summary><div class="term-body"><p>어느 화면의 어떤 숫자인지 적어 <span class="addr g-mail">gbtpjh0816@gmail.com</span>으로 알려 주시면 확인해 바로잡겠습니다.</p></div></details></div>
+            <div class="g-faq"><details class="term"><summary>통계마다 같은 업종 숫자가 왜 다른가요?</summary><div class="term-body"><p>조사 대상(종사자 1명 이상인지 10명 이상인지), 자영업자를 세는지, 공공행정을 넣는지가 통계마다 달라서입니다. <a href="#indicators/diff">주요 경제지표 소개 → 통계마다 숫자가 다른 이유</a>에 경북·대구 실제 수치로 설명해 두었습니다.</p></div></details><details class="term"><summary>표에 ‘비공개’나 ‘–’가 있습니다.</summary><div class="term-body"><p>사업체가 적어 개별 기업이 드러날 수 있는 칸은 통계법에 따라 공표되지 않습니다. 0이 아니므로 추정해 채우지 않았습니다. 한 단계 위 분류로 보면 대부분 값이 나옵니다.</p></div></details><details class="term"><summary>여러 업종을 합쳐 한 업종처럼 볼 수 있나요?</summary><div class="term-body"><p>스마트 분석의 ‘업종코드표에서 고르기’에서 코드를 여러 개 고르면 됩니다. 세세분류가 공표되지 않는 시군구나 2020~2022년은 ‘보완 추정’으로 상위 업종 값에 구성비를 곱해 채우고, 보고서에 그 사실을 적습니다. 비공개 칸은 추정하지 않습니다.</p></div></details><details class="term"><summary>보고서의 차이·비중이 반올림한 두 값으로 계산한 것과 조금 다릅니다.</summary><div class="term-body"><p>증가율 차이와 비중은 반올림 전 값으로 계산한 뒤 반올림합니다. 예를 들어 1.15%와 0.82%는 1.2%와 0.8%로 보이지만 차이는 0.3%p로 적습니다.</p></div></details><details class="term"><summary>새 통계는 언제 반영되나요?</summary><div class="term-body"><p>주가지수·환율·금리는 평일 하루 네 번, 한국은행 월별 지표는 평일 매일 아침, 부동산 경기지표는 매주 월·목요일, 인구·지역 물가는 매월 3일·10일, 국가통계포털 산업 통계와 관세청 수출입은 매월 2일·16일, 실거래가·공매·분양 공고는 매일 자동으로 다시 받아 반영합니다. 원 기관이 새 자료를 공표하면 다음 갱신 때 기간 선택과 지도, 그래프에 저절로 들어옵니다. 자료마다 마지막으로 반영한 날은 ‘자료 출처’의 갱신 주기 표에 있습니다.</p></div></details><details class="term"><summary>화면이 예전 그대로입니다.</summary><div class="term-body"><p>PC에서는 Ctrl+F5(맥은 Cmd+Shift+R)를 누릅니다. 휴대폰 앱은 완전히 닫았다가 다시 엽니다.</p></div></details><details class="term"><summary>공식 통계인가요?</summary><div class="term-body"><p>국가통계포털 등 공공기관이 공개한 통계를 가공해 보여 주는 개인 비영리 사이트입니다. 원자료는 각 화면의 ‘자료:’ 줄에 적힌 기관 누리집에서 확인할 수 있습니다.</p></div></details><details class="term"><summary>그래프를 막대나 표로 바꾸거나 다른 지역과 겹쳐 보고 싶습니다.</summary><div class="term-body"><p>그래프 카드의 ‘데이터 고르기’를 누릅니다. 바꾼 보기는 그 카드에만 적용되며, 링크를 보내면 같은 보기로 열립니다. ‘처음 보기로’를 누르면 되돌아갑니다.</p></div></details><details class="term"><summary>부동산 지도의 공매 물건·분양 공고는 언제 바뀌나요?</summary><div class="term-body"><p>매일 아침 새로 받아 입찰 마감이나 접수 마감이 지난 것은 자동으로 뺍니다. 지도 범례에 마지막 갱신 시각이 나옵니다.</p></div></details><details class="term"><summary>잘못된 수치를 발견했습니다.</summary><div class="term-body"><p>어느 화면의 어떤 숫자인지 적어 <span class="addr g-mail">gbtpjh0816@gmail.com</span>으로 알려 주시면 확인해 바로잡겠습니다.</p></div></details></div>
           </div>
         </section>
         </div>
@@ -1249,6 +1258,7 @@
             <tr><td>관세청</td><td>시도별 품목별 수출입실적(공공데이터포털 오픈API)</td><td>2020~2025년 · 17개 시도 · HS 2단위</td><td>수출 품목, 현시비교우위(RCA)</td></tr>
             <tr><td>국민연금공단</td><td>국민연금 가입 사업장 내역(공공데이터포털)</td><td>2026년 10월 자료(2026.11.23. 공개) · 행정동 단위</td><td>읍면동 지도, 업종별 가입자, 가입자 10명 이상 법인 목록</td></tr>
             <tr><td>금융감독원</td><td>전자공시시스템(DART) 오픈API 기업개황</td><td>2026년 11월 조회 · 상장기업 2,770곳</td><td>상장기업 업종·본사 소재지</td></tr>
+            <tr><td>한국은행</td><td>경제통계시스템(ECOS) 일별 통계<br><small>「주식시장(일)」(802Y001), 「주요국 통화의 대원화 환율」(731Y001), 「시장금리(일별)」(817Y002), 「한국은행 기준금리 및 여수신금리」(722Y001)</small></td><td>1995년~(계열마다 공표 첫날이 다름) · 전국 · 날마다<br><small>평일 하루 네 번 확인해 자동 반영</small></td><td>증시·환율·금리, 경제 동향 한눈에의 기준금리·환율·주가지수, 홈 화면 ‘오늘의 금융시장’</td></tr>
             <tr><td>한국산업단지공단</td><td>전국등록공장현황(공공데이터포털)</td><td>2024년 12월 31일 기준 · 등록공장 217,048곳 · 산업단지 1,101곳</td><td>시군구·산업단지별 공장 수, 산업단지 화면</td></tr>
             <tr><td>국토교통부</td><td>부동산 실거래가 12종(공공데이터포털 오픈API)<br><small>아파트 매매·전월세·분양권, 연립다세대·단독다가구 매매·전월세, 오피스텔 매매·전월세, 토지, 상업업무용, 공장·창고 등</small></td><td>매매 2006년 1월~, 전월세 2011년 1월~ · 전국 시군구 · 거래 한 건 단위<br><small>가장 최근 달부터 거꾸로 받는 중. 원자료(전체)는 GitHub Release 자산으로 내려받기</small></td><td>부동산 실거래 분석, 부동산 지도</td></tr>
             <tr><td>한국자산관리공사</td><td>온비드 지역별 압류재산 통계(월)·지역별 통계분석·용도별 통계분석(연)·월별 입찰참가자 현황(공공데이터포털 파일데이터)</td><td>압류재산 시도별 2024년 1월~ · 지역·용도별 2013년~<br><small>공표값 그대로(낙찰가율은 낙찰 물건마다의 낙찰가율 평균)</small></td><td>공매(온비드)</td></tr>
@@ -1350,6 +1360,7 @@
       <p class="ms-sec">경제지표·동향</p>
       <div class="ms-grid">
         <a href="#econ"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>경제 동향 한눈에</b><span>물가·금리·환율·수출</span></a>
+        <a href="#econ/market"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>증시·환율·금리</b><span>지수·환율·금리(매일)</span></a>
         <a href="#econ/region"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 경기·금융</b><span>경기 날씨 지도·연체율</span></a>
         <a href="#econ/prices"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 물가</b><span>시도 물가·밥상물가</span></a>
         <a href="#rmarket"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>부동산 경기지표 →</b><span>가격·지가·거래·미분양</span></a>
@@ -1378,22 +1389,23 @@
   </section>
 </div>
 
-<script src="assets/insight.js?v=20261201c7" defer></script>
-<script src="assets/share.js?v=20261201c7" defer></script>
-<script src="assets/site.js?v=20261201c7" defer></script>
-<script src="assets/numinfo.js?v=20261201c7" defer></script>
-<script src="assets/finder.js?v=20261201c7" defer></script>
-<script src="assets/calcs.js?v=20261201c7" defer></script>
-<script src="assets/explain5g.js?v=20261201c7" defer></script>
-<script src="assets/explore.js?v=20261201c7" defer></script>
-<script src="assets/indicators.js?v=20261201c7" defer></script>
-<script src="assets/econ.js?v=20261201c7" defer></script>
-<script src="assets/realty.js?v=20261201c7" defer></script>
-<script src="assets/sanhak.js?v=20261201c7" defer></script>
-<script src="assets/taxcalc.js?v=20261201c7" defer></script>
-<script src="assets/auction.js?v=20261201c7" defer></script>
-<script src="assets/bunyang.js?v=20261201c7" defer></script>
-<script src="assets/rmarket.js?v=20261201c7" defer></script>
-<script src="assets/explorer.js?v=20261201c7" defer></script>
+<script src="assets/insight.js?v=20261202m1" defer></script>
+<script src="assets/share.js?v=20261202m1" defer></script>
+<script src="assets/site.js?v=20261202m1" defer></script>
+<script src="assets/numinfo.js?v=20261202m1" defer></script>
+<script src="assets/finder.js?v=20261202m1" defer></script>
+<script src="assets/calcs.js?v=20261202m1" defer></script>
+<script src="assets/explain5g.js?v=20261202m1" defer></script>
+<script src="assets/explore.js?v=20261202m1" defer></script>
+<script src="assets/indicators.js?v=20261202m1" defer></script>
+<script src="assets/market.js?v=20261202m1" defer></script>
+<script src="assets/econ.js?v=20261202m1" defer></script>
+<script src="assets/realty.js?v=20261202m1" defer></script>
+<script src="assets/sanhak.js?v=20261202m1" defer></script>
+<script src="assets/taxcalc.js?v=20261202m1" defer></script>
+<script src="assets/auction.js?v=20261202m1" defer></script>
+<script src="assets/bunyang.js?v=20261202m1" defer></script>
+<script src="assets/rmarket.js?v=20261202m1" defer></script>
+<script src="assets/explorer.js?v=20261202m1" defer></script>
 </body>
 </html>

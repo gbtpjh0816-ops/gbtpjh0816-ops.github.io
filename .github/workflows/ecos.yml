@@ -1,7 +1,7 @@
 name: 한국은행 경제통계 갱신
 
 # 한국은행 경제통계시스템(ECOS) Open API에서 물가·금리·환율·경기·지역 금융 자료를 받아 data/ecos/econ.json 으로 저장한다.
-# 인증키는 저장소 비밀값 ECOS_API_KEY 에서 읽는다(기록에 남기지 않음). 매주 화요일, 또는 직접 실행(새 달 자료가 나오는 날이 통계마다 달라 매주 확인).
+# 인증키는 저장소 비밀값 ECOS_API_KEY 에서 읽는다(기록에 남기지 않음). 평일 매일 아침, 또는 직접 실행(새 달 자료가 나오는 날이 통계마다 달라 날마다 확인해 공표 다음 날 반영).
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
         required: false
         default: ""
   schedule:
-    - cron: "23 22 * * 1"   # 매주 화요일 07:23(한국 시각)
+    - cron: "23 22 * * 0-4"   # 월~금 07:23(한국 시각)
 
 permissions:
   contents: write
