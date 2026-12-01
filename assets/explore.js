@@ -347,8 +347,12 @@
     tog.addEventListener('click', function () { open = !open; fill(base); if (!open) wrap.scrollIntoView({ block: 'nearest' }); });
     var more = el('p', 'note'); more.hidden = true; box.appendChild(more);
     fill(rows);
+    if (rows.length) { var lc = box.closest ? box.closest('.chart-card') : null; if (lc && lc.__xv && lc.__xv.kind === 'list' && !lc.__list) xlist(lc, head, nText, rows); }
     return { fill: fill };
   }
+  // 「데이터 고르기」 목록(이름 목록·명단): 바꾸는 값 없이 정렬·보이기·검색·필터만. 카드 만들기 바로 앞에서 XV = LV(...)
+  function LV(name, fcols, unitWord) { return { kind: 'list', ms: [{ k: 'list', name: name }], s: '', n: 20, fcols: fcols || [], unitWord: unitWord || '곳' }; }
+  function xlist(c, head, nText, rows) { if (Q && Q.vlistSet && c) Q.vlistSet(c, rows ? { head: head, nText: nText, rows: rows } : null); }
   // 직접 만든 표(thead 한 줄, 칸 합치기 없음)에도 같은 정렬 단추를 단다. nText: 왼쪽 글자 칸 수
   function sortable(tb, nText, after) {
     var hr = tb.tHead && tb.tHead.rows.length === 1 ? tb.tHead.rows[0] : null, bd = tb.tBodies[0];
@@ -1399,6 +1403,7 @@
     var r = BY[st.rid], R0 = FILES[st.rid];
     // 국민연금
     if (R0.nps && R0.nps.length) {
+      if (R0.nps.some(function (p) { return p.file; })) XV = LV('가입자 10명 이상 법인', ['업종']);
       var c = card(grid, 'rx-firms', '국민연금 가입 사업장', (IDX.nps.ym || '').replace('-', '년 ') + '월 · 가입자 3명 이상 법인, 10명 이상 개인사업장', true);
       rmeta(c, '가입자 3명 이상 법인과 10명 이상 개인사업장의 국민연금 가입자 기준으로 실제 종사자 수와 다를 수 있음, 사업장 단위 신고라 다른 지역 근무 인력이 본사 소재지에 집계될 수 있음, 업종 옆 ※는 원자료 업종코드가 실제 주된 사업과 달라 보정한 업종', '국민연금공단 「국민연금 가입 사업장 내역」 ' + (IDX.nps.ym || '').replace('-', '년 ') + '월', +(IDX.nps.ym || '0').slice(0, 4));
       var parts = R0.nps, cur = 0;
@@ -1459,6 +1464,7 @@
             function rows(f) { return list.filter(function (x) { return !f || (x[0] + ' ' + x[1] + ' ' + (x[6] || '')).indexOf(f) >= 0; }); }
             function fill() { tv.fill(rows(q.value.trim()).map(function (x) { return { cells: [x[0] + (x[2] >= HQ_N ? ' *' : ''), x[6] ? x[1] + ' ※(원자료: ' + sp(x[6]) + ')' : sp(x[1]), fmt(x[2]), fmt(x[3]), fmt(x[4]), x[5]] }; })); }
             q.addEventListener('input', fill); fill();
+            xlist(c, ['회사명', '업종', '원자료 업종', '가입자(명)', '신규(명)', '상실(명)', '가입 연도'], 3, list.map(function (x) { return [x[0] + (x[2] >= HQ_N ? ' *' : ''), sp(x[1]), x[6] ? sp(x[6]) : '', fmt(x[2]), fmt(x[3]), fmt(x[4]), x[5] == null ? '' : String(x[5])]; }));
             var foot = el('div', 'rx-foot'); tbox.appendChild(foot);
             csvButton(foot, fullName(r) + '_국민연금_법인_' + (IDX.nps.ym || ''), ['회사명', '업종(원자료)', '보정 업종', '가입자(명)', '신규(명)', '상실(명)', '가입 연도'], function () {
               return rows(q.value.trim()).map(function (x) { return [x[0], x[6] || x[1], x[6] ? x[1] : '', x[2], x[3], x[4], x[5]]; });
@@ -1466,6 +1472,7 @@
             src(foot, '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털). 개인사업장 이름은 싣지 않습니다. 가입자 수는 국민연금 가입자 기준이라 실제 직원 수와 다를 수 있습니다. ※ ' + FIX_MSG + '(CSV에는 원자료 업종과 보정 업종을 따로 둡니다). * 가입자 ' + fmt(HQ_N) + '명 이상: ' + NPS_HQ);
           }).catch(function () { tbox.textContent = '목록을 불러오지 못했습니다.'; });
         } else {
+          xlist(c, null);
           hold.appendChild(el('p', 'note', '회사 목록은 시군구를 고르면 볼 수 있습니다.'));
           src(hold, '자료: 국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털).');
         }
@@ -1474,6 +1481,7 @@
     }
     // 상장기업
     if (R0.listed && R0.listed.length) {
+      XV = LV('상장기업', ['시장', '업종']);
       var c2 = card(grid, 'rx-listed', '상장기업 ' + R0.listed.length + '곳', '본사 주소 기준 · 금융감독원 전자공시(DART)', true);
       var head2 = ['회사명', '시장', '업종', '설립', '홈페이지'];
       // 정렬은 (주)·주식회사 같은 회사 형태를 빼고 이름으로, 홈페이지는 같은 모양(소문자, 끝 / 없음)으로
@@ -1511,6 +1519,7 @@
     }
     // 등록공장
     if (R0.factory) {
+      if (R0.factory.file) XV = LV('법인 공장', ['산업단지']);
       var F = R0.factory, c4 = card(grid, 'rx-factory', '등록공장 ' + fmt(F.n) + '곳', '한국산업단지공단 팩토리온 · 2024년 12월 말 등록 기준', true);
       rmeta(c4, (r.level === 0 ? '시도별' : '시군구별') + ' 등록공장 수' + (Object.keys(F.sub || {}).length > 20 ? ' 상위 20곳' : '') + ', 공장 등록을 한 제조시설 기준', '한국산업단지공단 「전국등록공장현황」 2024년 12월 말', 2024);
       var mini = el('div', 'stats rx-mini');
@@ -1546,6 +1555,7 @@
           function rows(f) { return list.filter(function (x) { return !f || x.join(' ').indexOf(f) >= 0; }); }
           function fill() { tv.fill(rows(q.value.trim()).map(function (x) { return { cells: [x[0], x[1] || '개별입지', x[2]] }; })); }
           q.addEventListener('input', fill); fill();
+          xlist(c4, head, 3, list.map(function (x) { return [x[0], x[1] || '개별입지', x[2] || '']; }));
           var foot = el('div', 'rx-foot'); tb.appendChild(foot);
           csvButton(foot, fullName(r) + '_법인공장', head, function () { return rows(q.value.trim()); });
           src(foot, '자료: 한국산업단지공단 「전국등록공장현황」(공공데이터포털, 2024년 12월 31일 기준). 개인사업자 공장은 수에만 넣고 이름은 싣지 않습니다.');
@@ -4386,6 +4396,7 @@
   }
   function R0f(r) { var F = FILES[r.id] && FILES[r.id].factory; return F ? F.n : null; }
   function cxCard(grid, r) {
+    XV = LV('산업단지', ['위치']);
     var c = card(grid, 'rx-cx', '산업단지', '한국산업단지공단 팩토리온 등록공장(2024년 12월 말)의 단지명 기준 · 단지를 누르면 단지별 화면으로 넘어갑니다', true);
     rmeta(c, '산업단지별 등록공장 수 상위 15곳, 공장이 신고한 단지명 기준', '한국산업단지공단 「전국등록공장현황」 2024년 12월 말', 2024);
     var box = el('div'); c.appendChild(box); box.appendChild(el('p', 'note', '불러오는 중…'));
@@ -4432,16 +4443,19 @@
       });
       body.appendChild(mini);
       var grid = el('div', 'charts'); body.appendChild(grid);
+      labHook('cx', function (id) { return id === 'rx-cxp' || id === 'rx-cxl' ? [cx.name] : null; });
       var c1 = card(grid, 'rx-cxp', '많이 만드는 생산품', '공장이 신고한 생산품 이름 그대로 센 공장 수(띄어쓰기를 맞추고, 생산품이 아닌 값과 끝의 ‘외’는 정리)', true);
       rmeta(c1, '공장이 신고한 생산품 이름별 공장 수 상위 20개, 생산품이 아닌 값(건물임대·연구개발·수리 등)은 제외', '한국산업단지공단 「전국등록공장현황」 2024년 12월 말', 2024);
       var ax = axis(cx.prod.length ? cx.prod[0][1] : 1, 4);
       chartMore(c1, cx.prod, 20, function (box, pr) { V.barChart(box, pr.map(function (p) { return { label: p[0], value: p[1], cls: 'm-a', aria: p[0] + ' ' + p[1], tip: { title: p[0], rows: [['공장', fmt(p[1]) + '곳']] } }; }), { max: ax.max, ticks: ax.ticks, tickFmt: fmt, valFmt: fmt, aria: '생산품 낱말 빈도' }); });
+      XV = LV('법인 공장');
       var c2 = card(grid, 'rx-cxl', '법인 공장 목록 ' + fmt(cx.list.length) + '곳', '회사명·생산품으로 찾을 수 있습니다', true);
       var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '회사명·생산품으로 찾기'; q.setAttribute('aria-label', '회사명이나 생산품으로 찾기'); tools.appendChild(q); c2.appendChild(tools);
       var tv = table(c2, ['회사명', '생산품'], [], { text: 2, limit: 500 });
       function rows(f) { return cx.list.filter(function (x) { return !f || x.join(' ').indexOf(f) >= 0; }); }
       function fill() { tv.fill(rows(q.value.trim()).map(function (x) { return { cells: [x[0], x[1]] }; })); }
-      q.addEventListener('input', fill); fill();
+      q.addEventListener('input', fill); fill(); XQ = null;
+      xlist(c2, ['회사명', '생산품'], 2, cx.list.map(function (x) { return [x[0], x[1] || '']; }));
       var foot = el('div', 'rx-foot'); c2.appendChild(foot);
       csvButton(foot, cx.name + '_법인공장', ['회사명', '생산품'], function () { return rows(q.value.trim()); });
       src(foot, '자료: 한국산업단지공단 「전국등록공장현황」(공공데이터포털, 2024년 12월 31일 기준). 개인사업자 공장은 수에만 넣고 이름은 싣지 않습니다.');
@@ -4926,6 +4940,7 @@
     src(foot, J65.meta.field_note + ' 표가 넓으면 옆으로 밀어 봅니다.');
   }
   function j65Table(grid) {
+    XV = LV('지역주력산업', ['권역', '시도', '구분', '분야(관리자 분류)'], '개');
     var c = card(grid, 'j65-table', '지역주력산업 목록(65개)', '정렬·찾기·CSV 내려받기', true);
     var fn = {}; J65.fields.forEach(function (f) { fn[f[0]] = f[1]; });
     var rows = J65.items.map(function (x) { return [j65Region(x.r).name, x.sn, x.n, j65Kind(x.k), fn[x.f], x.jr ? '경북 주력산업 업종 통계' : '–', x]; });
@@ -5186,6 +5201,7 @@
     src(foot, '대각선 칸은 그 권역 성장엔진의 고유 업종 수입니다. 같은 업종을 여러 권역이 고르면 기술·공급망 협력 상대가 되기도 하고 기업 유치·예산을 두고 겨루는 상대가 되기도 합니다.');
   }
   function gxList(grid, fits) {
+    XV = LV('성장엔진', ['권역', '분야(관리자 분류)'], '개');
     var c = card(grid, 'gx-list', '성장엔진 25개 목록', '정렬·CSV 내려받기 · 엔진 이름을 누르면 업종 통계로 넘어갑니다', true);
     var head = ['권역', '성장엔진', '분야(관리자 분류)', '업종 수', '권역 종사자(명)', '전국 비중(%)', '입지계수', '7개 권역 순위', '1위 권역', '수도권 비중(%)', '전년 대비(%)'];
     var rows = fits.map(function (x) { var e = x.e, me = x.f.me; return [e.r, e.n, PO.FN[e.f], e.codes.length, fmt(me.o.e), me.sh == null ? '–' : fmt(me.sh, 1), me.lq == null ? '–' : fmt(me.lq, 2), me.rank + '위', x.f.top.g.name, fmt(x.f.cap.sh, 1), me.o.g == null ? '–' : sg1(me.o.g), e]; });
@@ -5311,6 +5327,7 @@
     src(foot, '개편 전: ' + PO.meta.src_old + '. 개편 후: ' + J65.meta.src + '. 세종은 개편 전 2개, 광주·전남은 개편 전 두 시도 6개를 더해 견줬습니다. ' + PO.meta.field_note);
   }
   function pcCode(grid) {
+    XV = LV('업종코드', ['연결 유형'], '개');
     var c = card(grid, 'pc-code', '업종코드로 찾기: 이 업종은 어느 엔진·지역에 들어 있나', '업종 이름이나 코드(제11차·제10차)를 넣으면 들어 있는 성장엔진, 제10차 연결, 시도 1위를 보여 줍니다', true);
     var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '예: 배터리, 반도체, 28202, 26295'; q.value = po.cq; q.setAttribute('aria-label', '업종 이름이나 코드로 찾기'); tools.appendChild(q); c.appendChild(tools);
     var head = ['코드', '업종(제11차)', '제10차 연결', '연결 유형', '들어 있는 성장엔진', '전국 종사자', '1위 시도(비중)'];
@@ -5325,6 +5342,7 @@
     var t = table(c, head, [], { text: 5, page: 20 });
     function run() { var s = q.value.replace(/\s+/g, ''); po.cq = q.value; var L = s ? all.filter(function (x) { return x.s.indexOf(s) >= 0; }) : all; cnt.textContent = (s ? '찾은 업종 ' : '전체 업종 ') + L.length + '개'; t.fill(L); }
     q.addEventListener('input', run); run();
+    xlist(c, head, 5, all.map(function (x) { return x.cells; }));
     var foot = el('div', 'rx-foot'); c.appendChild(foot);
     csvButton(foot, '성장엔진_업종코드_200_제10차연결', head, function () { return all.map(function (x) { return x.cells; }); });
     src(foot, '※ 표시는 제10차와 제11차에서 번호는 같지만 업종이 다른 코드입니다(제10차 자료는 연결 번호로 찾아야 함). ' + PO.meta.link_note + ' 자료: ' + PO.meta.src_ge + ', ' + PO.meta.src_link + '. 제10차 번호·이름은 국가데이터처 제10차 세세분류 목록과 대조했습니다.');

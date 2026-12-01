@@ -419,6 +419,7 @@
   }
   /* 명단 카드: 찾기 칸 + 정렬 표 + CSV(그 지역 법인 전체) */
   function listCard(parent, o) {
+    vspec({ kind: 'list', ms: [{ k: 'list', name: o.lname || '명단' }], s: '', n: 20, fcols: o.fcols || [], unitWord: '곳' }); // 데이터 고르기: 명단은 바꾸는 값 없이 정렬·보이기·검색·필터
     var c = card(parent, o.title, o.sub, true);
     var ctl = el('div', 'sh-find'), inp = el('input'); inp.type = 'search'; inp.placeholder = o.ph || '기업 이름·업종·제품으로 찾기'; inp.setAttribute('aria-label', o.ph || '명단에서 찾기'); inp.autocomplete = 'off';
     ctl.appendChild(inp);
@@ -433,6 +434,7 @@
     loadList(o.name).then(function (d) {
       hold.textContent = '';
       var all = d.rows.map(o.map), T0 = sortTable(hold, o.head, all, { num: o.num || [], page: 20 });
+      if (Q && Q.vlistSet) Q.vlistSet(c, { head: o.head, nText: o.num && o.num.length ? Math.min.apply(null, o.num) : o.head.length, rows: all });
       function apply() {
         var q = inp.value.replace(/\s+/g, '').toLowerCase(), fv = extra ? extra.value : '';
         rowsNow = d.rows.filter(function (r, i) {
@@ -774,7 +776,7 @@
       head: ['업체명', '확인 유형', '시군구', '업종(제11차)', '주생산품', '유효 시작일', '유효 종료일', '구분'],
       map: function (r) { return [r[1], r[2], r[3], r[5], r[6], r[7], r[8], r[9]]; },
       text: function (r) { return r[1] + ' ' + r[3] + ' ' + r[5] + ' ' + r[6]; },
-      filter: { label: '확인 유형', opts: TYO, test: function (r, v) { return r[2] === v; } },
+      lname: '벤처기업(법인)', fcols: ['확인 유형', '시군구'], filter: { label: '확인 유형', opts: TYO, test: function (r, v) { return r[2] === v; } },
       file: nm + '_벤처기업_명단_법인', csvHead: ['연번', '업체명', '벤처확인유형', '시군구', '업종분류(기보)', '업종명(11차)', '주생산품', '벤처유효시작일', '벤처유효종료일', '신규_재확인'],
       src: SRC('venture', '연번은 원자료 순서. 대표자명은 원자료에서 익명 처리되어 싣지 않습니다.') });
 
@@ -863,7 +865,7 @@
 
     listCard(cards, { ph: '기업 이름·관련업종으로 찾기', name: 'innobiz-' + D.regions.filter(function (r) { return r.k === k0; })[0].id, title: nm + ' 혁신형 중소기업 명단(법인)', sub: corpNote(b.corp, b.n - b.corp),
       head: ['업체명', '관련업종', '확인서 유효기간 끝'], map: function (r) { return [r[1], r[2], r[3]]; }, text: function (r) { return r[1] + ' ' + r[2]; },
-      filter: { label: '관련업종', opts: [['', '관련업종 전체']].concat(I.ind.map(function (x) { return [x.nm, x.nm]; })), test: function (r, v) { return r[2] === v; } },
+      lname: '혁신형 중소기업(법인)', fcols: ['관련업종'], filter: { label: '관련업종', opts: [['', '관련업종 전체']].concat(I.ind.map(function (x) { return [x.nm, x.nm]; })), test: function (r, v) { return r[2] === v; } },
       file: nm + '_혁신형중소기업_명단_법인', csvHead: ['연번', '업체명', '관련업종', '확인서유효기간종료일'], src: SRC('innobiz', '대표자·사업자번호는 싣지 않습니다.') });
 
     reportBtn(body, nm + ' 혁신형 중소기업 현황', SR('innobiz') + ' ' + dt(S0.date) + ' 기준', lines, SR('innobiz'),
@@ -946,7 +948,7 @@
 
     listCard(cards, { name: 'labco', ph: '기업 이름·특구로 찾기', title: '연구소기업 명단(법인)', sub: '전국 ' + fmt(L.corp) + '곳입니다(이름에 법인 표기가 없는 ' + fmt(L.n - L.corp) + '곳은 수에만 넣음). 특구를 고르거나 이름으로 찾습니다.',
       head: ['기업명', '등록연도', '특구', '종류'], map: function (r) { return [r[1], r[2], r[3], r[4]]; }, text: function (r) { return r[1] + ' ' + r[3]; },
-      filter: { label: '특구', opts: [['', '모든 특구']].concat(Z.map(function (z) { return [z.z, z.z]; })), test: function (r, v) { return r[3] === v; } },
+      lname: '연구소기업(법인)', fcols: ['특구', '종류'], filter: { label: '특구', opts: [['', '모든 특구']].concat(Z.map(function (z) { return [z.z, z.z]; })), test: function (r, v) { return r[3] === v; } },
       file: '연구소기업_명단_법인', csvHead: ['구분', '기업명', '등록연도', '현행특구', '특구 종류'], src: SRC('labco') });
 
     reportBtn(body, '연구소기업 현황(' + dt(S0.date) + ' 기준)', SR('labco'), lines, SR('labco'),
@@ -1059,7 +1061,7 @@
 
     listCard(cards, { ph: '기업 이름·센터·업종·제품으로 찾기', name: 'bi-' + B.ids[kb], title: nm + ' 창업보육센터 입주기업 명단(법인)', sub: corpNote(b.corp, b.n - b.corp),
       head: ['기업명', '센터', '창업일', '입주일', '기업형태', '업종', '주생산품'], map: function (r) { return [r[1], r[2], r[4], r[5], r[6], r[7], r[8]]; }, text: function (r) { return r[1] + ' ' + r[2] + ' ' + r[7] + ' ' + r[8]; },
-      filter: { label: '센터', opts: [['', '센터 전체']].concat(myC.map(function (x) { return [x[1], x[1]]; })), test: function (r, v) { return r[2] === v; } },
+      lname: '입주기업(법인)', fcols: ['센터', '기업형태'], filter: { label: '센터', opts: [['', '센터 전체']].concat(myC.map(function (x) { return [x[1], x[1]]; })), test: function (r, v) { return r[2] === v; } },
       file: nm + '_창업보육입주기업_명단_법인', csvHead: ['구분', '기업명', '센터명', '기관명', '창업일', '입주일', '기업형태', '업종', '주생산품'], src: SRC('bi_tenant', '대표자명은 싣지 않습니다.') });
 
     reportBtn(body, nm + ' 창업보육센터 입주기업 현황', SR('bi_tenant') + ' ' + dt(S0.date) + ' 기준', lines, SR('bi_tenant'),

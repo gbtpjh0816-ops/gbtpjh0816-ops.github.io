@@ -423,9 +423,64 @@ def _rank_lines(items, o):
     return out
 
 
+_VNUM = re.compile(r"-?\d+(\.\d+)?")
+
+
+def _vnum(x):
+    m = _VNUM.search(str(x).replace(",", "").replace("\u2212", "-"))
+    return float(m.group(0)) if m else None
+
+
+def _list_lines(rec):
+    """목록 카드(이름 목록·명단): 기록한 전체 줄에서 검색·필터·정렬을 따로 다시 하고 문장을 만든다(site.js vlrun·vlread와 같은 규칙)"""
+    import functools
+    head, nT, rows, unit = rec["head"], int(rec["nT"]), rec["rows"], rec["unit"]
+    q = (rec.get("q") or "").strip()
+    ql = q.lower()
+    fm = re.match(r"^(\d+)=(.*)$", rec.get("f") or "")
+    fi = int(fm.group(1)) if fm else -1
+    fv = fm.group(2) if fm else ""
+    if fi >= len(head):
+        fi = -1
+    R = [r for r in rows if (not ql or any(ql in x.lower() for x in r)) and (fi < 0 or r[fi] == fv)]
+    sm = re.match(r"^(\d+):([ad])$", rec.get("s") or "")
+    si = int(sm.group(1)) if sm else -1
+    sd = sm.group(2) if sm else "d"
+    num = False
+    if 0 <= si < len(head):
+        num = si >= nT and any(_vnum(r[si]) is not None for r in R)
+        K = [{"r": r, "i": i, "v": _vnum(r[si]) if num else r[si]} for i, r in enumerate(R)]
+
+        def cmp(a, b):
+            ea, eb = a["v"] is None or a["v"] == "", b["v"] is None or b["v"] == ""
+            if ea:
+                return a["i"] - b["i"] if eb else 1
+            if eb:
+                return -1
+            d = (a["v"] > b["v"]) - (a["v"] < b["v"])
+            return (-d if sd == "d" else d) or a["i"] - b["i"]
+        R = [x["r"] for x in sorted(K, key=functools.cmp_to_key(cmp))]
+    else:
+        si = -1
+    cond = []
+    if ql:
+        cond.append("\u2018" + q + "\u2019 검색")
+    if fi >= 0:
+        cond.append(head[fi] + " " + fv)
+    nm = rec.get("name") or "목록"
+    out = ["조건(" + ", ".join(cond) + ")에 맞는 " + jo(nm, "은", "는") + " " + fmt(len(R), 0) + unit + "(전체 " + fmt(len(rows), 0) + unit + ")" if cond else jo(nm, "은", "는") + " 전체 " + fmt(len(rows), 0) + unit]
+    if si >= 0 and num:
+        tp = [r for r in R if _vnum(r[si]) is not None][:3]
+        if tp:
+            out.append(head[si] + (" 큰 순" if sd == "d" else " 작은 순") + " 앞쪽은 " + ", ".join(r[0] + "(" + r[si] + ")" for r in tp))
+    return out
+
+
 def vexpect(rec):
     """보기 설정 카드 기록 → 화면이 적어야 할 그래프 읽기 문장(굵게 ** 는 뺌)"""
     kind = rec["kind"]
+    if kind == "list":
+        return _list_lines(rec)
     if kind == "xs":
         tf, items = rec["tf"], rec["items"]
         tot = rec["total"] if rec.get("total") is not None else None

@@ -2404,6 +2404,10 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 .qv-x { color: var(--muted); font-weight: 700; margin-left: 1px; }
 .qv-q { border-style: dashed; color: var(--accent); }
 .qv-hint { font-size: 0.78rem; color: var(--muted); }
+.qv-find { display: flex; gap: 6px; align-items: center; min-width: 0; max-width: 26em; }
+.qv-in { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.qv-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.qv-in::placeholder { color: var(--muted); }
 .qv .qv-add { max-width: 11em; }
 .qv-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-top: 2px; }
 .qv-h { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.45; flex: 1 1 16em; }
@@ -2423,6 +2427,7 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
 .gv-tbl { width: 100%; }
 .gv-tbl thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .gv-tbl tr.on td { background: var(--accent-soft); font-weight: 700; }
+.gv-ltw th { white-space: nowrap; } .gv-ltw td { min-width: 5.5em; } .gv-ltw td:first-child { min-width: 8em; } /* 목록: 좁은 화면에서는 옆으로 밀어 보기(글자가 한 자씩 꺾이지 않게) */
 .chart .gv-l { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .gv-d { stroke: var(--surface); stroke-width: 1.5; }
 .chart .gv-l.gv-c1 { stroke: var(--g-1); } .chart .gv-l.gv-c2 { stroke: var(--g-2); } .chart .gv-l.gv-c3 { stroke: var(--g-3); } .chart .gv-l.gv-c4 { stroke: var(--g-4); }
@@ -2438,6 +2443,8 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
   .qv-r { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .qv .ec-chip.qv-b { padding: 6px 10px; }
   .qv .qv-sel { justify-self: stretch; width: 100%; max-width: none; }
+  .qv-find { max-width: none; }
+  .qv-in { min-height: 38px; }
   .qv-rs { flex: 1 1 100%; min-height: 38px; }
 }
 .gv-sm { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; min-width: 0; }

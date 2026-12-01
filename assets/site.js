@@ -1460,18 +1460,20 @@
       VSH = raw; VSP = {};
       raw.split('!').forEach(function (e) {
         var f = e.split('~'), o = {}; if (!f[0]) return;
-        f.slice(1).forEach(function (x) { var k = x.charAt(0), v = x.slice(1); if (k === 'c') o.c = v.split(','); else if (k === 'n') o.n = +v || 0; else if ('mgtbs'.indexOf(k) >= 0) o[k] = v; });
+        f.slice(1).forEach(function (x) { var k = x.charAt(0), v = x.slice(1); if (k === 'c') o.c = v.split(','); else if (k === 'n') o.n = +v || 0; else if ('mgtbsqf'.indexOf(k) >= 0) o[k] = v; });
         VSP[f[0]] = o;
       });
     }
     function vdef(sp) { // 처음 보기: 화면이 정한 값(그 단위·지표로 쓸 수 없는 값이면 원값 — 처음 보기는 늘 화면이 그린 그대로)
+      if (sp.kind === 'list') return { m: sp.ms[0].k, g: 'table', t: 'raw', b: '', c: [], s: sp.s || '', n: sp.n == null ? 20 : +sp.n, q: '', f: '' }; // 목록: 정렬·보이기·검색·필터만
       var m0 = vms(sp, sp.m || (sp.ms[0] && sp.ms[0].k)), g0 = sp.g || (sp.kind === 'xs' ? 'rank' : 'line'), t0 = sp.t || 'raw';
       if (vtfs(sp, m0).indexOf(t0) < 0) t0 = 'raw';
       if (vviews(sp, m0).map(function (x) { return x[0]; }).indexOf(g0) < 0) g0 = sp.kind === 'xs' ? 'rank' : 'line';
-      return { m: m0.k, g: g0, t: t0, b: '', c: vmulti(sp, m0) || sp.kind !== 'ts' ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg) && (sp.regs || []).some(function (r) { return String(r[0]) === x; }); }).slice(0, 4), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
+      return { m: m0.k, g: g0, t: t0, b: '', c: vmulti(sp, m0) || sp.kind !== 'ts' ? [] : (sp.c0 || []).map(String).filter(function (x) { return x !== String(sp.reg) && (sp.regs || []).some(function (r) { return String(r[0]) === x; }); }).slice(0, 4), s: sp.s || 'd', n: sp.n == null ? 0 : +sp.n, q: '', f: '' }; } // c0: 화면이 처음부터 함께 그리는 비교 지역(예: 전국)
     function vms(sp, k) { return sp.ms.filter(function (m) { return m.k === k; })[0] || sp.ms[0]; }
     function vmulti(sp, m) { return !!(m.multi || m.parts); } // 계열이 여럿인 지표(비교 지역을 더하지 않음)
     function vtfs(sp, m) { // 이 지표로 쓸 수 있는 값 변환(지표 종류와 자료가 있는 것만)
+      if (sp.kind === 'list') return ['raw'];
       var L = (sp.kind === 'xs' ? XTF : VTF)[m.type] || ['raw'];
       if (m.tf) L = L.filter(function (t) { return m.tf.indexOf(t) >= 0; });
       return L.filter(function (t) {
@@ -1483,7 +1485,7 @@
         return true;
       });
     }
-    function vviews(sp, m) { return sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 선·막대·표는 데이터 탐색기와 같은 말 // 계열이 여럿인 지표는 지역 순위 없음
+    function vviews(sp, m) { return sp.kind === 'list' ? [['table', '표']] : sp.kind === 'xs' ? [['rank', '순위 막대'], ['table', '표']] : [['line', '선'], ['bar', '막대'], ['table', '표']].concat(sp.regs && sp.regs.length >= 3 && !(m && vmulti(sp, m)) ? [['rank', '지역 순위']] : []); } // 선·막대·표는 데이터 탐색기와 같은 말 // 계열이 여럿인 지표는 지역 순위 없음
     function vget(kid, sp) { // 지금 보기 상태(화면이 바뀌어 맞지 않는 값은 기본값으로)
       var d = vdef(sp), o = VS[kid] || {}, k;
       for (k in o) if (o[k] != null) d[k] = o[k];
@@ -1495,12 +1497,13 @@
       while (d.c.length && !d.c[d.c.length - 1]) d.c.pop();
       return d;
     }
-    function vsame(a, b) { return a.m === b.m && a.g === b.g && a.t === b.t && (a.t !== 'idx' || !a.b) && a.c.filter(Boolean).join(',') === b.c.filter(Boolean).join(',') && a.s === b.s && +a.n === +b.n; }
+    function vsame(a, b) { return a.m === b.m && a.g === b.g && a.t === b.t && (a.t !== 'idx' || !a.b) && a.c.filter(Boolean).join(',') === b.c.filter(Boolean).join(',') && a.s === b.s && +a.n === +b.n && (a.q || '') === (b.q || '') && (a.f || '') === (b.f || ''); }
     function venc(kid, sp) {
       var s = vget(kid, sp), d = vdef(sp), f = [];
       if (vsame(s, d)) return '';
       if (s.m !== d.m) f.push('m' + s.m); if (s.g !== d.g) f.push('g' + s.g); if (s.t !== d.t) f.push('t' + s.t); if (s.t === 'idx' && s.b) f.push('b' + s.b);
       if (s.c.filter(Boolean).join(',') !== d.c.filter(Boolean).join(',')) f.push('c' + s.c.join(',')); if (s.s !== d.s) f.push('s' + s.s); if (+s.n !== +d.n) f.push('n' + s.n);
+      if (s.q) f.push('q' + String(s.q).replace(/[~!\/]/g, ' ')); if (s.f) f.push('f' + String(s.f).replace(/[~!\/]/g, ' '));
       return vcode(kid) + '~' + f.join('~');
     }
     function vwrite() { // 주소에 지금 화면 카드들의 보기 상태(v=…)를 적는다(공유 링크가 같은 보기로 열리게)
@@ -1801,8 +1804,58 @@
       }
       var need = st.t === 'pc' && !POP;
       if (need) { out.appendChild(el('p', 'note', '인구 자료를 불러오는 중입니다.')); popLoad().then(function () { vapply(c); }, function () { out.textContent = ''; out.appendChild(el('p', 'note', '인구 자료를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.')); }); vpanel(c); return; }
-      try { (sp.kind === 'xs' ? vdrawX : vdrawT)(c, out, sp, st, m); } catch (e) { if (window.console) console.error(e); out.textContent = ''; out.appendChild(el('p', 'note', '이 조건으로는 그릴 수 없습니다. 「처음 보기로」를 눌러 주세요.')); }
+      try { (sp.kind === 'list' ? vdrawL : sp.kind === 'xs' ? vdrawX : vdrawT)(c, out, sp, st, m); } catch (e) { if (window.console) console.error(e); out.textContent = ''; out.appendChild(el('p', 'note', '이 조건으로는 그릴 수 없습니다. 「처음 보기로」를 눌러 주세요.')); }
       vpanel(c);
+    }
+    /* 목록(이름 목록·명단): 화면이 그린 표의 줄을 그대로 받아 정렬·보이기·검색·필터(바꾸는 값은 없음) */
+    function vtxt(x) { return x == null ? '' : typeof x === 'object' ? String(x.text != null ? x.text : '') : String(x); }
+    function vnum(x) { var m0 = String(x).replace(/,/g, '').replace(/\u2212/g, '-').match(/-?\d+(\.\d+)?/); return m0 ? parseFloat(m0[0]) : null; }
+    function vlist(c, sp) { var D = sp.data ? sp.data(c) : c.__list; return D && D.head && D.rows ? { head: D.head.map(vtxt), nT: D.nText || 1, rows: D.rows.map(function (r) { return (r.cells || r).map(vtxt); }) } : null; }
+    function vlrun(L, st) { // 검색·필터·정렬(같은 값이면 화면 순서, 빈 값은 뒤로)
+      var q = String(st.q || '').trim().toLowerCase(), fm = /^(\d+)=(.*)$/.exec(st.f || ''), fi = fm ? +fm[1] : -1, fv = fm ? fm[2] : '';
+      if (fi >= L.head.length) fi = -1;
+      var rows = L.rows.filter(function (r) { return (!q || r.some(function (x) { return x.toLowerCase().indexOf(q) >= 0; })) && (fi < 0 || r[fi] === fv); });
+      var sm = /^(\d+):([ad])$/.exec(st.s || ''), si = sm ? +sm[1] : -1, sd = sm ? sm[2] : 'd', num = false;
+      if (si >= 0 && si < L.head.length) {
+        num = si >= L.nT && rows.some(function (r) { return vnum(r[si]) != null; });
+        var k = rows.map(function (r, i) { return { r: r, i: i, v: num ? vnum(r[si]) : r[si] }; });
+        k.sort(function (a, b) {
+          if (a.v == null || a.v === '') return b.v == null || b.v === '' ? a.i - b.i : 1; if (b.v == null || b.v === '') return -1;
+          var d = num ? a.v - b.v : (a.v < b.v ? -1 : a.v > b.v ? 1 : 0); return (sd === 'd' ? -d : d) || a.i - b.i;
+        });
+        rows = k.map(function (x) { return x.r; });
+      } else si = -1;
+      return { rows: rows, q: q, fi: fi, fv: fv, si: si, sd: sd, num: num };
+    }
+    function vlread(L, R, st, unit, nm) {
+      var J = window.GBR, out = []; if (!J) return out;
+      var cond = []; if (R.q) cond.push('‘' + String(st.q).trim() + '’ 검색'); if (R.fi >= 0) cond.push(L.head[R.fi] + ' ' + R.fv);
+      out.push(cond.length ? '조건(' + cond.join(', ') + ')에 맞는 ' + J.jo(nm, '은', '는') + ' **' + ufmt(R.rows.length, 0) + unit + '**(전체 ' + ufmt(L.rows.length, 0) + unit + ')' : J.jo(nm, '은', '는') + ' 전체 **' + ufmt(L.rows.length, 0) + unit + '**');
+      if (R.si >= 0 && R.num) { var tp = R.rows.filter(function (r) { return vnum(r[R.si]) != null; }).slice(0, 3); if (tp.length) out.push(L.head[R.si] + (R.sd === 'd' ? ' 큰 순' : ' 작은 순') + ' 앞쪽은 ' + tp.map(function (r) { return r[0] + '(' + r[R.si] + ')'; }).join(', ')); }
+      return out;
+    }
+    function vdrawL(c, out, sp, st, m) {
+      var L = vlist(c, sp);
+      if (!L) { out.appendChild(el('p', 'note', c.__list === null ? '이 조건에는 목록이 없습니다. 「처음 보기로」를 눌러 주세요.' : '목록을 불러오는 중입니다.')); c.__gvwait = 1; return; }
+      var R = vlrun(L, st), unit = sp.unitWord || '건', shown = st.n ? R.rows.slice(0, st.n) : R.rows.slice(0, 500);
+      G_label(c, lab(c.__gv.label0 || '', R.q ? '‘' + String(st.q).trim() + '’ 검색' : '', R.fi >= 0 ? L.head[R.fi] + ' ' + R.fv : '', R.si >= 0 ? L.head[R.si] + (R.sd === 'd' ? ' 내림차순' : ' 오름차순') : '', st.n ? '앞 ' + st.n + unit : ''));
+      out.appendChild(el('p', 'gv-cap', '전체 ' + ufmt(L.rows.length, 0) + unit + ' 가운데 조건에 맞는 ' + ufmt(R.rows.length, 0) + unit + (shown.length < R.rows.length ? ' · 표에는 앞 ' + ufmt(shown.length, 0) + unit + '(CSV에는 모두)' : '')));
+      vtable(out, L.head, shown.map(function (r) { return { cells: r }; }), L.nT); out.lastChild.classList.add('gv-ltw');
+      var reads = vlread(L, R, st, unit, m.name);
+      c.__gbqv = { kind: 'list', head: L.head, nT: L.nT, rows: L.rows, q: st.q || '', f: st.f || '', s: st.s || '', unit: unit, name: m.name, read: null };
+      c.__gv_tbl = { head: L.head, widths: L.head.map(function (x, i) { return i < L.nT ? 2.2 : 1.4; }), rows: R.rows.slice(0, 40) };
+      c.__gvcsv = function () {
+        vcsv((G_title(c) || '목록') + '_목록', [['목록: ' + (G_title(c) || '') + (R.q ? ' · 검색: ' + String(st.q).trim() : '') + (R.fi >= 0 ? ' · 필터: ' + L.head[R.fi] + ' ' + R.fv : '') + (R.si >= 0 ? ' · 정렬: ' + L.head[R.si] + (R.sd === 'd' ? ' 내림차순' : ' 오름차순') : '') + ' · 전체 ' + L.rows.length + '건 중 ' + R.rows.length + '건'], L.head], R.rows);
+      };
+      vfoot(c, out, m, function () { c.__gvcsv(); }, G_title(c) || '목록', '');
+      vbox(c, reads, out);
+      c.__gv_read = reads.map(function (x) { return x.replace(/\*\*/g, ''); }); c.__gbqv.read = c.__gv_read;
+      c.__gv_rep = { note: '', src: (c.__m_rep && c.__m_rep.src) || '', y: null };
+    }
+    function vlistSet(c, D) { // 화면이 목록 표를 그릴 때 그 줄을 남긴다(「데이터 고르기」가 켜져 있으면 다시 그림)
+      if (!c) return; c.__list = D;
+      if (c.__gv && c.classList.contains('gv-on')) { c.__gvwait = 0; setTimeout(function () { vapply(c); }, 0); }
+      else if (c.__gv && VOPEN[c.__gv.kid]) vpanel(c); // 펼쳐 둔 칸에 필터·정렬 목록을 채운다
     }
     function vfoot(c, out, m, csvFn, csvName, extra) {
       var f = el('div', 'gv-foot');
@@ -2002,7 +2055,8 @@
         var mo = sp.ms.map(function (x) { return [x.k, x.short || x.name]; });
         (mo.length <= 4 && mo.every(function (x) { return x[1].length <= 12; }) ? vseg : vsel)(p, '지표', mo, st.m, function (v) { vset(c, { m: v }); }, '지표 고르기');
       }
-      vseg(p, '보기', vviews(sp, m), st.g, function (v) { vset(c, { g: v }); }, '보기 방식');
+      if (sp.kind === 'list') vlpanel(c, p, sp, st);
+      else vseg(p, '보기', vviews(sp, m), st.g, function (v) { vset(c, { g: v }); }, '보기 방식');
       var tfs = vtfs(sp, m);
       if (tfs.length > 1) vseg(p, '값', tfs.map(function (t) { return [t, vtfShort(t, m, sp), vtfLong(t, m, sp)]; }), st.t, function (v) { vset(c, { t: v }); }, '값 변환');
       if (st.t === 'idx' && sp.kind === 'ts') {
@@ -2033,7 +2087,7 @@
         } else box.appendChild(el('span', 'qv-hint', '4곳까지 더할 수 있습니다'));
         row.appendChild(box); p.appendChild(row);
       }
-      if (st.g === 'rank' || sp.kind === 'xs') {
+      if (sp.kind === 'list') { /* 목록 칸은 위에서 */ } else if (st.g === 'rank' || sp.kind === 'xs') {
         vseg(p, '정렬', [['d', '큰 값부터'], ['a', '작은 값부터'], ['k', '이름순']], st.s, function (v) { vset(c, { s: v }); }, '정렬');
         var NO = [5, 10, 20]; if (sp.n && NO.indexOf(+sp.n) < 0) NO.push(+sp.n); NO.sort(function (a, b) { return a - b; });
         vseg(p, '보이기', NO.map(function (x, i) { return [x, (i ? '' : '상위 ') + x]; }).concat([[0, '전체']]), st.n, function (v) { vset(c, { n: +v }); }, '상위 몇 개를 보일지');
@@ -2044,10 +2098,43 @@
       p.appendChild(ft2);
       q.insertBefore(p, q.querySelector(':scope > .qc-n'));
     }
+    function vlpanel(c, p, sp, st) { // 목록: 검색 · 필터 · 정렬(열·순서) · 보이기
+      var L = vlist(c, sp);
+      var row = el('div', 'qv-r'); row.appendChild(el('span', 'qv-k', '검색'));
+      var fw = el('div', 'qv-find'), inp = el('input', 'qv-in'); inp.type = 'search'; inp.value = st.q || ''; inp.placeholder = '이름·주소·업종 등 글자로 찾기'; inp.setAttribute('aria-label', '목록에서 찾기');
+      var go = el('button', 'ec-chip qv-b', '찾기'); go.type = 'button';
+      var run = function () { VFOC = 'input.qv-in'; vset(c, { q: inp.value.replace(/[~!\/]/g, ' ').trim() }); };
+      go.addEventListener('click', run); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); run(); } });
+      fw.appendChild(inp); fw.appendChild(go); row.appendChild(fw); p.appendChild(row);
+      if (!L) { p.appendChild(el('p', 'qv-h', '목록을 다 불러오면 정렬·필터를 고를 수 있습니다.')); return; }
+      (sp.fcols || []).forEach(function (h) {
+        var fi = L.head.indexOf(h); if (fi < 0) return;
+        var cnt = {}; L.rows.forEach(function (r) { if (r[fi]) cnt[r[fi]] = (cnt[r[fi]] || 0) + 1; });
+        var vals = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, 60);
+        var cur = /^(\d+)=(.*)$/.exec(st.f || '');
+        if (cur && +cur[1] === fi && vals.indexOf(cur[2]) < 0) vals.push(cur[2]); // 고른 값은 늘 보이게
+        vsel(p, '필터', [['', h + ' 전체']].concat(vals.map(function (x) { return [fi + '=' + x, h + ': ' + x + ' (' + (cnt[x] || 0) + ')']; })), cur && +cur[1] === fi ? st.f : '', function (v) { vset(c, { f: v }); }, h + '로 거르기');
+      });
+      var sm = /^(\d+):([ad])$/.exec(st.s || '');
+      vsel(p, '정렬', [['', '화면 순서']].concat(L.head.map(function (h, i) { return [String(i), h]; })), sm ? sm[1] : '', function (v) { vset(c, { s: v === '' ? '' : v + ':' + (sm ? sm[2] : (+v >= L.nT ? 'd' : 'a')) }); }, '정렬 기준 열');
+      if (sm) vseg(p, '순서', [['d', '내림차순'], ['a', '오름차순']], sm[2], function (v) { vset(c, { s: sm[1] + ':' + v }); }, '정렬 순서');
+      var NO = [10, 20, 50]; if (sp.n && NO.indexOf(+sp.n) < 0) NO.push(+sp.n); NO.sort(function (a, b) { return a - b; });
+      vseg(p, '보이기', NO.map(function (x, i) { return [x, (i ? '' : '앞 ') + x]; }).concat([[0, '전체']]), st.n, function (v) { vset(c, { n: +v }); }, '몇 줄을 보일지');
+    }
     /* 자동 검증(tools/check/verify_readings.py): 카드마다 대표 조합(값 변환 전부·다른 지표·비교·순위·표·정렬)을 차례로 그려 본다 */
     function vcombos(c) {
       var G = c && c.__gv; if (!G) return [];
       var sp = G.sp, d = vdef(sp), m0 = vms(sp, d.m), out = [], seen = {};
+      if (sp.kind === 'list') {
+        var L = vlist(c, sp); if (!L || !L.rows.length) return [];
+        var nc = -1; for (var i = L.nT; i < L.head.length; i++) if (L.rows.some(function (r) { return vnum(r[i]) != null; })) { nc = i; break; }
+        var mk = function (o) { var s2 = {}, k; for (k in d) s2[k] = d[k]; s2.c = []; for (k in o) s2[k] = o[k]; return s2; };
+        out.push(mk({ s: nc >= 0 ? nc + ':d' : '0:a', n: 10 }));
+        var w = L.rows[Math.min(2, L.rows.length - 1)][0].replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|[\s()\[\]·.,*※-]+/g, ''); if (w) out.push(mk({ q: w.slice(0, Math.min(2, w.length)), n: 0 }));
+        var fi = (sp.fcols || []).map(function (h) { return L.head.indexOf(h); }).filter(function (x) { return x >= 0; })[0];
+        if (fi != null && L.rows[0][fi]) out.push(mk({ f: fi + '=' + L.rows[0][fi], s: '0:d' }));
+        return out;
+      }
       function add(o) { var s2 = {}, k; for (k in d) s2[k] = d[k]; s2.c = d.c.slice(); for (k in o) s2[k] = o[k]; VS['__t'] = s2; var g = vget('__t', sp); delete VS['__t']; var key = JSON.stringify(g); if (vsame(g, d) || seen[key]) return; seen[key] = 1; out.push(g); }
       var g0 = sp.kind === 'xs' ? 'rank' : 'line';
       vtfs(sp, m0).forEach(function (t) { add({ t: t, g: t === d.t ? (sp.kind === 'xs' ? 'table' : 'bar') : g0 }); });
@@ -2088,7 +2175,7 @@
       say: function (k) { if (BARS[k] && BARS[k].st && BARS[k].st.isConnected) say(BARS[k]); }, // 화면이 바뀐 뒤 지난 조회 안내가 맞는지 다시 본다
       period: period, pkLab: pkLab, pkSpan: pkSpan, calcs: calcs, ov: ov, ovOf: ovOf, setOv: setOv, clear: clear, merge: merge, bar: bar, card: card, note: note, ghost: ghost, ghosting: function () { return GHOST; }, years: years, span: span, lab: lab, scrollTo: scrollToEl,
       UN: UN, UM: UM, units: units, ueff: ueff, uopts: uopts, agg: agg, ruleLab: ruleLab, ulab: ulab, uread: uread, ucsv: ucsv, ureg: ureg, u0: u0, ubar: ubar, upresets: upresets, upre: upre, urange: urange, plab: plab, kp: kp,
-      vparse: vparse, vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest };
+      vparse: vparse, vapply: vapply, vstate: function (key, id) { return VS[key + '|' + id] || null; }, popLoad: popLoad, popOf: popOf, vcombos: vcombos, vtest: vtest, vlistSet: vlistSet };
   })();
   window.GBQ = GBQ;
 
