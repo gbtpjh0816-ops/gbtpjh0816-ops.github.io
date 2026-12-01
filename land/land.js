@@ -3008,7 +3008,19 @@
   function rtName(s) { return String(s || '지점').replace(/[,/\\#?]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '지점'; }
   function rtPt(p) { return encodeURIComponent(rtName(p.name)) + ',' + (+p.lat).toFixed(6) + ',' + (+p.lng).toFixed(6); }
   function rtUrl(by) { return RT.from && RT.to ? 'https://map.kakao.com/link/by/' + by + '/' + rtPt(RT.from) + '/' + rtPt(RT.to) : RT.to ? 'https://map.kakao.com/link/to/' + rtPt(RT.to) : ''; }
-  function rtSet(which, pt) { RT[which] = pt ? { name: pt.name, lat: pt.lat, lng: pt.lng, my: !!pt.my } : null; RT.pick = ''; ctxClose(); rtDraw(); rtBox(); ctlState(); }
+  function rtSet(which, pt) {
+    var o = RT[which] = pt ? { name: pt.name, lat: pt.lat, lng: pt.lng, my: !!pt.my } : null; RT.pick = ''; ctxClose(); rtDraw(); rtBox(); ctlState();
+    if (o && !o.my && o.name === '지도에서 고른 곳') { // 고른 점은 주소로 이름 붙임(카카오 좌표→주소, 메모리에만)
+      gc.coord2Address(o.lng, o.lat, function (r, s2) {
+        var a = s2 === kakao.maps.services.Status.OK && r && r[0]; if (!a || RT[which] !== o) return;
+        o.name = (a.road_address && a.road_address.building_name) || (a.address && a.address.address_name) || (a.road_address && a.road_address.address_name) || o.name; rtDraw(); rtBox();
+      });
+    }
+    if (RT.from && RT.to) { // 두 점이 다 보이게(길찾기 상자·도구 단추 자리를 비움)
+      var bb = new kakao.maps.LatLngBounds(); bb.extend(LL(RT.from)); bb.extend(LL(RT.to)); fitLock = Date.now() + 1500;
+      try { if (isPhone()) map.setBounds(bb, 220, 110, 280, 90); else map.setBounds(bb, 140, 120, 140, 420); } catch (e) { map.setBounds(bb); }
+    }
+  }
   function rtMine(which) {
     if (!navigator.geolocation) { status('이 브라우저는 위치 확인을 지원하지 않습니다'); setTimeout(function () { status(); }, 2500); return; }
     status('내 위치를 확인하는 중');
@@ -3035,9 +3047,14 @@
     if (!box) { box = el('section', 'rtbox'); box.id = 'rtbox'; box.setAttribute('aria-label', '길찾기'); $('#mapwrap').appendChild(box); }
     if (!RT.from && !RT.to && !RT.pick && !RT.open) { box.hidden = true; return; }
     clear(box); box.hidden = false;
-    var hd = el('div', 'rt-h'); hd.appendChild(svgUse('i-route')); hd.appendChild(el('b', null, '길찾기'));
+    var compact = isPhone() && RT.from && RT.to && !RT.wide; box.classList.toggle('cmp', !!compact); // 휴대폰: 두 점을 정하면 한 줄로(지도가 가리지 않게)
+    var hd = el('div', 'rt-h'); hd.appendChild(svgUse('i-route')); hd.appendChild(el('b', null, compact ? rtName(RT.from.name) + ' → ' + rtName(RT.to.name) : '길찾기'));
     var x = btn('ib', null, 'i-close', '길찾기 닫기'); x.addEventListener('click', rtClose); hd.appendChild(x); box.appendChild(hd);
-    [['from', '출발'], ['to', '도착']].forEach(function (w) {
+    if (compact) {
+      var cl = el('p', 'rt-d', '직선거리 ' + distTxt(haversine(RT.from.lat, RT.from.lng, RT.to.lat, RT.to.lng)) + ' · ');
+      var more = btn('lnk', '출발·도착 고치기'); more.addEventListener('click', function () { RT.wide = true; rtBox(); }); cl.appendChild(more); box.appendChild(cl);
+    }
+    if (!compact) [['from', '출발'], ['to', '도착']].forEach(function (w) {
       var p = RT[w[0]], row = el('div', 'rt-row ' + w[0]); row.appendChild(el('em', null, w[1]));
       if (p) { row.appendChild(el('span', 'nm', rtName(p.name))); var c = btn('lnk', '지우기'); c.addEventListener('click', function () { rtSet(w[0], null); }); row.appendChild(c); }
       else if (RT.pick === w[0]) row.appendChild(el('span', 'nm pick', '지도에서 ' + w[1] + '점을 누르세요'));
@@ -3048,7 +3065,7 @@
       }
       box.appendChild(row);
     });
-    if (RT.from && RT.to) {
+    if (RT.from && RT.to && !compact) {
       var sw = btn('lnk rt-sw', '출발·도착 바꾸기'); sw.addEventListener('click', function () { var t = RT.from; RT.from = RT.to; RT.to = t; rtDraw(); rtBox(); }); box.appendChild(sw);
       box.appendChild(el('p', 'rt-d', '두 점 직선거리 ' + distTxt(haversine(RT.from.lat, RT.from.lng, RT.to.lat, RT.to.lng)) + ' · 실제 길·시간은 카카오맵에서'));
     }
@@ -3063,9 +3080,9 @@
       if (!RT.from) { var k2 = el('a', 'lnk', '출발지는 카카오맵에서 정하기 ↗'); k2.href = rtUrl(); k2.target = '_blank'; k2.rel = 'noopener'; go.appendChild(k2); }
     } else go.appendChild(el('p', 'rt-d', '도착점을 정하면 카카오맵 길찾기(자동차·대중교통·도보)로 이어집니다.'));
     box.appendChild(go);
-    box.appendChild(el('p', 'src', '경로·소요 시간은 이 사이트가 계산하지 않습니다(카카오맵 공식 길찾기 화면으로 연결)'));
+    box.appendChild(el('p', 'src', compact ? '경로·시간은 카카오맵에서(이 사이트는 계산하지 않음)' : '경로·소요 시간은 이 사이트가 계산하지 않습니다(카카오맵 공식 길찾기 화면으로 연결)'));
   }
-  function rtClose() { RT.from = RT.to = null; RT.pick = ''; RT.open = false; rtClear(); rtBox(); ctlState(); status(); }
+  function rtClose() { RT.from = RT.to = null; RT.pick = ''; RT.open = false; RT.wide = false; rtClear(); rtBox(); ctlState(); status(); }
   // 카드·상자에 붙이는 작은 단추 줄: 여기까지 길찾기 · 여기서 출발 · 생활권 원 · (관심 저장)
   function placeActs(name, pos, fav) {
     var w = el('div', 'pacts');

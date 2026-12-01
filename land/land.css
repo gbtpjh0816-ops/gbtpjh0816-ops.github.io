@@ -824,3 +824,5 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
   .ctxm button { padding: 11px 12px; }
   .pa { padding: 6px 10px; }
 }
+.rtbox.cmp { padding: 8px 10px 7px; } .rtbox.cmp .rt-h b { font-size: 0.8rem; } .rtbox.cmp .rt-d { margin: 0 0 4px; } .rtbox.cmp .rt-go .btn { padding: 6px 10px; } .rtbox.cmp .src { margin-top: 5px; }
+@media (max-width: 760px) { .rtpin { max-width: 150px; } }
