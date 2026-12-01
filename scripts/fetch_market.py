@@ -408,7 +408,8 @@ def build_stocks(day, rows, target=None):
             have_from = dd[0] if dd else None
     old = json.loads((OUT / "stocks.json").read_text(encoding="utf-8"))["meta"] if (OUT / "stocks.json").exists() else {}
     meta = {"date": day, "built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(out), "src": SRC_FSC, "src_loc": SRC_DART,
-            "hist_from": have_from or hist_from, "hist_target": target or old.get("hist_target"), "nshard": NSHARD,
+            "hist_from": have_from or hist_from, "hist_target": target or old.get("hist_target"),
+            "hist_done": HIST_DONE if HIST_DONE is not None else bool(old.get("hist_done")), "nshard": NSHARD,
             "note": "종가·수익률은 액면분할·병합, 무상증자 등을 조정하지 않은 값이다. 수익률은 기준일 이전 마지막 거래일 종가와 비교한다. 본사 소재지·업종은 전자공시 상장기업 개황(우선주는 보통주의 개황)을 따른다."}
     dump(OUT / "stocks.json", {"meta": meta, "cols": cols, "ind": dict(sorted(used.items())), "rows": out})
     return len(out)
@@ -447,6 +448,7 @@ def stocks_daily():
 
 
 T_START = time.time()
+HIST_DONE = None  # 종가 채우기를 이번에 끝냈는지(stocks.json meta.hist_done)
 BUDGET = float(os.environ.get("BUDGET_MIN") or 0) * 60  # 0이면 모드별 기본값
 
 
@@ -482,11 +484,19 @@ def earliest():
     if not found:
         return None
     y, d = found
-    if y > 1995:
+    if y > 1995:  # 그 앞해를 달마다 → 처음 나온 달의 앞달부터 주마다
         for m in range(1, 13):
             dd = has_day("%d%02d01" % (y - 1, m))
             if dd:
-                return dd
+                d = dd
+                break
+    w = datetime.strptime(d, "%Y%m%d").replace(day=1) - timedelta(days=28)
+    w -= timedelta(days=w.weekday())
+    while w.strftime("%Y%m%d") < d:
+        dd = has_day(w.strftime("%Y%m%d"))
+        if dd and dd < d:
+            return dd
+        w += timedelta(days=7)
     return d
 
 
@@ -538,6 +548,8 @@ def backfill(target=None):
         if not done:
             break
     log["notes"].append("종가 채우기 %s" % ("끝" if done else "중간까지(다음 실행에서 이어서)"))
+    global HIST_DONE
+    HIST_DONE = done
     # 요약 다시 만들기(가장 최근 거래일 기준, 채운 과거로 52주·수익률 계산)
     ys = sorted(int(x.name) for x in (OUT / "hist").iterdir() if x.is_dir() and x.name.isdigit()) if (OUT / "hist").exists() else []
     if ys:
@@ -643,7 +655,7 @@ def main():
                 sp = OUT / "stocks.json"
                 if sp.exists():
                     m = json.loads(sp.read_text(encoding="utf-8"))["meta"]
-                    if first or not m.get("hist_target") or (m.get("hist_from") or "9") > m["hist_target"]:
+                    if first or not m.get("hist_done"):
                         # 과거 종가가 덜 찼으면 이번 실행에 남는 시간만큼 이어서 채운다(처음이면 넉넉히)
                         BUDGET = float(os.environ.get("BUDGET_MIN") or (290 if first else 45)) * 60
                         backfill()
