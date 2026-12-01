@@ -645,7 +645,7 @@
     } else h = 'analysis/' + id;
     if (location.hash === '#' + h || decodeURIComponent(location.hash) === '#' + decodeURIComponent(h)) { if (!force) return null; GBX.show(h.slice(9)); }
     else location.hash = h;
-    return settled(function () { return st.page === 'ksic' ? kst.rid === id : st.page === 'vs' || st.page === 'smart' ? true : st.rid === id; });
+    return settled(function () { return st.page === 'ksic' ? kst.rid === id : st.page === 'vs' ? (st.cmp || [])[0] === id : st.page === 'smart' ? true : st.rid === id; }); // 비교 화면: 새 비교 목록이 그려질 때까지 기다려 조회 안내가 맞게
   }
   function spanOf(rid) { // 분석 기간 [시작, 끝, 있는 해들](spanBar와 같은 규칙)
     var R0 = FILES[rid || st.rid] || {}, all = {};
