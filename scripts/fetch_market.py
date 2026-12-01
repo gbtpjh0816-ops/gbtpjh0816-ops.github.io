@@ -89,7 +89,7 @@ def http(url, tries=4, wait=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "gbstatistics.kr data update", "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 log["calls"] += 1
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
@@ -222,30 +222,47 @@ def dump(p, obj, lines=False):
 
 
 # ── 금융위원회 주식시세정보 ─────────────────────────────
+def fsc_get(day, size, page):
+    key = urllib.parse.quote(urllib.parse.unquote(DG_KEY), safe="")
+    url = FSC + "?serviceKey=%s&resultType=json&numOfRows=%d&pageNo=%d&basDt=%s" % (key, size, page, day)
+    t = time.time()
+    txt = http(url, tries=3)
+    sec = time.time() - t
+    try:
+        d = json.loads(txt)
+    except ValueError:
+        raise RuntimeError("주식시세정보 응답이 JSON이 아님: " + hide(txt[:300]))
+    hd = d.get("response", {}).get("header", {})
+    if hd.get("resultCode") not in ("00", None):
+        raise RuntimeError("주식시세정보 %s %s" % (hd.get("resultCode"), hd.get("resultMsg")))
+    body = d.get("response", {}).get("body", {})
+    it = (body.get("items") or {})
+    it = it.get("item", []) if isinstance(it, dict) else []
+    if isinstance(it, dict):
+        it = [it]
+    total = int(body.get("totalCount") or 0)
+    if MODE == "probe" or sec > 30:
+        print("  주식시세 %s %d쪽(%d줄씩): %d/%d줄, %.1f초" % (day, page, size, len(it), total, sec), flush=True)
+    return it, total
+
+
+def fsc_count(day):
+    """그날 기관이 주는 줄 수(코넥스 포함) — 한 줄만 받아 확인."""
+    if not DG_KEY:
+        raise RuntimeError("DATA_GO_KR_KEY 없음")
+    return fsc_get(day, 1, 1)[1]
+
+
 def fsc_day(day):
     """그날 유가증권·코스닥 전 종목(없으면 빈 목록). 응답 항목 이름 그대로."""
     if not DG_KEY:
         raise RuntimeError("DATA_GO_KR_KEY 없음")
-    key = urllib.parse.quote(urllib.parse.unquote(DG_KEY), safe="")
-    items, page, size = [], 1, 5000
+    size = int(os.environ.get("FSC_ROWS") or 1000)
+    items, page = [], 1
     while True:
-        url = FSC + "?serviceKey=%s&resultType=json&numOfRows=%d&pageNo=%d&basDt=%s" % (key, size, page, day)
-        txt = http(url)
-        try:
-            d = json.loads(txt)
-        except ValueError:
-            raise RuntimeError("주식시세정보 응답이 JSON이 아님: " + hide(txt[:300]))
-        hd = d.get("response", {}).get("header", {})
-        if hd.get("resultCode") not in ("00", None):
-            raise RuntimeError("주식시세정보 %s %s" % (hd.get("resultCode"), hd.get("resultMsg")))
-        body = d.get("response", {}).get("body", {})
-        it = (body.get("items") or {})
-        it = it.get("item", []) if isinstance(it, dict) else []
-        if isinstance(it, dict):
-            it = [it]
+        it, total = fsc_get(day, size, page)
         items += it
-        total = int(body.get("totalCount") or 0)
-        if len(items) >= total or not it:
+        if len(items) >= total or not it or page > 20:
             break
         if page == 1 and len(it) < size:  # 기관이 한 번에 주는 줄 수가 더 적으면 그 크기로 넘긴다
             size = len(it)
@@ -495,8 +512,7 @@ def has_day(day):
         d = datetime.strptime(day, "%Y%m%d") + timedelta(days=k)
         if d.weekday() >= 5:
             continue
-        rows = fsc_day(d.strftime("%Y%m%d"))
-        if len(rows) >= 300:
+        if fsc_count(d.strftime("%Y%m%d")) >= 300:
             return d.strftime("%Y%m%d")
     return None
 
@@ -604,23 +620,25 @@ def probe():
     for back in range(0, 8):
         day = (NOW - timedelta(days=back)).strftime("%Y%m%d")
         try:
-            rows = fsc_day(day)
+            n = fsc_count(day)
         except Exception as e:  # noqa: BLE001
             log["errors"].append("주식시세 %s: %s" % (day, hide(e)))
+            return
+        log["notes"].append("주식시세 %s: %d줄" % (day, n))
+        if n:
+            t = time.time()
+            rows = fsc_day(day)
+            log["notes"].append("주식시세 %s 전체: 유가증권·코스닥 %d종목, %.1f초" % (day, len(rows), time.time() - t))
+            if rows:
+                log["notes"].append("항목: " + ", ".join(sorted(rows[0].keys())))
+                ss = [r for r in rows if r["srtnCd"] in ("005930", "000660", "013310")]
+                log["notes"].append(json.dumps(ss, ensure_ascii=False)[:900])
             break
-        log["notes"].append("주식시세 %s: %d종목" % (day, len(rows)))
-        if rows:
-            log["notes"].append("항목: " + ", ".join(sorted(rows[0].keys())))
-            ss = [r for r in rows if r["srtnCd"] in ("005930", "000660", "013310")]
-            log["notes"].append(json.dumps(ss, ensure_ascii=False)[:900])
-            break
-    # 기관이 주는 가장 이른 날 찾기(해마다 첫 거래일 무렵 하나씩)
+    # 기관이 주는 가장 이른 날 찾기(해마다 첫 거래일 무렵, 한 줄씩만)
     for day in ("19950103", "20000104", "20050103", "20080102", "20100104", "20120102", "20140102", "20150102", "20160104", "20180102", "20190102", "20200102", "20200302"):
         try:
-            rows = fsc_day(day)
-            if not rows:
-                rows = fsc_day(day[:6] + "%02d" % (int(day[6:]) + 1))
-            log["notes"].append("이른 날 %s: %d종목" % (day, len(rows)))
+            n = fsc_count(day) or fsc_count(day[:6] + "%02d" % (int(day[6:]) + 1))
+            log["notes"].append("이른 날 %s: %d줄" % (day, n))
         except Exception as e:  # noqa: BLE001
             log["notes"].append("이른 날 %s: %s" % (day, hide(e)[:120]))
             break
