@@ -47,7 +47,9 @@ jobs:
       - name: 크게 줄어든 자료는 지난 파일로
         run: python -u scripts/guard_raw.py data/raw
       - name: 지역별 자료 묶기
-        run: python -u scripts/build_regions.py
+        run: |
+          python -u scripts/build_regions.py
+          python -u tools/map/build_theme.py
       - name: 지표 해설용 수치 묶기
         run: python -u scripts/build_indicators.py
       - name: 원자료 내려받기 목록 만들기
@@ -68,6 +70,7 @@ jobs:
           git reset -q --hard origin/main
           if [ -d /tmp/raw_new/data/raw ]; then cp -r /tmp/raw_new/data/raw/. data/raw/; fi
           python -u scripts/build_regions.py
+          python -u tools/map/build_theme.py
           python -u scripts/build_indicators.py
           python -u scripts/build_raw_manifest.py
           bash scripts/push_data.sh "통계 자료 자동 갱신 $(date -u +%Y-%m-%d)" data/raw data/region

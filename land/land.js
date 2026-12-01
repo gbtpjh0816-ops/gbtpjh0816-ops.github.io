@@ -111,6 +111,7 @@
     unitP: 'total', p33: true, a_py: true, per: '1y', cx: true, dens: 'mid',
     lay: { cad: false, zone: false, age: false, auc: true, bun: true, rvline: false, lp: false, ic: false }, poi: {}, legendMin: false,
     aucK: { pub: true, gov: true }, aucChosen: false, bunK: { '분양': true, '임대': true, '토지': true, '상가': true }, // 분양·임대 공고 층은 처음엔 켬 · 구분 거름 // 공매 층은 처음엔 켬(사용자가 한 번 끄고 켜면 그 선택을 따름) · 공매물건/정부재산 거름
+    th: {}, thv: '', // 주제 지도: 켠 브이월드 층(키: true) · 켠 시군구 값 층(하나)
     colorAll: 'type', layPrev: null // 전체 보기의 색 기준 · '겹쳐 보기 전체'를 켜기 전 상태(다시 누르면 되돌림)
   };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -608,7 +609,7 @@
     else if (lv === 'sgg') drawSgg();
     else if (lv === 'dong') drawDong();
     else if (IDX) drawSites();
-    drawPoi(); drawAuc(); drawBun(); drawIc();
+    drawPoi(); drawAuc(); drawBun(); drawIc(); drawTh();
     sweep(); yearBar();
     if (st.mode === 'list') listView();
     legend();
@@ -1114,6 +1115,7 @@
       if (S.lay.bun) swi(zc2.r, null, BUN.state === 'ok' ? '분양·임대 공고' : BUN.state === 'missing' ? '공고 자료 준비 중' : '공고 불러오는 중', 'c-sat bn').appendChild(svgUse('i-home'));
       if (on.length) swi(zc2.r, null, '생활시설', 'c-sat po').appendChild(svgUse('i-poi'));
     }
+    thLegend(body, sub, swi); // 켠 주제 지도 층
     if (icOn()) {
       var zi = sub('산업단지', 'opt');
       if (IC.st === 'missing') zi.r.appendChild(el('span', null, '경계 자료를 불러오지 못함'));
@@ -1941,6 +1943,7 @@
     kakao.maps.Tileset.add('GBAGE', new kakao.maps.Tileset({ width: 256, height: 256, getTile: wmsTiles(function (bb, w, h) {
       return vwUrl('/ned/wms/getBuildingAgeWMS', { layers: 'dt_d196', styles: 'dt_d196', crs: 'EPSG:900913', bbox: bb, width: w, height: h, format: 'image/png', transparent: 'true', exceptions: 'blank' });
     }, 4, 0.85) }));
+    thTiles(); // 주제 지도의 브이월드 층
   }
 
   function vwPrep(P, what) {
@@ -3321,6 +3324,7 @@
       ['zone', '용도지역', 'i-zone', '용도지역(브이월드)', function () { S.lay.zone = !S.lay.zone; saveS(); layers(); }],
       ['age', '건물 연령', 'i-bldg', '건물 연령(브이월드, 크게 확대)', function () { if (!vwKey()) { status('건물 연령 지도는 브이월드 연결 뒤 켜집니다'); setTimeout(function () { status(); }, 2600); return; } S.lay.age = !S.lay.age; saveS(); layers(); }],
       ['rv', '로드뷰', 'i-rv', '로드뷰(길을 누르면 열림)', function () { RVMODE = !RVMODE; layers(); }]]);
+    grp([['th', '주제', 'i-theme', '주제 지도: 땅의 미래·동네의 체력·산업과 일자리·안전', function () { themes(); }]]);
     grp([['all', '전체', 'i-stack', '겹쳐 보기 전체: 분양·임대 공고·공매·생활정보 전 종류·평균지가·산업단지·지적편집도를 한 번에 켜고, 다시 누르면 앞 상태로', allLayers],
       ['lp', '평균지가', 'i-tag', '평균지가(토지 매매 실거래 ㎡당, 공시지가 아님)', function () { S.lay.lp = !S.lay.lp; saveS(); if (S.lay.lp) loadSumm(); render(); ctlState(); }],
       ['ic', '산업단지', 'i-factory', '산업단지 경계·이름(국토교통부 산업단지 경계도면)', function () { S.lay.ic = !S.lay.ic; saveS(); render(); ctlState(); legend(); }],
@@ -3366,16 +3370,183 @@
   }
   var SAT = false;
   function ctlState() {
-    var on = { sat: SAT, cad: S.lay.cad, zone: S.lay.zone, age: S.lay.age && !!vwKey(), rv: RVMODE, poi: Object.keys(S.poi).some(function (k) { return S.poi[k]; }), auc: S.lay.auc, bun: S.lay.bun, lp: S.lay.lp, ic: S.lay.ic, all: allOn(), route: !!(RT.from || RT.to || RT.open), radius: TOOL.k === 'radius', dist: TOOL.k === 'dist', area: TOOL.k === 'area', me: !!myMk };
+    var on = { th: thAny(), sat: SAT, cad: S.lay.cad, zone: S.lay.zone, age: S.lay.age && !!vwKey(), rv: RVMODE, poi: Object.keys(S.poi).some(function (k) { return S.poi[k]; }), auc: S.lay.auc, bun: S.lay.bun, lp: S.lay.lp, ic: S.lay.ic, all: allOn(), route: !!(RT.from || RT.to || RT.open), radius: TOOL.k === 'radius', dist: TOOL.k === 'dist', area: TOOL.k === 'area', me: !!myMk };
     Object.keys(CTL).forEach(function (k) { CTL[k].setAttribute('aria-pressed', on[k] ? 'true' : 'false'); });
     if (CTL.age) CTL.age.classList.toggle('soon', !vwKey());
   }
   function layers() {
     var M = kakao.maps.MapTypeId;
     var want = { USE_DISTRICT: S.lay.cad || (S.lay.zone && !vwKey()), ROADVIEW: RVMODE, GBZONE: S.lay.zone && !!vwKey() && tilesOk, GBAGE: S.lay.age && !!vwKey() && tilesOk };
+    thWant(want);
     Object.keys(want).forEach(function (k) { if (M[k] == null) return; try { if (want[k]) map.addOverlayMapTypeId(M[k]); else map.removeOverlayMapTypeId(M[k]); } catch (e) { /* 이미 없음 */ } });
     if (!RVMODE) $('#rv').hidden = true;
     ctlState(); legend();
+  }
+
+  /* ───────── 16-2. 주제 지도: 땅의 미래 · 동네의 체력 · 산업과 일자리 · 안전 ─────────
+     브이월드 공개 층(WMS 그림)과 이 사이트가 모은 시군구 값(data/region/theme_map.json, tools/map/build_theme.py)을 주제별로 켜고 끈다.
+     줄마다 ⓘ를 누르면 뜻·출처·기준 시점·주의할 점. 켠 상태는 이 브라우저에 저장하고, 주소(#…/L=키,키)로 나눠 줄 수 있다.
+     ly: 브이월드 WMS 층 이름 · f: 시군구 값(한 번에 하나) · lay: 이미 있는 겹쳐 보기 · soon: 자료 신청이 필요해 준비 중 */
+  var VWS = '국토교통부 브이월드(공간정보 오픈플랫폼) 공개 지도(WMS)', VWT = '브이월드가 관계 기관 자료를 받아 늘 최신으로 고쳐 싣는 지정 현황(지도를 열 때의 값)';
+  var POPS = '행정안전부 「주민등록인구현황」(국가통계포털)', NPSS = '국민연금공단 「국민연금 가입 사업장 내역」(공공데이터포털, 매달)';
+  function binOf(B) { return function (v) { for (var i = 0; i < B.length; i++) if (v < B[i]) return i; return B.length; }; }
+  function sgn(v, d) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), d || 0); }
+  var THG = [
+    { g: 'fut', nm: '땅의 미래', sub: '도시계획·정비·개발 제한', items: [
+      { k: 'upis', nm: '도시계획시설', ly: 'lt_c_upisuq151,lt_c_upisuq152,lt_c_upisuq153,lt_c_upisuq154,lt_c_upisuq155,lt_c_upisuq156,lt_c_upisuq157,lt_c_upisuq158,lt_c_upisuq159', max: 10,
+        m: '도로·주차장(교통), 공원·녹지(공간), 학교·도서관(공공문화체육), 시장·전기·가스(유통공급) 등 도시계획으로 정한 기반시설 부지입니다. 이미 만든 곳과 앞으로 만들 곳이 함께 보입니다.', n: '계획만 정하고 오래 만들지 않은 시설(장기미집행)도 같은 색으로 보입니다. 정확한 저촉 여부는 필지를 눌러 토지이용계획으로 확인하세요.' },
+      { k: 'dpl', nm: '지구단위계획구역', ly: 'lt_c_upisuq161', max: 10, m: '건물 용도·높이·배치·건폐율 등을 따로 정해 개발을 관리하는 구역입니다. 새 개발이나 재정비가 계획된 곳이 많습니다.' },
+      { k: 'dev', nm: '개발행위허가 제한지역', ly: 'lt_c_upisuq171', max: 11, m: '일정 기간 건축물 건축·토지 형질변경 같은 개발행위 허가를 제한한 지역입니다. 도시계획을 바꾸는 중인 곳에 흔히 지정합니다.' },
+      { k: 'tlp', nm: '토지거래허가구역', ly: 'lt_c_upisuq175', max: 11, m: '땅을 사고팔 때 시장·군수·구청장의 허가를 받아야 하는 구역입니다. 투기가 우려되는 곳에 지정합니다.' },
+      { k: 'reg', nm: '정비구역(주거환경개선·시장정비)', ly: 'lt_c_ud601,lt_c_ub901', max: 11, m: '낡은 주거지를 고치는 주거환경개선지구와 전통시장을 다시 짓는 시장정비구역입니다.', n: '재개발·재건축 정비구역 전체는 브이월드 공개 층에 없어, 시도·시군구 고시로 확인해야 합니다.' },
+      { k: 'gb', nm: '개발제한구역', ly: 'lt_c_ud801', max: 12, m: '도시가 무질서하게 퍼지는 것을 막고 자연환경을 지키려고 개발을 제한한 구역(그린벨트)입니다.' },
+      { k: 'lhz', nm: 'LH 사업지구 경계', ly: 'lt_c_lhzone', max: 12, m: '한국토지주택공사(LH)가 개발하는 택지·도시개발·산업단지 등 사업지구의 경계입니다.' },
+      { k: 'bld', nm: '건축 인허가·착공', soon: '국토교통부 건축HUB 「건축인허가 정보」(공공데이터포털 오픈API) 활용 신청을 마친 뒤 연결합니다.' }] },
+    { g: 'vit', nm: '동네의 체력', sub: '인구·빈집·노후 건물', items: [
+      { k: 'sm', nm: '지방소멸위험지수', f: 'idx', pal: 'div', bin: function (v) { return v < 0.2 ? 0 : v < 0.5 ? 1 : v < 1 ? 2 : v < 1.5 ? 3 : 4; }, fmt: function (v) { return fmt(v, 2); },
+        labs: ['0.2 미만 고위험', '0.2~0.5 위험', '0.5~1.0 주의', '1.0~1.5 보통', '1.5 이상 낮음'], m: '20~39세 여성 인구를 65세 이상 인구로 나눈 값입니다. 0.5보다 작으면 소멸위험지역, 0.2보다 작으면 고위험입니다(한국고용정보원 기준).', s: POPS + '으로 이 사이트가 계산', t: '2025년 12월 주민등록인구', go: '#analysis/pop' },
+      { k: 'p5', nm: '인구 5년 증감률', f: 'g5', pal: 'div', bin: binOf([-5, -2, 2, 5]), fmt: function (v) { return sgn(v, 1) + '%'; },
+        labs: ['−5% 미만', '−5~−2%', '−2~2%', '2~5%', '5% 이상'], m: '2020년 말보다 2025년 말 주민등록인구가 몇 % 늘거나 줄었는지입니다.', s: POPS, t: '2020년 말 → 2025년 말', go: '#analysis/pop' },
+      { k: 'vac', nm: '빈집 비율', f: 'vac', pal: 'seq', bin: binOf([5, 10, 15, 20]), fmt: function (v) { return fmt(v, 1) + '%'; },
+        labs: ['5% 미만', '5~10%', '10~15%', '15~20%', '20% 이상'], m: '전체 주택 가운데 사람이 살지 않는 주택(미거주주택)의 비율입니다.', s: '국가데이터처 「지역통계 지표」 빈집 비율(국가통계포털 DT_1YL202005_Y, 인구주택총조사 기반)', t: '2025년', go: '#analysis/pop' },
+      { k: 'live', nm: '생활인구', f: 'live', pal: 'seq', bin: binOf([100000, 300000, 500000, 1000000]), fmt: function (v) { return v >= 10000 ? fmt(v / 10000, 0) + '만' : fmt(v); },
+        labs: ['10만 미만', '10만~30만', '30만~50만', '50만~100만', '100만 이상'], m: '그 지역에 주민등록한 사람에 더해, 통근·통학·관광 등으로 하루 3시간 이상 머문 사람까지 센 인구입니다. 인구감소지역과 관심지역만 공표됩니다.', s: '국가데이터처·행정안전부 「인구감소지역 생활인구」(국가통계포털 DT_1YL12001E)', t: '2026년 2분기(가장 최근 분기의 달 평균)', n: '인구감소지역·관심지역이 아닌 시군구는 값이 없어 표시하지 않습니다.', go: '#analysis/pop' },
+      { k: 'age', nm: '노후 건물(건물 연령)', lay: 'age', m: '건물이 지어진 지 얼마나 되었는지 색으로 보여 주는 브이월드 건축물연령 지도입니다. 크게 확대해야 보입니다.', s: VWS + ' 건축물연령', t: VWT },
+    ] },
+    { g: 'job', nm: '산업과 일자리', sub: '산업단지·공장·일자리·상권', items: [
+      { k: 'ic', nm: '산업단지 경계·이름', lay: 'ic', m: '국가·일반·도시첨단·농공 산업단지의 경계와 이름입니다. 크게 보면 경계, 줄이면 점으로 보입니다.', s: '국토교통부 산업단지 경계도면(이 사이트가 받아 둔 자료)', t: '받은 날 기준' },
+      { k: 'cxu', nm: '산업단지 용도', ly: 'lt_c_damyod', max: 10, m: '산업단지 안 땅을 산업시설·지원시설·주거·공공시설 용지 등으로 나눈 지도입니다. 분양 중이거나 빈 용지를 찾을 때 함께 봅니다.' },
+      { k: 'fac', nm: '등록공장 수', f: 'fac', pal: 'seq', bin: binOf([100, 500, 1000, 3000]), fmt: function (v) { return fmt(v); },
+        labs: ['100곳 미만', '100~500곳', '500~1,000곳', '1,000~3,000곳', '3,000곳 이상'], m: '공장 등록을 마친 제조 공장 수입니다. 공장건축면적 500㎡ 이상은 등록 의무, 그보다 작은 공장은 신청한 곳만 들어 있습니다.', s: '한국산업단지공단 「전국등록공장현황」(팩토리온)', t: '2024년 12월 31일', go: '#analysis/00' },
+      { k: 'job', nm: '일자리 변화(국민연금 순증)', f: 'net', pal: 'div', bin: binOf([-200, -20, 20, 200]), fmt: function (v) { return sgn(v) + '명'; },
+        labs: ['−200명 미만', '−200~−20명', '−20~20명', '20~200명', '200명 이상'], m: '그 달 국민연금 사업장 가입자의 새로 가입(신규 취득) − 자격 상실입니다. 플러스면 직장에 다니는 사람이 늘었다는 뜻입니다.', s: NPSS, t: '자료 생성 달(가장 최근 달)', n: '여러 곳의 직원을 본사 한 곳으로 신고한 회사는 본사 주소에 잡힙니다.', go: '#analysis/00' },
+      { k: 'biz', nm: '주요 상권', ly: 'lt_c_dgmainbiz', max: 10, m: '점포가 많이 모인 주요 상권의 범위입니다.', n: '상권 안 개별 점포(업소)는 상가 업소 층(준비 중)에서 볼 수 있게 할 예정입니다.' },
+      { k: 'shop', nm: '상가 업소', soon: '소상공인시장진흥공단 「상가(상권)정보」(공공데이터포털 오픈API) 활용 신청을 마친 뒤 연결합니다.' }] },
+    { g: 'saf', nm: '안전', sub: '재해 위험·하천', items: [
+      { k: 'dz', nm: '재해위험지구', ly: 'lt_c_up201', max: 11, m: '침수·붕괴·해일 등 재해 위험이 높아 자연재해대책법에 따라 지정한 지구입니다.' },
+      { k: 'slope', nm: '급경사지 재해예방지역', ly: 'lt_c_up401', max: 11, m: '무너질 위험이 있는 급경사지와 그 주변을 재해 예방을 위해 지정·관리하는 지역입니다.' },
+      { k: 'river', nm: '하천망', ly: 'lt_c_wkmstrm', max: 12, m: '하천의 흐름(본류·지류)입니다. 침수 위험을 볼 때 땅의 높이와 함께 참고합니다.' },
+      { k: 'flood', nm: '침수 흔적', soon: '행정안전부 생활안전지도 「침수흔적도」(오픈API) 활용 신청을 마친 뒤 연결합니다.' },
+      { k: 'slide', nm: '산사태 위험', soon: '산림청 산사태정보시스템 「산사태위험지도」 활용 신청을 마친 뒤 연결합니다.' }] }
+  ];
+  var THI = {};
+  THG.forEach(function (g) { g.items.forEach(function (it) { it.g = g; THI[it.k] = it; if (it.ly && !it.s) it.s = VWS + ' 「' + it.nm + '」(층 ' + it.ly.split(',').length + '개)'; if (it.ly && !it.t) it.t = VWT; }); });
+  function thOn(k) { var it = THI[k]; if (!it || it.soon) return false; if (it.lay) return !!S.lay[it.lay]; if (it.f) return S.thv === k; return !!(S.th && S.th[k]); }
+  function thKeys() { return Object.keys(THI).filter(thOn); }
+  function thAny() { return Object.keys(THI).some(function (k) { return !THI[k].lay && thOn(k); }); }
+  var THD = { st: 'idle', d: null, p: null };
+  function loadTh() {
+    if (THD.p) return THD.p;
+    THD.st = 'loading';
+    THD.p = getJSON('../data/region/theme_map.json').then(function (d) { THD.d = d; THD.st = d && d.items ? 'ok' : 'missing'; return d; }, function () { THD.st = 'missing'; THD.p = null; return null; });
+    return THD.p;
+  }
+  function thSet(k, v) {
+    var it = THI[k]; if (!it || it.soon) return;
+    if (it.lay) S.lay[it.lay] = v;
+    else if (it.f) { if (v) S.thv = k; else if (S.thv === k) S.thv = ''; }
+    else { if (!S.th || typeof S.th !== 'object') S.th = {}; if (v) S.th[k] = true; else delete S.th[k]; }
+    saveS(); layers(); hashSync();
+    if (it.f && v) loadTh().then(function () { render(); }); else render();
+  }
+  function thFromTok(tok) { // 주소의 L=키,키 → 켠 층(시군구 값은 하나)
+    var ks = String(tok || '').split(',').filter(function (k) { return THI[k] && !THI[k].soon; });
+    S.th = {}; S.thv = '';
+    ks.forEach(function (k) { var it = THI[k]; if (it.lay) S.lay[it.lay] = true; else if (it.f) { if (!S.thv) S.thv = k; } else S.th[k] = true; });
+    saveS();
+  }
+  function thTiles() { // 브이월드 층마다 바둑판 하나(addTilesets에서 부름)
+    Object.keys(THI).forEach(function (k) {
+      var it = THI[k]; if (!it.ly) return;
+      kakao.maps.Tileset.add('GBTH_' + k, new kakao.maps.Tileset({ width: 256, height: 256, getTile: wmsTiles(function (bb, w, h) {
+        return vwUrl('/req/wms', { service: 'WMS', request: 'GetMap', version: '1.3.0', layers: it.ly, styles: it.ly, crs: 'EPSG:900913', bbox: bb, width: w, height: h, format: 'image/png', transparent: 'true', exceptions: 'blank' });
+      }, it.max || 11, 0.72) }));
+    });
+  }
+  function thWant(want) { Object.keys(THI).forEach(function (k) { if (THI[k].ly) want['GBTH_' + k] = thOn(k) && !!vwKey() && tilesOk; }); }
+  // 시군구 값: 시군구 대표점 아래에 값과 색을 단 꼬리표(시군구 단계 7~12에서)
+  function drawTh() {
+    var it = THI[S.thv]; if (!it || !it.f || !map) return;
+    if (THD.st === 'idle') { loadTh().then(function () { render(); }); return; }
+    if (THD.st !== 'ok') return;
+    var L = map.getLevel(), sd = st.reg ? st.reg.slice(0, 2) : ''; if (L > (sd ? 12 : 11) || L < 7) return; // 시도를 조회했으면 그 시도만(12단계까지), 아니면 11단계까지
+    var b = map.getBounds();
+    THD.d.items.forEach(function (x) {
+      var v = x[it.f]; if (v == null || !x.p || (sd && x.sd !== sd)) return;
+      var p = { lat: x.p[0], lng: x.p[1] }; if (!inB(b, p, 0.08)) return;
+      var c = it.bin(v);
+      put('th:' + x.id, p, it.k + '|' + v + '|' + c, function () {
+        var n = btn('thp ' + it.pal + ' c' + c, null); n.appendChild(el('b', null, it.fmt(v)));
+        n.title = x.nm + ' · ' + it.nm + ' ' + it.fmt(v) + ' (' + it.labs[c] + ')';
+        n.setAttribute('aria-label', n.title);
+        n.addEventListener('click', function (e) { e.stopPropagation(); status(x.nm + ' · ' + it.nm + ' ' + it.fmt(v) + ' (' + it.labs[c] + ') · ' + it.t); setTimeout(function () { status(); }, 4200); });
+        return n;
+      }, 2, -1.45, 0.5);
+    });
+  }
+  function thLegend(body, sub, swi) { // 범례: 켠 주제 층
+    var it = THI[S.thv];
+    if (it && it.f) {
+      var z = sub(it.nm + ' · ' + it.t, 'opt');
+      if (THD.st === 'missing') z.r.appendChild(el('span', null, '자료를 불러오지 못함'));
+      else it.labs.forEach(function (t, i) { var i2 = swi(z.r, null, t, 'thsw ' + it.pal + ' c' + i); i2.setAttribute('aria-hidden', 'true'); });
+      var L = map ? map.getLevel() : 13;
+      if (L > (st.reg ? 12 : 11)) z.z.appendChild(el('div', 'note', '시군구 값은 지도를 조금 확대하면 보입니다'));
+      else if (L < 7) z.z.appendChild(el('div', 'note', '시군구 값은 지도를 조금 줄이면 보입니다'));
+    }
+    var ws = Object.keys(THI).filter(function (k) { return THI[k].ly && thOn(k); });
+    if (ws.length) {
+      if (!vwKey()) { var zn = sub('주제 지도', 'opt'); zn.r.appendChild(el('span', null, '브이월드 연결 뒤 보입니다')); return; }
+      ws.forEach(function (k) {
+        var t = THI[k], z2 = el('div', 'lg-sub opt'); z2.appendChild(el('b', null, t.nm + (map && map.getLevel() > t.max ? ' (조금 더 확대하면 보임)' : '')));
+        var im = el('img'); im.alt = t.nm + ' 범례'; im.loading = 'lazy'; im.src = vwLegendUrl(t.ly.split(',')[0]); im.onerror = function () { im.remove(); };
+        z2.appendChild(im); body.appendChild(z2);
+      });
+    }
+  }
+  function themes(focusK) {
+    var m = $('#settings'); clear(m); m.hidden = false;
+    var bt = CTL.th; if (bt) bt.setAttribute('aria-expanded', 'true');
+    var box = el('div', 'box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '주제 지도');
+    var hd = el('div', 'hd'), ic = el('span', 'ic'); ic.appendChild(svgUse('i-theme')); hd.appendChild(ic); hd.appendChild(el('b', null, '주제 지도'));
+    var x = btn('ib', null, 'i-close', '닫기'); x.addEventListener('click', close); hd.appendChild(x); box.appendChild(hd);
+    var bd = el('div', 'bd th-bd'); box.appendChild(bd);
+    bd.appendChild(el('p', 'th-lead', '공공데이터로 땅의 미래·동네의 체력·산업과 일자리·안전을 실거래 위에 겹쳐 봅니다. ⓘ를 누르면 뜻·출처·기준 시점이 나옵니다. 시군구 값 층은 한 번에 하나만 켜집니다.'));
+    if (!vwKey()) bd.appendChild(el('p', 'note', '브이월드 연결이 없어 브이월드 층은 준비 중으로 보입니다.'));
+    THG.forEach(function (g) {
+      var s = el('div', 'st-sec th-sec'), h = el('h4', null, g.nm); h.appendChild(el('small', null, g.sub)); s.appendChild(h);
+      g.items.forEach(function (it) {
+        var row = el('div', 'th-row' + (it.soon ? ' soon' : '')), l = el('label', 'th-l'), i = el('input');
+        i.type = 'checkbox'; i.checked = thOn(it.k); i.disabled = !!it.soon || (!!it.ly && !vwKey()) || (it.lay === 'age' && !vwKey());
+        i.addEventListener('change', function () { thSet(it.k, i.checked); if (it.f) themes(it.k); });
+        l.appendChild(i); var nm = el('span', 'th-n', it.nm); l.appendChild(nm);
+        if (it.f) l.appendChild(el('small', 'th-k', '시군구 값'));
+        if (it.soon) l.appendChild(el('em', null, '준비 중'));
+        row.appendChild(l);
+        var ib = btn('th-i', null, null, it.nm + ' 뜻·출처·기준 시점'); ib.textContent = 'ⓘ'; ib.setAttribute('aria-expanded', 'false'); row.appendChild(ib);
+        var info = el('dl', 'th-info'); info.hidden = true;
+        function dr(k, v) { if (!v) return; info.appendChild(el('dt', null, k)); info.appendChild(el('dd', null, v)); }
+        if (it.soon) dr('준비 중', it.soon);
+        dr('뜻', it.m); dr('출처', it.s); dr('기준 시점', it.t);
+        if (it.ly) dr('보이는 범위', '지도 확대 단계 ' + (it.max || 11) + ' 이하(시군구가 보일 만큼 확대했을 때)부터');
+        if (it.f) dr('보이는 범위', '시군구 단계(지도 확대 7~12단계)에서 시군구 대표점 아래 꼬리표');
+        dr('주의할 점', it.n);
+        if (it.go) { var dd = el('dd'), a = el('a', null, '이 자료로 분석한 화면'); a.href = '../' + it.go; dd.appendChild(a); info.appendChild(el('dt', null, '더 보기')); info.appendChild(dd); }
+        ib.addEventListener('click', function () { info.hidden = !info.hidden; ib.setAttribute('aria-expanded', info.hidden ? 'false' : 'true'); });
+        if (focusK === it.k) { info.hidden = false; ib.setAttribute('aria-expanded', 'true'); }
+        s.appendChild(row); s.appendChild(info);
+      });
+      bd.appendChild(s);
+    });
+    var ft = el('div', 'ft'), off = btn('btn', '주제 층 모두 끄기');
+    off.addEventListener('click', function () { S.th = {}; S.thv = ''; saveS(); layers(); hashSync(); render(); themes(); });
+    var ok = btn('btn primary', '닫기'); ok.addEventListener('click', close);
+    ft.appendChild(off); ft.appendChild(el('span', 'note', '켠 층은 이 브라우저에 저장되고, 「링크」 단추로 나눌 수 있습니다.')); ft.appendChild(ok); box.appendChild(ft);
+    m.appendChild(box);
+    m.onclick = function (e) { if (e.target === m) close(); };
+    if (focusK) setTimeout(function () { var r = bd.querySelector('.th-info:not([hidden])'); if (r && r.previousElementSibling) r.previousElementSibling.scrollIntoView({ block: 'center' }); }, 30);
+    else setTimeout(function () { try { x.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 30);
+    function close() { m.hidden = true; clear(m); if (CTL.th) CTL.th.setAttribute('aria-expanded', 'false'); legend(); ctlState(); }
   }
 
   /* ───────── 17. 거름 띠 ───────── */
@@ -3659,6 +3830,7 @@
     else if (P && P.kind === 'parcel') h = '#p/' + P.pos.lat.toFixed(6) + ',' + P.pos.lng.toFixed(6);
     else h = '#' + kindTok() + (st.reg ? '/' + st.reg : map && map.getLevel() <= 8 && me && REG.sg[me] ? '/' + me : '');
     if (st.per !== '1y' && !(P && P.kind === 'parcel')) h += '/p=' + perTok(); // 기간(최근 1년이 아니면): 예 /p=3m, /p=201901-202609
+    var tk = thKeys(); if (tk.length) h += '/L=' + tk.join(','); // 켠 주제 층: 예 /L=upis,sm
     lastHash = h; if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { /* 무시 */ }
   }, 300);
   var lastHash = '', pendScope = false;
@@ -3666,6 +3838,8 @@
   function fromHash() {
     var h = decodeURIComponent((location.hash || '').slice(1)), m, vm = /\/@(-?[\d.]+),(-?[\d.]+),(\d+)$/.exec(h);
     if (vm) { h = h.slice(0, vm.index); var vw0 = { lat: +vm[1], lng: +vm[2], lv: Math.min(14, Math.max(1, +vm[3])) }; [60, 900].forEach(function (ms) { setTimeout(function () { fitLock = Date.now() + 2500; map.setLevel(vw0.lv); map.setCenter(new kakao.maps.LatLng(vw0.lat, vw0.lng)); }, ms); }); } // 복사한 화면 링크: 조회 조건을 따른 뒤 그 가운데·단계로
+    var lm = /\/L=([a-z0-9,]+)$/.exec(h);
+    if (lm) { h = h.slice(0, lm.index); thFromTok(lm[1]); if (S.thv) loadTh().then(function () { render(); }); layers(); }
     var pm = /\/p=([0-9a-z-]+)$/.exec(h);
     if (pm) { h = h.slice(0, pm.index); if (!perFromTok(pm[1])) st.per = '1y'; } else if (h) st.per = '1y'; // 주소에 기간이 없으면 최근 1년(주소 없이 열면 설정의 처음 기간)
     if ((m = h.match(/^site\/([a-z_]+)\/(\d{5})\/([0-9a-z]+)(?:\/(all))?$/))) {
