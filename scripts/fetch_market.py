@@ -15,7 +15,7 @@
   data/market/stocks.json       가장 최근 거래일 전 종목 시세 + 최근 1년 종가 최고·최저, 기간 수익률, 본사 소재지, 업종
   data/market/hist/YYYY/NN.json 종목별 일별 종가(해마다, 종목코드로 50묶음: 화면이 종목 하나를 열 때 그 묶음만 읽음)
 모드(환경변수 MODE)
-  daily(기본)  일별 지표 전체 다시 받기 + 아직 없는 거래일의 종목 시세 추가(최근 10일 안)
+  daily(기본)  일별 지표 전체 다시 받기 + 아직 없는 거래일의 종목 시세 추가(최근 10일 안). 종목 시세가 처음 받아지면 HIST_FROM부터 채움
   backfill     HIST_FROM(기본 20210104)부터 종목 종가 채우기(해마다 파일로, 이미 다 찬 해는 건너뜀)
   probe        접속·항목 확인만(저장하지 않음)
 인증키는 기록에 남기지 않는다. 표준 라이브러리만 쓴다.
@@ -559,7 +559,13 @@ def main():
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("한국은행: %s" % hide(e))
             try:
-                stocks_daily()
+                if (OUT / "stocks.json").exists():
+                    stocks_daily()
+                else:  # 처음(인증키가 이 서비스에 등록된 뒤 첫 실행): 최근 하루를 먼저 확인하고 되면 HIST_FROM부터 채운다
+                    stocks_daily()
+                    if (OUT / "stocks.json").exists():
+                        log["notes"].append("첫 종목 시세: %s부터 채우기" % HIST_FROM)
+                        backfill()
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("주식시세: %s" % hide(e))
         if MODE != "probe":
