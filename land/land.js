@@ -3154,14 +3154,15 @@
     var box = $('#rgbox');
     if (!box) { box = el('section', 'rgbox'); box.id = 'rgbox'; box.setAttribute('aria-label', '생활권 원'); $('#mapwrap').appendChild(box); }
     clear(box); box.hidden = false;
-    var hd = el('div', 'rt-h'); hd.appendChild(svgUse('i-rings')); hd.appendChild(el('b', null, '생활권 원 · ' + rtName(pt.name)));
+    var hd = el('div', 'rt-h'), hb = el('b', null, '생활권 원 · ' + rtName(pt.name)); hd.appendChild(svgUse('i-rings')); hd.appendChild(hb);
+    if (pt.name === '지도에서 고른 곳') gc.coord2Address(pt.lng, pt.lat, function (r, s2) { var a0 = s2 === kakao.maps.services.Status.OK && r && r[0]; if (a0 && my === RG.seq) hb.textContent = '생활권 원 · ' + rtName((a0.road_address && a0.road_address.building_name) || (a0.address && a0.address.address_name) || pt.name); });
     var x = btn('ib', null, 'i-close', '생활권 원 닫기'); x.addEventListener('click', ringsClear); hd.appendChild(x); box.appendChild(hd);
     var hold = el('div'); hold.appendChild(el('div', 'sk')); box.appendChild(hold);
     box.appendChild(el('p', 'src', '직선거리 기준, 실제 이동거리와 다름 · 자료: 공공데이터포털 생활정보(종류별 출처는 필지 정보의 주변 탭)'));
     loadPoiIndex().then(function () {
       if (my !== RG.seq) return; clear(hold);
       if (PIXS !== 'ok') { hold.appendChild(el('p', 'note', '생활정보 위치 자료를 준비하고 있습니다.')); return; }
-      var sggs = poiSggNear(pt.lat, pt.lng, 15, 5), cats = Object.keys(PIX.cats).sort(function (a, b) { return GROUPS.indexOf(catInfo(a).g) - GROUPS.indexOf(catInfo(b).g); });
+      var sggs = poiSggNear(pt.lat, pt.lng, 15, 8), cats = Object.keys(PIX.cats).sort(function (a, b) { return GROUPS.indexOf(catInfo(a).g) - GROUPS.indexOf(catInfo(b).g); });
       Promise.all(cats.map(function (cat) { return poiRows(cat, sggs).then(function (rows) {
         var n = [0, 0, 0]; rows.forEach(function (p) { var dd = haversine(pt.lat, pt.lng, p.lat, p.lng); if (dd <= 2000) { n[2]++; if (dd <= 1000) { n[1]++; if (dd <= 500) n[0]++; } } });
         return { cat: cat, n: n };
