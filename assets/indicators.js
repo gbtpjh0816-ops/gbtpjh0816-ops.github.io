@@ -939,7 +939,7 @@
     vh.appendChild(ctl); R.appendChild(vh);
     if (window.GBQ && (d.viz.ctl || []).length) { // 이 지표 그림의 조건 표시와 「조회」
       var cs = d.viz.ctl, lab = [cs.indexOf('reg') >= 0 ? SN[st.reg] : '', cs.indexOf('ind') >= 0 ? iname(st.ind) : '', cs.indexOf('hhi') >= 0 ? iname(st.hhi) : ''];
-      GBQ.card(vh, { key: 'ind', id: id, label: GBQ.lab.apply(null, lab), fields: [], after: vh.querySelector('h4') });
+      GBQ.card(vh, { key: 'ind', id: id, label: GBQ.lab.apply(null, lab), fields: [], after: vh.querySelector('h4'), view: ixView(id) });
       var go = el('button', 'qc-go'); go.type = 'button'; go.textContent = '조회'; go.setAttribute('aria-label', d.viz.title + ' 조회');
       go.addEventListener('click', function () { redraw(); var p = $('#ia-panel', host); if (p) { var q = p.querySelector('.qc'); if (q) { q.classList.remove('flash'); void q.offsetWidth; q.classList.add('flash'); } } });
       ctl.appendChild(go);
@@ -953,6 +953,23 @@
     if (d.go) { var a = el('a', 'ip-go', d.go[1] + ' →'); a.href = d.go[0].replace('/37', '/' + st.reg); R.appendChild(a); }
   }
 
+  /* 데이터 고르기(assets/site.js GBQ.card view): 17개 시도 그림이 있는 지표만. 고른 업종의 종사자·입지계수·점유율·증가율·성장격차와 제조업 생산성 지표를 시도 순위·표로 */
+  var IXM = { lq: 'lq', share: 'sh', cagr: 'cg', gap: 'gap', prod: 'pv', varatio: 'vr', size: 'sz' };
+  function ixView(id) {
+    if (!IXM[id] || !D) return null;
+    var nm = iname(st.ind), at = YRS[YI] + '년', aw = YRS[0] + '~' + YRS[YI] + '년', my = MY() + '년', n0 = cg(st.ind, '00');
+    var se = '국가데이터처 「전국사업체조사」(국가통계포털, 종사자 1명 이상)', sm = '국가데이터처 「광업·제조업조사」(국가통계포털, 종사자 10명 이상)';
+    var R = function (f) { return function () { return SC.map(function (sc) { var v = f(sc); return v == null || !isFinite(v) ? null : { k: sc, name: SN[sc], v: v }; }).filter(Boolean); }; };
+    return { kind: 'xs', focus: st.reg, popKey: function (k) { return k; }, unitWord: '시도', colName: '시도', g: 'rank', t: 'raw', s: 'd', n: 0, m: IXM[id], ms: [
+      { k: 'e', name: nm + ' 종사자 수(명)', short: nm + ' 종사자 수', type: 'stock', unit: '명', d: 0, src: se, at: at, total: E(st.ind, '00'), natV: E(st.ind, '00'), pc: 1e4, pcu: '명', pcd: 1, y: YRS[YI], rows: R(function (sc) { return E(st.ind, sc); }) },
+      { k: 'lq', name: nm + ' 입지계수(전국 = 1.00)', short: '입지계수', type: 'pt', unit: '', d: 2, src: se, at: at, rows: R(function (sc) { return LQ(st.ind, sc); }) },
+      { k: 'sh', name: nm + ' 전국 대비 점유율(%)', short: '점유율', type: 'rate', unit: '%', d: 1, src: se, at: at, sum: false, rows: R(function (sc) { var a = E(st.ind, sc), n = E(st.ind, '00'); return a != null && n ? a / n * 100 : null; }) },
+      { k: 'cg', name: nm + ' 종사자 연평균 증가율(%)', short: '연평균 증가율', type: 'rate', unit: '%', d: 2, src: se, at: aw, rows: R(function (sc) { var a = cg(st.ind, sc); return a == null ? null : a * 100; }) },
+      { k: 'gap', name: nm + ' 성장격차(%p, 전국 연평균 증가율과의 차이)', short: '성장격차', type: 'pt', unit: '%p', d: 2, src: se, at: aw, rows: R(function (sc) { var a = cg(st.ind, sc); return a == null || n0 == null ? null : (a - n0) * 100; }) },
+      { k: 'pv', name: '제조업 1인당 부가가치(백만 원)', short: '1인당 부가가치', type: 'price', unit: '백만 원', d: 0, src: sm, at: my, rows: R(function (sc) { var m = mmc(sc); return m && m[1] ? m[3] / m[1] : null; }) },
+      { k: 'vr', name: '제조업 부가가치율(%)', short: '부가가치율', type: 'rate', unit: '%', d: 1, src: sm, at: my, sum: false, rows: R(function (sc) { var m = mmc(sc); return m && m[2] ? m[3] / m[2] * 100 : null; }) },
+      { k: 'sz', name: '제조업 사업체당 종사자(명)', short: '사업체당 종사자', type: 'pt', unit: '명', d: 1, src: se, at: at, rows: R(function (sc) { var n = Nn('C', sc); return n ? E('C', sc) / n : null; }) }] };
+  }
   function load() {
     if (D) return Promise.resolve(D);
     if (!loading) loading = fetch('data/region/ind.json?v=' + VER).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { D = d; prep(); return d; });
