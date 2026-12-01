@@ -3489,7 +3489,7 @@
         n.setAttribute('aria-label', n.title);
         n.addEventListener('click', function (e) { e.stopPropagation(); status(x.nm + ' · ' + it.nm + ' ' + it.fmt(v) + ' (' + it.labs[c] + ') · ' + it.t); setTimeout(function () { status(); }, 4200); });
         return n;
-      }, 2, -1.45, 0.5);
+      }, 1700, -1.45, 0.5); // 사용자가 켠 주제 층이라 거래 원·공매·분양 표시 위에(설명 창 3000~ 아래)
     });
   }
   function thLegend(body, sub, swi) { // 범례: 켠 주제 층
