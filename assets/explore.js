@@ -347,7 +347,7 @@
     tog.addEventListener('click', function () { open = !open; fill(base); if (!open) wrap.scrollIntoView({ block: 'nearest' }); });
     var more = el('p', 'note'); more.hidden = true; box.appendChild(more);
     fill(rows);
-    if (rows.length) { var lc = box.closest ? box.closest('.chart-card') : null; if (lc && lc.__xv && lc.__xv.kind === 'list' && !lc.__list) xlist(lc, head, nText, rows); }
+    if (rows.length) { var lc = box.closest ? box.closest('.chart-card') : null; if (lc && lc.__xv && lc.__xv.kind === 'list') xlist(lc, head, nText, rows); }
     return { fill: fill };
   }
   // 「데이터 고르기」 목록(이름 목록·명단): 바꾸는 값 없이 정렬·보이기·검색·필터만. 카드 만들기 바로 앞에서 XV = LV(...)
@@ -4043,6 +4043,13 @@
       });
 
       // 나무지도
+      (function () { // 데이터 고르기: 이 단계 업종을 종사자·사업체·입지계수·연평균 증가율로
+        var kl = function () { return rows.filter(function (o) { return o.e1 > 0; }).map(function (o) { return { k: o.c, o: o }; }); }, kn = function (x) { return x.o.name; };
+        var ksrc = DS[K.ds] ? DS[K.ds].org + ' 「' + DS[K.ds].name + '」(국가통계포털 ' + DS[K.ds].tbl + ')' : '';
+        XV = XS({ unitWord: '업종', n: 20, ms: [XM('e', '종사자 수(명)', 'stock', '명', 0, ksrc, K.Y1 + '년', XR(kl, function (x) { return x.o.e1; }, kn), { total: (kst.dae ? v(K.b, kst.dae, 1, K.i1) : K.t1) || null })]
+          .concat(K.isRef ? [] : [XM('lq', '입지계수(' + K.refName + ' = 1.00, 종사자 기준)', 'pt', '', 2, ksrc, K.Y1 + '년', XR(kl, function (x) { return x.o.lq; }, kn))])
+          .concat([XM('cg', '종사자 연평균 증가율(%)', 'rate', '%', 1, ksrc, K.Y1 + '년', XR(kl, function (x) { return x.o.cg; }, kn))]) });
+      })();
       var tm = card(grid, 'ks-tree', Rn + ' ' + scope + ' — ' + LVn + ' 종사자 구성(' + K.Y1 + '년)', '네모 크기는 종사자 수, 색은 ' + (K.isRef ? (K.late ? K.lateY : K.Y0) + '→' + K.Y1 + '년 연평균 증가율' : '입지계수(' + K.refName + ' 대비 특화 정도)') + '입니다. 굵은 글씨 묶음 이름(대분류·중분류·소분류)을 누르면 그 업종만 크게 확대되고, 네모를 누르면 아래에 상세가 나옵니다.', true);
       var crumb = el('div', 'tm-crumb'); tm.appendChild(crumb);
       var path = [''].concat(kst.dae ? KLV.filter(function (l) { return l[0] <= kst.dae.length; }).map(function (l) { return kAnc(kst.dae, l[0]); }) : []);
@@ -4201,6 +4208,7 @@
       });
 
       // 전체 표
+      XV = LV('업종', ['대분류'], '개');
       var tc = card(grid, 'ks-table', Rn + ' ' + LVn + ' 전체 ' + fmt(rows.length) + '개 업종', K.Y0 + '→' + K.Y1 + '년 · ' + DS[K.ds].name + ' · 머리글 아래 단추로 정렬, 줄을 누르면 상세가 나옵니다', true);
       var tools = el('div', 'rx-tools'), q = el('input'); q.type = 'search'; q.placeholder = '업종 이름이나 코드로 찾기(예: 26111, 자동차)'; q.value = kst.q; q.setAttribute('aria-label', '업종 이름이나 코드로 찾기'); tools.appendChild(q); tc.appendChild(tools);
       var sortBox = el('div'); tc.appendChild(sortBox);
@@ -4753,6 +4761,12 @@
   }
   function thCodeCard(grid, f, g, codes, nat, gName) {
     var sid = tm.sid, Y = TH.meta.years, yl = Y[Y.length - 1], sname = BY[sid].name;
+    (function () { // 데이터 고르기: 묶음 안 세세분류 업종을 종사자·사업체·전국 대비·입지계수·1년 증감률로
+      var tl = function () { return typeof rows === 'undefined' || !rows ? [] : rows.map(function (r) { return { k: r.c, r: r }; }); }, tn = function (o) { return o.r.nm; }, tsrc = TH.meta.est_src + ', ' + yl + '년', ty = yl + '년';
+      XV = XS({ unitWord: '업종', n: 15, ms: [XM('e', '종사자 수(명)', 'stock', '명', 0, tsrc, ty, XR(tl, function (o) { return o.r.e; }, tn)), XM('n', '사업체 수(개)', 'stock', '개', 0, tsrc, ty, XR(tl, function (o) { return o.r.n; }, tn))]
+        .concat(sid === '00' ? [] : [XM('sh', '전국 같은 업종 가운데 비중(%)', 'rate', '%', 1, tsrc, ty, XR(tl, function (o) { return o.r.sh; }, tn), { short: '전국 대비' }), XM('lq', '입지계수(전국 = 1.00, 종사자 기준)', 'pt', '', 2, tsrc + '. 입지계수 = (시도 안 업종 종사자 비중) ÷ (전국 비중)', ty, XR(tl, function (o) { return o.r.lq; }, tn))])
+        .concat([XM('g', '종사자 1년 증감률(%)', 'rate', '%', 1, tsrc + '. 두 해 모두 공표된 업종만', Y[Y.length - 2] + '→' + yl + '년', XR(tl, function (o) { return o.r.g; }, tn))]) });
+    })();
     var c = card(grid, 'tm-codes', '세세분류 업종 구성: ' + sname, gName + ' 묶음을 이루는 업종 ' + codes.length + '개의 ' + sname + '·전국 값', true);
     var rows = codes.map(function (cd) {
       var a = TH.est[cd] && TH.est[cd][sid], n0 = TH.est[cd] && TH.est[cd]['00'];
@@ -4792,6 +4806,9 @@
   }
   function thSggCard(grid, f, g, gName) {
     var sid = tm.sid, sname = BY[sid].name;
+    var SG = { S2: null, ids: [], whole: false, tot: null, n: null }, sgl = function () { return SG.S2 ? SG.ids.filter(function (id) { return SG.S2[id]; }).map(function (id) { return { k: id }; }) : []; }, sgn = function (o) { return SG.whole ? BY[o.k].name + '(' + BY[BY[o.k].parent].short + ')' : BY[o.k].name; }, sgsrc = TH.meta.nps_src + ' (가입자 10명 이상 법인)', sgat = (TH.meta.nps_ym || '').replace('-', '년 ') + '월';
+    XV = XS({ unitWord: '시군구', n: 15, focus: tm.pick || '', popKey: xPop, ms: [XM('e', gName + ' 법인 가입자 수(명)', 'stock', '명', 0, sgsrc, sgat, XR(sgl, function (o) { return SG.S2[o.k][1]; }, sgn), { short: '가입자 수', pc: 1e4, pcu: '명', pcd: 1, y: +(TH.meta.nps_ym || '0').slice(0, 4) }),
+      XM('n', gName + ' 법인 사업장 수(곳)', 'stock', '곳', 0, sgsrc, sgat, XR(sgl, function (o) { return SG.S2[o.k][0]; }, sgn), { short: '법인 사업장 수', pc: 1e4, pcu: '곳', pcd: 2, y: +(TH.meta.nps_ym || '0').slice(0, 4) })] });
     var c = card(grid, 'tm-sgg', '시군 비교: 국민연금 가입 법인', gName + ' 업종으로 신고한 국민연금 가입 법인(가입자 10명 이상)의 시군구별 가입자 · ' + (TH.meta.nps_ym || '').replace('-', '년 ') + '월', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     var whole = tm.sm === 'nat' || sid === '29';
@@ -4810,6 +4827,7 @@
       var vals = ids.map(function (id) { return S2[id] ? S2[id][1] : 0; }).filter(function (x) { return x > 0; }).sort(function (p, q) { return p - q; });
       var qs = [0.2, 0.4, 0.6, 0.8].map(function (q) { return vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : 0; });
       var tot = ids.reduce(function (t, id) { return t + (S2[id] ? S2[id][1] : 0); }, 0);
+      SG.S2 = S2; SG.ids = ids; SG.whole = whole; if (Q && c.classList.contains('gv-on')) Q.vapply(c);
       function cls(id) { var x = S2[id]; return x && x[1] > 0 ? 's' + (binOf(x[1], qs) + 1) : 'na'; }
       ['하위 20%', '', '', '', '상위 20%'].forEach(function (t, i) { var s2 = el('span'); s2.appendChild(el('i', 'ch-s' + (i + 1))); if (t) s2.appendChild(document.createTextNode(t)); leg.appendChild(s2); });
       var na = el('span'); na.appendChild(el('i', 'ch-na')); na.appendChild(document.createTextNode('해당 법인 없음')); leg.appendChild(na);
@@ -5371,6 +5389,7 @@
     src(foot, '순위는 17개 시도 가운데 그 엔진 업종 종사자 순위입니다. 굵은 숫자는 두 시도 가운데 종사자가 많은 쪽입니다. 자료: 국가데이터처 「전국사업체조사」(' + TH.meta.years[TH.meta.years.length - 1] + '년).');
   }
   function pcOld(grid) {
+    XV = LV('시도', [], '곳');
     var c = card(grid, 'pc-old', '개편 전후: 지역특화(주력)산업 41개 → 지역주력산업 65개', '시도마다 이어진 분야·새로 들어온 분야·빠진 분야', true);
     var rowsD = [['21'], ['22'], ['24', '36'], ['25'], ['26'], ['29'], ['32'], ['33'], ['34'], ['35'], ['37'], ['38'], ['39']];
     var head = ['시도', '개편 전(41)', '2026 개편(65)', '이어진 분야', '새 분야', '빠진 분야', '산업 수'];
@@ -5660,6 +5679,15 @@
   }
   function fcCompare(grid, CH) {
     var M = FC.meta, ch = FC.chains.filter(function (x) { return x.id === fc.ch; })[0] || CH[0], EY = M.ey, yl = EY.length - 1;
+    (function () { // 데이터 고르기: 17개 시도를 원물·가공(종사자·출하액)·수출의 전국 대비 비중 하나로 줄 세우기
+      var fl = function () { return M.sido.filter(function (q) { return FC.sido[q] && BY[q]; }).map(function (q) { return { k: q, o: FC.sido[q] }; }); }, fn = function (x) { return BY[x.k].short || BY[x.k].name; };
+      var py = M.py && M.py.length ? M.py[M.py.length - 1] + '년' : '최근', fsrc = '농림축산식품부·해양수산부·국가데이터처·관세청 자료(이 화면 자료 설명 참고)';
+      var rn0 = (FC.sido['00'].raw[ch.id] || [])[0] ? M.raw[FC.sido['00'].raw[ch.id][0][0]][0] : '원물';
+      XV = XS({ unitWord: '시도', n: 0, focus: fc.sid, m: 'p', ms: [XM('r', '원물(' + rn0 + ') 전국 대비 비중(%)', 'rate', '%', 1, fsrc, '최근 조사', XR(fl, function (x) { var r = (x.o.raw[ch.id] || [])[0]; return r ? r[3] : null; }, fn), { short: '원물 비중', sum: false }),
+        XM('p', '가공 종사자 전국 대비 비중(%)', 'rate', '%', 1, fsrc, py, XR(fl, function (x) { return x.o.proc[ch.id] ? x.o.proc[ch.id].she : null; }, fn), { short: '가공 종사자 비중', sum: false }),
+        XM('v', '가공 출하액 전국 대비 비중(%)', 'rate', '%', 1, fsrc, py, XR(fl, function (x) { return x.o.proc[ch.id] ? x.o.proc[ch.id].shv : null; }, fn), { short: '가공 출하액 비중', sum: false }),
+        XM('e', '수출 전국 대비 비중(%)', 'rate', '%', 1, '관세청 수출입무역통계', EY[yl] + '년', XR(fl, function (x) { return x.o.exp[ch.id] ? x.o.exp[ch.id].sh : null; }, fn), { short: '수출 비중', sum: false })] });
+    })();
     var c = card(grid, 'fc-cmp', '시도 비교: ' + ch.name, '17개 시도의 원물·가공·수출 전국 대비 비중(%) · 가공 종사자 비중 순 · 시도 이름을 누르면 그 시도로 바뀝니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     seg(ctl, CH.map(function (x) { return [x.id, x.name]; }), ch.id, function (k) { fc.ch = k; fcRe('fc-cmp'); }, '품목 사슬');
@@ -5697,6 +5725,13 @@
   function fcExport(grid) {
     var M = FC.meta, s = fc.sid, o = FC.sido[s], sname = BY[s].name, EY = M.ey, yl = EY.length - 1;
     var ch = FC.chains.filter(function (x) { return x.id === fc.ch; })[0];
+    if (Q) (function () { // 데이터 고르기: 수출액(전체·이 사슬)을 다른 시도·전국과 견주기(1년 전 대비·지수·누적·구성비)
+      var EYs = EY.map(String), w = yWin(EYs, fc.per), es = function (all) { return function (code) { var q = FC.sido[code]; if (!q) return []; var t = [], v = []; EYs.forEach(function (y, i) { var x = all ? fcExpSum(q, i) : q.exp[fc.ch] ? q.exp[fc.ch].s[i] : null; if (x != null) { t.push(y); v.push(x / 1e3); } }); return t.length ? [{ name: '', t: t, v: v }] : []; }; };
+      var regs = [['00', '전국']].concat(M.sido.filter(function (q) { return q !== '00' && BY[q] && FC.sido[q]; }).map(function (q) { return [q, BY[q].short || BY[q].name]; }));
+      var em = function (k, name, short, all) { return { k: k, name: name, short: short, type: 'flow', rule: 'sum', unit: '백만 달러', d: 1, src: '관세청 수출입무역통계(천 달러를 백만 달러로 나눠 적음)', ser: es(all) }; };
+      XV = { kind: 'ts', nat: 'Y', u: 'Y', win: [EYs[w[0]], EYs[w[1]]], span: Q.span(EYs[w[0]], EYs[w[1]]), reg: s, regName: BY[s].short || sname, regs: regs, nat0: '00', natName: '전국', c0: [], rankRegs: regs.map(function (x) { return x[0]; }).filter(function (x) { return x !== '00'; }), popKey: xPop,
+        m: fc.ey === 'all' ? 'all' : 'ch', t: 'raw', g: 'bar', ms: [em('all', '농림축수산·식품 수출액(백만 달러)', '전체 수출액', true), em('ch', ch.name + ' 사슬 수출액(백만 달러)', ch.name + ' 수출액', false)] };
+    })();
     var c = card(grid, 'fc-exp', '수출 추이와 품목: ' + sname, '관세청 수출(천 달러 → 백만 달러) · 막대는 ' + (fc.ey === 'all' ? '농림축수산·식품 전체' : ch.name + ' 사슬') + ', 표는 HS ' + (fc.hs === 6 ? '6' : '4') + '단위 품목', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     seg(ctl, [['all', '전체'], ['ch', ch.name]], fc.ey, function (k) { fc.ey = k; fcRe('fc-exp'); }, '그래프 범위');
@@ -5759,6 +5794,11 @@
       ['farm', '농가', '가구', '농림어업조사'], ['seaproc', '수산가공품 생산액', '백만원', '수산물가공업 통계 ' + (M.seaY || '') + '년'], ['fe', '식료품 제조업 종사자', '명', '광업·제조업조사 ' + (M.sggY || '') + '년(10명 이상)'],
       ['fs', '식료품 제조업 출하액', '백만원', '광업·제조업조사 ' + (M.sggY || '') + '년'], ['be', '음료 제조업 종사자', '명', '광업·제조업조사 ' + (M.sggY || '') + '년'], ['nps', '식품 제조 법인 가입자', '명', '국민연금 ' + (M.npsYm || '')]];
     var m = MS.filter(function (x) { return x[0] === fc.sm; })[0] || MS[0];
+    (function () { // 데이터 고르기: 이 시도 시군구를 원물·가공 지표 하나로 줄 세우기(지도와 같은 값)
+      var gl = function () { return Object.keys(FC.sgg).filter(function (id) { return BY[id] && BY[id].parent === s; }).map(function (id) { return { k: id }; }); }, gn = function (x) { return BY[x.k].name; };
+      XV = XS({ unitWord: '시군구', n: 0, m: m[0], ms: MS.map(function (x) { var won = x[2] === '백만원', at = (String(x[3]).match(/\d{4}년( \d{2}월)?/) || ['최근'])[0];
+        return XM(x[0], x[1] + '(' + (won ? '억 원' : x[2]) + ')', won ? 'flow' : 'stock', won ? '억 원' : x[2], 0, x[3] + (won ? '. 백만 원을 억 원으로 나눠 적음' : ''), at, XR(gl, function (o) { var d = FC.sgg[o.k]; return d && d[x[0]] != null ? d[x[0]] / (won ? 100 : 1) : null; }, gn), { short: x[1] }); }) });
+    })();
     var c = card(grid, 'fc-sgg', '시군구 지도: ' + sname + ' ' + m[1], '원물(가축·논벼·농가·수산가공)과 가공(식료품·음료 제조업)을 시군구별로 · ' + m[3], true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     var ms = el('select'); ms.setAttribute('aria-label', '시군구 지도 지표');
@@ -5893,6 +5933,14 @@
   }
   function popMapCard(grid, R, ids) {
     var m = PM[pp.mm];
+    (function () { // 데이터 고르기: 228개 시군구를 지표 하나로 줄 세우기(지도와 같은 값)
+      var pl = function () { return ids.map(function (k) { return { k: k }; }); }, pn = function (o) { return xShort(o.k); }, psrc = PP.meta.src.pop + (PP.meta.src.kosis_idx ? ', ' + PP.meta.src.kosis_idx : '');
+      var pmk = function (k, nm, type, u, d, at, f) { return XM(k, nm, type, u, d, psrc, at, XR(pl, function (o) { return f(R[o.k]); }, pn), { sum: false }); };
+      XV = XS({ unitWord: '시군구', n: 20, focus: pp.sel || '', m: pp.mm === 'grade' || pp.mm === 'des' ? 'idx' : pp.mm, ms: [pmk('idx', '지방소멸위험지수(20~39세 여성 ÷ 65세 이상)', 'pt', '', 2, '2025년 12월', function (o) { return o.idx; }),
+        pmk('g5', '인구 5년 증감률(%)', 'rate', '%', 1, '2020→2025년', function (o) { return o.g5; }), pmk('old', '고령인구 비율(%)', 'rate', '%', 1, '2025년 12월', function (o) { return o.old; }),
+        pmk('tfr', '합계출산율(명)', 'pt', '', 2, '2025년', function (o) { return o.tfr; }), pmk('youth', '청년 순이동률(%)', 'rate', '%', 1, '2025년', function (o) { return o.youth; }),
+        pmk('mfgG', '제조업 종사자 증감률(%)', 'rate', '%', 1, '2020→2024년', function (o) { return o.mfgG; }), pmk('vacant', '빈집 비율(%)', 'rate', '%', 1, '2025년', function (o) { return o.vacant; })] });
+    })();
     var c = card(grid, 'pp-map', '전국 시군구 지도: ' + m.t, m.d + ' · 시군구를 누르면 아래 상세와 표가 그 지역으로 바뀝니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     var ss = el('select'); ss.setAttribute('aria-label', '지도 범위');
@@ -5979,6 +6027,12 @@
     });
   }
   function popQuadCard(grid, R, ids) {
+    (function () { // 데이터 고르기: 두 축 값을 따로 줄 세우기
+      var ql = function () { return ids.map(function (k) { return { k: k }; }); }, qn = function (o) { return xShort(o.k); }, qsrc = PP.meta.src.pop + ', 국가데이터처 「지역통계 지표」 종사자수(등록기반)';
+      XV = XS({ unitWord: '시군구', n: 20, focus: pp.sel || '', m: 'g5', ms: [XM('g5', '인구 5년 증감률(%)', 'rate', '%', 1, qsrc, '2020→2025년', XR(ql, function (o) { return R[o.k].g5; }, qn), { sum: false }),
+        XM('mfgG', '제조업 종사자 증감률(%)', 'rate', '%', 1, qsrc, '2020→2024년', XR(ql, function (o) { return R[o.k].mfgG; }, qn), { sum: false }),
+        XM('jobsG', '전체 종사자 증감률(%)', 'rate', '%', 1, qsrc, '2020→2024년', XR(ql, function (o) { return R[o.k].jobsG; }, qn), { sum: false })] });
+    })();
     var c = card(grid, 'pp-quad', '인구·산업 복합위기', '가로는 인구 5년 증감률(2020→2025년), 세로는 ' + (pp.ax === 'mfgG' ? '제조업' : '전체') + ' 종사자 증감률(2020→2024년, 등록기반) · 왼쪽 아래가 인구와 일자리가 함께 줄어드는 곳입니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     seg(ctl, [['mfgG', '제조업 종사자'], ['jobsG', '전체 종사자']], pp.ax, function (k) { pp.ax = k; popRe('pp-quad'); }, '세로축');
@@ -6207,6 +6261,7 @@
     });
   }
   function popTable(grid, R, ids) {
+    XV = LV('시군구', ['등급', '지정']);
     var c = card(grid, 'pp-table', '전국 시군구 인구·지역소멸 지표', '228개 시군구 · 머리글을 골라 정렬하고 CSV로 받습니다', true);
     var ctl = el('div', 'rx-mapctl'); c.appendChild(ctl);
     var cols = [['idx', '소멸위험지수(낮은 순)', function (o) { return o.idx; }, 1], ['g5', '인구 5년 증감(낮은 순)', function (o) { return o.g5; }, 1], ['old', '고령인구 비율(높은 순)', function (o) { return o.old; }, -1], ['tfr', '합계출산율(낮은 순)', function (o) { return o.tfr; }, 1], ['mfgG', '제조업 종사자 증감(낮은 순)', function (o) { return o.mfgG; }, 1], ['pop', '인구(많은 순)', function (o) { return o.pop[o.pop.length - 1]; }, -1]];
