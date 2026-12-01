@@ -502,6 +502,16 @@ def probe():
             ss = [r for r in rows if r["srtnCd"] in ("005930", "000660", "013310")]
             log["notes"].append(json.dumps(ss, ensure_ascii=False)[:900])
             break
+    # 기관이 주는 가장 이른 날 찾기(해마다 첫 거래일 무렵 하나씩)
+    for day in ("19950103", "20000104", "20050103", "20080102", "20100104", "20120102", "20140102", "20150102", "20160104", "20180102", "20190102", "20200102", "20200302"):
+        try:
+            rows = fsc_day(day)
+            if not rows:
+                rows = fsc_day(day[:6] + "%02d" % (int(day[6:]) + 1))
+            log["notes"].append("이른 날 %s: %d종목" % (day, len(rows)))
+        except Exception as e:  # noqa: BLE001
+            log["notes"].append("이른 날 %s: %s" % (day, hide(e)[:120]))
+            break
 
 
 def months_back(t, n):
