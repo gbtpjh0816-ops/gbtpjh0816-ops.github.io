@@ -93,7 +93,11 @@ for r in IDX['regions']:
             f['net'] = sum(x.get('new', 0) - x.get('lost', 0) for x in nps)
     sd = BY.get(r['parent'], {})
     sdc = (OLD.get(code, {}).get('to') or [code])[0][:2]  # 지금 법정 시도 코드(지도에서 조회한 시도만 보일 때 씀)
-    row = {'id': r['id'], 'c': code, 'sd': sdc, 'nm': (sd.get('short') or '') + ' ' + r['name'], 'p': p,
+    kids = SG.get(code, {}).get('kids') or []
+    to = OLD.get(code, {}).get('to') or []
+    lc = to[0] if to else code[:4] if kids else code   # 부동산 지도 조회 코드(구가 있는 시는 앞 4자리, 바뀐 코드는 지금 코드)
+    rc = to[0] if to else kids[0] if kids else code   # 실거래 화면 시군구 코드(구가 있는 시는 첫 구)
+    row = {'id': r['id'], 'c': code, 'sd': sdc, 'lc': lc, 'rc': rc, 'nm': (sd.get('short') or '') + ' ' + r['name'], 'p': p,
            'idx': r1(o.get('idx'), 3), 'gr': o.get('grade'), 'g5': r1(o.get('g5')), 'vac': r1(o.get('vacant')),
            'live': o.get('live'), 'pop': (o.get('pop') or [None])[-1], 'des': o.get('des')}
     row.update(f)
@@ -101,7 +105,7 @@ for r in IDX['regions']:
 # 세종(시도이자 시군구 하나)
 s = P.get('29', {})
 if '36110' in CEN:
-    items.append({k: v for k, v in {'id': '29', 'c': '36110', 'sd': '36', 'nm': '세종특별자치시', 'p': CEN['36110'], 'idx': r1(s.get('idx'), 3), 'gr': s.get('grade'),
+    items.append({k: v for k, v in {'id': '29', 'c': '36110', 'sd': '36', 'lc': '36110', 'rc': '36110', 'nm': '세종특별자치시', 'p': CEN['36110'], 'idx': r1(s.get('idx'), 3), 'gr': s.get('grade'),
                                     'g5': r1(s.get('g5')), 'vac': r1(s.get('vacant')), 'pop': (s.get('pop') or [None])[-1]}.items() if v is not None})
 nps_ym = IDX.get('nps', {}).get('ym')
 out = {

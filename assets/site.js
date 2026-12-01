@@ -66,8 +66,25 @@
     if (c.view === 'taxcalc' && window.GBTX) window.GBTX.show(c.param || '');
     if (c.view === 'explorer' && window.GBEX) window.GBEX.show(c.param || '');
     if (c.view === 'sources') fillSources();
+    freshNote(c.view);
   }
   window.addEventListener('hashchange', route);
+  /* 자료 갱신 자동 점검(scripts/check_freshness.py → data/check/freshness.json): 이 메뉴가 쓰는 자동 갱신이 늦어지면 맨 위에 안내 */
+  var FRESH = null, freshP = null;
+  function freshNote(view) {
+    if (!freshP) freshP = fetch('data/check/freshness.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { FRESH = d; return d; }, function () { return null; });
+    freshP.then(function (d) {
+      var v = document.querySelector('.view[data-view="' + view + '"]'); if (!v) return;
+      var old = v.querySelector(':scope > .fresh-warn'); if (old) old.remove();
+      if (!d || !d.items) return;
+      var late = d.items.filter(function (x) { return x.stale && (x.menus || []).indexOf(view) >= 0; });
+      if (!late.length) return;
+      var p = el('p', 'fresh-warn'); p.setAttribute('role', 'status');
+      var day = function (t) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? +m[1] + '년 ' + (+m[2]) + '월 ' + (+m[3]) + '일' : '알 수 없음'; };
+      p.textContent = late.map(function (x) { return '「' + x.name + '」 자동 갱신이 늦어지고 있습니다(마지막으로 받은 날 ' + day(x.ok_at || x.data_at) + ')'; }).join(' · ') + '. 화면의 숫자는 그때 받은 자료이며, 관리자에게 알림이 갔습니다.';
+      v.insertBefore(p, v.firstChild);
+    });
+  }
   /* 큰 숫자 칸 맞춤: 종사자·사업체처럼 자릿수가 많은 값이 좁은 칸(휴대폰·글자 크게)에서 넘치지 않게 글자를 칸에 맞춰 줄인다 */
   var FIT_SEL = '.stat .v, .kpi .v, .stat-v, .po-num, .j65-num';
   function fitNums(root) {

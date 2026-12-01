@@ -934,7 +934,7 @@
     if (Q) Q.bar(tb, { key: qKey(), before: mapA, apply: function () { Q.reg.set(sidoOf(st.sgg)); var y = window.scrollY; show(cur); window.scrollTo(0, y); },
       describe: function () { return Q.lab(sggLab(st.sgg), TY[st.sub[cur]] ? TY[st.sub[cur]].nm : '', CUR && CUR.ts ? winLab(CUR.ts, winIdx(CUR.ts)) : ''); } });
     if (!has(t)) { pending(body, param, [t], failNote(t)); return; }
-    body.appendChild(coverage(t));
+    body.appendChild(coverage(t, code));
     var holder = el('div', 'ec-body'); body.appendChild(holder);
     holder.appendChild(el('p', 'note', nm + ' 자료를 불러오는 중입니다.'));
     var want = cur + '|' + code + '|' + t, ovs = Q ? Q.ov(qKey()) : {}, more = [];
@@ -960,12 +960,16 @@
     TABS.forEach(function (x) { var a = el('a', 'ec-tab', x[1]); a.href = '#realty/' + x[0] + (x[0] === 'auction' || x[0] === 'bunyang' ? (rq ? rq.split('/s=')[0] : '') : rq); if (x[0] === param) a.setAttribute('aria-current', 'page'); tabs.appendChild(a); });
     return tabs;
   }
-  function coverage(t) {
+  function coverage(t, code) {
     var m = SUM.types[t], p = el('p', 'rt-cov');
     var ex = [m.cancel ? '해제 ' + fmt(m.cancel) + '건' : '', m.share ? '지분 거래 ' + fmt(m.share) + '건' : '', m.bad ? (isRent(t) ? '보증금·월세가 없는 ' : '거래금액이 없는 ') + fmt(m.bad) + '건' : ''].filter(Boolean);
     var parts = ['자료 범위 ' + ym(m.t0) + '~' + ym(m.t1) + ' 계약분', '전국 ' + fmt(nSgg()) + '개 시군구', '집계 ' + fmt(m.used) + '건' + (ex.length ? '(원자료 ' + fmt(m.rows) + '건에서 ' + ex.join('·') + ' 제외)' : ''), (m.asof ? m.asof.replace(/^(\d{4})-(\d{2})-(\d{2})$/, function (_, y, mo, d) { return y + '년 ' + (+mo) + '월 ' + (+d) + '일'; }) + ' 받음' : ''), (m.got && m.got.all && m.got.done < m.got.all ? '다 받을 때까지 매일 갱신' : '매주 월요일 갱신')];
     p.appendChild(el('b', null, TY[t].nm)); p.appendChild(document.createTextNode(' · ' + parts.filter(Boolean).join(' · ')));
     var g = m.got;
+    // 2026년 7월 행정구역 개편: 개편 전 거래도 법정동에 따라 지금 시군구 코드로 모은다(scripts/build_rtms.py, data/rtms/sgg_codes.json의 old→to)
+    var kc = String(code || '');
+    if (/^(28125|28155|28275|28290)$/.test(kc)) p.appendChild(el('span', 'rt-cov-n', '행정구역 개편: 2026년 7월 인천 중구·동구·서구가 제물포구·영종구·서해구·검단구로 바뀌어, 개편 전 거래도 법정동에 따라 지금 구로 나눠 모았습니다.'));
+    else if (/^12/.test(kc)) p.appendChild(el('span', 'rt-cov-n', '행정구역 개편: 2026년 7월 광주광역시와 전라남도가 전남광주통합특별시로 합쳐져, 개편 전 거래도 지금 시군구 코드로 모아 보여 줍니다.'));
     if (g && g.all && g.done < g.all) p.appendChild(el('span', 'rt-cov-w', '아직 받는 중: ' + ym(g.first) + '부터 ' + ym(g.last) + '까지 전국 시군구의 달별 자료 ' + fmt(g.all) + '개 가운데 ' + fmt(g.done) + '개(' + fmt(g.done / g.all * 100, 1) + '%)를 받았습니다. 가장 최근 달부터 거꾸로 받아 나머지는 받는 대로 채웁니다.'));
     return p;
   }

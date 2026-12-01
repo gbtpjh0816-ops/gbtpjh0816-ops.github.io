@@ -5885,6 +5885,8 @@
         row.appendChild(el('span', 'cmp-v', m[2] === '백만원' ? fmt(r.v / 100) + '억' : fmt(r.v))); lb.appendChild(row);
       });
       if (!rows.length) bb.appendChild(el('p', 'note', '이 시도에는 이 지표 값이 없습니다.'));
+      if (rows.length < 2) readBox(c, [rows.length ? sname + ' ' + m[1] + ' 값이 있는 시군구는 ' + BY[rows[0].id].name + '(' + (m[2] === '백만원' ? fmt(rows[0].v / 100) + '억 원' : fmt(rows[0].v) + m[2]) + ') 한 곳뿐입니다'
+        : sname + '에는 시군구별 ' + m[1] + ' 값이 없습니다(공표하지 않았거나 없음)'], { before: leg.nextSibling }); // 값이 없거나 한 곳뿐이어도 해설을 붙인다
       if (rows.length >= 2 && tot) (function () {
         var vt = function (x) { return m[2] === '백만원' ? fmt(x / 100) + '억 원' : fmt(x) + m[2]; }, t3 = rows.slice(0, 3);
         readBox(c, [sname + ' ' + m[1] + ' 상위 시군구는 ' + t3.map(function (r) { return BY[r.id].name + '(' + vt(r.v) + ', ' + fmt(r.v / tot * 100, 1) + '%)'; }).join(', '),

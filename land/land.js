@@ -3859,6 +3859,10 @@
       loadSgg(m[1], m[2]).then(function (D) { var s = D && D.sites.filter(function (x) { return x.h === m[3]; })[0]; if (s) { var tryOpen = function (n) { var q = sitePos(s); if (q || n > 20) { fitLock = Date.now() + 2500; openSite(s, true); } else { if (GEO[addrOf(s)] === undefined) geoWant([{ a: addrOf(s), b: s.bjd, ex: !s.masked }, { a: dongAddr(s), b: s.bjd }]); setTimeout(function () { tryOpen(n + 1); }, 250); } }; tryOpen(0); } }).catch(function () { /* 자료 없음 */ });
       return 'site';
     }
+    if ((m = h.match(/^q\/(.+)$/))) { // 통합 검색(assets/finder.js)에서 넘어온 지번·주소: 찾기 상자에 넣고 결과를 펼침
+      var qi = $('#q'); if (qi) { qi.value = m[1].trim(); qi.dispatchEvent(new Event('input', { bubbles: true })); try { qi.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
+      return 'q';
+    }
     if ((m = h.match(/^p\/(-?[\d.]+),(-?[\d.]+)$/))) { var ll = new kakao.maps.LatLng(+m[1], +m[2]); pendScope = true; map.setLevel(3); map.setCenter(ll); identify(ll); return 'p'; }
     if ((m = h.match(/^([a-z_]+)(?:\/(\d{2}|\d{4}|\d{5}))?$/))) {
       var k = parseTok(m[1]); if (!k) return null;
@@ -3954,6 +3958,14 @@
       if (!how) setScope(regOk('47113') ? '47113' : '', 'boot'); // 처음 화면: 경상북도 포항시 북구
       if (!IDX) showMapNote();
       kindsBuild(); filtersBuild(); render(); listView(); crumb(); curKey = ''; regionAsk();
+      // 자료 갱신 자동 점검(data/check/freshness.json): 지도가 쓰는 자동 갱신이 늦어지면 잠깐 안내
+      getJSON('../data/check/freshness.json').then(function (d) {
+        var late = d && d.items ? d.items.filter(function (x) { return x.stale && (x.menus || []).indexOf('land') >= 0; }) : [];
+        if (!late.length) return;
+        var day = function (t) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? +m[2] + '월 ' + (+m[3]) + '일' : '?'; };
+        status(late.map(function (x) { return x.name + ' 자동 갱신이 늦어짐(마지막 ' + day(x.ok_at || x.data_at) + ')'; }).join(' · ') + ' · 관리자에게 알림이 갔습니다');
+        setTimeout(function () { status(); }, 9000);
+      }, function () { /* 점검 파일이 없어도 지도는 그대로 */ });
     });
   }
   function noMap(msg) {

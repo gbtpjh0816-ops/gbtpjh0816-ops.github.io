@@ -124,22 +124,26 @@
   "explorer/s=cpi.J_2231~37~/x=yoy/v=map",
   "explorer/s=trade.0~37~85!trade.0~37~72!trade.0~37~87!trade.0~37~84!trade.0~37~90/p=p0"
  ],
- "sentences": 2736,
- "verified": 1612,
- "unchecked": 1123,
- "fail": [
-  {
-   "page": "realty/rent(apt_rent·경북 울릉군)",
-   "card": "전세·월세 거래 건수와 월세 비중",
-   "line": "최근 12개월(2025년 10월~2026년 9월) 전월세 0건 가운데 월세는 0건(–%)",
-   "why": "빈 값이나 어색한 조사"
-  }
- ],
+ "sentences": 8669,
+ "verified": 7545,
+ "unchecked": 1124,
+ "fail": [],
  "warn": [],
  "no_reading": [
+  "analysis/theme/fchain [보기 m=cattle·g=table·t=raw·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=cattle·g=rank·t=share·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=dairycow·g=rank·t=raw·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=dairycow·g=rank·t=share·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=rice·g=rank·t=raw·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=rice·g=rank·t=share·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=farm·g=rank·t=raw·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=farm·g=rank·t=share·s=d] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=cattle·g=rank·t=raw·s=a·n=5] | 시군구 지도: 부산광역시 한육우",
+  "analysis/theme/fchain [보기 m=cattle·g=table·t=raw·s=k·n=10] | 시군구 지도: 부산광역시 한육우",
   "analysis/theme/fchain | 시군구 지도: 부산광역시 한육우",
   "sanhak/uni | 학생 창업기업 공시연도별 흐름"
  ],
- "checked_at": "2026-12-01 09:30",
- "ok": false
+ "views": 2381,
+ "checked_at": "2026-12-01 17:16",
+ "ok": true
 }

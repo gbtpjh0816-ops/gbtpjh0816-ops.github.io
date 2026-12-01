@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$, bindTip = V.bindTip;
-  var VER = '20261201b5';
+  var VER = '20261201b6';
   var D = null, loading = null, root = null, cur = null, LIST = {};
   var st = { per: 'p0', u: '', reg: '경북', ov: 'v', vr: 'n', vg: 'nat', vl: '6', vi: 'reg', vt: 'reg', vn: 20, ir: 'n', ii: '', it: 'reg', br: 'n', bc: 'reg', by: 'found', bt: 'reg', lz: '', rc: 2, nk: 2, ug: '전체', um: 'stu_firm', uy: '', uk: '', ui: '', ud: '' };
   var JG = '전남광주';
@@ -1341,8 +1341,8 @@
     URP(c1);
     read(c1, sidoCountLines(R1.map(function (r) { return { name: r.k, v: r.v }; }), mv(m, y0), gsi(m.op, y0) + ' ' + m.nm, m.u, kU).concat(jgNote ? [jgNote] : []));
 
-    // 2. 공시연도별 흐름(공시연도가 둘 이상일 때)
-    if (CY.length > 1) {
+    // 2. 공시연도별 흐름(이 항목 값이 있는 공시연도가 둘 이상일 때: 한 해뿐이면 흐름이 아니므로 그리지 않음)
+    if (CY.filter(function (y) { return av(m, y); }).length > 1) {
       tspec({ ts: CY.map(String), freq: 'Y' });
       var c2 = card(cards, m.nm + ' 공시연도별 흐름', '전국과 ' + nmL + '의 ' + m.nm + '입니다. 규모가 달라 따로 그렸습니다.', true);
       var fx2 = el('div', 'ec-fx'); c2.appendChild(fx2);

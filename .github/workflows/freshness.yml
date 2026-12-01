@@ -1,0 +1,42 @@
+name: 자료 갱신 자동 점검
+
+# 자동 갱신 작업마다 마지막으로 성공한 시각을 확인해 data/check/freshness.json 에 남긴다.
+# 정해 둔 주기보다 오래 성공하지 못한 작업이 있으면 사이트의 해당 메뉴 맨 위에 '자동 갱신이 늦어지고 있습니다(마지막으로 받은 날)' 안내가 뜨고,
+# 이 작업이 실패로 표시되어 관리자에게 메일 알림이 간다(scripts/check_freshness.py).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7 0 * * *"   # 매일 09:07(한국 시각)
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: freshness
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 갱신 작업 점검
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAIL_ON_STALE: "0"
+        run: python3 -u scripts/check_freshness.py
+      - name: 점검 결과 저장
+        run: bash scripts/push_data.sh "자료 갱신 점검 $(date -u +%Y-%m-%d)" data/check/freshness.json
+      - name: 늦어진 작업이 있으면 실패로 표시(관리자 메일 알림)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          d = json.load(open('data/check/freshness.json', encoding='utf-8'))
+          if d['stale']:
+              print('늦어진 자동 갱신:', ', '.join(d['stale']))
+              sys.exit(1)
+          print('모든 자동 갱신 정상')
+          PY
