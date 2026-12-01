@@ -1526,6 +1526,7 @@
       var ha = el('div', 'acts'), ka = el('a', 'btn', '카카오맵에서 보기'); ka.href = 'https://map.kakao.com/link/map/' + encodeURIComponent(P.name || P.addr) + ',' + P.pos.lat + ',' + P.pos.lng; ka.target = '_blank'; ka.rel = 'noopener'; ka.insertBefore(svgUse('i-ext'), ka.firstChild);
       var rb2 = btn('btn', '로드뷰', 'i-rv'); rb2.addEventListener('click', function () { openRv(P.name || P.addr, P.pos); });
       ha.appendChild(ka); ha.appendChild(rb2); ha.style.marginTop = '8px'; hd.appendChild(ha);
+      hd.appendChild(placeActs(P.name || P.addr, P.pos, favOf(P)));
     }
     pbody.appendChild(hd);
     if (s) { var skp = siteKpis(s); skp.id = 'skpi'; pbody.appendChild(skp); }
@@ -2194,11 +2195,13 @@
   }
   function poiRows(cat, sggs) { var ci = catInfo(cat); return (ci.files === 'all' ? poiFile(cat) : Promise.all(sggs.map(function (g) { return poiFile(cat, g); })).then(function (a) { return [].concat.apply([], a); })); }
   var ipop = null;
-  function infoPop(pos, title, lines, src) {
+  function infoPop(pos, title, lines, src, act) {
     if (ipop) ipop.setMap(null);
     var d = el('div', 'ipop'), x = btn('x', null, 'i-close', '닫기'); x.addEventListener('click', function () { ipop.setMap(null); }); d.appendChild(x);
     d.appendChild(el('b', null, title)); lines.filter(Boolean).forEach(function (l) { d.appendChild(el('span', null, l)); });
     if (src) { var s2 = el('span', null, src); s2.style.fontSize = '11px'; s2.style.marginTop = '4px'; d.appendChild(s2); }
+    if (act) d.appendChild(placeActs(title, pos));
+    ['pointerdown', 'touchstart', 'dblclick'].forEach(function (ev) { d.addEventListener(ev, function (e) { e.stopPropagation(); }); });
     ipop = new kakao.maps.CustomOverlay({ position: LL(pos), content: d, yAnchor: 1, zIndex: 4000, clickable: true }); ipop.setMap(map);
   }
   function poiOn() { return PIXS === 'ok' ? Object.keys(S.poi).filter(function (k) { return S.poi[k] && PIX.cats[k]; }) : []; }
@@ -2240,7 +2243,7 @@
           e.stopPropagation();
           if (arr.length > 1 && map.getLevel() > 1) { map.setLevel(map.getLevel() - 1, { anchor: new kakao.maps.LatLng(p.lat, p.lng) }); return; }
           if (arr.length > 1) { infoPop(p, '생활시설 ' + arr.length + '곳', arr.slice(0, 8).map(function (q) { return catInfo(q.cat).nm + ' · ' + q.n; }).concat(arr.length > 8 ? ['외 ' + (arr.length - 8) + '곳'] : []), '자료: 공공데이터포털 생활정보(종류별 출처는 주변 탭)'); return; }
-          infoPop(p, p.n, [ci.nm + (p.sub ? ' · ' + p.sub : '') + (p.line ? ' · ' + p.line : ''), p.addr], '자료: ' + ci.src + (ci.asof ? '(' + ci.asof + ' 기준)' : ''));
+          infoPop(p, p.n, [ci.nm + (p.sub ? ' · ' + p.sub : '') + (p.line ? ' · ' + p.line : ''), p.addr], '자료: ' + ci.src + (ci.asof ? '(' + ci.asof + ' 기준)' : ''), true);
         });
         return d;
       }, 50, 0.5);
@@ -2311,7 +2314,7 @@
             row.appendChild(el('span', null, '가장 가까운 곳 ' + r.best.n + (r.best.sub && !/^\d+$/.test(r.best.sub) ? ' · ' + r.best.sub : '')));
             em.appendChild(el('b', null, '직선거리 ' + distTxt(r.d))); em.appendChild(el('br')); em.appendChild(document.createTextNode('500m ' + r.n5 + ' · 1km ' + r.n10 + '곳'));
             row.style.cursor = 'pointer'; row.title = '지도에서 보기';
-            row.addEventListener('click', function () { map.panTo(new kakao.maps.LatLng(r.best.lat, r.best.lng)); infoPop(r.best, r.best.n, [ci.nm + (r.best.sub ? ' · ' + r.best.sub : ''), r.best.addr, '직선거리 ' + distTxt(r.d)], '자료: ' + ci.src); });
+            row.addEventListener('click', function () { map.panTo(new kakao.maps.LatLng(r.best.lat, r.best.lng)); infoPop(r.best, r.best.n, [ci.nm + (r.best.sub ? ' · ' + r.best.sub : ''), r.best.addr, '직선거리 ' + distTxt(r.d)], '자료: ' + ci.src, true); });
           } else {
             var gap = (PIX.cats[r.cat] || {}).gaps; // 원자료에 이 시군구 자료가 거의 없는 분류(예: 버스정류장)는 '없음'이라 하지 않는다
             if (gap && P.sgg && gap[P.sgg] != null) { row.appendChild(el('span', null, '원자료에 이 시군구 자료가 거의 없음')); em.appendChild(document.createTextNode('확인 불가')); }
@@ -2393,12 +2396,12 @@
     var d = el('div', 'ipop apop'), x = btn('x', null, 'i-close', '닫기'); x.addEventListener('click', function () { apop.setMap(null); apop = null; }); d.appendChild(x);
     function list() {
       clear(d); d.appendChild(x);
-      if (arr.length === 1) { d.appendChild(aucCard(arr[0])); }
+      if (arr.length === 1) { d.appendChild(aucCard(arr[0], pos)); }
       else {
         d.appendChild(el('b', null, (title || '공매 물건') + ' ' + fmt(arr.length) + '건'));
         d.appendChild(el('span', 'ap-s', '마감 가까운 순 · 누르면 자세히'));
         var ul = el('div', 'ap-l');
-        aucSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : '', a.area ? fmt(a.area, a.area < 100 ? 1 : 0) + '㎡' : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(aucCard(a)); }); ul.appendChild(r); });
+        aucSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(aucTag(a)); r.appendChild(el('b', null, (a.use || a.raw.prpt || '') + ' ' + (a.dong + ' ' + a.jibun).trim())); r.appendChild(el('span', null, [a.min ? '최저 ' + wonL(a.min) : '', a.area ? fmt(a.area, a.area < 100 ? 1 : 0) + '㎡' : '', endTxt(a) || a.status].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(aucCard(a, pos)); }); ul.appendChild(r); });
         if (arr.length > 30) ul.appendChild(el('span', 'ap-s', '외 ' + fmt(arr.length - 30) + '건(지도를 확대하면 나뉨)'));
         d.appendChild(ul);
       }
@@ -2451,7 +2454,7 @@
     });
     return { exact: ex, dong: dong };
   }
-  function aucCard(a) {
+  function aucCard(a, pos) {
     var c = el('div', 'card auc'), h = el('h4'), hs = el('span'); hs.appendChild(aucTag(a)); hs.appendChild(document.createTextNode(' ' + (a.use ? a.use + ' · ' : '') + (a.addr || a.dong + ' ' + a.jibun))); h.appendChild(hs);
     if (a.status) h.appendChild(el('span', 'tag o', a.status)); c.appendChild(h);
     if (a.raw.name && a.raw.name !== a.addr) c.appendChild(el('p', 'note', a.raw.name)).style.margin = '0 0 6px';
@@ -2473,6 +2476,7 @@
     if (!deep) link.title = '소재지(' + (a.addr || a.dong + ' ' + a.jibun) + ')나 물건관리번호(' + (a.id || '') + ')로 찾으십시오';
     link.target = '_blank'; link.rel = 'noopener'; link.appendChild(svgUse('i-ext'));
     var ac = el('div', 'acts'); ac.appendChild(link); c.appendChild(ac);
+    if (pos) c.appendChild(placeActs(a.use ? a.use + ' ' + (a.dong + ' ' + a.jibun).trim() : aucAddr(a), pos, { id: 'u:' + a.id, k: 'auc', name: (a.use ? a.use + ' · ' : '') + '공매 ' + a.id, addr: aucAddr(a) }));
     return c;
   }
   function aucPrep() {
@@ -2636,7 +2640,7 @@
   }
   function nv(v, d) { return v == null || v === '' ? '' : typeof v === 'number' ? fmt(v, d || 0) : String(v); }
   function wv(v) { return typeof v === 'number' ? wonL(v) : v || ''; }
-  function bunCard(it) {
+  function bunCard(it, pos) {
     var c = el('div', 'card bun'), h = el('h4'), hs = el('span'); hs.appendChild(bunTag(it)); hs.appendChild(document.createTextNode(' ' + it.name)); h.appendChild(hs);
     h.appendChild(el('span', 'tag o', it.st2)); c.appendChild(h);
     var dl = el('dl', 'dl'), d = it.dt;
@@ -2705,6 +2709,7 @@
     link.title = (it.src === 'ch' ? '한국부동산원 청약홈' : 'LH청약플러스') + '의 이 공고 화면';
     var ac = el('div', 'acts'); ac.appendChild(link); c.appendChild(ac);
     if (it.lh && it.lh.url) { var l2 = el('a', 'btn', 'LH청약플러스 공고'); l2.href = it.lh.url; l2.target = '_blank'; l2.rel = 'noopener'; l2.appendChild(svgUse('i-ext')); l2.title = '같은 공고의 LH청약플러스 화면(청약 신청은 LH청약플러스)'; ac.appendChild(l2); }
+    if (pos) c.appendChild(placeActs(it.name, pos, { id: 'b:' + it.id, k: 'bun', name: it.name, addr: bunWhere(it) }));
     c.appendChild(el('p', 'src', bunSrcTxt(it.lh ? ['ch', 'lh'] : [it.src]).replace(/ · 접수 마감.*$/, '') + ' · 신청 전 원문 공고 확인 필요'));
     return c;
   }
@@ -2716,12 +2721,12 @@
     var d = el('div', 'ipop apop bpop'), x = btn('x', null, 'i-close', '닫기'); x.addEventListener('click', function () { bpop.setMap(null); bpop = null; }); d.appendChild(x);
     function list() {
       clear(d); d.appendChild(x);
-      if (arr.length === 1) d.appendChild(bunCard(arr[0]));
+      if (arr.length === 1) d.appendChild(bunCard(arr[0], pos));
       else {
         d.appendChild(el('b', null, (title || '분양·임대 공고') + ' ' + fmt(arr.length) + '건'));
         d.appendChild(el('span', 'ap-s', '마감 가까운 순 · 누르면 자세히'));
         var ul = el('div', 'ap-l');
-        bunSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(bunTag(a)); r.appendChild(el('b', null, a.name)); r.appendChild(el('span', null, [a.type, bunPrice(a, true), bunWhen(a)].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(bunCard(a)); bunFit(d); }); ul.appendChild(r); });
+        bunSort(arr).slice(0, 30).forEach(function (a) { var r = btn('ap-r', null); r.appendChild(bunTag(a)); r.appendChild(el('b', null, a.name)); r.appendChild(el('span', null, [a.type, bunPrice(a, true), bunWhen(a)].filter(Boolean).join(' · '))); r.addEventListener('click', function () { clear(d); d.appendChild(x); var bk = btn('lnk', '← 목록'); bk.addEventListener('click', list); d.appendChild(bk); d.appendChild(bunCard(a, pos)); bunFit(d); }); ul.appendChild(r); });
         if (arr.length > 30) ul.appendChild(el('span', 'ap-s', '외 ' + fmt(arr.length - 30) + '건(지도를 확대하면 나뉨)'));
         d.appendChild(ul);
         d.appendChild(el('span', 'ap-src', bunSrcTxt()));
@@ -2994,6 +2999,285 @@
     }, function () { status('내 위치를 확인하지 못했습니다(브라우저 위치 권한)'); setTimeout(function () { status(); }, 3000); }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
   }
 
+  /* ───────── 15-2. 길찾기·생활권 원·관심 필지·화면 링크 ─────────
+     - 길찾기: 지도에서는 두 점과 직선거리만 그리고, 실제 경로·시간은 카카오맵 공식 길찾기 링크(map.kakao.com/link/by/{car|traffic|walk}/이름,위도,경도/이름,위도,경도)로 새 창에서 연다.
+       (카카오 지도 Web API 가이드 「지도 URL」 형식. 앱 전용 주소는 가이드에 없어 쓰지 않음.) 내 위치는 누를 때만 묻고 메모리에만 둔다.
+     - 생활권 원: 고른 점에서 직선 500m·1km·2km 원과 그 안 생활정보 수(직선거리 기준).
+     - 관심 필지: 이 브라우저에만 20곳까지(주소·고유번호 등 글자만 저장, 카카오 좌표는 저장하지 않고 열 때 다시 찾음). 2~3곳 나란히 비교. */
+  var RT = { from: null, to: null, pick: '', objs: [] }, CTX = { ov: null, until: 0 };
+  function rtName(s) { return String(s || '지점').replace(/[,/\\#?]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '지점'; }
+  function rtPt(p) { return encodeURIComponent(rtName(p.name)) + ',' + (+p.lat).toFixed(6) + ',' + (+p.lng).toFixed(6); }
+  function rtUrl(by) { return RT.from && RT.to ? 'https://map.kakao.com/link/by/' + by + '/' + rtPt(RT.from) + '/' + rtPt(RT.to) : RT.to ? 'https://map.kakao.com/link/to/' + rtPt(RT.to) : ''; }
+  function rtSet(which, pt) { RT[which] = pt ? { name: pt.name, lat: pt.lat, lng: pt.lng, my: !!pt.my } : null; RT.pick = ''; ctxClose(); rtDraw(); rtBox(); ctlState(); }
+  function rtMine(which) {
+    if (!navigator.geolocation) { status('이 브라우저는 위치 확인을 지원하지 않습니다'); setTimeout(function () { status(); }, 2500); return; }
+    status('내 위치를 확인하는 중');
+    navigator.geolocation.getCurrentPosition(function (p) { status(); rtSet(which, { name: '내 위치', lat: p.coords.latitude, lng: p.coords.longitude, my: true }); },
+      function () { status('내 위치를 확인하지 못했습니다(브라우저 위치 권한)'); setTimeout(function () { status(); }, 3000); }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+  }
+  function rtClear() { RT.objs.forEach(function (o) { o.setMap(null); }); RT.objs = []; }
+  function rtDraw() {
+    rtClear();
+    [['from', '출발'], ['to', '도착']].forEach(function (x) {
+      var p = RT[x[0]]; if (!p) return;
+      var d = el('div', 'rtpin ' + x[0]); d.appendChild(el('b', null, x[1])); d.appendChild(el('span', null, rtName(p.name)));
+      var o = new kakao.maps.CustomOverlay({ position: LL(p), content: d, yAnchor: 1.15, zIndex: 4200 }); o.setMap(map); RT.objs.push(o);
+    });
+    if (RT.from && RT.to) {
+      var ln = new kakao.maps.Polyline({ path: [LL(RT.from), LL(RT.to)], strokeWeight: 3, strokeColor: css('--accent') || '#1D5674', strokeOpacity: 0.9, strokeStyle: 'shortdash', zIndex: 60 }); ln.setMap(map); RT.objs.push(ln);
+      var m = el('div', 'rtdist', '직선거리 ' + distTxt(haversine(RT.from.lat, RT.from.lng, RT.to.lat, RT.to.lng)));
+      var o2 = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng((RT.from.lat + RT.to.lat) / 2, (RT.from.lng + RT.to.lng) / 2), content: m, yAnchor: 0.5, zIndex: 4150 }); o2.setMap(map); RT.objs.push(o2);
+    }
+  }
+  // 길찾기 상자(지도 위): 출발·도착, 직선거리, 카카오맵 길찾기 링크(자동차·대중교통·도보)
+  function rtBox() {
+    var box = $('#rtbox');
+    if (!box) { box = el('section', 'rtbox'); box.id = 'rtbox'; box.setAttribute('aria-label', '길찾기'); $('#mapwrap').appendChild(box); }
+    if (!RT.from && !RT.to && !RT.pick && !RT.open) { box.hidden = true; return; }
+    clear(box); box.hidden = false;
+    var hd = el('div', 'rt-h'); hd.appendChild(svgUse('i-route')); hd.appendChild(el('b', null, '길찾기'));
+    var x = btn('ib', null, 'i-close', '길찾기 닫기'); x.addEventListener('click', rtClose); hd.appendChild(x); box.appendChild(hd);
+    [['from', '출발'], ['to', '도착']].forEach(function (w) {
+      var p = RT[w[0]], row = el('div', 'rt-row ' + w[0]); row.appendChild(el('em', null, w[1]));
+      if (p) { row.appendChild(el('span', 'nm', rtName(p.name))); var c = btn('lnk', '지우기'); c.addEventListener('click', function () { rtSet(w[0], null); }); row.appendChild(c); }
+      else if (RT.pick === w[0]) row.appendChild(el('span', 'nm pick', '지도에서 ' + w[1] + '점을 누르세요'));
+      else {
+        var me = btn('lnk', '내 위치'); me.title = '누를 때만 브라우저에 위치를 묻습니다'; me.addEventListener('click', function () { rtMine(w[0]); }); row.appendChild(me);
+        var pk = btn('lnk', '지도에서 고르기'); pk.addEventListener('click', function () { RT.pick = w[0]; rtBox(); status('지도에서 ' + w[1] + '점을 누르세요 · Esc 취소'); }); row.appendChild(pk);
+        var cc = btn('lnk', '지도 가운데'); cc.title = '지금 지도 화면 가운데를 ' + w[1] + '점으로'; cc.addEventListener('click', function () { var c0 = center(); rtSet(w[0], { name: '지도에서 고른 곳', lat: c0.lat, lng: c0.lng }); }); row.appendChild(cc);
+      }
+      box.appendChild(row);
+    });
+    if (RT.from && RT.to) {
+      var sw = btn('lnk rt-sw', '출발·도착 바꾸기'); sw.addEventListener('click', function () { var t = RT.from; RT.from = RT.to; RT.to = t; rtDraw(); rtBox(); }); box.appendChild(sw);
+      box.appendChild(el('p', 'rt-d', '두 점 직선거리 ' + distTxt(haversine(RT.from.lat, RT.from.lng, RT.to.lat, RT.to.lng)) + ' · 실제 길·시간은 카카오맵에서'));
+    }
+    var go = el('div', 'rt-go');
+    if (RT.to) {
+      [['car', '자동차'], ['traffic', '대중교통'], ['walk', '도보']].forEach(function (m) {
+        var a = el('a', 'btn' + (RT.from ? '' : ' off'), m[1]); a.target = '_blank'; a.rel = 'noopener';
+        if (RT.from) { a.href = rtUrl(m[0]); a.title = '카카오맵에서 ' + m[1] + ' 길찾기(새 창)'; a.appendChild(svgUse('i-ext')); }
+        else { a.setAttribute('aria-disabled', 'true'); a.title = '출발점을 정하면 열립니다'; a.addEventListener('click', function (e) { e.preventDefault(); status('출발점을 먼저 정하세요(내 위치·지도에서 고르기)'); setTimeout(function () { status(); }, 2400); }); }
+        go.appendChild(a);
+      });
+      if (!RT.from) { var k2 = el('a', 'lnk', '출발지는 카카오맵에서 정하기 ↗'); k2.href = rtUrl(); k2.target = '_blank'; k2.rel = 'noopener'; go.appendChild(k2); }
+    } else go.appendChild(el('p', 'rt-d', '도착점을 정하면 카카오맵 길찾기(자동차·대중교통·도보)로 이어집니다.'));
+    box.appendChild(go);
+    box.appendChild(el('p', 'src', '경로·소요 시간은 이 사이트가 계산하지 않습니다(카카오맵 공식 길찾기 화면으로 연결)'));
+  }
+  function rtClose() { RT.from = RT.to = null; RT.pick = ''; RT.open = false; rtClear(); rtBox(); ctlState(); status(); }
+  // 카드·상자에 붙이는 작은 단추 줄: 여기까지 길찾기 · 여기서 출발 · 생활권 원 · (관심 저장)
+  function placeActs(name, pos, fav) {
+    var w = el('div', 'pacts');
+    var t = btn('pa', '여기까지 길찾기', 'i-route'); t.addEventListener('click', function (e) { e.stopPropagation(); rtSet('to', { name: name, lat: pos.lat, lng: pos.lng }); }); w.appendChild(t);
+    var f = btn('pa', '여기서 출발'); f.addEventListener('click', function (e) { e.stopPropagation(); rtSet('from', { name: name, lat: pos.lat, lng: pos.lng }); }); w.appendChild(f);
+    var r = btn('pa', '생활권 원', 'i-rings'); r.title = '직선 500m·1km·2km 안 생활시설 수'; r.addEventListener('click', function (e) { e.stopPropagation(); rings({ name: name, lat: pos.lat, lng: pos.lng }); }); w.appendChild(r);
+    if (fav) w.appendChild(favBtn(fav));
+    return w;
+  }
+  // 지도 오른쪽 단추(PC)·길게 누르기(휴대폰) 메뉴
+  function ctxOpen(ll) {
+    ctxClose();
+    var p = { lat: ll.getLat(), lng: ll.getLng() }, nm = '지도에서 고른 곳';
+    var d = el('div', 'ctxm'); d.setAttribute('role', 'menu'); d.setAttribute('aria-label', '이 지점');
+    [['여기서 출발', function () { rtSet('from', { name: nm, lat: p.lat, lng: p.lng }); }], ['여기까지 길찾기', function () { rtSet('to', { name: nm, lat: p.lat, lng: p.lng }); }],
+      ['생활권 원(직선 500m·1km·2km)', function () { ctxClose(); rings({ name: nm, lat: p.lat, lng: p.lng }); }],
+      ['이 필지 정보', function () { ctxClose(); identify(ll); }], ['이 위치 링크 복사', function () { ctxClose(); copyView(p); }]].forEach(function (it, i) {
+      var b = btn('', it[0]); b.setAttribute('role', 'menuitem'); b.addEventListener('click', function (e) { e.stopPropagation(); it[1](); });
+      b.addEventListener('keydown', function (e) { var bs = d.querySelectorAll('button'), k = Array.prototype.indexOf.call(bs, b); if (e.key === 'ArrowDown') { e.preventDefault(); bs[(k + 1) % bs.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); } });
+      d.appendChild(b);
+    });
+    ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(function (ev) { d.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    CTX.ov = new kakao.maps.CustomOverlay({ position: ll, content: d, xAnchor: 0, yAnchor: 0, zIndex: 4300, clickable: true }); CTX.ov.setMap(map);
+    setTimeout(function () { var b0 = d.querySelector('button'); if (b0) try { b0.focus({ preventScroll: true }); } catch (e) { b0.focus(); } }, 30);
+  }
+  function ctxClose() { if (CTX.ov) { CTX.ov.setMap(null); CTX.ov = null; } }
+  function ctxBind() {
+    kakao.maps.event.addListener(map, 'rightclick', function (e) { CTX.until = Date.now() + 400; ctxOpen(e.latLng); });
+    var m = $('#map'), t = null, s0 = null;
+    m.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    m.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { clearTimeout(t); return; }
+      var tc = e.touches[0]; s0 = { x: tc.clientX, y: tc.clientY };
+      clearTimeout(t); t = setTimeout(function () {
+        var r = m.getBoundingClientRect(), ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(s0.x - r.left, s0.y - r.top));
+        CTX.until = Date.now() + 900; ctxOpen(ll); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { /* 무시 */ }
+      }, 600);
+    }, { passive: true });
+    m.addEventListener('touchmove', function (e) { if (!s0 || !e.touches[0]) return; if (Math.abs(e.touches[0].clientX - s0.x) > 10 || Math.abs(e.touches[0].clientY - s0.y) > 10) clearTimeout(t); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (ev) { m.addEventListener(ev, function () { clearTimeout(t); }, { passive: true }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var fm = $('#favm'); if (fm && !fm.hidden) { favClose(); return; }
+      if (CTX.ov) { ctxClose(); return; }
+      if (RT.pick) { RT.pick = ''; rtBox(); status(); return; }
+      if (RG.objs.length) { ringsClear(); }
+    });
+  }
+  // 지도 누르기 가로채기(길찾기 점 고르기·메뉴 직후 누름 무시): 처리했으면 true
+  function ctxClick(ll) {
+    if (Date.now() < CTX.until) return true;
+    if (CTX.ov) { ctxClose(); return true; }
+    if (RT.pick) { rtSet(RT.pick, { name: '지도에서 고른 곳', lat: ll.getLat(), lng: ll.getLng() }); return true; }
+    return false;
+  }
+
+  /* 생활권 원: 직선 500m·1km·2km 원 + 그 안 생활정보 수 */
+  var RG = { objs: [], seq: 0 };
+  function ringsClear() { RG.objs.forEach(function (o) { o.setMap(null); }); RG.objs = []; RG.seq++; var b = $('#rgbox'); if (b) b.hidden = true; }
+  function rings(pt) {
+    ringsClear(); var my = RG.seq, ac = css('--accent') || '#1D5674';
+    [[500, '500m', 'solid'], [1000, '1km', 'shortdash'], [2000, '2km', 'dash']].forEach(function (r) {
+      var c = new kakao.maps.Circle({ center: LL(pt), radius: r[0], strokeWeight: 2, strokeColor: ac, strokeOpacity: 0.85, strokeStyle: r[2], fillColor: ac, fillOpacity: r[0] === 500 ? 0.06 : 0.025, zIndex: 30 }); c.setMap(map); RG.objs.push(c);
+      var lb = el('div', 'rglab', r[1]), top = new kakao.maps.LatLng(pt.lat + r[0] / 111320, pt.lng);
+      var o = new kakao.maps.CustomOverlay({ position: top, content: lb, yAnchor: 0.5, zIndex: 31 }); o.setMap(map); RG.objs.push(o);
+    });
+    var cm = new kakao.maps.CustomOverlay({ position: LL(pt), content: el('div', 'rgc'), yAnchor: 0.5, zIndex: 32 }); cm.setMap(map); RG.objs.push(cm);
+    fitLock = Date.now() + 1500; map.setLevel(Math.max(map.getLevel(), 6)); map.panTo(LL(pt));
+    var box = $('#rgbox');
+    if (!box) { box = el('section', 'rgbox'); box.id = 'rgbox'; box.setAttribute('aria-label', '생활권 원'); $('#mapwrap').appendChild(box); }
+    clear(box); box.hidden = false;
+    var hd = el('div', 'rt-h'); hd.appendChild(svgUse('i-rings')); hd.appendChild(el('b', null, '생활권 원 · ' + rtName(pt.name)));
+    var x = btn('ib', null, 'i-close', '생활권 원 닫기'); x.addEventListener('click', ringsClear); hd.appendChild(x); box.appendChild(hd);
+    var hold = el('div'); hold.appendChild(el('div', 'sk')); box.appendChild(hold);
+    box.appendChild(el('p', 'src', '직선거리 기준, 실제 이동거리와 다름 · 자료: 공공데이터포털 생활정보(종류별 출처는 필지 정보의 주변 탭)'));
+    loadPoiIndex().then(function () {
+      if (my !== RG.seq) return; clear(hold);
+      if (PIXS !== 'ok') { hold.appendChild(el('p', 'note', '생활정보 위치 자료를 준비하고 있습니다.')); return; }
+      var sggs = poiSggNear(pt.lat, pt.lng, 15, 5), cats = Object.keys(PIX.cats).sort(function (a, b) { return GROUPS.indexOf(catInfo(a).g) - GROUPS.indexOf(catInfo(b).g); });
+      Promise.all(cats.map(function (cat) { return poiRows(cat, sggs).then(function (rows) {
+        var n = [0, 0, 0]; rows.forEach(function (p) { var dd = haversine(pt.lat, pt.lng, p.lat, p.lng); if (dd <= 2000) { n[2]++; if (dd <= 1000) { n[1]++; if (dd <= 500) n[0]++; } } });
+        return { cat: cat, n: n };
+      }); })).then(function (res) {
+        if (my !== RG.seq) return;
+        var rows = res.filter(function (r) { return r.n[2]; }), t = el('table', 'rgt'), th = el('tr');
+        ['종류', '500m', '1km', '2km'].forEach(function (h, i) { th.appendChild(el('th', i ? 'num' : null, h)); }); var thd = el('thead'); thd.appendChild(th); t.appendChild(thd);
+        var tb = el('tbody'); rows.forEach(function (r) { var ci = catInfo(r.cat), tr = el('tr'), td = el('td'), ic = el('i', 'ic'); ic.style.background = ci.c; ic.appendChild(svgUse(ci.ic)); td.appendChild(ic); td.appendChild(document.createTextNode(ci.nm)); tr.appendChild(td); r.n.forEach(function (v) { tr.appendChild(el('td', 'num', fmt(v))); }); tb.appendChild(tr); }); t.appendChild(tb);
+        if (!rows.length) hold.appendChild(el('p', 'note', '직선 2km 안에 받은 생활시설 자료가 없습니다.')); else { var w = el('div', 'rgw'); w.appendChild(t); hold.appendChild(w); }
+        var ft = el('div', 'tblfoot'); ft.appendChild(csvBtn('CSV', function () { return rtName(pt.name) + '_생활권_원'; }, function () { return ['분류', '종류', '직선 500m 안(곳)', '직선 1km 안(곳)', '직선 2km 안(곳)']; }, function () { return res.map(function (r) { var ci = catInfo(r.cat); return [ci.g, ci.nm, r.n[0], r.n[1], r.n[2]]; }); })); hold.appendChild(ft);
+      });
+    });
+  }
+
+  /* 관심 필지(이 브라우저에만, 20곳): 글자만 저장(주소·고유번호·법정동·지번·공고 번호), 위치는 열 때 다시 찾음 */
+  var FKEY = 'gbstat-land-fav-v1';
+  function favs() { var v = store.get(FKEY); return Array.isArray(v) ? v.filter(function (x) { return x && x.id && x.addr; }).slice(0, 20) : []; }
+  function favSave(a) { store.set(FKEY, a.slice(0, 20)); }
+  function favHas(id) { return favs().some(function (x) { return x.id === id; }); }
+  function favBtn(it) {
+    var on = favHas(it.id), b = btn('pa fav' + (on ? ' on' : ''), on ? '관심 저장됨' : '관심 필지에 저장', 'i-star'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); var a = favs(), i = a.map(function (x) { return x.id; }).indexOf(it.id);
+      if (i >= 0) { a.splice(i, 1); favSave(a); status('관심 필지에서 뺐습니다'); }
+      else if (a.length >= 20) { status('관심 필지는 20곳까지입니다 · 관심 목록에서 지운 뒤 저장하세요'); }
+      else { a.unshift(Object.assign({ t: new Date().toISOString().slice(0, 10) }, it)); favSave(a); status('관심 필지에 저장했습니다(이 브라우저에만) · 지도 단추 「관심」에서 보기·비교'); }
+      setTimeout(function () { status(); }, 2600);
+      var now = favHas(it.id); b.classList.toggle('on', now); b.setAttribute('aria-pressed', now ? 'true' : 'false'); b.lastChild.textContent = now ? '관심 저장됨' : '관심 필지에 저장'; ctlState();
+    });
+    return b;
+  }
+  function favOf(P) { // 필지·단지 상세 → 저장할 글자
+    return P.pnu ? { id: 'p:' + P.pnu, k: 'parcel', name: P.name || '', addr: P.addr, pnu: P.pnu, bjd: P.bjd, sgg: P.sgg, jb: P.jb || null, dong: P.dongNm || '' }
+      : { id: 'a:' + P.addr, k: P.site ? 'site' : 'parcel', name: P.name || '', addr: P.addr, sgg: P.sgg || '', bjd: P.bjd || '', jb: P.jb || null, dong: P.dongNm || '' };
+  }
+  function favPos(f) { // 주소로 위치 찾기(카카오 주소 검색, 메모리에만)
+    if (GEO[f.addr]) return Promise.resolve(GEO[f.addr]);
+    return new Promise(function (res) { gc.addressSearch(f.addr, function (r, s2) { var h = s2 === kakao.maps.services.Status.OK && r && r[0]; GEO[f.addr] = h ? { lat: +h.y, lng: +h.x } : false; res(GEO[f.addr] || null); }); });
+  }
+  function favGo(f) {
+    favPos(f).then(function (p) {
+      if (!p) { status('이 주소의 위치를 찾지 못했습니다'); setTimeout(function () { status(); }, 2400); return; }
+      favClose(); fitLock = Date.now() + 1500; map.setLevel(3); map.setCenter(LL(p)); identify(LL(p));
+    });
+  }
+  var FV_SEL = {};
+  function favOpen() {
+    var m = $('#favm'); if (!m) { m = el('div', 'ld-modal favm'); m.id = 'favm'; document.body.appendChild(m); m.addEventListener('click', function (e) { if (e.target === m) favClose(); }); }
+    clear(m); m.hidden = false;
+    var box = el('div', 'box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '관심 필지');
+    var hd = el('div', 'hd'), ic = el('span', 'ic'); ic.appendChild(svgUse('i-star')); hd.appendChild(ic); hd.appendChild(el('b', null, '관심 필지'));
+    var x = btn('ib', null, 'i-close', '닫기'); x.addEventListener('click', favClose); hd.appendChild(x); box.appendChild(hd);
+    var bd = el('div', 'bd'); box.appendChild(bd);
+    var a = favs();
+    bd.appendChild(el('p', 'note', a.length ? '이 브라우저에만 저장(' + a.length + '/20곳) · 2~3곳을 고르고 「나란히 비교」' : '아직 저장한 곳이 없습니다. 필지·단지 정보나 공고 상자에서 「관심 필지에 저장」을 누르세요.'));
+    var ul = el('div', 'fav-l');
+    a.forEach(function (f) {
+      var r = el('div', 'fav-r'), l = el('label'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!FV_SEL[f.id];
+      ck.addEventListener('change', function () { if (ck.checked && Object.keys(FV_SEL).filter(function (k) { return FV_SEL[k]; }).length >= 3) { ck.checked = false; status('비교는 3곳까지입니다'); setTimeout(function () { status(); }, 2000); return; } FV_SEL[f.id] = ck.checked; cmpBtn.disabled = selN() < 2; });
+      l.appendChild(ck); var tx = el('span'); tx.appendChild(el('b', null, f.name || f.addr)); tx.appendChild(el('small', null, (f.name ? f.addr + ' · ' : '') + ({ parcel: '필지', site: '단지·건물', bun: '분양·임대 공고', auc: '공매 물건' }[f.k] || '') + ' · ' + f.t + ' 저장')); l.appendChild(tx); r.appendChild(l);
+      var g = btn('lnk', '지도에서'); g.addEventListener('click', function () { favGo(f); }); r.appendChild(g);
+      var dx = btn('lnk', '지우기'); dx.addEventListener('click', function () { favSave(favs().filter(function (y) { return y.id !== f.id; })); delete FV_SEL[f.id]; favOpen(); ctlState(); }); r.appendChild(dx);
+      ul.appendChild(r);
+    });
+    bd.appendChild(ul);
+    function selN() { return a.filter(function (f) { return FV_SEL[f.id]; }).length; }
+    var acts = el('div', 'acts'), cmpBtn = btn('btn primary', '나란히 비교'); cmpBtn.disabled = selN() < 2; cmpBtn.addEventListener('click', function () { favCompare(a.filter(function (f) { return FV_SEL[f.id]; }), cmpHold); }); acts.appendChild(cmpBtn); bd.appendChild(acts);
+    var cmpHold = el('div', 'fav-cmp'); bd.appendChild(cmpHold);
+    m.appendChild(box);
+    setTimeout(function () { try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }, 30);
+  }
+  function favClose() { var m = $('#favm'); if (m) m.hidden = true; }
+  // 나란히 비교: 용도지역·공시지가·면적(브이월드), 같은 지번 최근 거래(받은 실거래), 가까운 역·학교 직선거리(생활정보)
+  function favCompare(list, hold) {
+    clear(hold); hold.appendChild(el('div', 'sk')); hold.appendChild(el('div', 'sk'));
+    var ROWS = ['구분', '주소', '용도지역', '지목', '면적', '개별공시지가', '같은 지번 최근 거래', '가까운 역(직선)', '가까운 학교(직선)'];
+    Promise.all(list.map(function (f) {
+      var o = { f: f, v: {} };
+      o.v['구분'] = { parcel: '필지', site: '단지·건물', bun: '분양·임대 공고', auc: '공매 물건' }[f.k] || '';
+      o.v['주소'] = f.addr;
+      var pv = f.pnu && vwKey() ? vwData('getLandCharacteristics', f.pnu, { numOfRows: 30 }).then(function (d) {
+        var rs = vwRows(d).sort(function (p, q) { return (+q.stdrYear || 0) - (+p.stdrYear || 0); }), r = rs[0]; if (!r) return;
+        o.v['용도지역'] = [r.prposArea1Nm, r.prposArea2Nm].filter(function (v) { return v && v !== '지정되지않음'; }).join(' · ');
+        o.v['지목'] = r.lndcgrCodeNm || ''; var ar = num(r.lndpclAr); if (ar != null) o.v['면적'] = fmt(ar, ar < 100 ? 1 : 0) + '㎡(' + fmt(ar / PY, 1) + '평)';
+        var pc = num(r.pblntfPclnd); if (pc) o.v['개별공시지가'] = fmt(pc) + '원/㎡(' + (r.stdrYear || '') + '년)';
+      }, function () { /* 못 받으면 빈칸 */ }) : Promise.resolve();
+      var dv = Promise.resolve();
+      if (f.k === 'parcel' && f.bjd && f.jb && IDX && sggInfo(f.sgg)) {
+        var P = { kind: 'parcel', bjd: f.bjd, sgg: f.sgg, jb: f.jb, pnu: f.pnu, addr: f.addr, dongNm: f.dong };
+        dv = loadForParcel(P, false).then(function () {
+          var mm = parcelMatches(P), last = null, ls = null;
+          mm.ex.forEach(function (s) { s.d.forEach(function (r) { if (r[s.C.cancel]) return; if (!last || r[s.C.ymd] > last[s.C.ymd]) { last = r; ls = s; } }); });
+          o.v['같은 지번 최근 거래'] = last ? manS(priceOf(ls, last)) + '(' + ymdL(last[ls.C.ymd]) + ' · ' + TSHORT[ls.t] + ')' : '받은 자료에 없음';
+        }, function () { /* 빈칸 */ });
+      }
+      var nv2 = favPos(f).then(function (p) {
+        if (!p) return; o.p = p;
+        return loadPoiIndex().then(function () {
+          if (PIXS !== 'ok') return;
+          var sggs = poiSggNear(p.lat, p.lng, 15, 4), pick = function (re) { return Object.keys(PIX.cats).filter(function (k) { return re.test(catInfo(k).ic); }); };
+          return Promise.all([['가까운 역(직선)', pick(/^c-(subway|rail)$/)], ['가까운 학교(직선)', pick(/^c-school$/)]].map(function (g) {
+            return Promise.all(g[1].map(function (cat) { return poiRows(cat, sggs); })).then(function (aa) {
+              var best = null, bd = 1e12; [].concat.apply([], aa).forEach(function (q) { var dd = haversine(p.lat, p.lng, q.lat, q.lng); if (dd < bd) { bd = dd; best = q; } });
+              o.v[g[0]] = best && bd <= 10000 ? best.n + ' ' + distTxt(bd) : '직선 10km 안에 없음';
+            });
+          }));
+        });
+      });
+      return Promise.all([pv, dv, nv2]).then(function () { return o; });
+    })).then(function (os) {
+      clear(hold);
+      var w = el('div', 'rgw'), t = el('table', 'rgt cmp'), thd = el('thead'), tr = el('tr'); tr.appendChild(el('th', null, '항목'));
+      os.forEach(function (o) { tr.appendChild(el('th', null, o.f.name || o.f.addr)); }); thd.appendChild(tr); t.appendChild(thd);
+      var tb = el('tbody'); ROWS.forEach(function (k) { var r = el('tr'); r.appendChild(el('th', null, k)); os.forEach(function (o) { r.appendChild(el('td', null, o.v[k] || '–')); }); tb.appendChild(r); });
+      if (os.length >= 2 && os[0].p && os[1].p) { var r2 = el('tr'); r2.appendChild(el('th', null, '첫 곳에서 직선거리')); os.forEach(function (o, i) { r2.appendChild(el('td', null, i === 0 ? '–' : o.p ? distTxt(haversine(os[0].p.lat, os[0].p.lng, o.p.lat, o.p.lng)) : '–')); }); tb.appendChild(r2); }
+      t.appendChild(tb); w.appendChild(t); hold.appendChild(w);
+      var ft = el('div', 'tblfoot'); ft.appendChild(csvBtn('비교 CSV', function () { return '관심필지_비교'; }, function () { return ['항목'].concat(os.map(function (o) { return o.f.name || o.f.addr; })); }, function () { return ROWS.map(function (k) { return [k].concat(os.map(function (o) { return o.v[k] || ''; })); }); })); hold.appendChild(ft);
+      hold.appendChild(el('p', 'src', '자료: 국토교통부 브이월드 「토지특성정보」(용도지역·지목·면적·개별공시지가, 화면에서 불러와 보여 주기만 함), 국토교통부 실거래가(같은 지번, 해제 제외), 공공데이터포털 생활정보 · 거리는 직선거리(실제 이동거리와 다름)' + (vwKey() ? '' : ' · 브이월드 연결 전에는 토지 칸이 비어 있음')));
+    });
+  }
+
+  /* 지금 지도 화면 링크(조회 조건 + 가운데·확대 단계 /@위도,경도,단계) 복사 */
+  function viewUrl(p) {
+    var h = (location.hash || '#').replace(/\/@-?[\d.]+,-?[\d.]+,\d+$/, ''), c = p || center(), lv = p ? 3 : map.getLevel();
+    if (h === '#' || h === '') h = '#' + kindTok();
+    return location.origin + location.pathname + h + '/@' + (+c.lat).toFixed(5) + ',' + (+c.lng).toFixed(5) + ',' + lv;
+  }
+  function copyView(p) {
+    var u = viewUrl(p), done = function () { status('지도 화면 링크를 복사했습니다'); setTimeout(function () { status(); }, 2200); };
+    var fall = function () { var ta = el('textarea'); ta.value = u; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { status('복사하지 못했습니다: ' + u); } ta.remove(); };
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(done, fall); else fall(); } catch (e) { fall(); }
+  }
+
   /* ───────── 16. 지도 도구 단추 ───────── */
   var CTL = {};
   function ctlBuild() {
@@ -3011,6 +3295,9 @@
       ['bun', '분양·임대', 'i-home', '분양·임대 공고(청약홈·LH)', function () { S.lay.bun = !S.lay.bun; saveS(); loadBun().then(function () { if (S.lay.bun && BUN.state !== 'ok') { status('분양·임대 공고 자료를 준비하고 있습니다'); setTimeout(function () { status(); }, 2800); } render(); ctlState(); if (st.mode === 'list') listView(); }); }],
       ['auc', '공매', 'i-gavel', '공매(온비드)', function () { S.lay.auc = !S.lay.auc; S.aucChosen = true; saveS(); loadAuc().then(function () { if (S.lay.auc && AUC.state !== 'ok') { status('공매(온비드) 자료를 준비하고 있습니다'); setTimeout(function () { status(); }, 2800); } render(); ctlState(); }); }]]);
     grp([['radius', '반경', 'i-radius', '반경 안 거래 보기', function () { toolStart('radius'); }], ['dist', '거리', 'i-ruler', '거리 재기', function () { toolStart('dist'); }], ['area', '면적', 'i-area', '면적 재기', function () { toolStart('area'); }]]);
+    grp([['route', '길찾기', 'i-route', '길찾기: 출발·도착을 정하면 카카오맵 길찾기로(지도에서는 직선거리만)', function () { if (RT.from || RT.to || RT.open) { rtClose(); return; } RT.open = true; rtBox(); ctlState(); var f = $('#rtbox button'); if (f) f.focus(); }],
+      ['fav', '관심', 'i-star', '관심 필지(이 브라우저에 20곳까지 저장·비교)', favOpen],
+      ['link', '링크', 'i-link', '지금 지도 화면 링크 복사', function () { copyView(); }]]);
     grp([['me', '내 위치', 'i-locate', '내 위치(누를 때만 확인)', locate]]);
     ctlState();
   }
@@ -3046,7 +3333,7 @@
   }
   var SAT = false;
   function ctlState() {
-    var on = { sat: SAT, cad: S.lay.cad, zone: S.lay.zone, age: S.lay.age && !!vwKey(), rv: RVMODE, poi: Object.keys(S.poi).some(function (k) { return S.poi[k]; }), auc: S.lay.auc, bun: S.lay.bun, lp: S.lay.lp, ic: S.lay.ic, all: allOn(), radius: TOOL.k === 'radius', dist: TOOL.k === 'dist', area: TOOL.k === 'area', me: !!myMk };
+    var on = { sat: SAT, cad: S.lay.cad, zone: S.lay.zone, age: S.lay.age && !!vwKey(), rv: RVMODE, poi: Object.keys(S.poi).some(function (k) { return S.poi[k]; }), auc: S.lay.auc, bun: S.lay.bun, lp: S.lay.lp, ic: S.lay.ic, all: allOn(), route: !!(RT.from || RT.to || RT.open), radius: TOOL.k === 'radius', dist: TOOL.k === 'dist', area: TOOL.k === 'area', me: !!myMk };
     Object.keys(CTL).forEach(function (k) { CTL[k].setAttribute('aria-pressed', on[k] ? 'true' : 'false'); });
     if (CTL.age) CTL.age.classList.toggle('soon', !vwKey());
   }
@@ -3326,7 +3613,9 @@
   var lastHash = '', pendScope = false;
   function setKindFromType(t) { var k = KIND_OF[t]; if (!k) return false; st.kind = k; st.deal = isRent(t) ? 'jeonse' : 'sale'; return true; }
   function fromHash() {
-    var h = decodeURIComponent((location.hash || '').slice(1)), m, pm = /\/p=([0-9a-z-]+)$/.exec(h);
+    var h = decodeURIComponent((location.hash || '').slice(1)), m, vm = /\/@(-?[\d.]+),(-?[\d.]+),(\d+)$/.exec(h);
+    if (vm) { h = h.slice(0, vm.index); var vw0 = { lat: +vm[1], lng: +vm[2], lv: Math.min(14, Math.max(1, +vm[3])) }; [60, 900].forEach(function (ms) { setTimeout(function () { fitLock = Date.now() + 2500; map.setLevel(vw0.lv); map.setCenter(new kakao.maps.LatLng(vw0.lat, vw0.lng)); }, ms); }); } // 복사한 화면 링크: 조회 조건을 따른 뒤 그 가운데·단계로
+    var pm = /\/p=([0-9a-z-]+)$/.exec(h);
     if (pm) { h = h.slice(0, pm.index); if (!perFromTok(pm[1])) st.per = '1y'; } else if (h) st.per = '1y'; // 주소에 기간이 없으면 최근 1년(주소 없이 열면 설정의 처음 기간)
     if ((m = h.match(/^site\/([a-z_]+)\/(\d{5})\/([0-9a-z]+)(?:\/(all))?$/))) {
       if (m[4] && KIND_OF[m[1]]) { st.kind = 'all'; st.deal = isRent(m[1]) ? 'jeonse' : 'sale'; } else setKindFromType(m[1]);
@@ -3366,6 +3655,7 @@
   }
   function onMapClick(e) {
     closePop();
+    if (ctxClick(e.latLng)) return; // 길찾기 점 고르기·메뉴 닫기
     if (TOOL.k) { toolClick(e.latLng); return; }
     if (RVMODE) { openRv('이곳', { lat: e.latLng.getLat(), lng: e.latLng.getLng() }); return; }
     if (ipop) { ipop.setMap(null); ipop = null; }
@@ -3391,6 +3681,7 @@
     addTilesets();
     kakao.maps.event.addListener(map, 'idle', function () { regionAsk(); renderSoon(); hashSync(); crumb(); });
     kakao.maps.event.addListener(map, 'click', onMapClick);
+    ctxBind(); // 오른쪽 단추·길게 누르기 메뉴, Esc
     kakao.maps.event.addListener(map, 'mousemove', function (e) { if (TOOL.k) toolMove(e.latLng); });
     $('#zoom').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) map.setLevel(map.getLevel() + (+b.getAttribute('data-z')), { animate: true }); });
     $('#rv-close').addEventListener('click', function () { $('#rv').hidden = true; });
