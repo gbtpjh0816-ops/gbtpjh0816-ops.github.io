@@ -23,6 +23,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // 매뉴얼 PDF는 서비스 워커를 거치지 않고 바로 받는다(용량이 커서 저장해 두지 않음).
   if (url.pathname.startsWith("/manual/") && url.pathname.endsWith(".pdf")) return;
+  // 소개 영상은 용량이 크고 구간 요청(Range)을 쓰므로 서비스 워커를 거치지 않는다(저장하지 않음).
+  if (url.pathname.startsWith("/video/")) return;
   // 부동산 지도(land/)가 읽는 큰 자료(시군구별 실거래·생활정보·공매·지수)는 저장하지 않고 늘 새로 받는다.
   if (url.pathname.startsWith("/data/rtms/geo/") || url.pathname.startsWith("/data/poi/") || /^\/data\/rtms\/(hpi|auction_items|bunyang)\.json$/.test(url.pathname) || url.pathname.startsWith("/data/rtms/bunyang/")) return;
   // 화면(HTML)은 늘 새로 받아 오고, 연결이 끊겼을 때만 저장본을 보여 준다.
