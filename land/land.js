@@ -2745,7 +2745,7 @@
   }
   // 위치 찾기 주소: 공고 주소에서 '번지·일원·일대·블록' 같은 꼬리를 떼고, 못 찾으면 읍면동(대략 위치)
   function bunAddr(x) {
-    var a = String(x.addr || '').replace(/\(.*?\)/g, ' ').replace(/(수원|고양|용인|창원|화성)특례시/, '$1시').replace(/(번지)?\s*(일원|일대|외\s*\d*\s*필지|외)(\s.*)?$/, '').replace(/번지/g, '').replace(/\s+[A-Za-z0-9-]*BL\b.*$/i, '').replace(/\s+/g, ' ').trim();
+    var a = String(x.addr || '').replace(/\(.*?\)/g, ' ').split(',')[0].replace(/(수원|고양|용인|창원|화성)특례시/, '$1시').replace(/(번지)?\s*(일원|일대|외\s*\d*\s*필지|외)(\s.*)?$/, '').replace(/번지/g, '').replace(/\s+[A-Za-z0-9-]*BL\b.*$/i, '').replace(/\s+/g, ' ').trim();
     return a;
   }
   function bunLocPos(x) { // {lat,lng,ap}: 주소 위치, 없으면 읍면동 위치(대략)
