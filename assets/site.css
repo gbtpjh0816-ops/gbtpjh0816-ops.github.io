@@ -2651,3 +2651,8 @@ html[data-rx="theme"] .rx-pick.tm-pick { display: flex; }
   .ni-v b { font-size: 1.5rem; }
 }
 html.ni-open { overflow: hidden; }
+
+/* 휴대폰 가로·낮은 화면: 머리글이 화면 절반을 차지하지 않게 붙이지 않고 함께 올라가게 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .site-head { position: relative; top: auto; }
+}

@@ -59,6 +59,9 @@
   }
   function csvBtn(label, name, head, rowsFn) { var b = btn('btn csv', label || 'CSV 내려받기', 'i-down'); b.addEventListener('click', function () { csvDl(name(), head(), rowsFn()); }); return b; }
   function isPhone() { return window.matchMedia && matchMedia('(max-width: 760px)').matches; }
+  function shortLand() { return !!(window.matchMedia && matchMedia('(max-height: 520px) and (min-width: 761px) and (orientation: landscape)').matches); }
+  // 느린 인터넷·데이터 절약: 지도를 먼저 띄우고 큰 자료(공매·분양 공고)는 지도 그림이 다 들어온 뒤 받는다
+  var SLOW = (function () { var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return !!c && (!!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')); })();
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 
   /* ───────── 2. 자료 종류 ───────── */
@@ -111,6 +114,7 @@
     unitP: 'total', p33: true, a_py: true, per: '1y', cx: true, dens: 'mid',
     lay: { cad: false, zone: false, age: false, auc: true, bun: true, rvline: false, lp: false, ic: false }, poi: {}, legendMin: false,
     aucK: { pub: true, gov: true }, aucChosen: false, bunK: { '분양': true, '임대': true, '토지': true, '상가': true }, // 분양·임대 공고 층은 처음엔 켬 · 구분 거름 // 공매 층은 처음엔 켬(사용자가 한 번 끄고 켜면 그 선택을 따름) · 공매물건/정부재산 거름
+    sheet0: 'last', // 휴대폰 서랍 처음 높이: last(지난번 그대로)·bar(얇게)·half(절반)
     th: {}, thv: '', // 주제 지도: 켠 브이월드 층(키: true) · 켠 시군구 값 층(하나)
     colorAll: 'type', layPrev: null // 전체 보기의 색 기준 · '겹쳐 보기 전체'를 켜기 전 상태(다시 누르면 되돌림)
   };
@@ -1054,7 +1058,7 @@
     var lg = $('#legend'); clear(lg);
     // 휴대폰에서 겹쳐 보기를 여럿 켜면 범례는 접어 둠(펼치기를 누르면 이 화면을 연 동안 펼침)
     var busy0 = [S.lay.cad || S.lay.zone, Object.keys(S.poi).some(function (k) { return S.poi[k]; }), S.lay.auc, S.lay.bun, lpOn(), S.lay.ic].filter(Boolean).length >= 2;
-    var mini = !!S.legendMin || (isPhone() && busy0 && !LGOPEN);
+    var mini = !!S.legendMin || (isPhone() && busy0 && !LGOPEN) || (shortLand() && !LGOPEN); // 휴대폰 가로(낮은 화면)는 처음엔 접어 둠
     lg.classList.toggle('min', mini);
     var h = el('div', 'lg-h'), seg = el('div', 'seg'), ck = colorKey(), all = isAll(), L1 = map ? map.getLevel() : 13;
     h.appendChild(el('b', null, '색 기준'));
@@ -1065,7 +1069,7 @@
     });
     h.appendChild(seg);
     var mn = btn('lg-mn', mini ? '펼치기' : '접기'); mn.setAttribute('aria-expanded', mini ? 'false' : 'true'); mn.title = mini ? '범례 설명 펼치기' : '범례 설명 접기';
-    mn.addEventListener('click', function () { if (isPhone() && busy0) { LGOPEN = mini; if (!mini) S.legendMin = false; } else S.legendMin = !S.legendMin; saveS(); legend(); });
+    mn.addEventListener('click', function () { if ((isPhone() && busy0) || shortLand()) { LGOPEN = mini; if (!mini) S.legendMin = false; } else S.legendMin = !S.legendMin; saveS(); legend(); });
     h.appendChild(mn); lg.appendChild(h);
     var body = el('div', 'lg-body'), row = el('div', 'lg-row');
     function sw(c, t) { var s = el('span'), i = el('i'); i.style.background = c; s.appendChild(i); s.appendChild(document.createTextNode(t)); row.appendChild(s); }
@@ -3668,6 +3672,12 @@
     function ckRow(parent, label, on, fn, sw) { var l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = !!on; i.addEventListener('change', function () { fn(i.checked); }); l.appendChild(i); if (sw) l.appendChild(sw); l.appendChild(document.createTextNode(label)); parent.appendChild(l); return l; }
     function segRow(parent, label, opts, curv, fn) { var r = el('div', 'st-row'); r.appendChild(el('span', null, label)); var sg = el('div', 'seg'); opts.forEach(function (o) { var b = btn('', o[1]); b.setAttribute('aria-pressed', curv === o[0] ? 'true' : 'false'); b.addEventListener('click', function () { fn(o[0]); sg.querySelectorAll('button').forEach(function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); }); sg.appendChild(b); }); r.appendChild(sg); parent.appendChild(r); return r; }
     // 층
+    // 보기: 화면 밝기·글자 크기(사이트 전체와 같은 설정, assets/theme.js) · 휴대폰 서랍 처음 높이
+    var s0 = sec('보기', '이 기기에 맞추기');
+    if (window.gbTheme) segRow(s0, '화면 밝기', [['auto', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], gbTheme.get(), function (v) { gbTheme.set(v); });
+    if (window.gbFont) segRow(s0, '글자 크기', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], gbFont.get(), function (v) { gbFont.set(v); if (map) setTimeout(function () { map.relayout(); }, 60); });
+    segRow(s0, '휴대폰 서랍 처음 높이', [['last', '지난번 그대로'], ['bar', '얇게'], ['half', '절반']], S.sheet0 || 'last', function (v) { S.sheet0 = v; saveS(); });
+    s0.appendChild(el('p', 'note', '화면 밝기와 글자 크기는 사이트 전체에 함께 적용됩니다. 「기기 설정」은 휴대폰·컴퓨터의 밝은·어두운 화면 설정을 따릅니다.'));
     var s1 = sec('지도 층', '켜고 끄기'), g1 = el('div', 'st-grid'); s1.appendChild(g1);
     ckRow(g1, '지적편집도(카카오)', S.lay.cad, function (v) { S.lay.cad = v; saveS(); layers(); });
     ckRow(g1, '용도지역(브이월드)', S.lay.zone, function (v) { S.lay.zone = v; saveS(); layers(); });
@@ -3804,8 +3814,8 @@
     g.tabIndex = 0; g.setAttribute('role', 'button');
     // 얇은 막대일 때는 서랍 어디를 눌러도 반으로 펼친다(안의 단추가 눌리지 않게)
     pnl.addEventListener('click', function (e) { if (isPhone() && SHEET.st === 'bar' && !g.contains(e.target)) { e.preventDefault(); e.stopPropagation(); sheet('half', 'user'); } }, true);
-    var saved = store.get('ld-sheet');
-    sheet(saved === 'half' || saved === 'full' ? 'half' : 'bar');
+    var saved = store.get('ld-sheet'), first = S.sheet0 === 'bar' || S.sheet0 === 'half' ? S.sheet0 : (saved === 'half' || saved === 'full' ? 'half' : 'bar'); // 설정의 「서랍 처음 높이」, 없으면 지난번 높이
+    sheet(first);
     window.addEventListener('resize', debounce(function () { if (isPhone()) sheet(SHEET.st); if (map) map.relayout(); }, 200));
   }
 
@@ -3929,8 +3939,16 @@
     // 공매·평균지가 파일은 켜 두었을 때만 받는다(생활정보 목록은 지역 표에도 쓰므로 늘 받음)
     if (S.lay.lp) loadSumm();
     Promise.all([loadIndex(), loadPoiIndex()]).then(function () {
-      if (S.lay.auc) idle(function () { loadAuc().then(function () { render(); }); }); // 공매 파일(전국)은 첫 화면을 그린 뒤 받음
-      if (S.lay.bun) idle(function () { loadBun().then(function () { render(); if (st.mode === 'list') listView(); }); }); // 분양·임대 공고도 첫 화면 뒤
+      var heavy = function () {
+        if (S.lay.auc) idle(function () { loadAuc().then(function () { render(); }); }); // 공매 파일(전국)은 첫 화면을 그린 뒤 받음
+        if (S.lay.bun) idle(function () { loadBun().then(function () { render(); if (st.mode === 'list') listView(); }); }); // 분양·임대 공고도 첫 화면 뒤
+      };
+      if (!SLOW) heavy();
+      else if (S.lay.auc || S.lay.bun) { // 느린 인터넷: 지도 그림이 다 들어오고 조금 뒤에
+        var once = false, go1 = function () { if (once) return; once = true; setTimeout(heavy, 2500); };
+        kakao.maps.event.addListener(map, 'tilesloaded', go1); setTimeout(go1, 9000);
+        status('인터넷이 느려 지도를 먼저 띄웠습니다. 공매·분양 표시는 잠시 뒤 불러옵니다'); setTimeout(function () { status(); }, 5000);
+      }
       regBuild(); pickerBuild(); filtersBuild();
       var how = fromHash();
       if (!how) setScope(regOk('47113') ? '47113' : '', 'boot'); // 처음 화면: 경상북도 포항시 북구

@@ -147,9 +147,13 @@
   (function () {
     var head = document.querySelector('.site-head');
     if (!head) return;
-    function setH() { document.documentElement.style.setProperty('--head-h', Math.round(head.getBoundingClientRect().height) + 'px'); }
+    function setH() { // 머리글이 붙어 있지 않으면(휴대폰 가로처럼 낮은 화면) 0: 고정 요소·이동 위치가 빈 자리만큼 밀리지 않게
+      var pos = getComputedStyle(head).position;
+      document.documentElement.style.setProperty('--head-h', (pos === 'sticky' || pos === 'fixed' ? Math.round(head.getBoundingClientRect().height) : 0) + 'px');
+    }
     setH();
-    if (window.ResizeObserver) new ResizeObserver(setH).observe(head); else window.addEventListener('resize', setH);
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(head);
+    window.addEventListener('resize', setH);
   })();
   /* 글자 배율: 카카오톡 등 앱 안 브라우저나 휴대폰 설정에서 글자를 키우면 메뉴 글자가 겹치므로, 키운 배율을 재서(--tz) 메뉴 글자만 원래 크기로 맞춘다.
      같은 글자를 화면(배율 적용)과 캔버스(배율 미적용)에서 잰 너비의 비율이 배율이다 */

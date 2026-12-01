@@ -50,7 +50,7 @@ html[data-fs="xl"] { font-size: 125%; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 0.9375rem; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
   display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 .ld-head, .ld-bar, .ld-app { min-width: 0; }
 button, input, select { font: inherit; color: inherit; }
@@ -546,7 +546,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 /* 휴대폰: 지도 가득 + 아래 서랍(목록·상세) */
 @media (max-width: 760px) {
   :root { --head-h: 46px; }
-  body { font-size: 15px; }
+  body { font-size: 0.9375rem; }
   .ld-head { gap: 10px; }
   .ld-brand { display: none; }
   .ld-title { padding-left: 0; border-left: 0; }
@@ -882,3 +882,18 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
 :is(.thp, i.thsw).div.c0 { background: #A63B28; color: #fff; } :is(.thp, i.thsw).div.c1 { background: #E0884A; color: #1E140A; } :is(.thp, i.thsw).div.c2 { background: #E6E0D4; color: #16202A; } :is(.thp, i.thsw).div.c3 { background: #6FA3C8; color: #0E1E2A; } :is(.thp, i.thsw).div.c4 { background: #1F5F8B; color: #fff; }
 :is(.thp, i.thsw).seq.c0 { background: #DCE9F2; color: #16202A; } :is(.thp, i.thsw).seq.c1 { background: #A9CBE2; color: #16202A; } :is(.thp, i.thsw).seq.c2 { background: #6FA3C8; color: #0E1E2A; } :is(.thp, i.thsw).seq.c3 { background: #2F74A6; color: #fff; } :is(.thp, i.thsw).seq.c4 { background: #134A70; color: #fff; }
 .ld-legend .lg-row i.thsw { width: 14px; height: 10px; }
+
+/* 태블릿 세로: 왼쪽 목록을 조금 좁혀 지도를 넓게 */
+@media (max-width: 900px) and (min-width: 761px) { :root { --panel-w: 320px; } }
+/* 휴대폰 가로(낮은 화면): 머리글·거름 띠를 한 줄로 줄이고, 왼쪽 목록을 좁혀 지도를 넓게 */
+@media (max-height: 520px) and (min-width: 761px) and (orientation: landscape) {
+  :root { --head-h: 44px; --panel-w: 300px; }
+  .ld-brand, .ld-title { display: none; }
+  .ld-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 4px; padding-bottom: 4px; gap: 8px; }
+  .ld-bar::-webkit-scrollbar { display: none; }
+  .ld-bar-r, .ld-fs { flex-wrap: nowrap; flex: none; }
+  .ld-kinds { flex: none; }
+  .ld-crumb { max-width: calc(100% - 90px); }
+  .ld-legend { max-height: calc(100% - 40px); bottom: 12px; }
+  .ld-zoom { bottom: 12px; }
+}
