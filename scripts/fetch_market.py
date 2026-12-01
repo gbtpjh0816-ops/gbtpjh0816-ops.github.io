@@ -15,8 +15,8 @@
   data/market/stocks.json       가장 최근 거래일 전 종목 시세 + 최근 1년 종가 최고·최저, 기간 수익률, 본사 소재지, 업종
   data/market/hist/YYYY/NN.json 종목별 일별 종가(해마다, 종목코드로 50묶음: 화면이 종목 하나를 열 때 그 묶음만 읽음)
 모드(환경변수 MODE)
-  daily(기본)  일별 지표 전체 다시 받기 + 아직 없는 거래일의 종목 시세 추가(최근 10일 안). 종목 시세가 처음 받아지면 HIST_FROM부터 채움
-  backfill     HIST_FROM(기본 20210104)부터 종목 종가 채우기(해마다 파일로, 이미 다 찬 해는 건너뜀)
+  daily(기본)  일별 지표 전체 다시 받기 + 아직 없는 거래일의 종목 시세 추가(최근 10일 안). 과거 종가가 덜 찼으면 실행마다 45분씩(처음엔 290분) 이어 채움
+  backfill     HIST_FROM(기본 auto: 기관이 주는 가장 이른 날)부터 빠진 종가 채우기(최근 해부터, 남은 시간 안에서, 다음 실행이 이어서)
   probe        접속·항목 확인만(저장하지 않음)
 인증키는 기록에 남기지 않는다. 표준 라이브러리만 쓴다.
 """
@@ -39,7 +39,7 @@ TODAY = NOW.strftime("%Y%m%d")
 ECOS_KEY = os.environ.get("ECOS_API_KEY", "").strip()
 DG_KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
 MODE = (os.environ.get("MODE") or "daily").strip() or "daily"
-HIST_FROM = (os.environ.get("HIST_FROM") or "20210104").strip()
+HIST_FROM = (os.environ.get("HIST_FROM") or "auto").strip()  # auto: 기관이 주는 가장 이른 날부터
 LONG_FROM = "19950103"
 SHORT_DAYS = 365 * 3 + 10
 NSHARD = 50
@@ -349,7 +349,7 @@ def back_close(dates, arr, day):
     return None
 
 
-def build_stocks(day, rows):
+def build_stocks(day, rows, target=None):
     y = int(day[:4])
     d0, s0 = load_year(y - 1)
     d1, s1 = load_year(y)
@@ -406,8 +406,9 @@ def build_stocks(day, rows):
         if ys:
             dd, _ = load_year(ys[0])
             have_from = dd[0] if dd else None
+    old = json.loads((OUT / "stocks.json").read_text(encoding="utf-8"))["meta"] if (OUT / "stocks.json").exists() else {}
     meta = {"date": day, "built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(out), "src": SRC_FSC, "src_loc": SRC_DART,
-            "hist_from": have_from or hist_from, "nshard": NSHARD,
+            "hist_from": have_from or hist_from, "hist_target": target or old.get("hist_target"), "nshard": NSHARD,
             "note": "종가·수익률은 액면분할·병합, 무상증자 등을 조정하지 않은 값이다. 수익률은 기준일 이전 마지막 거래일 종가와 비교한다. 본사 소재지·업종은 전자공시 상장기업 개황(우선주는 보통주의 개황)을 따른다."}
     dump(OUT / "stocks.json", {"meta": meta, "cols": cols, "ind": dict(sorted(used.items())), "rows": out})
     return len(out)
@@ -445,40 +446,106 @@ def stocks_daily():
     return got
 
 
-def backfill():
-    t1 = TODAY
-    days = trading_days(HIST_FROM, t1)
+T_START = time.time()
+BUDGET = float(os.environ.get("BUDGET_MIN") or 0) * 60  # 0이면 모드별 기본값
+
+
+def left():
+    return (BUDGET or 9e9) - (time.time() - T_START)
+
+
+def has_day(day):
+    """그 주 안(나흘)에서 시세가 있는 첫 거래일, 없으면 None."""
+    for k in range(5):
+        d = datetime.strptime(day, "%Y%m%d") + timedelta(days=k)
+        if d.weekday() >= 5:
+            continue
+        rows = fsc_day(d.strftime("%Y%m%d"))
+        if len(rows) >= 300:
+            return d.strftime("%Y%m%d")
+    return None
+
+
+def earliest():
+    """기관이 주는 가장 이른 거래일(해마다 첫 주 → 그 앞해는 달마다). stocks.json meta 에 적어 두고 다시 찾지 않는다."""
+    sp = OUT / "stocks.json"
+    if sp.exists():
+        t = json.loads(sp.read_text(encoding="utf-8"))["meta"].get("hist_target")
+        if t:
+            return t
+    found = None
+    for y in range(1995, NOW.year + 1):
+        d = has_day("%d0102" % y)
+        if d:
+            found = (y, d)
+            break
+    if not found:
+        return None
+    y, d = found
+    if y > 1995:
+        for m in range(1, 13):
+            dd = has_day("%d%02d01" % (y - 1, m))
+            if dd:
+                return dd
+    return d
+
+
+def backfill(target=None):
+    """target(또는 HIST_FROM, 'auto'면 기관 제공 첫날)부터 오늘까지 빠진 거래일 종가를 채운다.
+    최근 해부터 거꾸로, 남은 시간(BUDGET) 안에서만. 이어서 다시 돌리면 남은 날부터 계속한다."""
+    if not target:
+        target = HIST_FROM if HIST_FROM not in ("", "auto") else earliest()
+    if not target:
+        log["errors"].append("주식시세: 제공 첫날을 찾지 못함")
+        return
+    log["notes"].append("종가 채우기 대상: %s부터" % target)
+    days = trading_days(target, TODAY)
     by_year = {}
     for d in days:
         by_year.setdefault(int(d[:4]), []).append(d)
-    last_rows = None
-    for y in sorted(by_year):
+    prev_n, done = 0, True
+    for y in sorted(by_year, reverse=True):
         dates, s = load_year(y)
-        todo = [d for d in by_year[y] if d not in dates]
+        todo = [d for d in sorted(by_year[y], reverse=True) if d not in dates]
         log["notes"].append("%d년: 있는 날 %d, 받을 날 %d" % (y, len(dates), len(todo)))
         n = 0
         for d in todo:
+            if left() < 120:
+                done = False
+                break
             try:
                 rows = fsc_day(d)
             except Exception as e:  # noqa: BLE001
-                log["errors"].append("주식시세 %s: %s" % (d, hide(e)))
+                log["errors"].append("주식시세 %s: %s" % (d, hide(e)[:160]))
+                if "LIMITED" in str(e) or "429" in str(e):  # 하루 호출 한도
+                    done = False
+                    break
                 continue
             if not rows:
                 continue
-            if len(rows) < 1500:
+            if len(rows) < 300 or (prev_n and len(rows) < prev_n * 0.85):
                 log["errors"].append("주식시세 %s: %d종목뿐이라 건너뜀" % (d, len(rows)))
                 continue
+            prev_n = len(rows)
             add_day(dates, s, d, rows)
-            last_rows = (d, rows)
             n += 1
             if n % 40 == 0:
                 save_year(y, dates, s)
                 print("  %d년 %d일째 저장(%s)" % (y, n, d), flush=True)
-            time.sleep(0.2)
+            time.sleep(0.15)
         save_year(y, dates, s)
-        print("%d년 끝: 거래일 %d" % (y, len(dates)), flush=True)
-    if last_rows:
-        build_stocks(*last_rows)
+        print("%d년: 거래일 %d" % (y, len(dates)), flush=True)
+        if not done:
+            break
+    log["notes"].append("종가 채우기 %s" % ("끝" if done else "중간까지(다음 실행에서 이어서)"))
+    # 요약 다시 만들기(가장 최근 거래일 기준, 채운 과거로 52주·수익률 계산)
+    ys = sorted(int(x.name) for x in (OUT / "hist").iterdir() if x.is_dir() and x.name.isdigit()) if (OUT / "hist").exists() else []
+    if ys:
+        dd, _ = load_year(ys[-1])
+        if dd:
+            rows = fsc_day(dd[-1])
+            if rows:
+                build_stocks(dd[-1], rows, target)
 
 
 def probe():
@@ -556,10 +623,12 @@ def write_latest():
 
 
 def main():
+    global BUDGET
     try:
         if MODE == "probe":
             probe()
         elif MODE == "backfill":
+            BUDGET = BUDGET or 290 * 60
             if ECOS_KEY:
                 write_daily(fetch_ecos())
             backfill()
@@ -569,12 +638,14 @@ def main():
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("한국은행: %s" % hide(e))
             try:
-                if (OUT / "stocks.json").exists():
-                    stocks_daily()
-                else:  # 처음(인증키가 이 서비스에 등록된 뒤 첫 실행): 최근 하루를 먼저 확인하고 되면 HIST_FROM부터 채운다
-                    stocks_daily()
-                    if (OUT / "stocks.json").exists():
-                        log["notes"].append("첫 종목 시세: %s부터 채우기" % HIST_FROM)
+                first = not (OUT / "stocks.json").exists()
+                stocks_daily()
+                sp = OUT / "stocks.json"
+                if sp.exists():
+                    m = json.loads(sp.read_text(encoding="utf-8"))["meta"]
+                    if first or not m.get("hist_target") or (m.get("hist_from") or "9") > m["hist_target"]:
+                        # 과거 종가가 덜 찼으면 이번 실행에 남는 시간만큼 이어서 채운다(처음이면 넉넉히)
+                        BUDGET = float(os.environ.get("BUDGET_MIN") or (290 if first else 45)) * 60
                         backfill()
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("주식시세: %s" % hide(e))

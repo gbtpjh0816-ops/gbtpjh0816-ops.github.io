@@ -7,13 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily(기본) · backfill(2021년부터 종목 종가 채우기) · probe(접속·항목 확인만)"
+        description: "daily(기본) · backfill(빠진 과거 종가 채우기) · probe(접속·항목 확인만)"
         required: false
         default: "daily"
       hist_from:
-        description: "backfill 시작일(YYYYMMDD)"
+        description: "종가 채우기 시작일(YYYYMMDD, auto면 기관이 주는 가장 이른 날)"
         required: false
-        default: "20210104"
+        default: "auto"
+      budget_min:
+        description: "종가 채우기에 쓸 시간(분, 비우면 backfill 290·daily 45)"
+        required: false
+        default: ""
   schedule:
     - cron: "35 23 * * 0-5"   # 월~토 08:35(한국 시각): 전날 주가지수·환율·금리
     - cron: "41 4 * * 1-5"    # 월~금 13:41: 전 영업일 종목 시세
@@ -42,6 +46,7 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           MODE: ${{ inputs.mode }}
           HIST_FROM: ${{ inputs.hist_from }}
+          BUDGET_MIN: ${{ inputs.budget_min }}
         run: python -u scripts/fetch_market.py
       - name: 크게 줄어든 자료는 지난 파일로
         if: ${{ inputs.mode != 'probe' }}
