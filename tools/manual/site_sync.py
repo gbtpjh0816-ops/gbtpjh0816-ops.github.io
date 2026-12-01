@@ -21,7 +21,7 @@ items = '\n'.join(f'            <li><span class="n">{n:02d}</span><span class="t
 s = re.sub(r'(<nav class="man-toc" aria-label="매뉴얼 차례">\s*<h3>차례</h3>\s*<ol>\n)(.*?)(\n\s*</ol>)', lambda m: m.group(1) + items + m.group(3), s, flags=re.S)
 s = re.sub(r'<dd id="man-pages">[^<]*</dd>', f'<dd id="man-pages">{pages}쪽</dd>', s)
 s = re.sub(r'<dd id="man-size">[^<]*</dd>', f'<dd id="man-size">{mb:.1f}MB</dd>', s)
-s = re.sub(r'(<dt>판</dt><dd>)[^<]*(</dd>)', lambda m: m.group(1) + ED + ' · 2026년 11월' + m.group(2), s)
+s = re.sub(r'(<dt>판</dt><dd>)[^<]*(</dd>)', lambda m: m.group(1) + ED + ' · 2026년 12월' + m.group(2), s)
 s = re.sub(r'manual/cover\.webp\?v=\d+', lambda m: 'manual/cover.webp?v=' + str(int(re.search(r'\d+$', m.group(0)).group(0)) + 1), s)
 open(ROOT + 'index.html', 'w', encoding='utf-8').write(s)
 print('pages', pages, 'size', round(mb, 1), 'MB', 'chapters', len(ch))

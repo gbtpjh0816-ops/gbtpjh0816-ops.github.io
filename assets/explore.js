@@ -3341,7 +3341,7 @@
       var span = DS[ds].name + ' 공표 연도는 ' + ys[0] + '~' + ys[n - 1] + '년';
       // 기간 검사: 거꾸로 된 기간, 자료가 전혀 없는 기간은 계산하지 않는다
       if (rq0 && rq1 && rq0 > rq1) return { fail: '시작 연도(' + rq0 + '년)가 끝 연도(' + rq1 + '년)보다 늦습니다. 기간을 다시 고르세요.', r: r };
-      if ((rq1 && rq1 < ys[0]) || (rq0 && rq0 > ys[n - 1])) return { fail: '요청 기간(' + (rq0 && rq1 && rq0 === rq1 ? rq0 : (rq0 || '') + '~' + (rq1 || '')) + '년)에는 공표된 자료가 없습니다(' + span + ').', r: r };
+      if ((rq1 && rq1 < ys[0]) || (rq0 && rq0 > ys[n - 1])) return { fail: '요청 기간(' + (rq0 && rq1 && rq0 === rq1 ? rq0 : (rq0 || '') + '~' + (rq1 || '')) + '년)에는 공표된 자료가 없습니다(' + span + '). ' + ys[0] + '~' + ys[n - 1] + '년 사이로 다시 고르세요.', r: r };
       if (rq1) for (i = n - 1; i >= 0; i--) if (ys[i] <= rq1) { i1 = i; break; }
       var want1 = i1;
       while (i1 > 0 && v(b, node, 1, i1) == null) i1--; // 끝 해가 비공개면 앞 해로(알림)
@@ -3737,13 +3737,34 @@
   }
 
   // 보고서 그림: 'fig' 자리에 화면의 그래프 카드를 문서용 그림(흰 바탕)으로 바꿔 넣는다
+  // 휴대폰: 좁은 화면의 그래프는 세로로 길고 좁아 문서에 작게 들어간다. 보고서 그림을 그리는 동안만 화면을 PC 폭으로 넓혀 그래프를 PC 배치로 다시 그린 뒤 되돌린다
+  function wideLayout(fn) {
+    if (window.innerWidth >= 700) return fn();
+    var de = document.documentElement, y = window.scrollY, st2 = document.createElement('style'), cover = el('div', 'rep-cover');
+    st2.textContent = 'html.rep-wide body{width:1180px!important;min-width:1180px!important}';
+    cover.setAttribute('role', 'status'); var msg = el('p', null, '보고서를 만드는 중입니다. 그래프를 문서용으로 다시 그리고 있습니다…'); cover.appendChild(msg);
+    (function place() { if (!cover.isConnected && cover.parentNode === null && msg._on) return; msg._on = 1; var vv = window.visualViewport; if (vv) { msg.style.left = (vv.offsetLeft + 24) + 'px'; msg.style.top = (vv.offsetTop + vv.height / 2 - 40) + 'px'; msg.style.width = (vv.width - 48) + 'px'; } requestAnimationFrame(place); })();
+    document.head.appendChild(st2); document.body.appendChild(cover); de.classList.add('rep-wide'); window.dispatchEvent(new Event('resize'));
+    function back() { de.classList.remove('rep-wide'); st2.remove(); cover.remove(); window.dispatchEvent(new Event('resize')); setTimeout(function () { window.scrollTo(0, y); }, 350); }
+    return new Promise(function (r) { setTimeout(r, 1600); }).then(settle).then(fn).then(function (x) { back(); return x; }, function (e) { back(); throw e; });
+  }
+  // 넓은 화면으로 다시 그리면 카드가 새로 만들어지는 화면이 있어, 제목과 순서로 같은 카드를 다시 찾는다
+  function cardKey(c) {
+    var ttl = function (x) { var h = x.querySelector('h4, h3'); return h ? h.textContent.replace(/\s+/g, ' ').trim() : ''; };
+    var sel = c.tagName.toLowerCase() + (c.classList.contains('chart-card') ? '.chart-card' : ''), t = ttl(c);
+    var same = function () { return Array.prototype.filter.call(document.querySelectorAll(sel), function (x) { return x.offsetParent !== null && ttl(x) === t; }); };
+    var i = same().indexOf(c);
+    return function () { var l = same(); return l[Math.max(0, Math.min(i, l.length - 1))] || null; };
+  }
   function figBlocks(blocks) {
     var n = 0;
-    blocks.forEach(function (b) { if (b.t === 'fig' && b.card && b.card.isConnected) b.no = ++n; });
-    return lightTheme(function () {
+    blocks.forEach(function (b) { if (b.t === 'fig' && b.card && b.card.isConnected) { b.no = ++n; b.find = cardKey(b.card); } });
+    return wideLayout(function () { return lightTheme(function () {
       return Promise.all(blocks.map(function (b) {
         if (b.t !== 'fig' || !b.no) return Promise.resolve([b.t === 'fig' ? null : b]);
-        return cardImage(b.card, { bare: true }).then(function (im) {
+        var card = b.card.isConnected && b.card.offsetParent !== null ? b.card : b.find();
+        if (!card) return Promise.resolve([]);
+        return cardImage(card, { bare: true }).then(function (im) {
           var out = [{ t: 'cap', text: '[그림 ' + b.no + '] ' + (b.title || im.title) }, { t: 'img', blob: im.blob, w: im.w, h: im.h }];
           if (b.note) out.push({ t: 'fn', text: '주: ' + b.note.replace(/[.\s]+$/, '') });
           var srcTxt = String(b.src || '').replace(/^\s*자료\s*:\s*/, '').replace(/[.\s]+$/, '');
@@ -3752,7 +3773,7 @@
           return out;
         }, function () { return []; });
       })).then(function (parts) { return [].concat.apply([], parts).filter(Boolean); });
-    });
+    }); });
   }
   // 화면 카드에 보고서용 설명이 없을 때: 자료 줄에서 '기관 「통계명」 연도'만 남긴다(화면 조작 안내는 버림)
   function repFallback(c) {
@@ -3783,7 +3804,7 @@
             sx.list.forEach(function (it) { if (it.g.indexOf('- ') === 0) B.push({ t: 's', text: it.g }); else B.push({ t: 'b', text: '○ ' + it.g }); it.sub.forEach(function (x) { B.push({ t: 's', text: '- ' + x[0] }); }); });
           });
           B.push({ t: 'r', text: '자료: ' + rp.src.join('; ') });
-        }
+        } else B.push({ t: 'r', text: '※ 분석 요약을 쓰지 못해 화면의 그래프와 해설만 담았습니다' + (o && o.fail ? ': ' + String(o.fail).replace(/[.\s]+$/, '') : '') + '.' });
         var no = rp ? 1 : 0, RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
         // 요약 문장 바로 뒤에 그 근거(수치와 계산식), 이어서 그래프
         if (rp && rp.ev.length) { B.push({ t: 'h', text: RN[no++] + '. 문장에 쓴 수치와 계산식' }); B.push({ t: 'table', head: ['항목', '값', '계산식·자료'], widths: [3, 2.2, 5], rows: rp.ev }); B.push({ t: 'r', text: rp.basis }); }
@@ -6315,8 +6336,14 @@
     return x.replace(/\s+$/, '').replace(/입니다\.?$/, '임').replace(/됩니다\.?$/, '됨').replace(/합니다\.?$/, '함').replace(/습니다\.?$/, '음').replace(/\.$/, '');
   }
   function pageReport(o) {
-    var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'], no = 0;
+    var d = new Date(), today = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', RN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'], no = 0;
     var B = [{ t: 'title', text: o.title }, { t: 'r', text: '작성 ' + today + ' · 박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr)' + (o.sub ? ' · ' + o.sub : '') }];
+    // 화면 맨 위의 정책 해설(5극3특 성장엔진이란 등): 해설 문장을 그대로 담는다
+    Array.prototype.forEach.call((o.root || document).querySelectorAll('section.x5'), function (x) {
+      if (!x.offsetParent || !x._read || !x._read.length) return; var hx = x.querySelector('h3, h4');
+      B.push({ t: 'h', text: RN[no++] + '. ' + (hx ? hx.textContent.trim() : '정책 해설') });
+      x._read.forEach(function (t) { B.push({ t: 'b', text: '○ ' + gae(String(t).replace(/\*\*/g, '')) }); });
+    });
     (o.lead || []).forEach(function (sec, i) {
       if (!sec || !sec.lines || !sec.lines.length) return;
       B.push({ t: 'h', text: RN[no++] + '. ' + sec.h });
@@ -6330,15 +6357,28 @@
       if (tb.src) B.push({ t: 'r', text: '자료: ' + tb.src });
     });
     var vis = function (c) { return Array.prototype.some.call(c.querySelectorAll('.chart svg, .map-box svg'), function (sv) { var bx = sv.getBoundingClientRect(); return bx.width > 80 && bx.height > 40; }); }; // 보이는 그림만(「데이터 고르기」로 표를 고른 카드는 표로)
-    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { return c.offsetParent && (vis(c) || c._tbl); });
+    // 그림도 표 자료(_tbl)도 없이 화면 표만 있는 카드(정책 지도·목록 등): 보이는 첫 표를 그대로 옮긴다(긴 표는 앞 40줄)
+    var domTbl = function (c) {
+      var t = Array.prototype.filter.call(c.querySelectorAll('table'), function (x) { return x.offsetParent && x.rows.length > 1; })[0]; if (!t) return null;
+      var cell = function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); };
+      var hr = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1] : t.rows[0], head = Array.prototype.map.call(hr.cells, cell);
+      if (head.length < 2 || head.length > 10) return null;
+      var body = Array.prototype.filter.call(t.rows, function (r) { return r !== hr && !(t.tHead && t.tHead.contains(r)) && r.cells.length === head.length && r.offsetParent !== null; });
+      var N = 40, rows = body.slice(0, N).map(function (r) { return Array.prototype.map.call(r.cells, cell); }); if (!rows.length) return null;
+      var widths = head.map(function (hd, i) { var m = hd.length; rows.slice(0, 20).forEach(function (r) { m = Math.max(m, Math.min(24, (r[i] || '').length)); }); return Math.max(2, m); });
+      return { head: head, rows: rows, widths: widths, more: body.length - rows.length };
+    };
+    var cards = Array.prototype.slice.call((o.root || document).querySelectorAll('.chart-card')).filter(function (c) { if (!c.offsetParent) return false; if (vis(c) || c._tbl) return true; c._dtbl = domTbl(c); return !!c._dtbl; });
     if (cards.length) {
       B.push({ t: 'h', text: RN[no++] + '. ' + (o.figH || '그래프와 해설') });
       cards.forEach(function (c) {
         var m = c._rep || repFallback(c), h = c.querySelector('h4');
         if (vis(c)) { B.push({ t: 'fig', card: c, title: h ? h.textContent : '', src: m.src, note: m.note, read: c._read }); return; }
         // 그래프 그림이 없는 카드(막대를 글상자로 그린 것): 표 + 해설
+        var tb = c._tbl || c._dtbl;
         B.push({ t: 'h', text: '□ ' + (h ? h.textContent : '') });
-        B.push({ t: 'table', head: c._tbl.head, widths: c._tbl.widths, rows: c._tbl.rows });
+        B.push({ t: 'table', head: tb.head, widths: tb.widths, rows: tb.rows });
+        if (tb.more > 0) B.push({ t: 'r', text: '※ 화면 표 ' + (tb.rows.length + tb.more) + '줄 가운데 앞 ' + tb.rows.length + '줄만 담았습니다. 전체는 화면에서 보거나 내려받을 수 있습니다.' });
         if (m.src) B.push({ t: 'r', text: '자료: ' + m.src });
         (c._read || []).forEach(function (x) { B.push({ t: 'b', text: '○ ' + x }); });
       });

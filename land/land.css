@@ -826,3 +826,20 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
 }
 .rtbox.cmp { padding: 8px 10px 7px; } .rtbox.cmp .rt-h b { font-size: 0.8rem; } .rtbox.cmp .rt-d { margin: 0 0 4px; } .rtbox.cmp .rt-go .btn { padding: 6px 10px; } .rtbox.cmp .src { margin-top: 5px; }
 @media (max-width: 760px) { .rtpin { max-width: 150px; } }
+
+/* ── 휴대폰 사용성(2026.12): 오른쪽 도구 글씨·위쪽 고르기 칸을 손가락으로 누르기 쉽게, 작은 글씨 키움 ── */
+@media (max-width: 760px) {
+  .ld-ctl button { width: 54px; padding: 6px 1px 5px; font-size: 0.68rem; letter-spacing: -0.05em; }
+  .ld-ctl button svg { width: 18px; height: 18px; }
+  .ld-kinds button { padding: 7px 12px; }
+  .ld-reg select { padding-top: 7px; padding-bottom: 7px; font-size: 0.86rem; }
+  #r-sd { width: 94px; } #r-sg { width: 120px; }
+  .ld-go { padding: 7px 14px; font-size: 0.86rem; }
+  .ld-links a { padding: 7px 12px; }
+  .ld-setbtn { padding: 7px 10px; }
+  .ld-legend .lg-g { font-size: 0.76rem; }
+  .ls .age { font-size: 0.75rem; }
+  .aut { font-size: 0.75rem; line-height: 18px; }
+  .kpi small, .sec > h3 small, .dl dd small { font-size: 0.76rem; }
+  .ld-crumb { font-size: 0.82rem; }
+}

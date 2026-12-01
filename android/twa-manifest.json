@@ -2,7 +2,7 @@
   "packageId": "kr.gbstatistics.app",
   "host": "gbstatistics.kr",
   "name": "박종혁의 지역산업·공간정보 스마트 분석",
-  "launcherName": "지역산업통계",
+  "launcherName": "지역산업·공간정보",
   "display": "standalone",
   "themeColor": "#1D5674",
   "themeColorDark": "#0E141A",
@@ -20,25 +20,25 @@
     "path": "./upload-key.p12",
     "alias": "upload"
   },
-  "appVersionName": "1.0.1",
-  "appVersionCode": 2,
+  "appVersionName": "1.0.2",
+  "appVersionCode": 3,
   "shortcuts": [
     {
       "name": "지역통계 분석",
-      "shortName": "전국",
+      "shortName": "지역통계",
       "url": "https://gbstatistics.kr/#analysis/00",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"
     },
     {
-      "name": "경상북도 분석",
-      "shortName": "경북",
-      "url": "https://gbstatistics.kr/#analysis/37",
+      "name": "경제지표·동향",
+      "shortName": "경제지표",
+      "url": "https://gbstatistics.kr/#econ",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"
     },
     {
-      "name": "대구광역시 분석",
-      "shortName": "대구",
-      "url": "https://gbstatistics.kr/#analysis/22",
+      "name": "부동산 지도",
+      "shortName": "부동산 지도",
+      "url": "https://gbstatistics.kr/land/",
       "chosenIconUrl": "https://gbstatistics.kr/icons/icon-192.png"
     },
     {
@@ -68,5 +68,5 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "1.0.1"
+  "appVersion": "1.0.2"
 }
