@@ -8,7 +8,7 @@
   var V = window.GBV;
   if (!V) return;
   var Q = window.GBQ, el = V.el, S = V.S, T = V.T, tw = V.tw;
-  var VER = '20261202d2';
+  var VER = '20261202d3';
   var MAXS = 5, UO = 'MQHY', PER = { M: 12, Q: 4, H: 2, Y: 1 }, UN = { M: '월', Q: '분기', H: '반기', Y: '연' };
   var C = null, cLoading = null, BY = {}, FILE = {}, KSN = null;
   var root = null, B = {}, LAST = null, drawSeq = 0;

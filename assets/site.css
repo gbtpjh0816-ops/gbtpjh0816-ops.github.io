@@ -2971,3 +2971,9 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .tm-cfg-d .gp-list { margin-top: 8px; max-height: 260px; overflow-y: auto; }
 @media (max-width: 640px) { .tm-cfg-go { flex: 1 1 100%; } .ks-add label { flex: 1 1 40%; } }
 @media (max-width: 640px) { .km-bk .gp-list { max-height: 230px; overflow-y: auto; } .ks-mode .rx-seg button { white-space: normal; } }
+/* ※ 표시(미공표·비공개·추정·공표 시작 해): 누르면 설명 창. ※ 글자는 CSS로만 그려 복사·보고서 글자에 섞이지 않게 */
+.xm { display: inline-flex; align-items: center; justify-content: center; vertical-align: super; margin-left: 2px; min-width: 18px; min-height: 18px; padding: 0 2px; border: 0; border-radius: 4px; background: none; color: var(--accent); font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.xm::before { content: '※'; }
+.xm:hover { background: var(--accent-soft); }
+.xm:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media print { .xm { color: inherit; } }

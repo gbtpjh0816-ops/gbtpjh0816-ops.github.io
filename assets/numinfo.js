@@ -282,8 +282,66 @@
       t.setAttribute('aria-label', p.lab + ' ' + p.v + (p.u ? ' ' + p.u : '') + ': 누르면 뜻·계산식·출처·기준 시점');
     });
   }
+  /* ── ※ 표시: 공표되지 않았거나(미공표)·가려졌거나(비공개 X)·추정했거나·늦게 공표된 값 옆에 ※, 누르면 까닭·이 사이트의 처리·원자료에서 확인하는 법 ──
+     표 칸(td)과 핵심 숫자 칸 설명(.stat .d)의 글자를 보고 붙인다. ※ 글자는 CSS로 그려 복사·CSV·보고서 글자에는 섞이지 않는다 */
+  var TBL = { DT_1K52F01: ['국가데이터처', '전국사업체조사', '101'], DT_1FS1101: ['국가데이터처', '광업·제조업조사', '101'], DT_118N_SAUPM78: ['고용노동부', '사업체노동실태현황', '118'], DT_H10005: ['경상북도', '경상북도 사업체조사', ''] };
+  var XN = {
+    x: { t: '비공개(X)', m: '사업체 수가 적어 개별 사업체의 정보가 드러날 수 있어, 작성기관이 값을 공표하지 않은 칸입니다. 통계표에는 X로 나옵니다.',
+      h: '0으로 바꾸지 않고 비워 둡니다. 여러 업종을 더할 때는 그 업종을 빼고 더한 뒤 몇 개를 뺐는지 함께 적습니다. 그래서 합계는 실제보다 작을 수 있습니다.' },
+    np: { t: '미공표', m: '작성기관이 이 지역 단위나 이 분류 단계로는 값을 공표하지 않습니다. 예를 들어 시군구의 세세분류나, 전국·시도의 2022년 이전 소분류 이하가 그렇습니다.',
+      h: '칸을 비워 둡니다. ‘여러 업종 골라 보기’에서 보완 추정을 켜면, 그 업종은 공표된 상위 업종 값 × 같은 업종 구성비로 합계에만 추정해 넣고 ‘추정 포함’이라고 적습니다.' },
+    est: { t: '추정 포함', m: '공표되지 않은 단계·해의 값을 계산해 넣은 값이 들어 있습니다(공표값이 아님).',
+      h: '그 해에 공표된 가장 가까운 상위 업종 값에 같은 업종 구성비(전국사업체조사 종사자 기준)를 곱했습니다. 구성비는 시군구면 소속 시도, 그 밖에는 그 지역 자신의 값이며, 그 해 값이 없으면 가장 가까운 해의 값을 씁니다. 「분석 조건」에서 보완 추정을 끄면 공표값만 씁니다.',
+      f: '추정값 = 상위 업종의 공표값 × (그 업종 종사자 ÷ 상위 업종 종사자)  ※ 구성비는 가장 가까운 해' },
+    late: { t: '공표 시작 해', m: '소분류 이하 업종은 국가통계포털에 2023년부터 공표된 경우가 많습니다.',
+      h: '고른 시작 해에 값이 없으면, 값이 있는 첫해부터 증가율을 계산하고 그 해를 함께 적습니다. 대분류·중분류는 고른 시작 해부터 계산합니다.' }
+  };
+  function xcontext(e) { // 가까운 카드·화면의 출처 줄에서 통계표 번호
+    var c = e.closest('.chart-card') || e.closest('.view'), t = '', m;
+    if (c) Array.prototype.forEach.call(c.querySelectorAll('.src, .rmeta, .sub'), function (q) { if (!m) { t = q.textContent || ''; m = /DT_[0-9A-Z_]+?(?=[)\s,·」]|$)/.exec(t); } });
+    if (!m && c) { t = c.textContent || ''; m = /(DT_1K52F01|DT_1FS1101|DT_118N_SAUPM78|DT_H10005)/.exec(t); }
+    if (!m) { var v = e.closest('.view'); t = v ? v.textContent : ''; m = /(DT_1K52F01|DT_1FS1101|DT_118N_SAUPM78|DT_H10005)/.exec(t); }
+    var id = m ? m[0].replace(/_R$/, '') : ''; return { id: id, tb: TBL[id] || null };
+  }
+  function xopen(btn) {
+    var k = btn.getAttribute('data-xm'), N = XN[k]; if (!N) return;
+    if (!box) build();
+    last = btn; box.textContent = '';
+    var hd = el('header', 'ni-h'); hd.appendChild(el('p', 'ni-k', '※ 표시 설명'));
+    var h = el('h3', null, N.t); h.id = 'ni-t'; hd.appendChild(h);
+    var x0 = el('button', 'ni-x'); x0.type = 'button'; x0.setAttribute('aria-label', '닫기'); x0.textContent = '×'; x0.addEventListener('click', close); hd.appendChild(x0);
+    box.appendChild(hd);
+    var cx = xcontext(btn), dl = el('dl', 'ni-dl');
+    row(dl, '뜻', N.m); row(dl, '이 사이트에서', N.h); if (N.f) row(dl, '계산식', N.f, 'ni-f');
+    if (cx.tb) row(dl, '원자료에서 확인', cx.tb[0] + ' 「' + cx.tb[1] + '」, 국가통계포털(kosis.kr) 통계표 ' + cx.id + '\n국가통계포털에서 통계표 번호 ' + cx.id + '를 찾아 행정구역·산업 항목에서 같은 지역·업종·연도를 고르면 ' + (k === 'x' ? 'X로 표시된 칸을' : k === 'np' ? '그 단계·지역이 항목에 없는 것을' : k === 'late' ? '첫 공표 해를' : '추정에 쓴 상위 업종과 구성비의 공표값을') + ' 확인할 수 있습니다.');
+    else row(dl, '원자료에서 확인', '그래프·표 아래 ‘자료’ 줄에 적힌 기관·통계표에서 같은 지역·업종·연도를 확인할 수 있습니다.');
+    box.appendChild(dl);
+    box.appendChild(el('p', 'ni-foot', '※가 붙은 값은 위 방법으로 처리했습니다. 같은 카드의 ‘자료’ 줄에 기관·통계표 번호·기준 해가 적혀 있습니다.'));
+    back.hidden = false; box.hidden = false; document.documentElement.classList.add('ni-open');
+    box.scrollTop = 0; x0.focus({ preventScroll: true });
+  }
+  function xbtn(k) {
+    var b = el('button', 'xm'); b.type = 'button'; b.setAttribute('data-xm', k); b.setAttribute('aria-label', XN[k].t + ' 설명 보기'); b.title = XN[k].t + ': 누르면 설명';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); xopen(b); });
+    return b;
+  }
+  function xscan() {
+    var root = document.getElementById('analysis') || document.body;
+    Array.prototype.forEach.call(root.querySelectorAll('td:not([data-xs]), .stat > .d:not([data-xs])'), function (c) {
+      c.setAttribute('data-xs', '1');
+      var t = (c.textContent || '').trim(), ks = [];
+      if (/^(비공개|비공개\(X\))$/.test(t)) ks.push('x');
+      else if (t === '미공표') ks.push('np');
+      else {
+        if (/비공개 [0-9,]+개( 업종)? (제외|포함)/.test(t)) ks.push('x');
+        if (/추정 [0-9,]+개 포함|값에 추정/.test(t)) ks.push('est');
+        if (/\(\d{4}~\)$/.test(t)) ks.push('late');
+      }
+      ks.forEach(function (k) { c.appendChild(xbtn(k)); });
+    });
+  }
   var due = 0;
-  function soon() { if (due) return; due = requestAnimationFrame(function () { due = 0; scan(); }); }
+  function soon() { if (due) return; due = requestAnimationFrame(function () { due = 0; scan(); xscan(); }); }
 
   /* ── 상세 창 ── */
   var box = null, back = null, last = null;
@@ -360,7 +418,7 @@
   });
   window.addEventListener('hashchange', close);
   function start() {
-    scan();
+    scan(); xscan();
     if (window.MutationObserver) new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

@@ -4516,7 +4516,7 @@
           return [kcode(o.c), o.name, o.lvn, o.st ? o.st : o.n1, o.st ? o.st : o.e1, o.gsh == null ? null : +o.gsh.toFixed(3), o.sh == null ? null : +o.sh.toFixed(3), o.lq == null ? null : +o.lq.toFixed(3), o.cg == null ? null : +o.cg.toFixed(3), o.ncg == null ? null : +o.ncg.toFixed(3), o.up ? '상위 ' + kcode(o.up) + '에 포함' : ''];
         }));
       });
-      src(pf, '자료: ' + D.org + ' 「' + D.name + '」 ' + Y1 + '년. 합계는 고른 업종의 공표값을 더한 값' + (kst.gest !== false ? '(공표되지 않은 단계·해는 상위 업종 × 구성비로 추정)' : '') + '. 입지계수 기준: ' + refName + ' 같은 묶음 비중.');
+      src(pf, '자료: ' + ksrc + ' ' + Y1 + '년. 합계는 고른 업종의 공표값을 더한 값' + (kst.gest !== false ? '(공표되지 않은 단계·해는 상위 업종 × 구성비로 추정)' : '') + '. 입지계수 기준: ' + refName + ' 같은 묶음 비중.');
       // 연도별 추이
       XV = null;
       var tc = card(grid, 'ks-mtrend', '연도별 추이: ' + GN, Rn + (isRef ? '' : '과 ' + refName) + ' · 종사자 지수(첫해 = 100) · ' + ys[i0] + '~' + Y1 + '년 · ' + D.name, true);
