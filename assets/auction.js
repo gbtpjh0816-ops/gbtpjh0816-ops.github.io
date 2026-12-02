@@ -6,7 +6,7 @@
   var V = window.GBV;
   if (!V) return;
   var el = V.el;
-  var VER = '20261202e1';
+  var VER = '20261202e2';
   var A = null, IT = null, WN = null, AP = null, loading = null, K = null;
   var st = { sd: '경북', m: 'ra', sgg: '', q: '', qw: '', more: 100, moreW: 100, usgY: null, ld: 'm' };
   var SDN = { '서울': '서울특별시', '부산': '부산광역시', '대구': '대구광역시', '인천': '인천광역시', '광주': '광주광역시', '대전': '대전광역시', '울산': '울산광역시', '세종': '세종특별자치시',

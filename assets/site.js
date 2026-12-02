@@ -802,6 +802,15 @@
           (bad ? '다른 칸 ' + fmt(bad) + '개 — 관리자에게 알림이 갔습니다.' : '모두 같습니다(비공개 칸 처리 포함).');
         var after = $('#src-fresh') || pv; after.parentNode.insertBefore(p3, after.nextSibling);
       }).catch(function () {});
+      // 조합 계산 검증 결과(tools/check/combo_check.py, 매일 아침): 화면 계산 엔진 ↔ 지역 자료를 따로 읽어 다시 계산한 값
+      fetch('data/check/combo.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+        var pv = $('#src-verify'); if (!pv || !c || !c.combos) return;
+        var p4 = $('#src-combo') || el('p', 'src-note'); p4.id = 'src-combo';
+        var bad = (c.fail || 0) + (c.cmp_fail || 0);
+        p4.textContent = '계산 검증(매일 아침): 마지막 검증 ' + String(c.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 지역·업종 묶음·기간·통계를 조합한 ' + fmt(c.computed || c.combos) + '건과 비교 지역 ' + fmt(c.cmp) + '건을 별도 프로그램으로 다시 계산해 화면 계산과 맞춰 본 결과 ' +
+          (bad ? '다른 값 ' + fmt(bad) + '건 — 관리자에게 알림이 갔습니다.' : '모두 같습니다.');
+        var after = $('#src-raw') || $('#src-fresh') || pv; after.parentNode.insertBefore(p4, after.nextSibling);
+      }).catch(function () {});
       var cy = $('#src-cycle tbody');
       if (cy && m.updates) {
         cy.textContent = '';
