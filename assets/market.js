@@ -10,7 +10,7 @@
   if (!V) return;
   var S = V.S, T = V.T, tw = V.tw, el = V.el, $ = V.$;
   var Q = window.GBQ;
-  var VER = '20261202e2';
+  var VER = '20261202e3';
   var DS = null, DL = null, SK = null, pD = null, pL = null, pS = null, HC = {};
   var st = { p: '1y', a: null, b: null, sp: '1y', sa: null, sb: null, cmp: 'px', q: '', m: '', sd: '', sgg: '', ind: '', ind2: '', kd: '', cap: '', mv: '', vl: '', ry: '', rg: '', o: 'cap', od: '', vw: 'base', pg: '50', n: 50, ima: [], ilog: false, sma: [], slog: false, cmpL: [] };
   var SRC_BOK = '한국은행 경제통계시스템(ECOS)';
