@@ -36,10 +36,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261202d3">
-<link rel="stylesheet" href="assets/explorer.css?v=20261202d3">
-<script src="assets/theme.js?v=20261202d3"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261202d3"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261202e1">
+<link rel="stylesheet" href="assets/explorer.css?v=20261202e1">
+<script src="assets/theme.js?v=20261202e1"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261202e1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -299,12 +299,12 @@
         <div class="sf-text">
           <p class="sf-badge"><svg aria-hidden="true"><use href="#i-spark"/></svg>대표 기능</p>
           <h2 id="sf-title">스마트 분석</h2>
-          <p class="sf-lead">지역·업종·기간·경제지표를 차례로 고르면, 국가 공식 통계를 정해진 계산식으로 정리한 보고서 문장과 근거 수치가 바로 나옵니다. 그래프와 계산식 표가 들어간 한글 파일로 저장해 업무 보고서에 그대로 씁니다.</p>
+          <p class="sf-lead">지역·업종·기간·경제지표를 차례로 고르면, 국가 공식 통계를 정해진 계산식으로 정리한 보고서 문장과 근거 수치가 바로 나옵니다. 표지·요약·본문·부록(근거와 검증)을 갖춘 한글 파일과 의사결정자용 두 쪽 요약(PDF)으로 저장해 업무 보고서에 그대로 씁니다.</p>
           <ol class="sf-steps" aria-label="스마트 분석 순서">
             <li><b>1</b>지역</li><li><b>2</b>업종</li><li><b>3</b>기간</li><li><b>4</b>경제지표</li><li><b>5</b>보고서</li>
           </ol>
           <ul class="sf-out" aria-label="결과물">
-            <li>한글 보고서(.hwpx)</li><li>엑셀(.xlsx)</li><li>문장 복사</li><li>최대 4개 지역 비교</li>
+            <li>한글 보고서(.hwpx)</li><li>의사결정자용 요약(PDF)</li><li>엑셀(.xlsx)</li><li>문장 복사</li><li>최대 4개 지역 비교</li>
           </ul>
           <div class="actions">
             <a class="btn smart" href="#analysis/smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석 시작</a>
@@ -313,13 +313,14 @@
         </div>
         <div class="sf-doc" aria-hidden="true">
           <p class="sf-doc-k">한글 보고서 구성</p>
-          <p class="sf-doc-h">Ⅰ. 분석 요약</p>
-          <ul class="sf-doc-l"><li>□ 규모와 위상</li><li>□ 추이</li><li>□ 특화도와 성장성</li><li>□ 증감 요인(변이할당분석)</li><li>□ 생산성</li><li>□ 세부 업종 구성</li><li>□ 지역 분포</li><li>□ 수출</li></ul>
-          <p class="sf-doc-h">Ⅱ. 문장에 쓴 수치와 계산식</p>
+          <p class="sf-doc-h">표지 · 분석 조건(지역·업종 코드·기간·통계표 번호)</p>
+          <p class="sf-doc-h">요약 · 한 문장 결론과 [표 1] 핵심 지표</p>
           <div class="sf-doc-t"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <p class="sf-doc-h">Ⅲ. 그래프</p>
+          <p class="sf-doc-h">1~8. 본문과 [그림]</p>
+          <ul class="sf-doc-l"><li>규모와 위상</li><li>추이</li><li>특화도와 성장성</li><li>증감 요인(변이할당분석)</li><li>생산성</li><li>세부 업종 구성</li><li>지역 분포</li><li>수출</li></ul>
           <div class="sf-doc-g"><i style="height:78%"></i><i style="height:54%"></i><i style="height:92%"></i><i style="height:40%"></i><i style="height:66%"></i><i style="height:30%"></i></div>
-          <p class="sf-doc-f">모든 그래프에 주·자료 표기</p>
+          <p class="sf-doc-h">부록 · 근거 수치, 계산 방법, 수치 검증</p>
+          <p class="sf-doc-f">모든 표·그림에 번호, 단위·주·자료 표기</p>
         </div>
       </div>
     </div>
@@ -854,7 +855,7 @@
       </div>
       <div class="man-grid">
         <div class="man-card">
-          <a class="man-cover" href="manual/gbstatistics-manual.pdf" target="_blank" rel="noopener" aria-label="사용 매뉴얼 PDF 열기"><img src="manual/cover.webp?v=9" width="600" height="850" alt="사용 매뉴얼 표지" loading="lazy"></a>
+          <a class="man-cover" href="manual/gbstatistics-manual.pdf" target="_blank" rel="noopener" aria-label="사용 매뉴얼 PDF 열기"><img src="manual/cover.webp?v=10" width="600" height="850" alt="사용 매뉴얼 표지" loading="lazy"></a>
           <div class="man-info">
             <p class="man-kicker">PDF · A4</p>
             <h3>「박종혁의 지역산업·공간정보 스마트 분석」<br>사용 매뉴얼</h3>
@@ -1034,7 +1035,7 @@
 <li><b>업종</b> — ‘자주 찾는 업종’ 단추를 누르거나 대분류부터 세세분류까지 다섯 칸을 차례로 고릅니다. 이름이나 코드로 찾을 수도 있습니다. ‘업종코드표에서 고르기’를 누르면 한국표준산업분류 코드 순서로 펼쳐 보며 고를 수 있고, 업종마다 전국과 고른 지역의 종사자 수가 함께 나옵니다. 코드를 여러 개 고르면 합산해 한 업종(묶음)으로 분석합니다. 예를 들어 첨단모빌리티처럼 사업마다 범위가 다른 융합 업종을 세세분류 코드로 직접 정의하고 이름을 붙여 규모·추이·입지계수·변이할당·구성 업종을 한 번에 봅니다. 상위 코드와 그 안의 하위 코드를 함께 고르면 이중으로 더하지 않도록 하위 코드는 뺍니다. 지역에서 비공개인 구성 업종은 합계에서 빠지며 보고서에 그 업종을 적습니다. 시군구(소분류 이하 미공표)와 2020~2022년(소분류 이하 미공표)처럼 구성 업종이 공표되지 않은 범위는 ‘보완 추정’으로 그 해 공표된 상위 업종 값에 같은 업종 구성비(전국사업체조사, 시군구는 소속 시도)를 곱해 채우므로 모든 지역·기간에서 묶음을 볼 수 있습니다. 추정한 해와 방법은 보고서에 적히고, 끄면 공표값만 씁니다.</li>
 <li><b>기간</b> — 시작 연도와 끝 연도를 고릅니다. 통계마다 공표 연도가 달라 자료가 없는 해를 고르면 가능한 해로 맞추고, 보고서 첫머리에 그 사실을 적습니다. 거꾸로 된 기간이나 자료가 전혀 없는 기간은 계산하지 않습니다.</li>
 <li><b>경제지표</b> — 규모·비중·순위, 증감·연평균 증가율, 입지계수·업종 유형, 변이할당, 생산성, 세부 업종 구성, 지역 안 분포, 수출 가운데 넣을 항목과 문체(개조식·서술형)를 고릅니다.</li>
-<li><b>보고서</b> — ‘한글 파일로 저장(.hwpx)’, ‘엑셀로 저장(.xlsx)’, ‘문장 모두 복사’로 가져갑니다. 한글 파일에는 그래프와 ‘문장에 쓴 수치와 계산식’ 표가 함께 들어갑니다.</li></ol>
+<li><b>보고서</b> — ‘한글 파일로 저장(.hwpx)’, ‘의사결정자용 요약(PDF)’, ‘엑셀로 저장(.xlsx)’, ‘문장 모두 복사’로 가져갑니다. 한글 파일은 표지(분석 조건 표), 요약(한 문장 결론과 [표 1] 핵심 지표), 번호를 붙인 본문과 그림, 부록(근거 수치·계산 방법·수치 검증) 순서입니다. 의사결정자용 요약은 A4 두 쪽으로, 첫 쪽에 결론·핵심 숫자 4개·그림 2개를, 둘째 쪽에 근거 표·계산 방법·검증 결과를 담습니다.</li></ol>
 <p class="g-tip">검색창에 ‘구미 반도체’, ‘구미 창원 평택 비교’, ‘경북 자동차부품 2020~2024’처럼 적어도 됩니다. 지역이나 업종을 알아보지 못하면 보고서를 만들지 않고 다시 고르도록 안내합니다.</p></div>
             <figure class="g-fig"><img src="guide/wizard.webp?v=4" width="1048" height="1040" alt="스마트 분석의 지역·업종·기간·경제지표·보고서 다섯 단계" loading="lazy"><figcaption>스마트 분석 다섯 단계</figcaption></figure><figure class="g-fig"><img src="guide/report.webp?v=4" width="1006" height="833" alt="스마트 분석이 만든 보고서 문장" loading="lazy"><figcaption>‘구미 자동차’ 보고서의 앞부분</figcaption></figure><figure class="g-fig"><img src="guide/smart-group.webp?v=4" width="1048" height="1100" alt="업종코드표에서 세세분류 다섯 개를 골라 만든 묶음 첨단모빌리티와 합계, 보완 추정 선택" loading="lazy"><figcaption>업종코드표에서 세세분류 5개를 골라 만든 묶음 ‘첨단모빌리티’</figcaption></figure>
           </div>
@@ -1165,7 +1166,7 @@
 <li><b>이 화면을 보고서로 저장</b> — 경제지표·동향, 산업테마, 인구·지역소멸, 산학연, 부동산 경기지표, 실거래·공매·분양 공고, 세금 계산기, 데이터 탐색기 등 모든 분석 화면 맨 아래에 있습니다. 화면의 그래프와 해설, 표가 고른 지역·기간·데이터 고르기 그대로 한글 파일 하나에 담기며, 휴대폰에서도 같은 단추로 받습니다.</li>
 <li><b>스마트 분석으로 보고서 만들기</b> — 같은 지역·업종·기간으로 스마트 분석이 열립니다.</li>
 <li><b>CSV 내려받기</b> — 표 아래 단추로 표를 엑셀에서 열 수 있는 파일로 받습니다.</li>
-<li><b>한글 보고서의 짜임</b> — 분석 요약(개조식), 문장에 쓴 수치와 계산식, 그래프 순서이고, 끝에 화면 숫자 칸의 ‘숫자 근거’ 표(항목·값·계산식·출처와 기준 시점)가 붙습니다. 그래프마다 아래에 ‘주:’(계산식)와 ‘자료: 기관 「통계명」 기준연도’가 한 줄씩 붙고, 한 쪽에 그래프 두 개씩 놓입니다.</li>
+<li><b>한글 보고서의 짜임</b> — 표지(분석 조건 표), 분석 요약(한 문장 결론과 개조식 요약), 본문 수치의 근거와 계산식, 그래프 순서이고, 끝에 화면 숫자 칸의 ‘숫자 근거’ 표(항목·값·계산식·출처와 기준 시점)와 수치 검증 결과가 붙습니다. 표와 그림에는 [표 n]·[그림 n] 번호를 달고, 그래프마다 아래에 ‘주:’(계산식)와 ‘자료: 기관 「통계명」 기준연도’가 한 줄씩 붙으며, 한 쪽에 그래프 두 개씩 놓입니다.</li>
 <li><b>20년 추이</b> — ‘20년 추이’ 카드는 고른 업종(대분류·중분류)을 2004~2024년으로 보여 줍니다. 조사 방식이나 산업분류가 바뀐 해는 점선으로 표시하고, 옛 기준(회색)과 지금 기준(색)을 하나로 잇지 않고 나란히 그립니다.</li>
 <li><b>원자료 내려받기</b> — <a href="#sources">자료 출처</a> 아래쪽에서 이 사이트가 쓰는 원자료를 찾습니다. 자료마다 ‘이 자료는’ 설명이 붙어 있고, <b>정리된 엑셀</b>(설명·표·그래프 시트, 값은 원본 그대로)이나 <b>CSV 원본</b>으로 받거나, 전체를 ZIP 한 개로 받습니다.</li>
 <li>그래프와 표마다 아래에 <b>‘자료:’ 줄</b>로 기관, 통계 이름, 기준 연도가 적혀 있고, <a href="#sources">자료 출처</a>에서 통계별 조사 범위와 자동 갱신 현황을 봅니다.</li></ul></div>
@@ -1394,23 +1395,23 @@
   </section>
 </div>
 
-<script src="assets/insight.js?v=20261202d3" defer></script>
-<script src="assets/share.js?v=20261202d3" defer></script>
-<script src="assets/site.js?v=20261202d3" defer></script>
-<script src="assets/numinfo.js?v=20261202d3" defer></script>
-<script src="assets/finder.js?v=20261202d3" defer></script>
-<script src="assets/calcs.js?v=20261202d3" defer></script>
-<script src="assets/explain5g.js?v=20261202d3" defer></script>
-<script src="assets/explore.js?v=20261202d3" defer></script>
-<script src="assets/indicators.js?v=20261202d3" defer></script>
-<script src="assets/market.js?v=20261202d3" defer></script>
-<script src="assets/econ.js?v=20261202d3" defer></script>
-<script src="assets/realty.js?v=20261202d3" defer></script>
-<script src="assets/sanhak.js?v=20261202d3" defer></script>
-<script src="assets/taxcalc.js?v=20261202d3" defer></script>
-<script src="assets/auction.js?v=20261202d3" defer></script>
-<script src="assets/bunyang.js?v=20261202d3" defer></script>
-<script src="assets/rmarket.js?v=20261202d3" defer></script>
-<script src="assets/explorer.js?v=20261202d3" defer></script>
+<script src="assets/insight.js?v=20261202e1" defer></script>
+<script src="assets/share.js?v=20261202e1" defer></script>
+<script src="assets/site.js?v=20261202e1" defer></script>
+<script src="assets/numinfo.js?v=20261202e1" defer></script>
+<script src="assets/finder.js?v=20261202e1" defer></script>
+<script src="assets/calcs.js?v=20261202e1" defer></script>
+<script src="assets/explain5g.js?v=20261202e1" defer></script>
+<script src="assets/explore.js?v=20261202e1" defer></script>
+<script src="assets/indicators.js?v=20261202e1" defer></script>
+<script src="assets/market.js?v=20261202e1" defer></script>
+<script src="assets/econ.js?v=20261202e1" defer></script>
+<script src="assets/realty.js?v=20261202e1" defer></script>
+<script src="assets/sanhak.js?v=20261202e1" defer></script>
+<script src="assets/taxcalc.js?v=20261202e1" defer></script>
+<script src="assets/auction.js?v=20261202e1" defer></script>
+<script src="assets/bunyang.js?v=20261202e1" defer></script>
+<script src="assets/rmarket.js?v=20261202e1" defer></script>
+<script src="assets/explorer.js?v=20261202e1" defer></script>
 </body>
 </html>
