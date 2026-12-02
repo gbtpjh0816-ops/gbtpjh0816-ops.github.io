@@ -1,8 +1,8 @@
 {
  "meta": {
   "title": "부동산 세금 계산기 법령 기준표",
-  "basis": "2026-11-30",
-  "checked": "2026-11-30",
+  "basis": "2026-12-02",
+  "checked": "2026-12-02",
   "scope": "기준일 현재 시행 중인 법령과 공포된 개정 법령을 반영. 국회 심의 중인 정부 개정안은 공포 후 반영.",
   "taxYear": 2026,
   "notice": "참고용 모의계산입니다. 실제 세액은 감면·특례·개별 사실관계에 따라 달라지므로 위택스·홈택스 또는 세무 전문가에게 확인하십시오."
@@ -78,7 +78,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제1호가목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -89,7 +89,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제1호나목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -100,7 +100,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -111,7 +111,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제3호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -122,7 +122,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제7호가목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -133,7 +133,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제11조제1항제7호나목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -151,7 +151,7 @@
    "unit": "tier",
    "law": "local",
    "article": "제11조제1항제8호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(산식은 여수시 「2026 알아두면 유익한 지방세 안내」로 대조)",
    "xref": "https://www.yeosu.go.kr/contents/7316/tax_2026.pdf"
   },
@@ -163,7 +163,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제6조제19호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(지방세법 제6조제19호: 1천분의 20)",
    "xref": "https://www.yeosu.go.kr/contents/7316/tax_2026.pdf"
   },
@@ -175,7 +175,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제13조의2제1항제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -186,7 +186,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제13조의2제1항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -197,7 +197,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제13조의2제1항제3호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -208,7 +208,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제13조의2제2항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -219,7 +219,7 @@
    "unit": "won",
    "law": "localD",
    "article": "제28조의6",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -233,7 +233,7 @@
    "unit": "won2",
    "law": "localD",
    "article": "제28조의2제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -249,7 +249,7 @@
    "unit": "temp2",
    "law": "localD",
    "article": "제28조의5제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(2026. 10. 1. 시행 개정문: 종전·신규 주택이 모두 조정대상지역이면 2년)"
   },
   {
@@ -260,7 +260,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제15조제1항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -274,7 +274,7 @@
    "unit": "edu",
    "law": "local",
    "article": "제151조제1항제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -285,7 +285,7 @@
    "unit": "rate",
    "law": "rural",
    "article": "제5조제1항제6호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(농어촌특별세법 제5조제1항 표 제6호, 2026. 5. 12. 시행본)"
   },
   {
@@ -296,7 +296,7 @@
    "unit": "flag",
    "law": "rural",
    "article": "제4조제9호·제11호(서민주택: 같은 법 시행령 제4조제5항)",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -307,7 +307,7 @@
    "unit": "rate",
    "law": "rural",
    "article": "제5조제1항제1호, 제4조제9호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(농어촌특별세법 제5조제1항 표 제1호, 2026. 5. 12. 시행본)"
   },
   {
@@ -327,7 +327,7 @@
    "law": "special",
    "article": "제36조의3(법률 제21309호로 개정, 2026. 1. 1. 시행)",
    "since": "2026-01-01",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(개정문)"
   },
   {
@@ -387,7 +387,7 @@
    "unit": "brackets",
    "law": "income",
    "article": "제55조제1항, 제104조제1항제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -405,7 +405,7 @@
    "unit": "short",
    "law": "income",
    "article": "제104조제1항제1호~제3호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -416,7 +416,7 @@
    "unit": "rate",
    "law": "income",
    "article": "제104조제1항제10호, 제95조제2항, 제103조제1항제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -427,7 +427,7 @@
    "unit": "ratep",
    "law": "income",
    "article": "제104조제1항제8호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -441,7 +441,7 @@
    "unit": "heavy",
    "law": "income",
    "article": "제104조제7항, 제95조제2항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -458,7 +458,7 @@
    "unit": "grace",
    "law": "incomeD",
    "article": "제167조의3제1항제12호의2, 제167조의10제1항제12호의2",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -474,7 +474,7 @@
    "unit": "ltd1",
    "law": "income",
    "article": "제95조제2항 표1",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -493,7 +493,7 @@
    "unit": "ltd2",
    "law": "income",
    "article": "제95조제2항 표2, 같은 법 시행령 제159조의4",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -504,7 +504,7 @@
    "unit": "won",
    "law": "income",
    "article": "제103조제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -515,7 +515,7 @@
    "unit": "won",
    "law": "incomeD",
    "article": "제156조제1항, 제160조제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(안분 산식은 재정경제부 「2026 세법개정안」 설명 예시와 대조)",
    "xref": "https://mofe.go.kr/2026/taxlaw.do"
   },
@@ -530,7 +530,7 @@
    "unit": "exempt",
    "law": "incomeD",
    "article": "제154조제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -546,7 +546,7 @@
    "law": "incomeD",
    "article": "제155조제1항",
    "since": "2026-10-01",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -557,7 +557,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제103조의3",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -571,7 +571,7 @@
    "unit": "fmv",
    "law": "localD",
    "article": "제109조제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -596,7 +596,7 @@
    "law": "localD",
    "article": "제109조제1항제2호 단서",
    "since": "2026-06-01",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -607,7 +607,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제110조제3항, 같은 법 시행령 제109조의2",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -643,7 +643,7 @@
    "unit": "brackets",
    "law": "local",
    "article": "제111조제1항제3호나목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -683,7 +683,7 @@
    "unit": "house1",
    "law": "local",
    "article": "제111조의2제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -698,7 +698,7 @@
    "unit": "bldg",
    "law": "local",
    "article": "제111조제1항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -728,7 +728,7 @@
    "unit": "brackets",
    "law": "local",
    "article": "제111조제1항제1호가목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -758,7 +758,7 @@
    "unit": "brackets",
    "law": "local",
    "article": "제111조제1항제1호나목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -773,7 +773,7 @@
    "unit": "split",
    "law": "local",
    "article": "제111조제1항제1호다목",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -784,7 +784,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제112조제1항·제2항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -795,7 +795,7 @@
    "unit": "rate",
    "law": "local",
    "article": "제151조제1항제6호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -843,7 +843,7 @@
    "unit": "brackets",
    "law": "local",
    "article": "제146조제3항·제4항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -854,7 +854,7 @@
    "unit": "times",
    "law": "local",
    "article": "제122조",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -869,7 +869,7 @@
    "unit": "deduct",
    "law": "cre",
    "article": "제8조제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -880,7 +880,7 @@
    "unit": "rate",
    "law": "creD",
    "article": "제2조의4제1항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -934,7 +934,7 @@
    "unit": "brackets",
    "law": "cre",
    "article": "제9조제1항제1호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -988,7 +988,7 @@
    "unit": "brackets",
    "law": "cre",
    "article": "제9조제1항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1002,7 +1002,7 @@
    "unit": "corp",
    "law": "cre",
    "article": "제9조제2항제3호, 제8조제1항, 제10조",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1026,7 +1026,7 @@
    "unit": "steps",
    "law": "cre",
    "article": "제9조제6항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1050,7 +1050,7 @@
    "unit": "steps",
    "law": "cre",
    "article": "제9조제8항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1061,7 +1061,7 @@
    "unit": "rate",
    "law": "cre",
    "article": "제9조제5항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1074,7 +1074,7 @@
    "unit": "formula",
    "law": "creD",
    "article": "제4조의3제1항(법 제9조제3항)",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(종합부동산세법 시행령 제4조의3제1항, 2026. 10. 1. 시행본). 같은 조 제5항이 부령에 맡긴 표준세율 적용방법은 현행 시행규칙(2026. 3. 20. 시행)에 별도 규정이 없어, 공제 대상 과세표준이 속하는 주택 재산세 최고세율 구간(1천분의 4)을 적용하고 공제액은 재산세 부과액을 넘지 않게 함. 1세대 1주택자의 재산세 공정시장가액비율(43~45%) 적용은 국세청 서면-2023-부동산-2107(2024. 6. 17.)에 따름",
    "xref": "https://www.olta.re.kr/explainInfo/authoInterpretationDetail.do?num=60085585"
   },
@@ -1086,7 +1086,7 @@
    "unit": "times",
    "law": "cre",
    "article": "제10조",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1097,7 +1097,7 @@
    "unit": "rate",
    "law": "rural",
    "article": "제5조제1항제8호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(농어촌특별세법 제5조제1항 표 제8호, 2026. 5. 12. 시행본)"
   },
   {
@@ -1139,7 +1139,7 @@
    "unit": "brk",
    "law": "broker",
    "article": "제20조제1항, 별표 1",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(공인중개사법 시행규칙 별표 1, 2026. 8. 28. 시행본 별표 파일)"
   },
   {
@@ -1181,7 +1181,7 @@
    "unit": "brk",
    "law": "broker",
    "article": "제20조제1항, 별표 1",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(공인중개사법 시행규칙 별표 1, 2026. 8. 28. 시행본 별표 파일)"
   },
   {
@@ -1196,7 +1196,7 @@
    "unit": "otl",
    "law": "broker",
    "article": "제20조제4항제1호, 별표 2",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문(공인중개사법 시행규칙 제20조제4항·별표 2, 2026. 8. 28. 시행본)"
   },
   {
@@ -1207,7 +1207,7 @@
    "unit": "rate",
    "law": "broker",
    "article": "제20조제4항제2호",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1222,7 +1222,7 @@
    "unit": "conv",
    "law": "broker",
    "article": "제20조제5항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   },
   {
@@ -1233,13 +1233,13 @@
    "unit": "ratio",
    "law": "broker",
    "article": "제20조제6항",
-   "checked": "2026-11-30",
+   "checked": "2026-12-02",
    "verified": "원문"
   }
  ],
  "adjusted": {
   "label": "조정대상지역(주택법 제63조의2제1항제1호, 국토교통부 지정)",
-  "checked": "2026-11-30",
+  "checked": "2026-12-02",
   "sources": [
    {
     "t": "국토교통부 「주택시장 안정화 대책」(2025. 10. 15. 발표, 2025. 10. 16. 효력)",
