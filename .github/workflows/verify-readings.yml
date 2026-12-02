@@ -69,6 +69,11 @@ jobs:
         id: raw
         if: always()
         run: python -u tools/check/raw_vs_site.py
+      # 여러 업종·지역·기간·통계 조합: 화면 계산 엔진 값과 지역 자료를 따로 읽어 다시 계산한 값을 조합 1만여 개·견줄 지역 1천여 개로 대조(날마다 다른 조합)
+      - name: 여러 업종·지역·기간 조합 전수 검증
+        id: combo
+        if: always()
+        run: python -u tools/check/combo_check.py --n 12000 --cmp 1200
       # 예비 사이트(Cloudflare Pages)는 stable 가지를 보여 준다: 검증을 통과한 판본만 stable 로 넘긴다.
       # 본 사이트에 문제가 생겨도 예비 사이트는 마지막으로 통과한 판본을 그대로 보여 준다.
       - name: 검증 통과 판본을 예비 사이트(stable)로 넘기기
@@ -131,3 +136,17 @@ jobs:
           PY
           n=$(gh issue list --state open --search "원자료 대조 실패 in:title" --json number -q '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/raw.md; else gh issue create --title "원자료 대조 실패" --body-file /tmp/raw.md; fi
+      - name: 조합 검증이 틀리면 이슈로 알림
+        if: failure() && steps.combo.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY' > /tmp/combo.md
+          import json
+          d = json.load(open("data/check/combo.json", encoding="utf-8"))
+          print("여러 업종·지역·기간 조합 검증(%s, 씨앗 %s)에서 화면 계산과 다시 계산한 값이 다른 조합이 나왔습니다. 조합 %d개 가운데 틀림 %d개, 견줄 지역 %d개 가운데 틀림 %d개. 예비 사이트로 넘기지 않았습니다.\n" % (d["checked_at"], d["seed"], d["combos"], d["fail"], d["cmp"], d["cmp_fail"]))
+          for e in d["examples"][:10]:
+              print("- %s\n  %s" % (json.dumps(e["q"], ensure_ascii=False), "; ".join(e["diff"][:3])))
+          PY
+          n=$(gh issue list --state open --search "조합 검증 실패 in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/combo.md; else gh issue create --title "조합 검증 실패" --body-file /tmp/combo.md; fi

@@ -52,7 +52,7 @@
   // 광업·제조업조사는 출하액·부가가치를 추정하지 않고, 한 업종이라도 비공개면 그 해는 비공개로 둔다.
   function grpInject(b, ds, id) {
     var def = function (k, val) { Object.defineProperty(b, k, { value: val, enumerable: false, configurable: true, writable: true }); };
-    def('__g', GRP.sig);
+    def('__g', GRP.sig); def('__gmiss', []); def('__gest', []); // 지난 묶음의 비공개·추정 목록이 남지 않게
     var cs = GRP.codes, ys = IDX.years[ds] || [], strict = ds === 'mmc';
     var any = cs.length > 0 && Object.keys(b).length > 0, first = Object.keys(b).filter(function (k) { return b[k] && b[k][0]; })[0];
     if (!any || !first) { if (b['@']) delete b['@']; b._kids['@'] = []; return; }
@@ -105,6 +105,7 @@
       Object.keys(base).forEach(function (id) {
         var d = {}; Object.keys(base[id]).forEach(function (k) { d[k] = base[id][k]; }); if (xf && xf[id]) Object.keys(xf[id]).forEach(function (k) { d[k] = xf[id][k]; });
         out[id] = d;
+        if (!d['0'] && d.T && /전체/.test((KSIC && KSIC.T) || '')) { d['0'] = d.T; delete d.T; } // 경상북도 사업체조사 총계 'T'는 대분류 T와 섞지 않는다
         var any = Object.keys(d).filter(function (k) { return d[k]; })[0]; if (!any) return;
         var n = d[any].length, li = ys.length - 1;
         var lvSer = function (len, y) { return Object.keys(d).some(function (k) { return k.length === len && k !== '0' && d[k] && d[k][n - 1] && d[k][n - 1][y] != null; }); };
@@ -181,7 +182,7 @@
     var b = f[ds];
     if (!b._kids) {
       // 경상북도 사업체조사는 전체산업 총계를 'T'로 싣는다(한국표준산업분류의 T 대분류가 아님). 총계 '0'으로 옮기고 업종 목록에서 뺀다
-      if (!b['0'] && b.T && /전체/.test((KSIC && KSIC.T) || '전체')) { Object.defineProperty(b, '0', { value: b.T, enumerable: false }); Object.defineProperty(b, 'T', { value: b.T, enumerable: false }); }
+      if (!b['0'] && b.T && /전체/.test((KSIC && KSIC.T) || '전체')) { Object.defineProperty(b, '0', { value: b.T, enumerable: false }); Object.defineProperty(b, 'T', { value: undefined, enumerable: false, configurable: true }); } // 총계는 '0'으로만(대분류 T(가구 내 고용활동)와 섞이지 않게)
       var kids = {};
       Object.keys(b).forEach(function (c) { if (c.charAt(0) === '_') return; var p = parentOf(c); if (p != null) (kids[p] = kids[p] || []).push(c); });
       Object.defineProperty(b, '_kids', { value: kids });
@@ -4056,14 +4057,40 @@
   var KMS = {}; // 여러 업종 고르기 칸의 펼침·찾기 상태
   function kSetGrp() { var cs = kst.gsel || []; grpSet(cs, kst.gname || (cs.length === 1 ? kname(cs[0], 'est') : ''), kst.gest !== false); }
   function kGrpLab() { var n = kst.gsel.length; return n ? (kst.gname ? '‘' + kst.gname + '’ ' : '') + '업종 ' + n + '개' + (n > 1 ? ' 합산' : '') : '업종 미선택'; }
+  /* 계산 엔진: 지역·통계·업종(여러 개, 대~세세분류 어느 단계든)·기간 → 합계(묶음 '@')·사업체·지역 안 비중·입지계수·연평균 증가율·지역할당효과,
+     업종별 값과 ※(비공개 제외·보완 추정·미공표). 묶음 구성(GRP)은 부르는 쪽이 q.codes로 맞춰 둔다 */
+  function kAgg(q) {
+    var ds = q.ds, b = block(q.rid, ds), ref = refId(ds), rb = block(ref, ds), ys = IDX.years[ds] || [], sp = kSpan(ys, q.y0, q.y1), i0 = sp[0], i1 = sp[1], isRef = q.rid === ref, sel = q.codes || [];
+    var A = { ok: false, rid: q.rid, ds: ds, ref: ref, isRef: isRef, ys: ys, i0: i0, i1: i1 };
+    var g = b && b['@'], ng = rb && rb['@'];
+    if (!g || !g[1]) return A;
+    var gs = g[1], ngs = ng ? ng[1] : null, e1 = gs[i1], j0 = i0; while (j0 < i1 && gs[j0] == null) j0++;
+    var e0 = gs[j0], yrs = ys[i1] - ys[j0], t1 = v(b, '0', 1, i1), nt1 = v(rb, '0', 1, i1), ne1 = ngs ? ngs[i1] : null, ne0 = ngs ? ngs[j0] : null, n1 = g[0] ? g[0][i1] : null;
+    A.ok = true; A.g = g; A.gs = gs; A.ngs = ngs; A.e1 = e1; A.j0 = j0; A.e0 = e0; A.yrs = yrs; A.t1 = t1; A.nt1 = nt1; A.ne1 = ne1; A.ne0 = ne0; A.n1 = n1;
+    A.cg = yrs > 0 ? growth(e0, e1, yrs) : null; A.ncg = yrs > 0 && ngs ? growth(ne0, ne1, yrs) : null;
+    A.sh = e1 != null && t1 ? e1 / t1 * 100 : null; A.nsh = !isRef && e1 != null && ne1 ? e1 / ne1 * 100 : null;
+    A.lq = !isRef && e1 != null && t1 && ne1 && nt1 ? (e1 / t1) / (ne1 / nt1) : null;
+    A.rs = !isRef && yrs > 0 && e0 > 0 && e1 != null && ne0 > 0 && ne1 != null ? e0 * ((e1 / e0 - 1) - (ne1 / ne0 - 1)) : null;
+    A.miss1 = (b.__gmiss || [])[i1] || []; A.est1 = (b.__gest || [])[i1] || []; A.est0 = (b.__gest || [])[j0] || [];
+    var pubK = {}; function pub(len, yi) { var k = len + '|' + yi; if (!(k in pubK)) pubK[k] = kCodes(b).some(function (x) { return x.length === len && v(b, x, 1, yi) != null; }); return pubK[k]; }
+    A.parts = sel.map(function (c) {
+      var has = !!b[c], pb = pub(c.length, i1), se = has ? b[c][1] : null, x1 = se ? se[i1] : (pb ? 0 : null), k0 = i0;
+      while (se && k0 < i1 && se[k0] == null) k0++;
+      var nr = rb && rb[c] ? rb[c][1] : null, up = sel.filter(function (p) { return p !== c && isAnc(p, c); })[0] || null;
+      return { c: c, name: kname(c, ds), lvn: kLvName(c.length), e1: x1, n1: has && b[c][0] ? b[c][0][i1] : (pb ? 0 : null), st: !pb ? '미공표' : has && x1 == null ? '비공개' : null, up: up,
+        gsh: x1 != null && e1 && !up ? x1 / e1 * 100 : null, sh: x1 != null && t1 ? x1 / t1 * 100 : null, lq: !isRef && has && x1 != null ? lq(b, rb, c, 1, i1) : null,
+        cg: se && k0 < i1 ? growth(se[k0], x1, ys[i1] - ys[k0]) : null, y0: ys[k0], x0: se ? se[k0] : null, ncg: nr && se && k0 < i1 ? growth(nr[k0], nr[i1], ys[i1] - ys[k0]) : null };
+    });
+    return A;
+  }
   /* 견줄 지역 값: 같은 단위 자동·17개 시도·5극3특 권역·시군구는 비교 파일, 직접 고른 지역은 지역 자료에서. code는 업종 코드나 묶음('@') */
-  function kCmpRows(code, ds, i0, i1) {
-    var R1 = BY[kst.rid], set = kst.cmp.set, ys = IDX.years[ds], rb = block(refId(ds), ds), ne = v(rb, code, 1, i1), nt = v(rb, '0', 1, i1);
+  function kCmpRows(code, ds, i0, i1, rid0, cmp0) {
+    var R1 = BY[rid0 || kst.rid], CM = cmp0 || kst.cmp, set = CM.set, ys = IDX.years[ds], rb = block(refId(ds), ds), ne = v(rb, code, 1, i1), nt = v(rb, '0', 1, i1);
     var lqOf = function (e, t) { return e != null && t && ne && nt ? (e / t) / (ne / nt) : null; };
     var gro = function (se) { if (!se) return null; var j = i0; while (j < i1 && se[j] == null) j++; return j < i1 ? growth(se[j], se[i1], ys[i1] - ys[j]) : null; };
     if (set === 'auto') set = isGroup(R1) ? 'kw' : R1.level === 2 ? 'sgg' : 'sido';
     if (set === 'own') {
-      var ids = kst.cmp.ids.filter(function (id) { return BY[id]; });
+      var ids = CM.ids.filter(function (id) { return BY[id]; });
       if (!ids.length) return Promise.reject(new Error('「분석 조건」의 견줄 지역에서 지역을 더하세요.'));
       var need = []; ids.forEach(function (id) { need.push(id); if (BY[id].level === 2 && !isGroup(BY[id])) need.push(BY[id].parent); });
       return Promise.all(need.filter(function (id, i, a) { return !FILES[id] && a.indexOf(id) === i; }).map(region)).then(function () {
@@ -4429,21 +4456,16 @@
       var Rn = kst.rid === '00' ? '전국' : fullName(BY[kst.rid]), refName = ref === '00' ? '전국' : BY[ref].name, sel = kst.gsel.filter(function (c) { return KSIC[c] !== undefined; });
       var GN = kst.gname || (sel.length === 1 ? kname(sel[0], ds) : '고른 업종 ' + sel.length + '개'), Y1 = ys[i1], ksrc = D.org + ' 「' + D.name + '」(국가통계포털 ' + D.tbl + ')';
       if (!sel.length) { M0.appendChild(el('p', 'note', '맨 위 「분석 조건」 ② 업종에서 대분류~세세분류를 여러 개 고르고 「조회」를 누르세요.')); return; }
-      var g = b && b['@'], ng = rb && rb['@'];
-      if (!g || !g[1]) {
+      var A = kAgg({ rid: kst.rid, ds: ds, codes: sel, y0: kst.y0, y1: kst.y1 }); // 계산 엔진(자동 검증 도구가 원자료 재계산과 맞춰 봄)
+      if (!A.ok) {
         var alt = kDsList(kst.rid).filter(function (d2) { var b2 = block(kst.rid, d2); return d2 !== ds && b2 && b2['@'] && b2['@'][1] && b2['@'][1].some(function (x) { return x != null; }); });
         var nb2 = el('div', 'note warn'); M0.appendChild(nb2);
         nb2.appendChild(el('p', null, Rn + '의 ' + D.name + '에서는 고른 업종을 더할 수 없습니다(구성 업종이 이 지역 단위로 공표되지 않음' + (ds === 'mmc' ? ', 광업·제조업조사는 추정하지 않음' : '') + ').' + (alt.length ? ' 아래 통계로는 볼 수 있습니다.' : (kst.gest === false ? ' 「분석 조건」에서 보완 추정을 켜거나 시도 단위를 고르세요.' : ' 시도 단위를 고르세요.'))));
         alt.forEach(function (d2) { var ab2 = el('button', 'btn ghost', J(DS[d2].name, '으로', '로') + ' 보기'); ab2.type = 'button'; ab2.addEventListener('click', function () { kst.ds = d2; var lv3 = kLevels(block(kst.rid, d2)); if (lv3.length && !lv3.some(function (l) { return l[0] === kst.lv; })) kst.lv = lv3[lv3.length - 1][0]; setHash(); drawCtl(); drawMain(); }); nb2.appendChild(ab2); });
         return;
       }
-      var gs = g[1], ngs = ng ? ng[1] : null, e1 = gs[i1], j0 = i0; while (j0 < i1 && gs[j0] == null) j0++;
-      var e0 = gs[j0], yrs = ys[i1] - ys[j0], t1 = v(b, '0', 1, i1), nt1 = v(rb, '0', 1, i1), ne1 = ngs ? ngs[i1] : null, ne0 = ngs ? ngs[j0] : null, n1 = g[0] ? g[0][i1] : null;
-      var cg = yrs > 0 ? growth(e0, e1, yrs) : null, ncg = yrs > 0 && ngs ? growth(ne0, ne1, yrs) : null;
-      var shr = e1 != null && t1 ? e1 / t1 * 100 : null, nsh = !isRef && e1 != null && ne1 ? e1 / ne1 * 100 : null;
-      var lqv = !isRef && e1 != null && t1 && ne1 && nt1 ? (e1 / t1) / (ne1 / nt1) : null;
-      var rs = !isRef && yrs > 0 && e0 > 0 && e1 != null && ne0 > 0 && ne1 != null ? e0 * ((e1 / e0 - 1) - (ne1 / ne0 - 1)) : null;
-      var miss1 = (b.__gmiss || [])[i1] || [], est1 = (b.__gest || [])[i1] || [], est0 = (b.__gest || [])[j0] || [];
+      var g = A.g, gs = A.gs, ngs = A.ngs, e1 = A.e1, j0 = A.j0, e0 = A.e0, yrs = A.yrs, t1 = A.t1, nt1 = A.nt1, ne1 = A.ne1, ne0 = A.ne0, n1 = A.n1, cg = A.cg, ncg = A.ncg, shr = A.sh, nsh = A.nsh, lqv = A.lq, rs = A.rs, parts = A.parts;
+      var miss1 = A.miss1, est1 = A.est1, est0 = A.est0;
       var grid = el('div', 'charts'); M0.appendChild(grid);
       // 요약
       var mini = el('div', 'stats rx-mini ks-sum'); grid.appendChild(mini);
@@ -4452,16 +4474,6 @@
         ['입지계수', isRef || lqv == null ? '–' : fmt(lqv, 2), '', isRef ? '기준 지역이라 입지계수 없음' : refName + ' = 1.00, 종사자 기준'],
         ['연평균 증가율', cg == null ? '–' : signed(cg, 1), cg == null ? '' : '%', ys[j0] + '→' + Y1 + '년' + (est0.length ? '(' + ys[j0] + '년 값에 추정 ' + est0.length + '개 포함)' : '') + ' · ' + refName + ' ' + (ncg == null ? '–' : signed(ncg, 1) + '%') + (rs != null ? ' · 지역할당효과 ' + (Math.round(rs) ? signed(Math.round(rs)) : '0') + '명' : '')]].forEach(function (t) {
         var s2 = el('div', 'stat'); s2.appendChild(el('div', 'l', t[0])); var vv = el('div', 'v', t[1]); if (t[2]) vv.appendChild(el('small', null, t[2])); s2.appendChild(vv); s2.appendChild(el('div', 'd', t[3])); mini.appendChild(s2);
-      });
-      // 업종별 값
-      var pubK = {}; function pub(len, yi) { var k = len + '|' + yi; if (!(k in pubK)) pubK[k] = kCodes(b).some(function (x) { return x.length === len && v(b, x, 1, yi) != null; }); return pubK[k]; }
-      var parts = sel.map(function (c) {
-        var has = !!b[c], pb = pub(c.length, i1), se = has ? b[c][1] : null, x1 = se ? se[i1] : (pb ? 0 : null), k0 = i0;
-        while (se && k0 < i1 && se[k0] == null) k0++;
-        var nr = rb && rb[c] ? rb[c][1] : null, up = sel.filter(function (p) { return p !== c && isAnc(p, c); })[0] || null;
-        return { c: c, name: kname(c, ds), lvn: kLvName(c.length), e1: x1, n1: has && b[c][0] ? b[c][0][i1] : (pb ? 0 : null), st: !pb ? '미공표' : has && x1 == null ? '비공개' : null, up: up,
-          gsh: x1 != null && e1 && !up ? x1 / e1 * 100 : null, sh: x1 != null && t1 ? x1 / t1 * 100 : null, lq: !isRef && has && x1 != null ? lq(b, rb, c, 1, i1) : null,
-          cg: se && k0 < i1 ? growth(se[k0], x1, ys[i1] - ys[k0]) : null, y0: ys[k0], x0: se ? se[k0] : null, ncg: nr && se && k0 < i1 ? growth(nr[k0], nr[i1], ys[i1] - ys[k0]) : null };
       });
       XV = null;
       var pc = card(grid, 'ks-mparts', Rn + ' · ' + GN + ' — 업종별 종사자(' + Y1 + '년)', '고른 업종 ' + sel.length + '개를 나란히 · 맨 윗줄은 합계(같은 업종의 상위·하위를 함께 고르면 합계에는 한 번만) · 줄을 누르면 그 업종 상세', true);
@@ -6978,7 +6990,41 @@
     if (!t) return;
     var p = document.createElement('p'); p.className = 'fresh-warn reg-note'; p.setAttribute('role', 'status'); p.textContent = t; v.insertBefore(p, v.firstChild);
   }
+  /* 자동 검증용 창구: 화면과 같은 계산 엔진으로 조건 하나를 계산해 돌려준다(tools/check/combo_check.py가 지역 자료로 따로 다시 계산해 맞춰 봄).
+     q { rid, ds, codes: ['26111','C','303',…], y0, y1, est(보완 추정, 기본 켬), set·ids(견줄 지역: sido·kw·sgg·own) } */
+  function calcLoad(q) {
+    var need = [q.rid, refId(q.ds), '00']; if (BY[q.rid] && BY[q.rid].level === 2 && !isGroup(BY[q.rid])) need.push(BY[q.rid].parent);
+    (q.ids || []).forEach(function (id) { need.push(id); if (BY[id] && BY[id].level === 2 && !isGroup(BY[id])) need.push(BY[id].parent); });
+    return Promise.all(need.filter(function (id, i, a) { return id && BY[id] && !FILES[id] && a.indexOf(id) === i; }).map(region));
+  }
+  function calcWith(q, fn) { // 묶음 구성을 잠시 q.codes로 바꿔 계산하고 되돌린다(화면에서 고른 묶음은 그대로)
+    var codes = (q.codes || []).map(kFull).filter(Boolean), prev = { codes: GRP.codes.slice(), name: GRP.name, est: GRP.est };
+    grpSet(codes, '검증', q.est !== false);
+    try { return fn(codes); } finally { grpSet(prev.codes, prev.name, prev.est); }
+  }
+  function calcApi(q) {
+    return boot().then(function () { return calcLoad(q); }).then(function () {
+      return calcWith(q, function (codes) {
+        var A = kAgg({ rid: q.rid, ds: q.ds, codes: codes, y0: q.y0, y1: q.y1 }), o = { ok: A.ok, i0: A.i0, i1: A.i1, codes: GRP.codes.slice() };
+        if (!A.ok) return o;
+        ['j0', 'e1', 'e0', 'n1', 't1', 'nt1', 'ne1', 'ne0', 'cg', 'ncg', 'sh', 'nsh', 'lq', 'rs'].forEach(function (k) { o[k] = A[k] == null ? null : A[k]; });
+        o.gs = A.gs.slice(); o.gn = A.g[0] ? A.g[0].slice() : null; o.ngs = A.ngs ? A.ngs.slice() : null; o.miss1 = A.miss1.slice(); o.est1 = A.est1.length; o.est0 = A.est0.length;
+        o.parts = A.parts.map(function (p) { return { c: p.c, e1: p.e1, n1: p.n1, st: p.st, up: p.up, gsh: p.gsh, sh: p.sh, lq: p.lq, cg: p.cg, y0: p.y0, ncg: p.ncg }; });
+        return o;
+      });
+    });
+  }
+  function calcCmpApi(q) {
+    return boot().then(function () { return calcLoad(q); }).then(function () {
+      var codes = (q.codes || []).map(kFull).filter(Boolean), prev = { codes: GRP.codes.slice(), name: GRP.name, est: GRP.est };
+      grpSet(codes, '검증', q.est !== false);
+      var ys = IDX.years[q.ds] || [], sp = kSpan(ys, q.y0, q.y1);
+      return kCmpRows('@', q.ds, sp[0], sp[1], q.rid, { set: q.set || 'auto', ids: q.ids || [] }).then(function (r) { grpSet(prev.codes, prev.name, prev.est); return { who: r.who, i0: sp[0], i1: sp[1], rows: r.rows }; },
+        function (e) { grpSet(prev.codes, prev.name, prev.est); return { err: e && e.message }; });
+    });
+  }
   var GBX = window.GBX = {
+    calc: calcApi, calcCmp: calcCmpApi,
     pageReport: pageReport,
     reportButton: reportButton,
     show: function (param) {
