@@ -36,10 +36,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261202b2">
-<link rel="stylesheet" href="assets/explorer.css?v=20261202b2">
-<script src="assets/theme.js?v=20261202b2"></script>
-<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261202b2"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261202d1">
+<link rel="stylesheet" href="assets/explorer.css?v=20261202d1">
+<script src="assets/theme.js?v=20261202d1"></script>
+<script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261202d1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -854,7 +854,7 @@
       </div>
       <div class="man-grid">
         <div class="man-card">
-          <a class="man-cover" href="manual/gbstatistics-manual.pdf" target="_blank" rel="noopener" aria-label="사용 매뉴얼 PDF 열기"><img src="manual/cover.webp?v=7" width="600" height="850" alt="사용 매뉴얼 표지" loading="lazy"></a>
+          <a class="man-cover" href="manual/gbstatistics-manual.pdf" target="_blank" rel="noopener" aria-label="사용 매뉴얼 PDF 열기"><img src="manual/cover.webp?v=8" width="600" height="850" alt="사용 매뉴얼 표지" loading="lazy"></a>
           <div class="man-info">
             <p class="man-kicker">PDF · A4</p>
             <h3>「박종혁의 지역산업·공간정보 스마트 분석」<br>사용 매뉴얼</h3>
@@ -884,7 +884,7 @@
             <li><span class="n">09</span><span class="t">스마트 분석으로 보고서 만들기</span><span class="p">14쪽</span></li>
             <li><span class="n">10</span><span class="t">데이터 탐색기</span><span class="p">17쪽</span></li>
             <li><span class="n">11</span><span class="t">산업분류별 분석</span><span class="p">18쪽</span></li>
-            <li><span class="n">12</span><span class="t">5극3특·대경권</span><span class="p">19쪽</span></li>
+            <li><span class="n">12</span><span class="t">5극3특·대경권</span><span class="p">20쪽</span></li>
             <li><span class="n">13</span><span class="t">읍면동 지도와 산업단지</span><span class="p">20쪽</span></li>
             <li><span class="n">14</span><span class="t">산업테마 분석</span><span class="p">22쪽</span></li>
             <li><span class="n">15</span><span class="t">식품 원물→가공→수출</span><span class="p">23쪽</span></li>
@@ -997,9 +997,10 @@
             <h3>업종 고르기<small>대분류에서 세세분류까지</small></h3>
             <div class="g-text"><ol><li><b>분류 단계</b> — ‘한 단계씩’을 고르면 막대나 표의 업종 이름을 누를 때마다 한 단계 아래로 내려갑니다. ‘대분류 · 중분류 · 소분류 · 세분류 · 세세분류’를 고르면 그 단계 업종이 한꺼번에 나옵니다.</li>
 <li><b>업종 찾기</b> — 이름이나 코드(예: 자동차, 29271)를 적으면 해당 업종으로 바로 갑니다.</li>
+<li><b>업종 코드로 고르기</b> — 대분류 → 중분류 → 소분류 → 세분류 → 세세분류 칸을 차례로 고르면 그 업종으로 바로 갑니다. 각 칸에는 위 칸에서 고른 업종 안의 코드가 모두 나옵니다.</li>
 <li><b>통계 바꾸기</b> — 카드 위 단추로 전국사업체조사, 광업·제조업조사, 고용노동부 사업체노동실태현황 가운데 고릅니다. 통계마다 조사 범위와 내려갈 수 있는 단계가 다릅니다.</li></ol>
 <p class="g-tip">시군구는 공표 범위가 좁아 세세분류가 없는 통계가 있습니다. 이때 안내 문구의 단추를 누르면 시도 단위로 세세분류를 볼 수 있습니다.</p></div>
-            <figure class="g-fig"><img src="guide/industry.webp?v=4" width="1048" height="1000" alt="산업 구조 카드의 분류 단계 단추와 업종 찾기" loading="lazy"><figcaption>산업 구조 카드</figcaption></figure>
+            <figure class="g-fig"><img src="guide/industry.webp?v=5" width="1048" height="1000" alt="산업 구조 카드의 분류 단계 단추, 업종 찾기, 업종 코드로 고르기" loading="lazy"><figcaption>산업 구조 카드</figcaption></figure>
           </div>
         </section>
         <section class="g-step" id="g-kpi">
@@ -1020,7 +1021,7 @@
             <div class="g-text"><ol><li>시도·시군구 화면 아래 <b>‘경쟁 지역 비교’</b>에 산업 구성이 가장 닮은 곳 3곳이 처음부터 들어 있습니다.</li>
 <li>‘+ 지역 더하기’에 이름을 적어 2~6곳까지 넣고, × 를 눌러 뺍니다. ‘비슷한 지역 다시 추천’을 누르면 처음 추천으로 돌아갑니다.</li>
 <li>핵심지표 막대, 업종별 입지계수 표(색이 진할수록 특화), 연도별 추이를 나란히 봅니다.</li></ol>
-<p>여러 시도나 시군을 처음부터 골라 비교하려면 지역통계 분석 메뉴의 <a href="#analysis/vs-sido">광역 비교분석</a>이나 <a href="#analysis/vs-sgg">시군 비교분석</a>을 씁니다. 화면 위 단추로 둘을 오갈 수 있습니다.</p></div>
+<p>여러 시도나 시군을 처음부터 골라 비교하려면 지역통계 분석 메뉴의 <a href="#analysis/vs-sido">광역 비교분석</a>이나 <a href="#analysis/vs-sgg">시군 비교분석</a>을 씁니다. 화면 위 단추로 둘을 오갈 수 있고, ‘분석 기간’에서 시작·끝 해를 고른 뒤 「조회」를 누르면 연평균 증가율과 추이가 그 기간으로 바뀝니다.</p></div>
             <figure class="g-fig"><img src="guide/compare.webp?v=4" width="1048" height="1000" alt="경쟁 지역 비교 카드" loading="lazy"><figcaption>시군구 화면의 경쟁 지역 비교</figcaption></figure>
           </div>
         </section>
@@ -1053,10 +1054,11 @@
           <div class="g-num">10</div>
           <div class="g-body">
             <h3>산업분류별 분석<small>대분류에서 세세분류까지 한 화면에</small></h3>
-            <div class="g-text"><p>지역, 마지막 연도, 통계, 분류 단계(대분류~세세분류)를 고르면 그 단계의 모든 업종 값(사업체·종사자·비중·입지계수·증가율·지역할당효과)을 나무지도와 표로 봅니다.</p>
+            <div class="g-text"><p>화면 위 「분석 조건」에서 ① 지역(전국·5극3특 권역·시도·시군구) ② 업종(통계, 분류 단계, 대분류~세세분류 코드) ③ 기간(시작~끝 해)을 고르고 「조회」를 누르면, 그 단계의 모든 업종 값(사업체·종사자·비중·입지계수·증가율·지역할당효과)을 나무지도와 표로 봅니다.</p>
 <ul><li><b>나무지도</b> — 네모 크기는 종사자 수, 색은 입지계수입니다. 굵은 글씨의 묶음 이름(대분류·중분류·소분류)을 누르면 그 업종만 크게 확대되고, 위쪽 경로를 누르면 돌아옵니다. 네모를 누르면 아래에 상위 단계 값과 같은 단위 지역 비교가 나옵니다.</li>
 <li><b>표</b> — 종사자·입지계수·증가율·지역할당효과·코드 순으로 정렬하고, 이름이나 코드로 찾습니다. 처음에는 20줄이 보이며 ‘전체 보기’를 누르면 모두 펼쳐집니다.</li>
-<li><b>대분류로 좁히기</b> — 제조업(C) 등을 고르면 그 안의 업종만 봅니다.</li>
+<li><b>업종 범위·코드로 고르기</b> — 대분류 → 중분류 → 소분류 → 세분류 → 세세분류 칸을 차례로 고르거나 이름·코드(예: 반도체, 26111)로 찾으면 그 업종 안의 하위 업종만 봅니다. 가장 아래 단계 업종을 고르면 그 업종 상세가 열립니다.</li>
+<li><b>기간</b> — ‘최근 1년·3년·전체’ 단추나 시작·끝 해를 직접 고릅니다. 구성·입지계수는 끝 해, 연평균 증가율·지역할당효과는 시작 해 → 끝 해로 계산합니다. 카드마다 ‘조회 조건’에서 그 카드만 다른 지역·기간으로 볼 수도 있습니다.</li>
 <li><b>공표 합계</b> — 비공개 업종이 있으면 제목 아래에 ‘비공개 N개 업종 제외, 공표 합계 ○○명’을 적어, 표의 합계가 상위 업종 값보다 작은 까닭을 밝힙니다.</li></ul>
 <p class="g-tip">전국·시도·권역은 세세분류까지, 경상북도 시군은 경상북도 사업체조사로 소분류까지, 그 밖의 시군구는 대분류와 제조업 중분류까지 공표됩니다. 소분류 이하는 2023년부터 공표된 업종이 많아 증가율은 값이 있는 첫해부터 계산합니다.</p></div>
             <figure class="g-fig"><img src="guide/ksic.webp?v=4" width="1048" height="884" alt="경상북도 전체 산업 세세분류 종사자 나무지도" loading="lazy"><figcaption>산업분류별 분석의 나무지도</figcaption></figure>
@@ -1389,23 +1391,23 @@
   </section>
 </div>
 
-<script src="assets/insight.js?v=20261202b2" defer></script>
-<script src="assets/share.js?v=20261202b2" defer></script>
-<script src="assets/site.js?v=20261202b2" defer></script>
-<script src="assets/numinfo.js?v=20261202b2" defer></script>
-<script src="assets/finder.js?v=20261202b2" defer></script>
-<script src="assets/calcs.js?v=20261202b2" defer></script>
-<script src="assets/explain5g.js?v=20261202b2" defer></script>
-<script src="assets/explore.js?v=20261202b2" defer></script>
-<script src="assets/indicators.js?v=20261202b2" defer></script>
-<script src="assets/market.js?v=20261202b2" defer></script>
-<script src="assets/econ.js?v=20261202b2" defer></script>
-<script src="assets/realty.js?v=20261202b2" defer></script>
-<script src="assets/sanhak.js?v=20261202b2" defer></script>
-<script src="assets/taxcalc.js?v=20261202b2" defer></script>
-<script src="assets/auction.js?v=20261202b2" defer></script>
-<script src="assets/bunyang.js?v=20261202b2" defer></script>
-<script src="assets/rmarket.js?v=20261202b2" defer></script>
-<script src="assets/explorer.js?v=20261202b2" defer></script>
+<script src="assets/insight.js?v=20261202d1" defer></script>
+<script src="assets/share.js?v=20261202d1" defer></script>
+<script src="assets/site.js?v=20261202d1" defer></script>
+<script src="assets/numinfo.js?v=20261202d1" defer></script>
+<script src="assets/finder.js?v=20261202d1" defer></script>
+<script src="assets/calcs.js?v=20261202d1" defer></script>
+<script src="assets/explain5g.js?v=20261202d1" defer></script>
+<script src="assets/explore.js?v=20261202d1" defer></script>
+<script src="assets/indicators.js?v=20261202d1" defer></script>
+<script src="assets/market.js?v=20261202d1" defer></script>
+<script src="assets/econ.js?v=20261202d1" defer></script>
+<script src="assets/realty.js?v=20261202d1" defer></script>
+<script src="assets/sanhak.js?v=20261202d1" defer></script>
+<script src="assets/taxcalc.js?v=20261202d1" defer></script>
+<script src="assets/auction.js?v=20261202d1" defer></script>
+<script src="assets/bunyang.js?v=20261202d1" defer></script>
+<script src="assets/rmarket.js?v=20261202d1" defer></script>
+<script src="assets/explorer.js?v=20261202d1" defer></script>
 </body>
 </html>
