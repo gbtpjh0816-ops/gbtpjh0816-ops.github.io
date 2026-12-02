@@ -655,7 +655,7 @@
   function unitOf(f) { var t = f.scope + ' ' + f.stat; return /읍면동|행정동/.test(t) ? '읍면동' : /시군구|시\/군\/구|시군|시군별|시도\(시군구\)/.test(t) ? '시군구' : /시도|17개/.test(t) ? '시도' : '전국'; }
   function smartFind(m, guide) {
     var GD = (guide && guide.files) || {};
-    var files = m.files.map(function (f) { var o = Object.assign({}, f), g = GD[f.path] || {}; o.grp = f.grp || '기타'; o.unit = unitOf(f); o.g = g; o.hay = (f.org + ' ' + f.stat + ' ' + f.scope + ' ' + f.period + ' ' + o.grp + ' ' + (f.sub || '') + ' ' + f.name + ' ' + (g.what || '') + ' ' + (g.use || '')).toLowerCase(); return o; });
+    var files = m.files.map(function (f) { var o = Object.assign({}, f), g = GD[f.path] || GD['name:' + f.name] || {}; o.grp = f.grp || '기타'; o.unit = unitOf(f); o.g = g; o.hay = (f.org + ' ' + f.stat + ' ' + f.scope + ' ' + f.period + ' ' + o.grp + ' ' + (f.sub || '') + ' ' + f.name + ' ' + (g.what || '') + ' ' + (g.use || '')).toLowerCase(); return o; });
     var sel = { grp: null, sub: null, org: null, unit: null, q: '' };
     var q = $('#sf-q'), list = $('#sf-list'), n = $('#sf-n');
     var orgName = function (o) { return o.replace(/\(.*\)$/, '').replace('국가통계포털', '국가통계포털'); };

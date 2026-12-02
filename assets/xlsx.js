@@ -631,6 +631,8 @@
     ctx.after = function () { // 목록을 다 읽은 뒤: 사실·요약·그래프
       ctx.facts.push(['줄 수', fmtN(nRows) + '줄' + (tooBig ? ' — 칸이 많아(' + fmtN(nRows * cols.length) + '칸) 엑셀에는 요약만 담고 목록 전체는 원본 CSV로 받으세요' : '')]);
       ctx.facts.push(['열(항목)', cols.length + '개: ' + cols.map(function (c) { return c.label; }).join(', ')]);
+      var rn = cols.filter(function (c) { return c.label !== c.raw; });
+      if (rn.length) ctx.facts.push(['열 이름 바꿈', '원자료 이름 → 이 파일의 이름: ' + rn.map(function (c) { return c.raw + ' → ' + c.label; }).join(', ') + '. 나머지 열은 원자료 이름 그대로입니다.']);
       if (tooBig) ctx.notes.push('목록 전체(' + fmtN(nRows) + '줄)는 엑셀 한 시트에 넣기에 커서 이 파일에는 「' + (sums ? sums.by.join('·') + '별 요약' : '요약') + '」만 담았습니다. 목록은 같은 카드의 「CSV 원본」으로 받으면 엑셀에서 바로 열립니다.');
       // 요약 시트
       if (sumIdx && sumMap.size) {

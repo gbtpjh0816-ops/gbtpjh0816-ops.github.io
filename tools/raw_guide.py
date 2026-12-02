@@ -139,8 +139,57 @@ def est_tables(path):
     return {t: (next(iter(v)) + " (" + t + ")") if len(v) == 1 else t for t, v in sorted(out.items())}
 
 
+CH_APT = {"HOUSE_MANAGE_NO": "주택관리번호", "PBLANC_NO": "공고번호", "HOUSE_NM": "주택명", "HOUSE_SECD": "주택구분 코드", "HOUSE_SECD_NM": "주택구분",
+          "HOUSE_DTL_SECD": "주택상세구분 코드", "HOUSE_DTL_SECD_NM": "주택상세구분", "HSSPLY_ADRES": "공급위치", "HSSPLY_ZIP": "공급위치 우편번호",
+          "TOT_SUPLY_HSHLDCO": "공급규모(세대)", "RCRIT_PBLANC_DE": "모집공고일", "RCEPT_BGNDE": "청약접수 시작일", "RCEPT_ENDDE": "청약접수 종료일",
+          "PRZWNER_PRESNATN_DE": "당첨자 발표일", "CNTRCT_CNCLS_BGNDE": "계약 시작일", "CNTRCT_CNCLS_ENDDE": "계약 종료일", "MVN_PREARNGE_YM": "입주예정월",
+          "HMPG_ADRES": "홈페이지", "BSNS_MBY_NM": "사업주체", "CNSTRCT_ENTRPS_NM": "시공사", "MDHS_TELNO": "문의처 전화", "NSPRC_NM": "공고 게재 신문",
+          "PBLANC_URL": "청약홈 공고 주소", "SUBSCRPT_AREA_CODE_NM": "공급지역"}
+CH_MDL = {"HOUSE_MANAGE_NO": "주택관리번호", "PBLANC_NO": "공고번호", "MODEL_NO": "모델번호", "HOUSE_TY": "주택형", "SUPLY_AR": "공급면적(㎡)",
+          "SUPLY_HSHLDCO": "일반공급 세대수", "SPSPLY_HSHLDCO": "특별공급 세대수", "LTTOT_TOP_AMOUNT": "공급금액(분양 최고금액, 만 원)",
+          "MNYCH_HSHLDCO": "특별공급: 다자녀가구", "NWWDS_HSHLDCO": "특별공급: 신혼부부", "LFE_FRST_HSHLDCO": "특별공급: 생애최초",
+          "OLD_PARNTS_SUPORT_HSHLDCO": "특별공급: 노부모부양", "INSTT_RECOMEND_HSHLDCO": "특별공급: 기관추천", "ETC_HSHLDCO": "특별공급: 기타",
+          "TRANSR_INSTT_ENFSN_HSHLDCO": "특별공급: 이전기관", "YGMN_HSHLDCO": "특별공급: 청년", "NWBB_HSHLDCO": "특별공급: 신생아"}
+CH_CMP = {"HOUSE_MANAGE_NO": "주택관리번호", "PBLANC_NO": "공고번호", "MODEL_NO": "모델번호", "HOUSE_TY": "주택형", "SUPLY_HSHLDCO": "공급세대수",
+          "SUBSCRPT_RANK_CODE": "순위", "RESIDE_SECD": "거주지역 코드", "RESIDE_SENM": "거주지역", "REQ_CNT": "접수건수", "CMPET_RATE": "경쟁률"}
+LH_LIST = {"PAN_ID": "공고 아이디", "PAN_NM": "공고명", "PAN_NT_ST_DT": "공고 게시일", "CLSG_DT": "마감일", "PAN_SS": "공고 상태", "CNP_CD_NM": "지역",
+           "UPP_AIS_TP_NM": "공고 유형", "AIS_TP_CD_NM": "공고 세부 유형", "DTL_URL": "LH청약플러스 상세 주소", "DTL_URL_MOB": "모바일 상세 주소"}
+LH_KEY = {"PAN_ID": "공고 아이디", "DS": "데이터셋 이름", "SEQ": "순번"}
+BUNYANG_NOTE = "뜻이 분명한 열만 한국어 이름으로 바꾸고 나머지는 원 API 이름 그대로 두었습니다(뜻은 공공데이터포털의 원 API 명세 참고). 공고 원문과 일정은 원 사이트에서 꼭 확인하세요."
+RTMS_KIND = {"apt": "아파트 매매", "apt_rent": "아파트 전월세", "apt_silv": "아파트 분양권 전매", "rh": "연립·다세대 매매", "rh_rent": "연립·다세대 전월세",
+             "sh": "단독·다가구 매매", "sh_rent": "단독·다가구 전월세", "offi": "오피스텔 매매", "offi_rent": "오피스텔 전월세", "land": "토지 매매",
+             "nrg": "상업·업무용 부동산 매매", "indu": "공장·창고 등 부동산 매매"}
+
+
 def guide_for(f):
     p, stat, org = f["path"], f["stat"], f["org"]
+    if f.get("links") and not p:  # 부동산 실거래가 전국 원자료(연도별 압축 파일, GitHub 릴리스)
+        m = re.search(r"/([a-z_]+)_\d{4}\.csv\.gz$", f["links"][0][1])
+        kind_ = RTMS_KIND.get(m.group(1) if m else "", stat.replace(" 실거래가 자료", ""))
+        rent = "전월세" in kind_
+        return T("국토교통부 실거래가 자료(공공데이터포털 오픈API)로, 전국 시군구의 %s 거래를 한 건이 한 줄씩 해마다 모았습니다." % kind_,
+                 "지역·단지별 %s 흐름과 거래량을 직접 분석할 수 있습니다." % ("보증금·월세" if rent else "거래 가격"),
+                 "항목 이름은 원 API 영문 이름 그대로이고, 맨 앞에 조회 지역 코드와 계약 연월을 붙였습니다." + ("" if rent else " 해제된 거래(해제 여부·해제 사유 발생일)도 들어 있으니 분석할 때 거르세요.")
+                 + " 자료가 커서(전국·전 기간) 정리된 엑셀 대신 연도별 압축 CSV로 받습니다. 시군구별로 정리한 모습은 카드 아래 ‘부동산 실거래 화면’에서 볼 수 있습니다."), None
+    if "/bunyang/" in p:
+        b0 = os.path.basename(p)
+        if b0 == "ch_apt.csv.gz":
+            return T("한국부동산원 청약홈의 분양정보로, 최근 400일 동안 모집공고가 난 아파트·오피스텔·도시형생활주택·민간임대·무순위(잔여세대) 공고를 한 건씩 담았습니다.",
+                     "지역별 분양 일정(청약 접수·당첨자 발표·계약)과 시공사·입주 예정 시기를 찾을 수 있습니다.", BUNYANG_NOTE),                 {"kind": "list", "listName": "공고 목록", "cols": CH_APT, "sum": False, "chart": {"type": "bar", "x": "SUBSCRPT_AREA_CODE_NM", "agg": "count", "top": 20, "title": "공급지역별 공고 수"}}
+        if b0 == "ch_apt_mdl.csv.gz":
+            return T("청약홈 분양정보의 주택형별 상세로, 공고마다 주택형·공급면적·일반·특별공급 세대수와 공급금액(분양 최고금액)을 담았습니다.",
+                     "공고마다 어떤 크기의 집을 얼마에, 몇 세대 공급하는지 볼 수 있습니다.", BUNYANG_NOTE + " 공급금액 단위는 만 원입니다."),                 {"kind": "list", "cols": CH_MDL, "text": ["HOUSE_MANAGE_NO", "PBLANC_NO", "MODEL_NO", "HOUSE_TY"], "sum": False, "chart": False}
+        if b0 == "ch_apt_cmpet.csv.gz":
+            return T("청약홈의 청약 접수 경쟁률·당첨가점·특별공급 신청현황으로, 공고의 주택형·순위·거주지역별 접수건수와 경쟁률을 담았습니다.",
+                     "어느 공고의 어떤 주택형에 청약이 몰렸는지 볼 수 있습니다.", BUNYANG_NOTE + " 경쟁률 칸의 괄호 표기(예: △)는 원자료 표기 그대로입니다."),                 {"kind": "list", "cols": CH_CMP, "text": ["HOUSE_MANAGE_NO", "PBLANC_NO", "MODEL_NO", "HOUSE_TY", "CMPET_RATE"], "sum": False, "chart": False}
+        if b0 == "lh_list.csv.gz":
+            return T("한국토지주택공사(LH)의 분양·임대 공고문 목록으로, 토지·분양주택·임대주택·주거복지·상가·신혼희망타운 공고를 담았습니다.",
+                     "지역별로 진행 중인 LH 공고와 마감일을 찾을 수 있습니다.", BUNYANG_NOTE),                 {"kind": "list", "listName": "공고 목록", "cols": LH_LIST, "sum": False, "chart": {"type": "bar", "x": "CNP_CD_NM", "agg": "count", "top": 20, "title": "지역별 공고 수"}}
+        if b0 in ("lh_spl.csv.gz", "lh_dtl.csv.gz"):
+            what = "공급정보(주택형·세대수·분양가·임대보증금·월임대료, 필지·면적·공급 예정가격 등)" if b0 == "lh_spl.csv.gz" else "상세정보(공급 일정·단지·접수처·첨부파일 등)"
+            return T("한국토지주택공사(LH)의 진행 중인 분양·임대 공고별 %s를 담았습니다." % what,
+                     "공고 아이디로 LH 공고문 목록과 이어 공고마다 자세한 내용을 볼 수 있습니다.",
+                     "공고 유형마다 항목이 달라 줄마다 채워진 칸이 다릅니다(‘데이터셋 이름’ 열로 구분). " + BUNYANG_NOTE),                 {"kind": "list", "cols": LH_KEY, "sum": False, "chart": False}
     b = os.path.basename(p)
     k = kosis_key(p)
 
@@ -499,12 +548,12 @@ def main():
     for f in MAN["files"]:
         g, x = guide_for(f)
         if not g:
-            miss.append(f["path"])
+            miss.append(f["path"] or f["name"])
             continue
         e = {k: v for k, v in g.items() if v}
         if x:
             e["x"] = x
-        out[f["path"]] = e
+        out[f["path"] or ("name:" + f["name"])] = e
     OUT.write_text(json.dumps({"v": 1, "files": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("guides", len(out), "missing", len(miss))
     for p in miss:
