@@ -2942,3 +2942,32 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
   .ks-go .q-go { flex: 1 1 100%; }
 }
 @media (max-width: 520px) { .kc-lv.kc-n2, .kc-lv.kc-n3, .kc-lv.kc-n4 { grid-template-columns: minmax(0, 1fr); } }
+
+/* 여러 업종 골라 보기 · 견줄 지역 · 산업테마 업종 구성 */
+.ks-mode .rx-seg { flex-wrap: wrap; }
+.ks-cmp { display: grid; gap: 6px; margin-top: 4px; }
+.ks-cmp > .ks-l { margin-bottom: 0; }
+.ks-cmp .rx-seg { flex-wrap: wrap; justify-self: start; }
+.ks-own { margin: 0; }
+.ks-add { align-items: end; }
+.ks-add .btn { min-height: 38px; }
+.ks-qs { margin: 0; }
+.km { display: grid; gap: 8px; }
+.km-pre label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); max-width: 40em; }
+.km-pre select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; width: 100%; }
+.km-bk { margin: 0; }
+.km .ct { margin-top: 0; }
+.km .ct-row.in { background: color-mix(in srgb, var(--ochre-soft) 45%, transparent); }
+.ks-gname { flex: 1 1 18em; }
+.ks-gname input { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+.ks-act { margin: 4px 0 18px; }
+.rx-kmulti { display: inline-block; margin-top: 8px; font-weight: 700; }
+.tm-cfg { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); margin: 14px 0 6px; display: grid; gap: 8px; }
+.tm-cfg-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.tm-cfg-h h4 { margin: 0; font-size: 1rem; color: var(--ink); }
+.tm-cfg-n { font-size: 0.88rem; font-weight: 600; color: var(--accent); flex: 1 1 14em; min-width: 0; }
+.tm-cfg-go { white-space: normal; text-align: center; }
+.tm-cfg-d > summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--accent); padding: 2px 0; }
+.tm-cfg-d .gp-list { margin-top: 8px; max-height: 260px; overflow-y: auto; }
+@media (max-width: 640px) { .tm-cfg-go { flex: 1 1 100%; } .ks-add label { flex: 1 1 40%; } }
+@media (max-width: 640px) { .km-bk .gp-list { max-height: 230px; overflow-y: auto; } .ks-mode .rx-seg button { white-space: normal; } }
