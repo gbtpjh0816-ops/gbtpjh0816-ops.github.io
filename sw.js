@@ -1,6 +1,6 @@
 /* 박종혁의 지역산업·공간정보 스마트 분석: 오프라인에서도 마지막으로 본 화면을 열 수 있게 하는 서비스 워커 */
-const CACHE = "gbstat-v134";
-const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261202a1", "assets/insight.js?v=20261202a1", "assets/share.js?v=20261202a1", "assets/site.js?v=20261202a1", "assets/numinfo.js?v=20261202a1", "assets/finder.js?v=20261202a1", "assets/calcs.js?v=20261202a1", "assets/theme.js?v=20261202a1", "assets/explore.js?v=20261202a1", "assets/explain5g.js?v=20261202a1", "assets/indicators.js?v=20261202a1", "assets/econ.js?v=20261202a1", "assets/realty.js?v=20261202a1", "assets/sanhak.js?v=20261202a1", "assets/rmarket.js?v=20261202a1", "assets/taxcalc.js?v=20261202a1", "assets/explorer.js?v=20261202a1", "assets/explorer.css?v=20261202a1", "data/tax/rules.json?v=20261202a1", "assets/auction.js?v=20261202a1", "assets/bunyang.js?v=20261202a1", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-dxax.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg", "covers/book-gyeongju-auto.jpg", "covers/book-auto-stats.jpg", "covers/book-food.jpg",
+const CACHE = "gbstat-v140";
+const CORE = ["./", "index.html", "manifest.webmanifest", "profile.jpg", "assets/site.css?v=20261202b1", "assets/insight.js?v=20261202b1", "assets/share.js?v=20261202b1", "assets/site.js?v=20261202b1", "assets/numinfo.js?v=20261202b1", "assets/finder.js?v=20261202b1", "assets/calcs.js?v=20261202b1", "assets/theme.js?v=20261202b1", "assets/explore.js?v=20261202b1", "assets/explain5g.js?v=20261202b1", "assets/indicators.js?v=20261202b1", "assets/market.js?v=20261202b1", "assets/econ.js?v=20261202b1", "assets/realty.js?v=20261202b1", "assets/sanhak.js?v=20261202b1", "assets/rmarket.js?v=20261202b1", "assets/taxcalc.js?v=20261202b1", "assets/explorer.js?v=20261202b1", "assets/explorer.css?v=20261202b1", "data/tax/rules.json?v=20261202b1", "assets/auction.js?v=20261202b1", "assets/bunyang.js?v=20261202b1", "data/region/ind.json", "data/region/index.json", "data/region/ksic.json", "data/region/r/00.json", "data/gb-industry-2024.json", "covers/report-strategy.jpg", "covers/report-daegyeong.jpg", "covers/report-dxax.jpg", "covers/report-motherfactory.jpg", "covers/report-fabless.jpg", "covers/book-gyeongju-auto.jpg", "covers/book-auto-stats.jpg", "covers/book-food.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
@@ -29,6 +29,8 @@ self.addEventListener("fetch", (event) => {
   // 원자료(자료 출처의 CSV·정리된 엑셀)는 크고 자주 바뀌므로 저장하지 않고 늘 새로 받는다.
   if (url.pathname.startsWith("/data/raw/")) return;
   if (url.pathname.startsWith("/data/rtms/geo/") || url.pathname.startsWith("/data/poi/") || /^\/data\/rtms\/(hpi|auction_items|bunyang)\.json$/.test(url.pathname) || url.pathname.startsWith("/data/rtms/bunyang/")) return;
+  // 증시·환율·금리·종목 시세(하루 네 번 갱신)는 저장하지 않고 늘 새로 받는다.
+  if (url.pathname.startsWith("/data/market/")) return;
   // 화면(HTML)은 늘 새로 받아 오고, 연결이 끊겼을 때만 저장본을 보여 준다.
   // 첫 화면(/ 또는 /index.html)만 저장한다. 개인정보처리방침 같은 다른 문서가 첫 화면 저장본을 덮어쓰지 않게 한다.
   if (req.mode === "navigate") {

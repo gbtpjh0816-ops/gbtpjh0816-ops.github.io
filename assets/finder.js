@@ -2,11 +2,12 @@
    - 지역: 지역산업 분석·인구·경제·산학연·부동산 경기·실거래·부동산 지도로(data/region/index.json, 법정 코드는 data/region/theme_map.json)
    - 업종: 한국표준산업분류 이름(data/region/ksic.json) → 산업분류별 분석, 지역과 함께 쓰면 그 지역의 스마트 분석
    - 지번·주소: 숫자가 들어간 주소 → 부동산 지도의 찾기(land/#q/…)
+   - 상장 종목: 종목명·종목코드(data/market/stocks.json) → 증시·환율·금리의 종목 화면
    - 메뉴·지표: 화면 메뉴 이름과 주요 경제지표 이름
    머리글의 「찾기」 단추나 / 키로 연다. */
 (function () {
   'use strict';
-  var IDX = null, KS = null, TM = null, LOAD = null;
+  var IDX = null, KS = null, TM = null, LOAD = null, SK = null;
   var BJD = { '11': '11', '21': '26', '22': '27', '23': '28', '24': '12', '25': '30', '26': '31', '29': '36', '31': '41', '32': '51', '33': '43', '34': '44', '35': '52', '36': '12', '37': '47', '38': '48', '39': '50' };
   var IND = [['lq', '입지계수', 'LQ 특화'], ['share', '전국 대비 점유율', '점유율 비중'], ['hhi', '지역 집중도', 'HHI 허핀달'], ['rca', '현시비교우위지수', 'RCA 수출 경쟁력'], ['entropy', '산업다양성 지수', '엔트로피 다양성'],
     ['krugman', '크루그만 특화지수', 'KSI 특화지수'], ['cagr', '연평균 증가율', 'CAGR 성장률'], ['gap', '성장격차', ''], ['shift', '변이할당분석', '산업구조효과 지역할당효과 shift-share'], ['prod', '노동생산성', '생산성'],
@@ -16,7 +17,7 @@
   function z(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
   function J(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function load() {
-    if (!LOAD) LOAD = Promise.all([J('data/region/index.json'), J('data/region/ksic.json'), J('data/region/theme_map.json').catch(function () { return null; })]).then(function (a) { IDX = a[0]; KS = a[1]; TM = a[2]; }, function (e) { LOAD = null; throw e; });
+    if (!LOAD) LOAD = Promise.all([J('data/region/index.json'), J('data/region/ksic.json'), J('data/region/theme_map.json').catch(function () { return null; }), J('data/market/latest.json').then(function (l) { return l && l.meta && l.meta.stocks ? J('data/market/stocks.json') : null; }).catch(function () { return null; })]).then(function (a) { IDX = a[0]; KS = a[1]; TM = a[2]; SK = a[3]; }, function (e) { LOAD = null; throw e; });
     return LOAD;
   }
   function BY(id) { return (IDX.regions || []).filter(function (r) { return r.id === id; })[0]; }
@@ -90,6 +91,14 @@
     var Q = z(q); if (Q.length < 2) return [];
     return menus().filter(function (m) { return z(m[0]).indexOf(Q) >= 0 || (Q.length >= 2 && z(m[2]).indexOf(Q) >= 0); }).slice(0, 6);
   }
+  function findStock(q) { // 종목명(띄어쓰기 무시)·종목코드
+    if (!SK || !SK.rows) return [];
+    var Q = z(q).toUpperCase(); if (Q.length < 2) return [];
+    var out = [];
+    SK.rows.forEach(function (r, i) { var n = z(r[1]).toUpperCase(), sc = r[0] === Q ? 0 : n === Q ? 1 : n.indexOf(Q) === 0 ? 2 : r[0].indexOf(Q) === 0 ? 3 : n.indexOf(Q) >= 0 ? 4 : -1; if (sc >= 0) out.push([sc, i, r]); });
+    out.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); // 같은 점수면 시가총액 큰 순(파일 순서)
+    return out.slice(0, 5).map(function (x) { return x[2]; });
+  }
   function isAddr(q) { return /\d/.test(q) && /(동|리|로|길|읍|면|가|번지|산)\s*\d|\d+-\d+/.test(q); }
 
   /* ── 창 ── */
@@ -146,6 +155,8 @@
     if (rs.length) { var s1 = sec('지역'); any = true; rs.forEach(function (r) { var L = regionLinks(r); add(s1, fullName(r), r.group === true ? '5극3특 권역' : ['전국', '시도', '시군구'][r.level], L[0][1], L.slice(1)); }); }
     var is = findInd(q);
     if (is.length) { var s2 = sec('업종(한국표준산업분류)'); any = true; is.forEach(function (c) { add(s2, KS[c], lvName(c) + ' ' + c + ' · 전국 산업분류별 분석', '#analysis/ksic/00/' + Math.max(3, c.length) + '/' + c.charAt(0), [['경북 스마트 분석', '#analysis/smart/' + encodeURIComponent('r:37;k:' + c)]]); }); }
+    var ks = findStock(q);
+    if (ks.length) { var s4 = sec('상장 종목(' + SK.meta.date.slice(0, 4) + '.' + SK.meta.date.slice(4, 6) + '.' + SK.meta.date.slice(6) + ' 종가)'); any = true; ks.forEach(function (r) { add(s4, r[1], r[0] + ' · ' + (r[2] ? '코스닥' : '유가증권') + ' · ' + Number(r[3]).toLocaleString('ko-KR') + '원 ' + (r[5] > 0 ? '+' : r[5] < 0 ? '−' : '') + Math.abs(r[5]).toFixed(2) + '%', '#econ/stock/' + r[0]); }); }
     var ms = findMenu(q);
     if (ms.length) { var s3 = sec('메뉴·지표'); any = true; ms.forEach(function (m) { add(s3, m[0], m[2], m[1]); }); }
     if (!any) { list.appendChild(el('p', 'fd-n', '「' + q + '」에 맞는 지역·업종·메뉴가 없습니다. 지번은 「포항시 북구 흥해읍 123」처럼 동·리 이름과 번지를 함께 적어 주세요.')); return; }
