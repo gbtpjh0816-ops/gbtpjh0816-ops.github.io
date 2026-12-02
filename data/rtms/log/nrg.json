@@ -2,23 +2,23 @@
  "type": "nrg",
  "name": "상업업무용 매매",
  "mode": "full",
- "run": "2026-12-01T01:57:21.505374+09:00",
+ "run": "2026-12-02T12:40:30.638437+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 9700,
- "pairs_done": 9699,
- "rows_new": 181958,
+ "calls": 9593,
+ "pairs_done": 9592,
+ "rows_new": 285223,
  "errors": [],
- "stopped": "호출 한도(9700번)",
- "pairs_todo": 56769,
+ "stopped": "시간 한도(320분)",
+ "pairs_todo": 47070,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
-  "done": 17731,
+  "done": 27323,
   "all": 64801,
   "complete": false
  },
- "finished": "2026-12-01T03:25:17.225231+09:00"
+ "finished": "2026-12-02T18:01:14.140679+09:00"
 }
