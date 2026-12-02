@@ -2021,6 +2021,16 @@ table.mini tr.pin td { background: color-mix(in srgb, var(--accent-soft) 55%, tr
 .sf-meta { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
 .sf-meta b { color: var(--ink); font-weight: 600; }
 .sf-lic { margin: 0; font-size: 0.74rem; color: var(--muted); }
+.sf-about { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 0.84rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.sf-about p { margin: 0; }
+.sf-about b { color: var(--accent); font-weight: 700; margin-right: 2px; }
+.sf-note { font-size: 0.8rem; color: var(--muted); }
+.sf-note summary { cursor: pointer; color: var(--accent); font-weight: 600; width: fit-content; }
+.sf-note p { margin: 4px 0 0; }
+.sf-act .btn.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.sf-act .btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.sf-act .btn[aria-busy="true"] { cursor: progress; opacity: 0.85; }
+.sf-err { margin: 0; font-size: 0.8rem; color: var(--g-8); }
 .sf-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .sf-act .btn, .sf-act a { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 9px; font-size: 0.8rem; text-decoration: none; }
 .sf-act svg { width: 15px; height: 15px; }
