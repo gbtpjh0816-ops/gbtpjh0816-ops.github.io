@@ -2884,7 +2884,7 @@ table.mini.mk-mon tbody th { font-weight: 700; white-space: nowrap; }
 .gv-lead { color: rgba(242, 239, 231, 0.86); line-height: 1.75; word-break: keep-all; margin: 0 0 16px; }
 .gv-ctl { display: grid; gap: 8px; margin: 0 0 14px; }
 .gv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.gv-l { min-width: 3em; font-size: 0.82rem; font-weight: 700; color: rgba(242, 239, 231, 0.7); }
+.gv-l { min-width: 4.4em; font-size: 0.82rem; font-weight: 700; color: rgba(242, 239, 231, 0.7); }
 .gv-ctl .rx-seg { background: rgba(255, 255, 255, 0.06); border-color: rgba(226, 174, 85, 0.35); flex-wrap: wrap; }
 .gv-ctl .rx-seg button { color: #E4E9ED; }
 .gv-ctl .rx-seg button[aria-pressed="true"] { background: var(--sf-gold); color: var(--sf-deep); box-shadow: none; }
@@ -2901,6 +2901,7 @@ table.mini.mk-mon tbody th { font-weight: 700; white-space: nowrap; }
   .gv-frame { justify-self: center; width: min(100%, 420px, calc(78vh * 9 / 16)); }
   .gv-video.is-mob { aspect-ratio: 9 / 16; }
 }
+@media (max-width: 480px) { .gv-l { flex-basis: 100%; } }  /* 좁은 휴대폰: 이름표를 위에, 고르기 단추를 아래에(두 줄 모양을 같게) */
 
 /* 산업분류별 분석 「분석 조건」(지역·업종·기간 + 조회): 화면 안 조건 칸이 지역까지 고르므로 위 지역 줄은 감춘다(스마트 분석도 같음) */
 html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm-pick) + .q-st, html[data-rx="theme"] .rx-pick:not(.tm-pick) + .q-st { display: none; }
