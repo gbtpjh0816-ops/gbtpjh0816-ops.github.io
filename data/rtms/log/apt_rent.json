@@ -2,23 +2,23 @@
  "type": "apt_rent",
  "name": "아파트 전월세",
  "mode": "full",
- "run": "2026-12-02T07:18:40.015243+09:00",
+ "run": "2026-12-03T07:24:32.200013+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 5000,
  "sgg": 256,
- "calls": 7955,
- "pairs_done": 7954,
- "rows_new": 3080920,
+ "calls": 4193,
+ "pairs_done": 4192,
+ "rows_new": 1207900,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 34384,
+ "pairs_todo": 26430,
  "pairs_all": 49376,
  "kept_old": [],
  "coverage": {
-  "done": 22946,
+  "done": 27138,
   "all": 49376,
   "complete": false
  },
- "finished": "2026-12-02T12:38:41.894543+09:00"
+ "finished": "2026-12-03T12:44:51.377105+09:00"
 }
