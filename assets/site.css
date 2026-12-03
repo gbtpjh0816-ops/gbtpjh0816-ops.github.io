@@ -312,6 +312,8 @@ section.block { padding-block: 72px; border-top: 1px solid var(--line); }
 .book p.desc { max-width: 40em; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
 .facts span b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.book-go { align-self: flex-start; padding: 8px 14px; font-size: 0.88rem; margin-top: 2px; }
+.book-go svg { width: 16px; height: 16px; flex-shrink: 0; }
 @media (max-width: 600px) {
   .book { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px; }
   .cover { width: 104px; padding: 10px 9px; } .cover .t { font-size: 0.74rem; } .cover .k, .cover .a { font-size: 0.55rem; }
