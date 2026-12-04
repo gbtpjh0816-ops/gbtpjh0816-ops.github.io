@@ -1,0 +1,35 @@
+name: 재무정보 API 확인
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 호출 확인
+        env:
+          K: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.parse, urllib.error
+          k = os.environ["K"]
+          base = "https://apis.data.go.kr/1160100/service/"
+          cands = [
+            "GetFinaStatInfoService_V2/getSummFinaStat_V2",
+            "GetFinaStatInfoService_V2/getBs_V2",
+            "GetFinaStatInfoService_V2/getIncomeStatement_V2",
+            "GetFinaStatInfoService/getSummFinaStat",
+          ]
+          for c in cands:
+              q = urllib.parse.urlencode({"serviceKey": k, "pageNo": 1, "numOfRows": 2, "resultType": "json", "bizYear": "2024"})
+              try:
+                  r = urllib.request.urlopen(base + c + "?" + q, timeout=30)
+                  body = r.read().decode("utf-8", "replace")
+                  code = r.status
+              except urllib.error.HTTPError as e:
+                  code = e.code; body = e.read().decode("utf-8", "replace")
+              except Exception as e:
+                  code = "ERR"; body = str(e)
+              print(c, code, body.replace(k, "***")[:600].replace("\n", " "))
+              print("---")
+          PY
