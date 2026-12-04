@@ -723,22 +723,22 @@
     [
      "2015",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/indu_2015.csv.gz",
-     38712
+     210818
     ],
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/indu_2016.csv.gz",
-     31999
+     265655
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/indu_2017.csv.gz",
-     31098
+     264942
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/indu_2018.csv.gz",
-     53025
+     246859
     ],
     [
      "2019",
@@ -785,9 +785,9 @@
    "stat": "공장 및 창고 등 부동산 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2008년 1월~2026년 12월 계약분",
-   "rows": 128733,
+   "rows": 174673,
    "cols": 24,
-   "bytes": 2609348,
+   "bytes": 3442788,
    "name": "국토교통부_공장창고매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -881,27 +881,27 @@
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_2018.csv.gz",
-     224863
+     315018
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_2019.csv.gz",
-     219482
+     1426963
     ],
     [
      "2020",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_2020.csv.gz",
-     257499
+     1831425
     ],
     [
      "2021",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_2021.csv.gz",
-     237989
+     1844972
     ],
     [
      "2022",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_2022.csv.gz",
-     707830
+     1304161
     ],
     [
      "2023",
@@ -928,9 +928,9 @@
    "stat": "단독/다가구 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2006년 1월~2026년 12월 계약분",
-   "rows": 438093,
+   "rows": 722392,
    "cols": 19,
-   "bytes": 8104822,
+   "bytes": 13179698,
    "name": "국토교통부_단독다가구매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -972,22 +972,22 @@
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_rent_2016.csv.gz",
-     307369
+     356910
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_rent_2017.csv.gz",
-     300466
+     3488365
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_rent_2018.csv.gz",
-     333727
+     3838221
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/sh_rent_2019.csv.gz",
-     1468472
+     3818175
     ],
     [
      "2020",
@@ -1029,9 +1029,9 @@
    "stat": "단독/다가구 전월세 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임)",
    "period": "2011년 1월~2026년 12월 계약분",
-   "rows": 3877572,
+   "rows": 4900159,
    "cols": 17,
-   "bytes": 37916695,
+   "bytes": 47008332,
    "name": "국토교통부_단독다가구전월세_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1105,22 +1105,22 @@
     [
      "2014",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/nrg_2014.csv.gz",
-     134767
+     311755
     ],
     [
      "2015",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/nrg_2015.csv.gz",
-     135032
+     1425306
     ],
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/nrg_2016.csv.gz",
-     118217
+     1420312
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/nrg_2017.csv.gz",
-     527785
+     1311873
     ],
     [
      "2018",
@@ -1172,9 +1172,9 @@
    "stat": "상업업무용 부동산 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2006년 1월~2026년 12월 계약분",
-   "rows": 737758,
+   "rows": 981865,
    "cols": 24,
-   "bytes": 11671966,
+   "bytes": 15225411,
    "name": "국토교통부_상업업무용매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1263,17 +1263,17 @@
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_2017.csv.gz",
-     978096
+     9465956
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_2018.csv.gz",
-     948508
+     9589790
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_2019.csv.gz",
-     8374737
+     10074814
     ],
     [
      "2020",
@@ -1315,9 +1315,9 @@
    "stat": "아파트 매매 실거래가 상세 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2006년 1월~2026년 12월 계약분",
-   "rows": 4809544,
+   "rows": 5804493,
    "cols": 34,
-   "bytes": 105130359,
+   "bytes": 123959578,
    "name": "국토교통부_아파트매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1374,22 +1374,22 @@
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_silv_2016.csv.gz",
-     170855
+     368505
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_silv_2017.csv.gz",
-     161754
+     1624051
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_silv_2018.csv.gz",
-     82118
+     1186499
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_silv_2019.csv.gz",
-     572587
+     987198
     ],
     [
      "2020",
@@ -1431,9 +1431,9 @@
    "stat": "아파트 분양권전매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2008년 5월~2026년 12월 계약분",
-   "rows": 554052,
+   "rows": 861697,
    "cols": 20,
-   "bytes": 6086504,
+   "bytes": 9265443,
    "name": "국토교통부_아파트분양권전매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1475,22 +1475,22 @@
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_rent_2016.csv.gz",
-     721277
+     4056030
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_rent_2017.csv.gz",
-     772406
+     10853530
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_rent_2018.csv.gz",
-     873982
+     11852513
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/apt_rent_2019.csv.gz",
-     10021426
+     12761484
     ],
     [
      "2020",
@@ -1682,9 +1682,9 @@
    "stat": "아파트 전월세 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임)",
    "period": "2011년 1월~2026년 12월 계약분",
-   "rows": 8613783,
+   "rows": 10251516,
    "cols": 27,
-   "bytes": 147235240,
+   "bytes": 174369706,
    "name": "국토교통부_아파트전월세_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1699,9 +1699,19 @@
    "release": "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/tag/rtms-raw",
    "links": [
     [
+     "2017",
+     "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_2017.csv.gz",
+     1010043
+    ],
+    [
+     "2018",
+     "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_2018.csv.gz",
+     3219116
+    ],
+    [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_2019.csv.gz",
-     657269
+     3036906
     ],
     [
      "2020",
@@ -1742,10 +1752,10 @@
    "org": "국토교통부",
    "stat": "연립다세대 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
-   "period": "2019년 11월~2026년 12월 계약분",
-   "rows": 898113,
+   "period": "2017년 9월~2026년 12월 계약분",
+   "rows": 1205176,
    "cols": 22,
-   "bytes": 21856004,
+   "bytes": 28464800,
    "name": "국토교통부_연립다세대매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1787,22 +1797,22 @@
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_rent_2016.csv.gz",
-     65955
+     340795
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_rent_2017.csv.gz",
-     62441
+     3304932
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_rent_2018.csv.gz",
-     65075
+     3401432
     ],
     [
      "2019",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/rh_rent_2019.csv.gz",
-     977352
+     3699316
     ],
     [
      "2020",
@@ -1844,9 +1854,9 @@
    "stat": "연립다세대 전월세 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임)",
    "period": "2011년 1월~2026년 12월 계약분",
-   "rows": 1876242,
+   "rows": 2364918,
    "cols": 20,
-   "bytes": 38759019,
+   "bytes": 48334671,
    "name": "국토교통부_연립다세대전월세_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -1903,22 +1913,22 @@
     [
      "2014",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_2014.csv.gz",
-     9474
+     46819
     ],
     [
      "2015",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_2015.csv.gz",
-     12729
+     559956
     ],
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_2016.csv.gz",
-     13541
+     586011
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_2017.csv.gz",
-     471368
+     560268
     ],
     [
      "2018",
@@ -1970,9 +1980,9 @@
    "stat": "오피스텔 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2006년 1월~2026년 12월 계약분",
-   "rows": 413851,
+   "rows": 502068,
    "cols": 20,
-   "bytes": 6546903,
+   "bytes": 7792845,
    "name": "국토교통부_오피스텔매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -2014,17 +2024,17 @@
     [
      "2016",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_rent_2016.csv.gz",
-     20288
+     754413
     ],
     [
      "2017",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_rent_2017.csv.gz",
-     24310
+     1117919
     ],
     [
      "2018",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/offi_rent_2018.csv.gz",
-     479960
+     1366418
     ],
     [
      "2019",
@@ -2071,9 +2081,9 @@
    "stat": "오피스텔 전월세 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임)",
    "period": "2011년 1월~2026년 12월 계약분",
-   "rows": 1772979,
+   "rows": 1966688,
    "cols": 20,
-   "bytes": 26401940,
+   "bytes": 29116132,
    "name": "국토교통부_오피스텔전월세_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -2146,7 +2156,7 @@
     [
      "2025",
      "https://github.com/gbtpjh0816-ops/gbtpjh0816-ops.github.io/releases/download/rtms-raw/land_2025.csv.gz",
-     1019076
+     2430615
     ],
     [
      "2026",
@@ -2158,9 +2168,9 @@
    "stat": "토지 매매 실거래가 자료",
    "scope": "전국 시군구 · 거래 한 건이 한 줄 · 공공데이터포털 API 항목을 받은 그대로(영문 항목 이름, 맨 앞에 조회 지역 코드·계약 연월을 붙임, 해제 거래 포함)",
    "period": "2024년 5월~2026년 12월 계약분",
-   "rows": 419122,
+   "rows": 533008,
    "cols": 18,
-   "bytes": 5296657,
+   "bytes": 6708196,
    "name": "국토교통부_토지매매_실거래가_전국",
    "grp": "부동산",
    "lic": "공공데이터포털 이용허락범위 제한 없음",
@@ -5013,7 +5023,7 @@
    "what": "증시·환율·금리 일별 지표(한국은행 경제통계시스템: 코스피·코스닥 지수, 거래대금, 외국인 순매수, 환율, 시장금리, 기준금리)",
    "how": "자동",
    "cycle": "평일 하루 네 번(08시 35분·13시 41분·15시 41분·19시 37분) 확인해 한국은행이 공표한 새 자료를 반영(주가지수는 다음 날 아침)",
-   "last": "2026-12-03"
+   "last": "2026-12-04"
   },
   {
    "what": "물가·금리·환율·주가·국제 원자재·경기·지역 금융(한국은행 경제통계시스템)",
@@ -5067,7 +5077,7 @@
    "what": "부동산 실거래가 12종(국토교통부, 전국 시군구)",
    "how": "자동",
    "cycle": "가장 최근 달부터 거꾸로 받아 전체 기간을 다 받을 때까지 매일, 그 뒤 매주 월요일(최근 4개월 다시 받기)",
-   "last": "2026-12-03"
+   "last": "2026-12-04"
   },
   {
    "what": "공매(한국자산관리공사 온비드): 진행 중인 부동산 물건·입찰 결과·입찰 통계(오픈API), 지역별·용도별 통계(파일)",
