@@ -1,5 +1,5 @@
 {
- "start": "2026-11-30T21:37:41.272124+00:00",
+ "start": "2026-12-03T22:15:02.311629+00:00",
  "errors": [],
  "codes": 1820,
  "years": {
@@ -83,9 +83,9 @@
   "getCntrctmjrInstOperCstt": 122,
   "getOrdmthEdcCrseInstOper": 123,
   "getGrndsPrcOperCstt": 591951,
-  "getCsptDsgnOperCstt": 284
+  "getCsptDsgnOperCstt": 375
  },
  "calls": 5569,
  "ok": true,
- "finished": "2026-12-01T00:18:44.749941+00:00"
+ "finished": "2026-12-04T01:17:46.084610+00:00"
 }
