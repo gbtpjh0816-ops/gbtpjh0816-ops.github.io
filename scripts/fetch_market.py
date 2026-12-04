@@ -44,7 +44,7 @@ HIST_FROM = (os.environ.get("HIST_FROM") or "auto").strip()  # auto: 기관이 �
 LONG_FROM = "19950103"
 SHORT_DAYS = 365 * 3 + 10
 NSHARD = 50
-FSC = "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"
+FSC = "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2"
 MKT = {"KOSPI": 0, "KOSDAQ": 1}
 
 SRC_BOK = "한국은행 경제통계시스템(ECOS)"
