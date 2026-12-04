@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>개별 종목 조회 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+  :root { --ink:#1f2328; --sub:#5b6168; --line:#d9dce1; --bg:#ffffff; --panel:#f6f7f9; --navy:#1d3557; --up:#b42318; --down:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic","맑은 고딕",system-ui,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  header { padding:28px 24px 12px; border-bottom:1px solid var(--line); }
+  header .home { font-size:13px; color:var(--sub); text-decoration:none; }
+  header h1 { margin:6px 0 4px; font-size:22px; font-weight:700; }
+  header p { margin:0; font-size:13px; color:var(--sub); }
+  main { max-width:880px; margin:0 auto; padding:24px; }
+  .search { display:flex; gap:8px; }
+  .search input { flex:1; padding:12px 14px; font-size:16px; border:1px solid #b9bec6; border-radius:4px; }
+  .search input:focus { outline:2px solid var(--navy); outline-offset:0; }
+  .hint { font-size:12px; color:var(--sub); margin:8px 0 0; }
+  .results { margin:12px 0 0; padding:0; list-style:none; border:1px solid var(--line); border-radius:4px; max-height:300px; overflow:auto; }
+  .results li { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; justify-content:space-between; font-size:14px; }
+  .results li:last-child { border-bottom:none; }
+  .results li:hover { background:var(--panel); }
+  .results li span.code { color:var(--sub); font-variant-numeric:tabular-nums; }
+  .card { margin-top:24px; border:1px solid var(--line); border-radius:4px; }
+  .card-head { padding:18px 20px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .card-head h2 { margin:0; font-size:20px; }
+  .card-head .meta { font-size:13px; color:var(--sub); margin-top:4px; }
+  .price { padding:18px 20px 6px; }
+  .price .now { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .price .chg { font-size:15px; font-variant-numeric:tabular-nums; margin-left:10px; }
+  .up { color:var(--up); } .down { color:var(--down); } .flat { color:var(--sub); }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th, td { padding:9px 20px; border-top:1px solid var(--line); text-align:left; }
+  th { width:40%; color:var(--sub); font-weight:500; background:#fff; }
+  td { text-align:right; }
+  h3 { font-size:15px; margin:26px 0 8px; color:var(--navy); }
+  .note { font-size:12px; color:var(--sub); line-height:1.7; margin-top:20px; border-top:1px solid var(--line); padding-top:14px; }
+  .empty { color:var(--sub); font-size:14px; margin-top:24px; }
+  footer { max-width:880px; margin:0 auto; padding:0 24px 40px; font-size:12px; color:var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← 메인으로</a>
+  <h1>개별 종목 조회</h1>
+  <p>종목명 또는 종목코드를 입력하면 기준일의 시세와 기간별 수익률을 보여 줍니다.</p>
+</header>
+
+<main>
+  <div class="search">
+    <input id="q" type="search" placeholder="예: 삼성전자, 005930" autocomplete="off">
+  </div>
+  <p class="hint">검색 결과는 최대 20개까지 나옵니다. 기준일: <span id="asof">-</span></p>
+  <ul id="list" class="results" hidden></ul>
+
+  <section id="card" class="card" hidden></section>
+  <p id="none" class="empty" hidden>일치하는 종목이 없습니다. 종목명이나 종목코드를 다시 확인해 주세요.</p>
+</main>
+
+<footer>
+  비영리 개인 사이트이며 공공기관의 공식 누리집이 아닙니다. 본 화면은 정보 제공 목적이며 투자 권유가 아닙니다.
+</footer>
+
+<script>
+(function () {
+  var DATA_URL = "data/market/stocks.json";
+  var stocks = null, meta = null, cols = null, ind = null;
+
+  function fmt(n, d) {
+    if (n === null || n === undefined || n === "" || isNaN(n)) return "-";
+    return Number(n).toLocaleString("ko-KR", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+  function signed(n, d) {
+    if (n === null || n === undefined || isNaN(n)) return "-";
+    var s = fmt(Math.abs(n), d);
+    return (n > 0 ? "+" : n < 0 ? "-" : "") + s;
+  }
+  function cls(n) { return n > 0 ? "up" : n < 0 ? "down" : "flat"; }
+  function indName(code) {
+    if (!code) return "-";
+    var c = String(code);
+    var keys = [c, c.slice(0, 4), c.slice(0, 3), c.slice(0, 2)];
+    for (var i = 0; i < keys.length; i++) if (ind[keys[i]]) return ind[keys[i]];
+    return "-";
+  }
+  function idx(name) { return cols.indexOf(name); }
+
+  function rowToObj(r) {
+    var o = {};
+    o.code = r[idx("종목코드")];
+    o.name = r[idx("종목명")];
+    o.market = Number(r[idx("시장(0 유가증권·1 코스닥)")]) === 0 ? "유가증권시장" : "코스닥시장";
+    o.close = r[idx("종가(원)")];
+    o.diff = r[idx("전일 대비(원)")];
+    o.rate = r[idx("등락률(%)")];
+    o.open = r[idx("시가(원)")];
+    o.high = r[idx("고가(원)")];
+    o.low = r[idx("저가(원)")];
+    o.vol = r[idx("거래량(주)")];
+    o.amt = r[idx("거래대금(백만 원)")];
+    o.cap = r[idx("시가총액(억 원)")];
+    o.shares = r[idx("상장주식수(주)")];
+    o.hi1y = r[idx("최근 1년 종가 최고(원)")];
+    o.lo1y = r[idx("최근 1년 종가 최저(원)")];
+    o.r1w = r[idx("1주 수익률(%)")];
+    o.r1m = r[idx("1개월 수익률(%)")];
+    o.r3m = r[idx("3개월 수익률(%)")];
+    o.r6m = r[idx("6개월 수익률(%)")];
+    o.r1y = r[idx("1년 수익률(%)")];
+    o.rytd = r[idx("올해 수익률(%, 지난해 마지막 거래일 종가 대비)")];
+    o.sido = r[idx("본사 시도 코드")];
+    o.sigungu = r[idx("본사 시군구")];
+    o.ind = r[idx("업종 코드(한국표준산업분류)")];
+    return o;
+  }
+
+  function row(label, value) {
+    return "<tr><th>" + label + "</th><td>" + value + "</td></tr>";
+  }
+
+  function render(o) {
+    var card = document.getElementById("card");
+    var rate = Number(o.rate);
+    var diff = Number(o.diff);
+    card.innerHTML =
+      '<div class="card-head">' +
+        "<h2>" + o.name + "</h2>" +
+        '<div class="meta">종목코드 ' + o.code + " · " + o.market + " · 업종 " + indName(o.ind) + "</div>" +
+      "</div>" +
+      '<div class="price">' +
+        '<span class="now">' + fmt(o.close) + "원</span>" +
+        '<span class="chg ' + cls(diff) + '">' + signed(diff) + "원 (" + signed(rate, 2) + "%)</span>" +
+      "</div>" +
+      "<h3>기간별 수익률</h3>" +
+      "<table>" +
+        row("1주", '<span class="' + cls(Number(o.r1w)) + '">' + signed(Number(o.r1w), 2) + "%</span>") +
+        row("1개월", '<span class="' + cls(Number(o.r1m)) + '">' + signed(Number(o.r1m), 2) + "%</span>") +
+        row("3개월", '<span class="' + cls(Number(o.r3m)) + '">' + signed(Number(o.r3m), 2) + "%</span>") +
+        row("6개월", '<span class="' + cls(Number(o.r6m)) + '">' + signed(Number(o.r6m), 2) + "%</span>") +
+        row("1년", '<span class="' + cls(Number(o.r1y)) + '">' + signed(Number(o.r1y), 2) + "%</span>") +
+        row("올해(지난해 마지막 거래일 종가 대비)", '<span class="' + cls(Number(o.rytd)) + '">' + signed(Number(o.rytd), 2) + "%</span>") +
+      "</table>" +
+      "<h3>당일 시세</h3>" +
+      "<table>" +
+        row("시가", fmt(o.open) + "원") +
+        row("고가", fmt(o.high) + "원") +
+        row("저가", fmt(o.low) + "원") +
+        row("거래량", fmt(o.vol) + "주") +
+        row("거래대금", fmt(Math.round(Number(o.amt) / 100)) + "억 원") +
+      "</table>" +
+      "<h3>규모와 기간 범위</h3>" +
+      "<table>" +
+        row("시가총액", fmt(o.cap) + "억 원") +
+        row("상장주식수", fmt(o.shares) + "주") +
+        row("최근 1년 종가 최고", fmt(o.hi1y) + "원") +
+        row("최근 1년 종가 최저", fmt(o.lo1y) + "원") +
+        row("본사 소재지", (o.sigungu && o.sigungu !== "-" ? o.sigungu : "-")) +
+      "</table>" +
+      '<div class="note">' +
+        "기준일: " + meta.date.slice(0, 4) + "." + meta.date.slice(4, 6) + "." + meta.date.slice(6, 8) + " 종가 기준입니다. " +
+        "종가와 수익률은 액면분할·병합, 무상증자 등을 조정하지 않은 값입니다. " +
+        "출처: 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소), 본사 소재지·업종: 금융감독원 전자공시시스템(DART) 상장기업 개황. " +
+        "이 화면은 정보 제공 목적이며, 투자 판단과 결과에 대한 책임은 이용자에게 있습니다." +
+      "</div>";
+    card.hidden = false;
+    document.getElementById("none").hidden = true;
+  }
+
+  function search(q) {
+    var list = document.getElementById("list");
+    var card = document.getElementById("card");
+    var none = document.getElementById("none");
+    q = (q || "").trim();
+    list.innerHTML = "";
+    if (!q) { list.hidden = true; card.hidden = true; none.hidden = true; return; }
+    var lq = q.toLowerCase().replace(/\s+/g, "");
+    var hits = stocks.filter(function (o) {
+      return (o.name || "").replace(/\s+/g, "").toLowerCase().indexOf(lq) !== -1 || String(o.code).indexOf(lq) !== -1;
+    });
+    hits.sort(function (a, b) {
+      var an = a.name.replace(/\s+/g, ""), bn = b.name.replace(/\s+/g, "");
+      var ae = an === q ? 0 : String(a.code) === q ? 0 : 1;
+      var be = bn === q ? 0 : String(b.code) === q ? 0 : 1;
+      return ae - be || a.name.localeCompare(b.name, "ko");
+    });
+    if (hits.length === 0) { list.hidden = true; card.hidden = true; none.hidden = false; return; }
+    if (hits.length === 1 || hits[0].name === q || String(hits[0].code) === q) {
+      list.hidden = true;
+      render(hits[0]);
+      return;
+    }
+    hits.slice(0, 20).forEach(function (o) {
+      var li = document.createElement("li");
+      li.innerHTML = "<span>" + o.name + '</span><span class="code">' + o.code + "</span>";
+      li.addEventListener("click", function () {
+        document.getElementById("q").value = o.name;
+        list.hidden = true;
+        render(o);
+      });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    card.hidden = true;
+    none.hidden = true;
+  }
+
+  fetch(DATA_URL).then(function (r) { return r.json(); }).then(function (d) {
+    meta = d.meta; cols = d.cols; ind = d.ind;
+    stocks = d.rows.map(rowToObj);
+    document.getElementById("asof").textContent =
+      meta.date.slice(0, 4) + "." + meta.date.slice(4, 6) + "." + meta.date.slice(6, 8) + " (종목 " + fmt(stocks.length) + "개)";
+    var input = document.getElementById("q");
+    input.addEventListener("input", function () { search(input.value); });
+  }).catch(function () {
+    document.getElementById("asof").textContent = "자료를 불러오지 못했습니다";
+  });
+})();
+</script>
+</body>
+</html>
