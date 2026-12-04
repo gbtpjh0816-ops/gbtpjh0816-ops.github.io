@@ -2,23 +2,23 @@
  "type": "offi_rent",
  "name": "오피스텔 전월세",
  "mode": "full",
- "run": "2026-12-03T12:44:31.893465+09:00",
+ "run": "2026-12-04T12:41:35.392508+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 5131,
- "pairs_done": 5129,
- "rows_new": 246575,
+ "calls": 6673,
+ "pairs_done": 6672,
+ "rows_new": 193709,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 25869,
+ "pairs_todo": 20740,
  "pairs_all": 49376,
  "kept_old": [],
  "coverage": {
-  "done": 28636,
+  "done": 35308,
   "all": 49376,
   "complete": false
  },
- "finished": "2026-12-03T18:05:26.631820+09:00"
+ "finished": "2026-12-04T18:02:15.143334+09:00"
 }
