@@ -15,15 +15,17 @@ jobs:
           k = os.environ["K"]
           B = "https://apis.data.go.kr/"
           C = [
-            ("1160100/service/GetMarketIndexInfoService/getStockMarketIndex", {"idxNm":"코스피"}),
-            ("1160100/service/GetSecuritiesProductInfoService/getETFPriceInfo", {}),
-            ("1160100/service/GetStocIssuInfoService_V2/getItemBasiInfo_V2", {}),
-            ("1160100/service/GetStocIssuInfoService_V2/getDiviInfo_V2", {}),
-            ("1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2", {"corpNm":"삼성전자"}),
-            ("1160100/service/GetBondSecuritiesInfoService/getBondPriceInfo", {}),
+            ("1160100/GetMarketIndexInfoService_V2/getStockMarketIndex_V2", {"idxNm":"코스피"}),
+            ("1160100/GetSecuritiesProductInfoService_V2/getETFPriceInfo_V2", {}),
+            ("1160100/GetStocIssuInfoService_V3/getItemBasiInfo_V3", {"crno":"1301110006246"}),
+            ("1160100/GetStocDiviInfoService_V2/getDiviInfo_V2", {"crno":"1301110006246"}),
+            ("1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2", {"crno":"1301110006246"}),
+            ("1160100/GetBondSecuritiesInfoService_V2/getBondPriceInfo_V2", {}),
+            ("1160100/service/GetFinaStatInfoService_V2/getIncoStat_V2", {"crno":"1301110006246","bizYear":"2024"}),
+            ("1160100/service/GetFinaStatInfoService_V2/getSummFinaStat_V2", {"crno":"1301110006246","bizYear":"2024"}),
             ("1613000/ArchPmsHubService/getApBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
             ("1613000/HsPmsHubService/getHpBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
-            ("1613000/DevelopmentActPmsService/getDevelopmentActInfo", {}),
+            ("1613000/ipss/prmisn", {"siteCode":"47110","prmisnDe":"20251103"}),
           ]
           for c, ex in C:
               q = {"serviceKey": k, "pageNo": 1, "numOfRows": 2, "resultType": "json", "_type": "json"}
@@ -35,5 +37,5 @@ jobs:
                   code = e.code; body = e.read().decode("utf-8", "replace")
               except Exception as e:
                   code = "ERR"; body = str(e)
-              print("PROBE", c, code, body.replace(k, "***")[:450].replace("\n", " "))
+              print("PROBE", c, code, body.replace(k, "***")[:900].replace("\n", " "))
           PY
