@@ -1,0 +1,31 @@
+name: 상장기업 재무·배당 갱신
+on:
+  schedule:
+    - cron: "17 21 * * 6"   # 매주 일요일 06:17(한국 시각)
+  workflow_dispatch:
+    inputs:
+      fin_from:
+        description: "재무 받기 시작 연도"
+        required: false
+        default: "2015"
+permissions:
+  contents: write
+concurrency:
+  group: market
+  cancel-in-progress: false
+jobs:
+  fin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 재무·배당 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          FIN_FROM: ${{ inputs.fin_from }}
+        run: python3 scripts/fetch_fin.py
+      - name: 받은 자료 저장
+        run: bash scripts/push_data.sh "상장기업 재무·배당 갱신 $(date -u +%Y-%m-%d)" data/market/fin.json
