@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>개별 종목 조회 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<title>종목 정보 · 경제·금융 특별관 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <style>
   :root { --ink:#1f2328; --sub:#5b6168; --line:#d9dce1; --bg:#ffffff; --panel:#f6f7f9; --navy:#1d3557; --up:#b42318; --down:#1d4ed8; }
   * { box-sizing: border-box; }
@@ -42,14 +42,14 @@
   .note { font-size:12px; color:var(--sub); line-height:1.7; margin-top:20px; border-top:1px solid var(--line); padding-top:14px; }
   .empty { color:var(--sub); font-size:14px; margin-top:24px; }
   footer { max-width:880px; margin:0 auto; padding:0 24px 40px; font-size:12px; color:var(--sub); }
+  main { max-width:1000px; } .search input { border-radius:10px; } .results { border-radius:10px; background:#fff; } .card { background:#fff; overflow:hidden; }
+  .ext a { border-radius:8px; }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css">
 </head>
 <body>
-<header>
-  <a class="home" href="index.html">← 메인으로</a>
-  <h1>개별 종목 조회</h1>
-  <p>종목명 또는 종목코드를 입력하면 기준일의 시세와 기간별 수익률을 보여 줍니다.</p>
-</header>
+<script src="assets/hall.js" data-page="stock" data-title="종목 정보" data-desc="종목명이나 종목코드로 상장 종목 하나의 종가, 전일 대비, 기간별 수익률, 시가총액, 1년 최고·최저, 본사 소재지와 업종을 봅니다."></script>
 
 <main>
   <div class="search">
@@ -139,6 +139,8 @@
       '<p class="live">실시간 시세는 아래 외부 사이트에서 확인하실 수 있습니다. 이 화면의 값은 종가 기준이며 하루 한 번 갱신됩니다.</p>' +
       '<div class="ext">' +
         '<a href="tech-analysis.html?code=' + o.code + '">기술적 분석 보기 (이동평균·RSI·MACD)</a>' +
+        '<a href="value-analysis.html?code=' + o.code + '">재무·가치 분석 보기 (그레이엄·린치·버핏 기준)</a>' +
+        '<a href="market.html#rank">전 종목 순위</a>' +
         '<a href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융에서 실시간 시세 보기</a>' +
         '<a href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템</a>' +
       "</div>" +
@@ -222,6 +224,8 @@
       meta.date.slice(0, 4) + "." + meta.date.slice(4, 6) + "." + meta.date.slice(6, 8) + " (종목 " + fmt(stocks.length) + "개)";
     var input = document.getElementById("q");
     input.addEventListener("input", function () { search(input.value); });
+    var pc = new URLSearchParams(location.search).get("code");
+    if (pc && /^[0-9A-Za-z]{6}$/.test(pc)) { input.value = pc; search(pc); }
   }).catch(function () {
     document.getElementById("asof").textContent = "자료를 불러오지 못했습니다";
   });

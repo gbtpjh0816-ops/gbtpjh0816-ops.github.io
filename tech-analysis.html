@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>증권 기술적 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<title>기술적 분석 · 경제·금융 특별관 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
@@ -40,14 +40,14 @@ svg{width:100%;height:auto;display:block;background:#fff}
 .lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
 .foot{font-size:12px;color:#555;line-height:1.7}
 a.back{font-size:13px;color:#1d3557}
+#ret{overflow-x:auto}@media(max-width:640px){th,td{padding:5px 4px;font-size:12px}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css">
 </head>
 <body>
-<div class="wrap">
-<a class="back" href="stock-lookup.html">← 종목 조회로</a>
-<h1>증권 기술적 분석</h1>
-<p class="sub">종가 기준 이동평균·RSI·MACD·볼린저밴드 등 가격 자료에서 산출한 지표입니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다.</p>
-
+<script src="assets/hall.js" data-page="tech" data-title="기술적 분석" data-desc="가격 자료에서 계산한 이동평균선·RSI·MACD·볼린저밴드·변동성으로 추세와 모멘텀의 현재 상태를 서술합니다. 지표마다 창시자와 원리, 읽는 법과 한계를 함께 적었습니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
+<div class="wrap hall-wrap">
 <div class="panel">
 <h2>대상 선택</h2>
 <div class="sel">
@@ -70,7 +70,27 @@ a.back{font-size:13px;color:#1d3557}
 <svg id="c2" viewBox="0 0 960 120"></svg>
 <div class="lg">RSI(14, Wilder) — 기준선 30·70</div>
 <svg id="c3" viewBox="0 0 960 130"></svg>
-<div class="lg">MACD(12,26,9) — <i style="background:#1d3557"></i>MACD<i style="background:#e07b00"></i>시그널, 막대는 히스토그램</div>
+<div class="lg">MACD(12,26,9) — <i style="background:#1d3557"></i>MACD<i style="background:#e07b00"></i>시그널, 막대는 히스토그램</div><details class="theory-box"><summary>이동평균선과 다우 이론 — 추세를 보는 가장 오래된 도구</summary><div class="tb">
+<p>이동평균은 최근 n일 종가의 평균을 날마다 다시 계산한 선으로, 하루하루의 잡음을 걸러 추세의 방향을 보여 줍니다. 20일선은 약 한 달, 60일선은 한 분기, 120일선은 반년, 200일선은 약 1년의 거래일에 해당해 단기·중기·장기 추세의 기준으로 씁니다.</p>
+<p>추세라는 개념의 뿌리는 다우 이론입니다. 찰스 다우가 1900년 전후 월스트리트저널 사설에서 밝힌 생각을 윌리엄 해밀턴과 로버트 레아가 정리했으며, 시장에는 수개월~수년의 주추세, 그 안의 수주~수개월 조정인 2차 추세, 며칠 단위의 소추세가 겹쳐 있다고 보았습니다.</p>
+<p><b>정배열·역배열:</b> 짧은 이동평균이 긴 이동평균보다 위에 차례로 놓이면 정배열로, 오름 추세가 단기부터 장기까지 이어진 상태입니다. 반대면 역배열입니다. <b>골든크로스·데드크로스:</b> 짧은 선이 긴 선을 아래에서 위로 뚫으면 골든크로스, 위에서 아래로 뚫으면 데드크로스라 부릅니다.</p>
+<p><b>한계:</b> 이동평균은 과거 가격의 평균이라 늘 뒤늦게 움직이며, 뚜렷한 추세가 없는 횡보장에서는 교차가 잦아 신호가 자주 뒤집힙니다.</p>
+<p class="src">참고: W. P. Hamilton, 『The Stock Market Barometer』(1922); R. Rhea, 『The Dow Theory』(1932); J. J. Murphy, 『Technical Analysis of the Financial Markets』(1999).</p></div></details>
+<details class="theory-box"><summary>RSI — J. 웰스 와일더(1978)</summary><div class="tb">
+<p>상대강도지수(RSI)는 일정 기간 오른 폭의 평균과 내린 폭의 평균을 견주어 0~100으로 나타낸 모멘텀 지표입니다. 와일더는 1978년 저서에서 14일을 기본으로 제안했고, 평균을 낼 때 직전 평균에 13/14, 새 값에 1/14의 무게를 주는 고유의 평활 방식을 썼습니다. 이 화면도 그 방식을 그대로 따릅니다.</p>
+<p><span class="formula">RSI = 100 − 100 ÷ (1 + 평균 상승폭 ÷ 평균 하락폭)</span></p>
+<p>와일더는 70 이상을 과매수, 30 이하를 과매도 구간으로 보았습니다. 다만 강한 추세에서는 RSI가 오래 70 위(또는 30 아래)에 머물 수 있어, 이 구간 진입만으로 방향 전환을 뜻하지 않습니다. 가격은 새 고점을 내는데 RSI는 낮아지는 '다이버전스'를 모멘텀 약화의 단서로 보는 경우가 많습니다.</p>
+<p class="src">원전: J. Welles Wilder Jr., 『New Concepts in Technical Trading Systems』(1978).</p></div></details>
+<details class="theory-box"><summary>MACD — 제럴드 아펠(1970년대 후반)</summary><div class="tb">
+<p>MACD(이동평균 수렴·확산)는 12일 지수이동평균에서 26일 지수이동평균을 뺀 값입니다. 두 평균이 벌어지면 추세에 힘이 붙고, 좁혀지면 힘이 빠지는 것으로 읽습니다. MACD의 9일 지수이동평균을 시그널선이라 하고, 둘의 차이를 막대(히스토그램)로 그립니다.</p>
+<p><span class="formula">MACD = EMA12 − EMA26, 시그널 = MACD의 EMA9, 히스토그램 = MACD − 시그널</span></p>
+<p>MACD가 0선 위면 단기 평균이 장기 평균보다 높은 상태이고, 시그널선 위로 올라서면 단기 모멘텀이 개선되는 중으로 봅니다. 히스토그램 막대의 높이 변화는 모멘텀의 가속·감속을 보여 줍니다.</p>
+<p class="src">원전: G. Appel, 『Technical Analysis: Power Tools for Active Investors』(2005)에 정리. 히스토그램은 1986년 T. Aspray가 덧붙였습니다.</p></div></details>
+<details class="theory-box"><summary>볼린저밴드와 변동성 — 존 볼린저(1980년대)</summary><div class="tb">
+<p>볼린저밴드는 20일 이동평균을 가운데 선으로, 그 위아래에 20일 표준편차의 2배를 더하고 뺀 선을 그린 띠입니다. 변동성이 커지면 띠가 넓어지고 작아지면 좁아집니다. %b는 종가가 띠 안 어디에 있는지(하단 0, 상단 1)를, 밴드폭은 띠의 너비를 가운데 선 대비 비율로 나타냅니다.</p>
+<p>볼린저는 밴드 상단 접촉을 그 자체로 매도 신호로 보지 말라고 했습니다. 강한 추세에서는 가격이 밴드를 따라 걸어가듯 움직이기 때문입니다. 밴드폭이 크게 좁아진 뒤 넓어지는 구간(스퀴즈)이 변동성 확대의 시작으로 자주 거론됩니다.</p>
+<p>연환산 변동성은 일별 로그수익률의 표준편차에 √252를 곱한 값으로, 하루 변동을 1년 단위로 바꾼 것입니다. 금융 이론에서 위험을 재는 가장 기본적인 척도입니다.</p>
+<p class="src">원전: J. Bollinger, 『Bollinger on Bollinger Bands』(2001).</p></div></details>
 </div>
 <div class="panel"><h2>지표 값</h2><div id="tbl"></div></div>
 <div class="panel"><h2>기간별 수익률</h2><div id="ret"></div></div>

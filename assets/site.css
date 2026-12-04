@@ -2303,6 +2303,23 @@ a.ec-more:hover { text-decoration: underline; }
 .msheet .ms-tag { padding: 1px 8px; border-radius: 999px; background: var(--estate); color: var(--estate-ink); font-size: 0.72rem; font-weight: 700; }
 .msheet .ms-estate-grid { padding: 10px; border-radius: 16px; background: var(--estate-soft); border: 1px solid color-mix(in srgb, var(--estate-c) 25%, var(--line)); }
 
+/* ───── 증시 특별관(부동산 특별관과 같은 방식, 남색) ───── */
+:root { --stock: linear-gradient(180deg, #2B4A7E 0%, #1F3A66 60%, #182E52 100%); --stock-ink: #FFFFFF; --stock-c: #1F3A66; --stock-soft: #EAF0F8;
+  --stock-sh: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(31, 58, 102, 0.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stock: linear-gradient(180deg, #A9C2E8 0%, #8DAADA 60%, #7896CC 100%); --stock-ink: #0E141A; --stock-c: #9DB8E2; --stock-soft: rgba(157, 184, 226, 0.12); } }
+:root[data-theme="dark"] { --stock: linear-gradient(180deg, #A9C2E8 0%, #8DAADA 60%, #7896CC 100%); --stock-ink: #0E141A; --stock-c: #9DB8E2; --stock-soft: rgba(157, 184, 226, 0.12); }
+@media (min-width: 721px) {
+  #nav-sub-econ .nav-special { margin: 4px 4px 4px 8px; padding: 10px 10px 8px; border-radius: 14px; background: linear-gradient(180deg, var(--stock-soft) 0, var(--surface) 140px); border: 1px solid color-mix(in srgb, var(--stock-c) 35%, var(--line)); box-shadow: 0 10px 22px -16px rgba(20, 40, 80, 0.55); }
+  #nav-sub-econ .nav-special a b { color: var(--stock-c); }
+  .nav-special-hd { display: flex; align-items: center; gap: 8px; margin: 0 6px 6px; font-size: 0.8rem; font-weight: 700; color: var(--stock-c); }
+  .nav-special-hd b { padding: 2px 9px; border-radius: 999px; background: var(--stock); color: var(--stock-ink); font-size: 0.72rem; box-shadow: var(--stock-sh); }
+}
+@media (max-width: 720px) { .nav-special-hd { display: none; } }
+}
+.msheet .ms-sec.ms-stock { color: var(--stock-c); display: flex; align-items: center; gap: 8px; }
+.msheet .ms-tag.ms-tag-stock { background: var(--stock); color: var(--stock-ink); }
+.msheet .ms-stock-grid { padding: 10px; border-radius: 16px; background: var(--stock-soft); border: 1px solid color-mix(in srgb, var(--stock-c) 25%, var(--line)); }
+
 /* ───── 조회(모든 화면 공통, assets/site.js GBQ) ───── */
 .q-row { flex-wrap: wrap; }
 .q-go { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em; color: var(--nav-act-ink); background: var(--nav-act); border: 0; border-radius: 10px; padding: 9px 22px; min-height: 40px; box-shadow: var(--nav-act-sh); cursor: pointer; white-space: nowrap; transition: transform 0.15s ease, filter 0.15s ease; align-self: center; }

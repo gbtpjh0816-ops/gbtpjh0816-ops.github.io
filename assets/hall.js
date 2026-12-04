@@ -1,0 +1,18 @@
+/* 경제·금융 특별관 공통 머리띠: <script src="assets/hall.js" data-page="market" data-title="..." data-desc="..."></script> 를 body 맨 앞에 둔다 */
+(function () {
+  var s = document.currentScript, page = s.getAttribute("data-page") || "";
+  var items = [["market", "오늘의 시황", "market.html"], ["rank", "종목 순위", "market.html#rank"], ["stock", "종목 정보", "stock-lookup.html"],
+    ["tech", "기술적 분석", "tech-analysis.html"], ["value", "재무·가치 분석", "value-analysis.html"], ["theory", "투자 이론·대가", "theory.html"]];
+  function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var nav = items.map(function (it) {
+    var on = it[0] === page || (page === "market" && it[0] === "rank" && false);
+    return '<a href="' + it[2] + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + it[1] + "</a>";
+  }).join("");
+  s.insertAdjacentHTML("beforebegin",
+    '<header class="hall-top"><div class="hall-in">' +
+    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>경제·금융 · 증시와 상장기업</span></div>' +
+    "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
+    '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
+  document.body.classList.add("hall");
+  window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; };
+})();
