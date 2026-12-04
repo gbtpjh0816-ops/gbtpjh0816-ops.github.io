@@ -16,7 +16,7 @@ concurrency:
 jobs:
   fin:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +26,8 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           FIN_FROM: ${{ inputs.fin_from }}
+          FIN_MINUTES: "300"
         run: python3 scripts/fetch_fin.py
-      - name: 받은 자료 저장
+      - name: 받은 자료 저장(중간에 멈춰도 받은 연도까지)
+        if: always()
         run: bash scripts/push_data.sh "상장기업 재무·배당 갱신 $(date -u +%Y-%m-%d)" data/market/fin.json

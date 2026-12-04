@@ -31,7 +31,8 @@ B = "https://apis.data.go.kr/1160100/"
 EP_ITEM = B + "GetStocIssuInfoService_V3/getItemBasiInfo_V3"
 EP_FIN = B + "service/GetFinaStatInfoService_V2/getSummFinaStat_V2"
 EP_DIV = B + "GetStocDiviInfoService_V2/getDiviInfo_V2"
-ROWS = 1000
+ROWS = int(os.environ.get("FIN_ROWS") or 1000)
+DEADLINE = time.time() + 60 * float(os.environ.get("FIN_MINUTES") or 300)
 YEAR_FROM = int(os.environ.get("FIN_FROM") or 2015)
 YEAR_TO = NOW.year - 1  # 사업보고서가 나온 가장 최근 연도까지
 DIV_FROM = str(NOW.year - 10)
@@ -127,8 +128,14 @@ def main():
 
     # 2) 요약재무제표: 연도마다 전체를 받아 상장 법인만 남김
     firms = {k: {"y": dict(v.get("y", {}))} for k, v in (old.get("firms") or {}).items()}
-    done_years, fail_years = [], []
-    for y in range(YEAR_FROM, YEAR_TO + 1):
+    fail_years = []
+    have = set((old.get("meta") or {}).get("done") or [])
+    todo = [y for y in range(YEAR_TO, YEAR_FROM - 1, -1) if y >= YEAR_TO - 1 or y not in have]
+    done_years = sorted(have)
+    for y in todo:
+        if time.time() > DEADLINE:
+            log("  시간 한도: %d년 이전은 다음 실행에서" % y)
+            break
         try:
             items = page_all(EP_FIN, {"bizYear": str(y)}, "요약재무제표 %d" % y)
         except Exception as e:
@@ -153,8 +160,10 @@ def main():
                 pick[n] = v + [kind]
         for n, v in pick.items():
             firms.setdefault(n, {"y": {}})["y"][str(y)] = v
-        done_years.append(y)
+        if y not in done_years:
+            done_years.append(y)
         log("  %d년 상장 법인 %d곳" % (y, len(pick)))
+        save(fp, code2crno, firms, old.get("div") or {}, sorted(done_years), fail_years, False)
 
     # 3) 배당(보통주·우선주 종목별, 최근 10년, 현금·주식배당)
     div = dict(old.get("div") or {})
@@ -187,8 +196,12 @@ def main():
     except Exception as e:
         log("배당 실패, 지난 값 유지: %s" % e)
 
+    save(fp, code2crno, firms, div, sorted(done_years), fail_years, div_ok, final=True)
+
+
+def save(fp, code2crno, firms, div, done_years, fail_years, div_ok, final=False):
     n_recent = sum(1 for f in firms.values() if str(YEAR_TO) in f["y"] or str(YEAR_TO - 1) in f["y"])
-    if n_recent < 1500:
+    if final and n_recent < 1500:
         raise RuntimeError("최근 재무가 있는 법인이 너무 적음: %d" % n_recent)
     out = {
         "meta": {
@@ -205,8 +218,10 @@ def main():
         "firms": firms,
         "div": div,
     }
-    fp.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log("저장: %s (%.1f MB)" % (fp, fp.stat().st_size / 1e6))
+    tmp = fp.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(fp)
+    log("저장: %s (%.1f MB, 법인 %d곳)" % (fp, fp.stat().st_size / 1e6, len(firms)))
 
 
 if __name__ == "__main__":
