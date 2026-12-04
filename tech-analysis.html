@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>증권 기술적 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;color:#1d3557;margin:8px 0 4px}
+.sub{font-size:13px;color:#555;margin:0 0 16px}
+.panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
+.sel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sel button{border:1px solid #1d3557;background:#fff;color:#1d3557;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.sel button.on{background:#1d3557;color:#fff}
+.sel input{flex:1;min-width:180px;padding:8px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
+#hits{margin-top:6px;font-size:14px}
+#hits a{display:inline-block;margin:2px 10px 2px 0;color:#1d3557;cursor:pointer;text-decoration:underline}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:8px}
+.head .nm{font-size:20px;font-weight:bold;color:#1d3557}
+.head .px{font-size:22px;font-weight:bold}
+.up{color:#c0392b}.dn{color:#1f5fa8}
+.note{font-size:12px;color:#666}
+.warn{background:#f1f2f4;border-left:3px solid #1d3557;padding:8px 10px;font-size:13px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid #d5d8de;padding:6px 8px;text-align:right}
+th{background:#eceef1;color:#1d3557;text-align:center;font-weight:bold}
+td.l,th.l{text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.kv{border:1px solid #d5d8de;padding:8px 10px;font-size:13px}
+.kv b{display:block;color:#1d3557;margin-bottom:2px}
+svg{width:100%;height:auto;display:block;background:#fff}
+.rg button{border:1px solid #9aa0aa;background:#fff;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;margin-right:4px}
+.rg button.on{background:#1d3557;color:#fff;border-color:#1d3557}
+.sec h3{font-size:14px;margin:10px 0 2px;color:#1d3557}
+.sec ul{margin:0;padding-left:18px;font-size:13.5px}
+.lg{font-size:12px;color:#444;margin:4px 0 0}
+.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
+.foot{font-size:12px;color:#555;line-height:1.7}
+a.back{font-size:13px;color:#1d3557}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="stock-lookup.html">← 종목 조회로</a>
+<h1>증권 기술적 분석</h1>
+<p class="sub">종가 기준 이동평균·RSI·MACD·볼린저밴드 등 가격 자료에서 산출한 지표입니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다.</p>
+
+<div class="panel">
+<h2>대상 선택</h2>
+<div class="sel">
+<button id="bK" class="on">코스피</button><button id="bQ">코스닥</button>
+<input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off">
+</div>
+<div id="hits"></div>
+<div id="msg" class="note"></div>
+</div>
+
+<div id="out" style="display:none">
+<div class="panel">
+<div class="head"><div><span class="nm" id="nm"></span> <span class="note" id="meta"></span></div><div><span class="px" id="px"></span> <span id="chg"></span></div></div>
+<div id="warn"></div>
+</div>
+<div class="panel"><h2>가격과 이동평균선</h2>
+<div class="rg" id="rg"></div>
+<svg id="c1" viewBox="0 0 960 330"></svg>
+<div class="lg"><i style="background:#222"></i>종가<i style="background:#e07b00"></i>20일<i style="background:#2a9d8f"></i>60일<i style="background:#7b4fa3"></i>120일<i style="background:#888"></i>200일<i style="background:#bbb"></i>볼린저밴드(20일, ±2σ)</div>
+<svg id="c2" viewBox="0 0 960 120"></svg>
+<div class="lg">RSI(14, Wilder) — 기준선 30·70</div>
+<svg id="c3" viewBox="0 0 960 130"></svg>
+<div class="lg">MACD(12,26,9) — <i style="background:#1d3557"></i>MACD<i style="background:#e07b00"></i>시그널, 막대는 히스토그램</div>
+</div>
+<div class="panel"><h2>지표 값</h2><div id="tbl"></div></div>
+<div class="panel"><h2>기간별 수익률</h2><div id="ret"></div></div>
+<div class="panel sec"><h2>지표 해설 (정해진 규칙에 따라 같은 숫자는 같은 문장으로 표시)</h2><div id="desc"></div></div>
+</div>
+
+<div class="panel foot">
+<b>산출 방법</b><br>
+· 모든 지표는 일별 종가로 계산합니다(고가·저가·거래량 미사용). 이동평균은 단순이동평균, RSI는 와일더 방식 14일, MACD는 지수이동평균 12·26일과 시그널 9일, 볼린저밴드는 20일 평균±2×모표준편차, 변동성은 일별 로그수익률의 표본표준편차×√252입니다. 52주는 최근 252거래일 종가 기준입니다.<br>
+· 계산 결과는 별도 도구(pandas)로 독립 계산한 값과 일치함을 확인했습니다.<br>
+· 종목 종가는 액면분할·병합, 무상증자 등을 조정하지 않은 값입니다. 하루 변동이 가격제한폭(±30%)을 넘는 구간은 조정되지 않은 것으로 보고, 마지막 해당일 이후 자료만 사용하며 화면에 표시합니다.<br>
+· 이동평균선 정배열·역배열, 교차 시점은 가격 흐름의 현재 상태를 기술한 것이며 향후 가격을 예측하지 않습니다.<br>
+<b>출처</b> 지수: 한국은행 경제통계시스템(ECOS) 코스피·코스닥 일별 지수 / 종목: 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)<br>
+본 자료는 정보 제공용이며 투자 권유가 아닙니다.
+</div>
+</div>
+<script src="assets/ta-core.js"></script>
+<script>
+(function(){
+"use strict";
+var T=TACore, $=function(i){return document.getElementById(i)};
+var NS=50, YEARS=[2020,2021,2022,2023,2024,2025,2026];
+var stocks=null, daily=null, A=null, cur=null, range=252;
+function shard(code){var s=0;for(var i=0;i<code.length;i++)s+=(i+1)*code.charCodeAt(i);return s%NS;}
+function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
+function ensureStocks(){return stocks?Promise.resolve(stocks):jget("data/market/stocks.json").then(function(j){stocks=j;return j;});}
+function ensureDaily(){return daily?Promise.resolve(daily):jget("data/market/daily_long.json").then(function(j){daily=j.s;return daily;});}
+
+function loadIndex(key,label){
+  $("msg").textContent="불러오는 중...";
+  ensureDaily().then(function(s){
+    var k=s[key],d=[],c=[];
+    for(var i=0;i<k.t.length;i++)if(k.v[i]!==null){d.push(k.t[i]);c.push(k.v[i]);}
+    cur={name:label,meta:"지수 · 한국은행 ECOS",dec:2};
+    show(T.analyze(d,c,{}));
+  }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
+}
+function loadStock(code){
+  $("msg").textContent="불러오는 중...";
+  ensureStocks().then(function(st){
+    var ci=st.cols.indexOf("종목코드"),ni=st.cols.indexOf("종목명"),mi=st.cols.indexOf("시장(0 유가증권·1 코스닥)"),row=null;
+    for(var i=0;i<st.rows.length;i++)if(st.rows[i][ci]===code){row=st.rows[i];break;}
+    var sh=("0"+shard(code)).slice(-2);
+    return Promise.all(YEARS.map(function(y){return jget("data/market/hist/"+y+"/"+sh+".json").catch(function(){return null;});})).then(function(parts){
+      var d=[],c=[];
+      parts.forEach(function(j){if(!j||!j.s[code])return;for(var i=0;i<j.d.length;i++){d.push(j.d[i]);c.push(j.s[code][i]);}});
+      cur={name:row?row[ni]:code,meta:code+" · "+(row&&Number(row[mi])===0?"유가증권시장":"코스닥시장")+" · 금융위원회 「주식시세정보」",dec:0};
+      show(T.analyze(d,c,{jump:true}));
+    });
+  }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
+}
+
+/* ---------- 그리기 ---------- */
+var NS_="http://www.w3.org/2000/svg";
+function el(p,n,a,t){var e=document.createElementNS(NS_,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;p.appendChild(e);return e;}
+function line(svg,xs,ys,col,w){var s="",on=false;for(var i=0;i<ys.length;i++){if(ys[i]===null||!isFinite(ys[i])){on=false;continue;}s+=(on?"L":"M")+xs[i].toFixed(1)+" "+ys[i].toFixed(1);on=true;}el(svg,"path",{d:s,fill:"none",stroke:col,"stroke-width":w||1.2});}
+function frame(svg,W,H,m,lo,hi,ticks,fmtf,dates,i0,i1,xf){
+  svg.innerHTML="";
+  var y=function(v){return m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);};
+  ticks.forEach(function(v){if(y(v)>H-m.b-9&&m.b>10)return;el(svg,"line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:"#e3e5e9"});el(svg,"text",{x:m.l-6,y:y(v)+4,"text-anchor":"end","font-size":11,fill:"#555"},fmtf(v));});
+  var n=i1-i0,steps=6;
+  for(var s=0;s<=steps;s++){var k=i0+Math.round(n*s/steps);el(svg,"text",{x:xf(k),y:H-4,"text-anchor":s===0?"start":s===steps?"end":"middle","font-size":11,fill:"#555"},dates[k].slice(0,4)+"."+dates[k].slice(4,6));}
+  return y;
+}
+function nice(lo,hi,n){var r=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(r/n))),e=r/n/st;st*=e>=5?5:e>=2?2:1;var a=[];for(var v=Math.ceil(lo/st)*st;v<=hi;v+=st)a.push(v);return a;}
+
+function draw(){
+  var n=A.n,i1=n-1,i0=Math.max(0,n-range),W=960,m={l:64,r:10,t:8,b:20};
+  var xf=function(i){return m.l+(i-i0)/Math.max(1,i1-i0)*(W-m.l-m.r);};
+  var xs=[];for(var i=0;i<n;i++)xs.push(xf(i));
+  var lo=Infinity,hi=-Infinity;
+  for(i=i0;i<=i1;i++){[A.close[i],A.bbU[i],A.bbL[i]].forEach(function(v){if(v!==null){if(v<lo)lo=v;if(v>hi)hi=v;}});}
+  var pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
+  var f=cur.dec?function(v){return T.fmt(v,0);}:function(v){return T.fmt(v,0);};
+  var y=frame($("c1"),W,330,m,lo,hi,nice(lo,hi,5),f,A.dates,i0,i1,xf);
+  var sl=function(a){return a.map(function(v){return v===null?null:y(v);});};
+  var s1=$("c1");
+  line(s1,xs,sl(A.bbU),"#bbb",1);line(s1,xs,sl(A.bbL),"#bbb",1);
+  line(s1,xs,sl(A.ma200),"#888",1.2);line(s1,xs,sl(A.ma120),"#7b4fa3",1.2);line(s1,xs,sl(A.ma60),"#2a9d8f",1.2);line(s1,xs,sl(A.ma20),"#e07b00",1.2);
+  line(s1,xs,sl(A.close),"#222",1.6);
+  /* 줄 범위 밖 점 제거 대신 clip */
+  var m2={l:64,r:10,t:6,b:4},y2=frame($("c2"),W,120,m2,0,100,[30,50,70],function(v){return v;},A.dates,i0,i0,function(){return m.l;});
+  $("c2").innerHTML=$("c2").innerHTML.replace(/<text[^>]*>\d{4}\.\d{2}<\/text>/g,"");
+  var s2=$("c2");el(s2,"rect",{x:m.l,y:y2(70),width:W-m.l-m.r,height:y2(30)-y2(70),fill:"#f3f4f6"});
+  [30,70].forEach(function(v){el(s2,"line",{x1:m.l,x2:W-m.r,y1:y2(v),y2:y2(v),stroke:"#9aa0aa","stroke-dasharray":"4 3"});});
+  line(s2,xs,A.rsi.map(function(v){return v===null?null:y2(v);}),"#1d3557",1.3);
+  var mlo=Infinity,mhi=-Infinity;
+  for(i=i0;i<=i1;i++)[A.macd[i],A.sig[i],A.hist[i]].forEach(function(v){if(v<mlo)mlo=v;if(v>mhi)mhi=v;});
+  var mp=(mhi-mlo)*0.08;mlo-=mp;mhi+=mp;
+  var m3={l:64,r:10,t:6,b:20};
+  var y3=frame($("c3"),W,130,m3,mlo,mhi,nice(mlo,mhi,3),function(v){return T.fmt(v,Math.abs(mhi-mlo)<20?1:0);},A.dates,i0,i1,xf);
+  var s3=$("c3"),bw=Math.max(0.6,(W-m.l-m.r)/(i1-i0+1)*0.7);
+  el(s3,"line",{x1:m.l,x2:W-m.r,y1:y3(0),y2:y3(0),stroke:"#9aa0aa"});
+  for(i=i0;i<=i1;i++){var h=A.hist[i],t=y3(Math.max(h,0)),b=y3(Math.min(h,0));el(s3,"rect",{x:xs[i]-bw/2,y:t,width:bw,height:Math.max(0.5,b-t),fill:h>=0?"#e8b4ae":"#aac4e0"});}
+  line(s3,xs,A.macd.map(y3),"#1d3557",1.3);line(s3,xs,A.sig.map(y3),"#e07b00",1.3);
+}
+function cls(v){return v>0?"up":v<0?"dn":"";}
+function show(a){
+  A=a;$("msg").textContent="";
+  if(!A.ma20){$("out").style.display="none";$("msg").textContent="자료가 21거래일에 못 미쳐 기술적 지표를 계산하지 않습니다.";return;}
+  $("out").style.display="block";
+  var dec=cur.dec,F=function(v){return T.fmt(v,dec);},L=A.L;
+  $("nm").textContent=cur.name;$("meta").textContent=cur.meta+" · "+T.dfmt(A.dates[L])+" 종가 기준";
+  $("px").textContent=F(A.last);
+  $("chg").innerHTML='<span class="'+cls(A.chg)+'">'+T.sfmt(A.chg,dec)+" ("+T.sfmt(A.chgPct,2)+"%)</span>";
+  $("warn").innerHTML=A.warn?'<div class="warn">'+T.dfmt(A.warn.date)+' 종가가 전일 대비 '+T.sfmt(A.warn.ratio*100,1)+'% 변동하여 액면분할·병합 등 미조정 가능성이 있어, 이 날짜부터의 자료만 사용했습니다(자료 '+A.n+'거래일).</div>':"";
+  var rows=[["종가",F(A.last)],["5일 이동평균",F(A.ma5[L])],["20일 이동평균",F(A.ma20[L])],["60일 이동평균",F(A.ma60[L])],["120일 이동평균",F(A.ma120[L])],["200일 이동평균",F(A.ma200[L])],
+   ["20일 이격도(%)",T.fmt(A.last/A.ma20[L]*100,1)],["60일 이격도(%)",A.ma60[L]!==null?T.fmt(A.last/A.ma60[L]*100,1):"-"],
+   ["RSI(14)",T.fmt(A.rsi[L],1)],["MACD",T.fmt(A.macd[L],dec?2:1)],["시그널",T.fmt(A.sig[L],dec?2:1)],["히스토그램",T.sfmt(A.hist[L],dec?2:1)],
+   ["볼린저 상단",F(A.bbU[L])],["볼린저 하단",F(A.bbL[L])],["%b",T.fmt(A.pctB,2)],["밴드폭(%)",T.fmt(A.bw,1)],
+   ["변동성 20일(연환산,%)",T.fmt(A.vol20,1)],["변동성 60일(연환산,%)",T.fmt(A.vol60,1)],
+   [(A.wk.full?"52주":"자료기간 "+A.wk.days+"거래일")+" 종가 최고",F(A.wk.hi)],[(A.wk.full?"52주":"자료기간")+" 종가 최저",F(A.wk.lo)],["고점 대비(%)",T.sfmt(A.wk.dd,2)]];
+  var h='<div class="grid">';rows.forEach(function(r){h+='<div class="kv"><b>'+r[0]+'</b>'+r[1]+'</div>';});$("tbl").innerHTML=h+"</div>";
+  var ks=["1주","1개월","3개월","6개월","1년","올해"],t='<table><tr>';ks.forEach(function(k){t+="<th>"+k+"</th>";});t+="</tr><tr>";
+  ks.forEach(function(k){var v=A.ret[k];t+='<td class="'+(v===null?"":cls(v))+'">'+(v===null?"-":T.sfmt(v,2)+"%")+"</td>";});
+  $("ret").innerHTML=t+'</tr></table><p class="note">거래일 기준(1주=5, 1개월=21, 3개월=63, 6개월=126, 1년=252거래일 전 종가 대비). 올해는 지난해 마지막 거래일 종가 대비.</p>';
+  var D=T.describe(A,{dec:dec}),d="";
+  D.sections.forEach(function(s){d+="<h3>"+s.title+"</h3><ul>";s.lines.forEach(function(l){d+="<li>"+l+"</li>";});d+="</ul>";});
+  $("desc").innerHTML=d;
+  var rg=$("rg");rg.innerHTML="";
+  [["6개월",126],["1년",252],["3년",756],["전체",1e9]].forEach(function(p){var b=document.createElement("button");b.textContent=p[0];if(p[1]===range)b.className="on";b.onclick=function(){range=p[1];show(A);};rg.appendChild(b);});
+  draw();
+}
+
+/* ---------- 조작 ---------- */
+function mark(b){$("bK").className=$("bQ").className="";if(b)b.className="on";}
+$("bK").onclick=function(){mark(this);$("q").value="";$("hits").innerHTML="";loadIndex("kospi","코스피");};
+$("bQ").onclick=function(){mark(this);$("q").value="";$("hits").innerHTML="";loadIndex("kosdaq","코스닥");};
+$("q").addEventListener("input",function(){
+  var q=this.value.trim();if(!q){$("hits").innerHTML="";return;}
+  ensureStocks().then(function(st){
+    var ci=st.cols.indexOf("종목코드"),ni=st.cols.indexOf("종목명"),hit=[];
+    for(var i=0;i<st.rows.length&&hit.length<20;i++){var r=st.rows[i];if(r[ni].indexOf(q)>=0||r[ci].indexOf(q)>=0)hit.push(r);}
+    var h="";hit.forEach(function(r){h+='<a data-c="'+r[ci]+'">'+r[ni]+" ("+r[ci]+")</a>";});
+    $("hits").innerHTML=h||'<span class="note">검색 결과가 없습니다.</span>';
+    Array.prototype.forEach.call($("hits").querySelectorAll("a"),function(a){a.onclick=function(){mark(null);$("hits").innerHTML="";loadStock(a.getAttribute("data-c"));};});
+  });
+});
+var p=new URLSearchParams(location.search).get("code");
+if(p&&/^[0-9A-Za-z]{6}$/.test(p)){mark(null);loadStock(p);}else loadIndex("kospi","코스피");
+})();
+</script>
+</body>
+</html>
