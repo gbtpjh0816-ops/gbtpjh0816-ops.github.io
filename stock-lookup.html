@@ -35,6 +35,10 @@
   th { width:40%; color:var(--sub); font-weight:500; background:#fff; }
   td { text-align:right; }
   h3 { font-size:15px; margin:26px 0 8px; color:var(--navy); }
+  .live { font-size:13px; color:var(--sub); margin:12px 20px 0; }
+  .ext { display:flex; gap:10px; flex-wrap:wrap; padding:10px 20px 4px; }
+  .ext a { font-size:14px; color:var(--navy); border:1px solid var(--navy); padding:8px 12px; border-radius:4px; text-decoration:none; }
+  .ext a:hover { background:var(--panel); }
   .note { font-size:12px; color:var(--sub); line-height:1.7; margin-top:20px; border-top:1px solid var(--line); padding-top:14px; }
   .empty { color:var(--sub); font-size:14px; margin-top:24px; }
   footer { max-width:880px; margin:0 auto; padding:0 24px 40px; font-size:12px; color:var(--sub); }
@@ -131,6 +135,11 @@
       '<div class="price">' +
         '<span class="now">' + fmt(o.close) + "원</span>" +
         '<span class="chg ' + cls(diff) + '">' + signed(diff) + "원 (" + signed(rate, 2) + "%)</span>" +
+      "</div>" +
+      '<p class="live">실시간 시세는 아래 외부 사이트에서 확인하실 수 있습니다. 이 화면의 값은 종가 기준이며 하루 한 번 갱신됩니다.</p>' +
+      '<div class="ext">' +
+        '<a href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융에서 실시간 시세 보기</a>' +
+        '<a href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템</a>' +
       "</div>" +
       "<h3>기간별 수익률</h3>" +
       "<table>" +
