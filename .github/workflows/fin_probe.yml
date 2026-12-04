@@ -1,10 +1,10 @@
-name: 재무정보 API 확인
+name: 신규 API 호출 확인
 on:
   workflow_dispatch:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: 호출 확인
         env:
@@ -13,23 +13,27 @@ jobs:
           python3 - <<'PY'
           import os, urllib.request, urllib.parse, urllib.error
           k = os.environ["K"]
-          base = "https://apis.data.go.kr/1160100/service/"
-          cands = [
-            "GetFinaStatInfoService_V2/getSummFinaStat_V2",
-            "GetFinaStatInfoService_V2/getBs_V2",
-            "GetFinaStatInfoService_V2/getIncomeStatement_V2",
-            "GetFinaStatInfoService/getSummFinaStat",
+          B = "https://apis.data.go.kr/"
+          C = [
+            ("1160100/service/GetMarketIndexInfoService/getStockMarketIndex", {"idxNm":"코스피"}),
+            ("1160100/service/GetSecuritiesProductInfoService/getETFPriceInfo", {}),
+            ("1160100/service/GetStocIssuInfoService_V2/getItemBasiInfo_V2", {}),
+            ("1160100/service/GetStocIssuInfoService_V2/getDiviInfo_V2", {}),
+            ("1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2", {"corpNm":"삼성전자"}),
+            ("1160100/service/GetBondSecuritiesInfoService/getBondPriceInfo", {}),
+            ("1613000/ArchPmsHubService/getApBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
+            ("1613000/HsPmsHubService/getHpBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
+            ("1613000/DevelopmentActPmsService/getDevelopmentActInfo", {}),
           ]
-          for c in cands:
-              q = urllib.parse.urlencode({"serviceKey": k, "pageNo": 1, "numOfRows": 2, "resultType": "json", "bizYear": "2024"})
+          for c, ex in C:
+              q = {"serviceKey": k, "pageNo": 1, "numOfRows": 2, "resultType": "json", "_type": "json"}
+              q.update(ex)
               try:
-                  r = urllib.request.urlopen(base + c + "?" + q, timeout=30)
-                  body = r.read().decode("utf-8", "replace")
-                  code = r.status
+                  r = urllib.request.urlopen(B + c + "?" + urllib.parse.urlencode(q), timeout=30)
+                  code = r.status; body = r.read().decode("utf-8", "replace")
               except urllib.error.HTTPError as e:
                   code = e.code; body = e.read().decode("utf-8", "replace")
               except Exception as e:
                   code = "ERR"; body = str(e)
-              print(c, code, body.replace(k, "***")[:600].replace("\n", " "))
-              print("---")
+              print("PROBE", c, code, body.replace(k, "***")[:450].replace("\n", " "))
           PY
