@@ -427,6 +427,11 @@
 "SBSC_ACP_CLSG_DT": "접수기간종료일",
 "SBSC_ACP_ST_DT": "접수기간시작일"
 },
+"dtl:13-36:dsAhflInfo": {
+"AHFL_URL": "다운로드",
+"CMN_AHFL_NM": "첨부파일명",
+"SL_PAN_AHFL_DS_CD_NM": "파일구분명"
+},
 "dtl:13-36:dsCtrtPlc": {
 "CTRT_PLC_ADR": "접수처소재지주소",
 "CTRT_PLC_DTL_ADR": "접수처소재지상세주소",
