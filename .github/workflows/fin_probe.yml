@@ -15,17 +15,15 @@ jobs:
           k = os.environ["K"]
           B = "https://apis.data.go.kr/"
           C = [
-            ("1160100/GetMarketIndexInfoService_V2/getStockMarketIndex_V2", {"idxNm":"코스피"}),
-            ("1160100/GetSecuritiesProductInfoService_V2/getETFPriceInfo_V2", {}),
+            ("1160100/GetStocIssuInfoService_V3/getItemBasiInfo_V3", {}),
+            ("1160100/GetStocIssuInfoService_V3/getItemBasiInfo_V3", {"basDt":"20261203"}),
+            ("1160100/GetStocIssuInfoService_V3/getItemBasiInfo_V3", {"likeSrtnCd":"005930"}),
             ("1160100/GetStocIssuInfoService_V3/getItemBasiInfo_V3", {"crno":"1301110006246"}),
+            ("1160100/service/GetFinaStatInfoService_V2/getSummFinaStat_V2", {"bizYear":"2024"}),
+            ("1160100/service/GetFinaStatInfoService_V2/getSummFinaStat_V2", {"bizYear":"2025"}),
+            ("1160100/service/GetFinaStatInfoService_V2/getSummFinaStat_V2", {"bizYear":"2019"}),
+            ("1160100/GetStocDiviInfoService_V2/getDiviInfo_V2", {}),
             ("1160100/GetStocDiviInfoService_V2/getDiviInfo_V2", {"crno":"1301110006246"}),
-            ("1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2", {"crno":"1301110006246"}),
-            ("1160100/GetBondSecuritiesInfoService_V2/getBondPriceInfo_V2", {}),
-            ("1160100/service/GetFinaStatInfoService_V2/getIncoStat_V2", {"crno":"1301110006246","bizYear":"2024"}),
-            ("1160100/service/GetFinaStatInfoService_V2/getSummFinaStat_V2", {"crno":"1301110006246","bizYear":"2024"}),
-            ("1613000/ArchPmsHubService/getApBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
-            ("1613000/HsPmsHubService/getHpBasisOulnInfo", {"sigunguCd":"47110","bjdongCd":"10100"}),
-            ("1613000/ipss/prmisn", {"siteCode":"47110","prmisnDe":"20251103"}),
           ]
           for c, ex in C:
               q = {"serviceKey": k, "pageNo": 1, "numOfRows": 2, "resultType": "json", "_type": "json"}
@@ -37,5 +35,5 @@ jobs:
                   code = e.code; body = e.read().decode("utf-8", "replace")
               except Exception as e:
                   code = "ERR"; body = str(e)
-              print("PROBE", c, code, body.replace(k, "***")[:900].replace("\n", " "))
+              print("PROBE", c, code, (body[body.find("totalCount"):body.find("totalCount")+25] if "totalCount" in body else body[:200]).replace(k,"***").replace("\n", " "))
           PY
