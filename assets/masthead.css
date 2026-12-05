@@ -79,10 +79,6 @@ body::before { background: #07101C; }
 .hero .lead { color: #B4C1CD; }
 .hero .hero-note { color: #8796A5; }
 
-/* 운영자 표기 */
-.hero-sign { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 22px; font-size: 0.92rem; color: #A9B7C4; }
-.hero-sign b { font-size: 1.02rem; font-weight: 700; color: #F4F7FA; letter-spacing: -0.01em; }
-
 /* 입지계수 카드: 어두운 유리 + 청록 테두리 빛 */
 .hero .stack > .specimen {
   background: rgba(15, 27, 43, 0.78);
