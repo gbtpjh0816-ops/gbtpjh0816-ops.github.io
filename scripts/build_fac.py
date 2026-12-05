@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 M = ROOT / "data" / "market"
 FORM = re.compile(r"주식회사|\(주\)|㈜|\(유\)|유한회사|\(株\)|\(주 \)|\( 주\)|\s|·|\.|,")
+CITY = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산"}
 METRO = {"서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시", "세종특별자치시"}
 AMB = {"중구", "동구", "서구", "남구", "북구", "강서구"}
 SIDO_NM = {"서울특별시": "11", "부산광역시": "21", "대구광역시": "22", "인천광역시": "23", "광주광역시": "24", "대전광역시": "25", "울산광역시": "26",
@@ -108,6 +109,8 @@ def cand():
             firm.setdefault(m["cm"], set()).add(m["kw"])
         if m["rd"]:
             firm.setdefault(m["cm"], set()); rds[m["cm"]].add(m["rd"])
+        if m["sd"] in CITY:
+            firm.setdefault(m["cm"], set()); rds[m["cm"]].add("@" + CITY[m["sd"]])
     out = [[c, re.sub(r"\(주\)|주식회사|㈜", "", (listed.get(c) or {}).get("회사명") or rows[c][C["종목명"]]).strip(), sorted(v), sorted(rds[c] - v)] for c, v in firm.items()]
     (M / "fac_cand.json").write_text(json.dumps({"built": "2026-12-05", "firms": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("후보 회사", len(out), "확인할 지명", sum(len(x[2]) for x in out))
@@ -116,6 +119,8 @@ def cand():
 def build():
     st, C, rows, listed, M_ = load()
     sites = json.loads((ROOT / "data/dart/sites.json").read_text(encoding="utf-8"))
+    mp = ROOT / "data/factory/manual_accept_dg.json"
+    man = set(json.loads(mp.read_text(encoding="utf-8"))["k"]) if mp.exists() else set()
     gp = M / "fac_geo.json"
     geo = json.loads(gp.read_text(encoding="utf-8")).get("g", {}) if gp.exists() else {}
     keep, rev, todo = [], [], {}
@@ -126,10 +131,11 @@ def build():
         hq_sg = (listed.get(cm) or {}).get("시군구") or rows[cm][C["본사 시군구"]] or ""
         s = sites.get(cm, {})
         cx, ht = s.get("ctx", {}), s.get("hit", {})
-        dart = (bool(m["kw"]) and cx.get(m["kw"], 0) > 0) or (bool(m["rd"]) and ht.get(m["rd"], 0) > 0)
+        dart = (bool(m["kw"]) and cx.get(m["kw"], 0) > 0) or (bool(m["rd"]) and ht.get(m["rd"], 0) > 0) or (m["sd"] in CITY and cx.get("@" + CITY[m["sd"]], 0) > 0)
         home = SIDO_NM.get(m["sd"]) == str(rows[cm][C["본사 시도 코드"]] or "") and bool(m["sg"]) and (m["sg"].startswith(rows[cm][C["본사 시군구"]] or "#") or (rows[cm][C["본사 시군구"]] or "#").startswith(m["sg"]))
-        why = "공시 확인" if dart else "본사 소재" if home else ""
         ad = clean_addr(m["ad"])
+        lease = bool(re.fullmatch(r"\s*(임대|임대업)\s*", m["pr"] or ""))
+        why = "" if lease else "공시 확인" if dart else "직접 검수" if (c + "|" + ad) in man or (cm + "|" + ad) in man else "본사 소재" if home else ""
         rev.append([c, rows[c][C["종목명"]], m["sd"], m["sg"], m["dj"], prod(m["pr"]), ad, why or "제외",
                     ("사업보고서 없음" if not s.get("rcp") else "") if not why else ""])
         if not why or c != cm:
@@ -142,11 +148,11 @@ def build():
         if not g:
             todo[geo_key(m["ad"])] = m["sg"]
             continue
-        keep.append([c, g[0], g[1], m["sd"], m["sg"], m["dj"], prod(m["pr"]), ad, 1 if why == "공시 확인" else 2])
+        keep.append([c, g[0], g[1], m["sd"], m["sg"], m["dj"], prod(m["pr"]), ad, {"공시 확인": 1, "본사 소재": 2, "직접 검수": 3}[why]])
     meta = {"built": "2026-12-05", "base": "2025-12-31", "scope": "전국", "n": len(keep), "firms": len({k[0] for k in keep}),
             "src": "한국산업단지공단 「전국등록공장현황」(공공데이터포털 15105482, 2025.12.31 기준) 공장주소 · 좌표: 카카오 지도 주소 검색 · 검증: 금융감독원 전자공시 사업보고서(Open DART)",
-            "method": "상장사 법인명과 등록공장 회사명이 같은 공장 중, 사업보고서(회사의 개요·사업의 내용)에 공장 소재 시군구가 나오거나(공시 확인) 본사와 같은 시군구에 있는(본사 소재) 공장만 남김",
-            "cols": ["종목코드", "위도", "경도", "시도", "시군구", "산업단지", "생산품", "공장주소", "근거(1 공시 확인, 2 본사 소재)"]}
+            "method": "상장사 법인명과 등록공장 회사명이 같은 공장 중, 사업보고서(회사의 개요·사업의 내용)에 공장 소재 시군구가 공장·사업장 등과 함께 나오거나 공장 도로명이 나오는 공장(공시 확인), 본사와 같은 시군구에 있는 공장(본사 소재), 대구·경북에서 생산품과 회사 사업을 하나씩 대조해 채택한 공장(직접 검수)만 남김. 생산품이 '임대'뿐인 공장은 제외",
+            "cols": ["종목코드", "위도", "경도", "시도", "시군구", "산업단지", "생산품", "공장주소", "근거(1 공시 확인, 2 본사 소재, 3 직접 검수)"]}
     (M / "fac.json").write_text(json.dumps({"meta": meta, "f": keep}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (M / "fac_todo.json").write_text(json.dumps({"n": len(todo), "a": sorted(todo)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     with open(ROOT / "data/factory/listed_factory_review.csv", "w", encoding="utf-8-sig", newline="") as f:

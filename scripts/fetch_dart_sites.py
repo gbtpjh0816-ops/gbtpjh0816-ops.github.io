@@ -107,7 +107,14 @@ def check(txt, kws):
     hit, ctx, ex = {}, {}, {}
     for k in kws:
         n = c = 0
-        for m in re.finditer(re.escape(k), txt):
+        # 지명 줄기(예: 양산)는 다른 낱말 속(원양산업)에서 잡히지 않게 앞뒤 글자를 본다
+        if k.startswith("@"):
+            pat = r"(?<![가-힣])" + re.escape(k[1:]) + r"(?:광역시|특별시)?\s?(?:[가-힣]{0,4}\s?)?(?:제?\d?\s?공장|사업장|생산공장)"
+        elif re.search(r"(로|길)$", k) or re.search(r"(시|군|구)$", k):
+            pat = r"(?<![가-힣])" + re.escape(k)
+        else:
+            pat = r"(?<![가-힣])" + re.escape(k) + r"(?=시|군|구|공장|사업장|산업|공단|일반|국가|지방|첨단|제\d|[^가-힣]|$)"
+        for m in re.finditer(pat, txt):
             n += 1
             w = txt[max(0, m.start() - 40):m.end() + 40]
             if FACW.search(w):
@@ -141,12 +148,12 @@ def main():
     for f in cand:
         code, name, kws = f[0], f[1], f[2] + (f[3] if len(f) > 3 else [])
         old = res.get(code)
-        if old and set(kws) <= set(old.get("ctx", {})) and old.get("len"):
+        if old and set(kws) <= set(old.get("ctx", {})) and old.get("len") and old.get("v") == 2:
             continue
         if time.time() - t0 > float(os.environ.get("DART_MINUTES", "80")) * 60:
             print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음"); break
         c = cc.get(code)
-        rec = {"cc": c or "", "rcp": "", "hit": {}}
+        rec = {"cc": c or "", "rcp": "", "hit": {}, "v": 2}
         if c:
             for r in reports(c)[:3]:
                 t = body(r["rcept_no"])
