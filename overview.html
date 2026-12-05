@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한눈에 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+*{box-sizing:border-box}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 18px;margin-bottom:14px;min-width:0}
+.card h2{font-size:15.5px;color:#102347;margin:0 0 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h2 small{font-weight:normal;color:#5d6778;font-size:12.5px}
+.card h2 a.go{margin-left:auto;font-size:13px;font-weight:700;color:#1b3561;text-decoration:none}
+.card h2 a.go:hover{text-decoration:underline}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:980px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kp{grid-template-columns:1fr}}
+.kp .card{margin:0;padding:14px 16px}
+.kp .nm{font-size:12.5px;color:#5d6778;font-weight:600}
+.kp .v{font-size:27px;font-weight:800;letter-spacing:-.5px;color:#102347;margin-top:2px;font-variant-numeric:tabular-nums}
+.kp .c{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.kp .s{font-size:12px;color:#5d6778;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.kp svg{width:100%;height:46px;display:block;margin-top:6px}
+.up{color:#c8291f}.dn{color:#1f5fbf}
+.g2{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);gap:14px}
+.g3{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.4fr);gap:14px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+/* 시장 체온 */
+.tmp{display:grid;gap:14px}
+.tmp .row b{font-size:13.5px;color:#102347}
+.tmp .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 4px;background:#eef1f6}
+.tmp .bar i{display:block;height:100%}
+.tmp .lab{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums;color:#4b5563}
+.tmp .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tmp .chips div{border:1px solid #e3e8f0;border-radius:10px;padding:8px 10px;background:#fbfcfe}
+.tmp .chips span{display:block;font-size:11.5px;color:#5d6778}
+.tmp .chips em{font-style:normal;font-size:18px;font-weight:800;color:#172033;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.tmp .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 표 */
+table.t{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.t th{background:#f2f5fa;color:#334155;padding:7px 5px;text-align:right;border-top:2px solid #1b3561;white-space:nowrap}
+table.t td{padding:7px 5px;text-align:right;border-bottom:1px solid #edf0f4;white-space:nowrap}
+table.t .l{text-align:left}
+table.t a{color:#172033;font-weight:700;text-decoration:none}table.t a:hover{text-decoration:underline}
+table.t td span.h{display:inline-block;min-width:54px;border-radius:5px;padding:2px 5px;font-weight:700}
+.scroll{overflow-x:auto}
+/* 업종 막대 */
+.seg{display:inline-flex;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 11px;font:inherit;font-size:12.5px;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
+.seg button.on{background:#102347;color:#fff}
+.sb{display:grid;grid-template-columns:118px minmax(0,1fr) 64px;gap:4px 8px;align-items:center;font-size:12.5px}
+.sb .n{color:#273247;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb .ln{position:relative;height:16px}
+.sb .ln .z{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#9aa3b2}
+.sb .ln i{position:absolute;top:2px;height:12px;border-radius:3px}
+.sb .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.sb hr{grid-column:1/-1;border:0;border-top:1px dashed #d4dae4;margin:4px 0}
+/* 권역 */
+.kw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.kw{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kw a{display:block;border:1px solid #dde3ec;border-radius:11px;padding:11px 13px;text-decoration:none;color:#172033;background:#fff;transition:border-color .15s,transform .15s}
+.kw a:hover{border-color:#1b3561;transform:translateY(-2px)}
+.kw a.hl{border:2px solid #1b3561}
+.kw .k{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.kw .k b{font-size:15px;color:#102347}
+.kw .k small{font-size:11px;color:#6b7587;font-weight:700}
+.kw .m{font-size:12px;color:#5d6778;margin:2px 0 6px}
+.kw .w{height:6px;border-radius:3px;background:#eef1f6;overflow:hidden;margin-bottom:6px}.kw .w i{display:block;height:100%;background:#35557f}
+.kw .r{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums}
+/* 밸류에이션 */
+.val{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.val .box{border:1px solid #e3e8f0;border-radius:11px;padding:12px 14px;background:#fbfcfe}
+.val .box h3{margin:0 0 8px;font-size:14px;color:#102347}
+.val dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.val dt{font-size:11.5px;color:#5d6778}.val dd{margin:0;font-size:19px;font-weight:800;color:#172033;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.val{grid-template-columns:1fr}}
+/* 바로가기 */
+.mn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.mn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mn{grid-template-columns:1fr}}
+.mn a{display:block;border:1px solid #dde3ec;border-radius:11px;padding:12px 14px;text-decoration:none;background:#fff;transition:border-color .15s,box-shadow .15s}
+.mn a:hover{border-color:#1b3561;box-shadow:0 10px 24px -18px rgba(16,35,71,.7)}
+.mn b{display:block;color:#102347;font-size:14.5px}.mn span{display:block;color:#5d6778;font-size:12.5px;line-height:1.55;margin-top:3px}
+.note{font-size:12.5px;color:#5d6778;line-height:1.7;margin:8px 0 0}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261205t2">
+</head>
+<body>
+<script src="assets/hall.js?v=20261205t4" data-page="home" data-title="증시·상장기업 분석 한눈에" data-desc="유가증권시장·코스닥시장의 오늘과 기간별 흐름, 업종·5극3특 권역의 움직임, 시가총액 상위 종목과 시장 전체의 이익·자본 대비 가격 수준을 한 화면에 모았습니다."></script>
+<div class="hall-wrap">
+<div class="kp" id="kp"></div>
+<div class="g3">
+<div class="card"><h2>시장 체온<small id="tmpD"></small><a class="go" href="market.html">오늘의 시황 →</a></h2><div class="tmp" id="tmp"></div></div>
+<div class="card"><h2>기간 성과<small>지수는 한국은행, 전 종목은 시가총액 가중(이 사이트 계산)</small><a class="go" href="market.html#period">기간 조회 →</a></h2><div class="scroll" id="per"></div></div>
+</div>
+<div class="g2">
+<div class="card"><h2>업종별 등락<small>시가총액 2조 원 이상 업종 · 시가총액 가중</small><span class="seg" id="sSeg" style="margin-left:auto"><button data-k="rate" class="on">1일</button><button data-k="r1m">1개월</button><button data-k="r1y">1년</button></span></h2><div class="sb" id="sec"></div><p class="note"><a href="sector-region.html" style="color:#1b3561;font-weight:700">업종·지역 흐름에서 업종 지수와 상대순환 보기 →</a></p></div>
+<div class="card"><h2>종목<small id="stD"></small><span class="seg" id="tSeg" style="margin-left:auto"><button data-k="cap" class="on">시가총액 상위</button><button data-k="up">상승률</button><button data-k="dn">하락률</button><button data-k="amt">거래대금</button></span></h2><div class="scroll" id="top"></div><p class="note"><a href="market.html#rank" style="color:#1b3561;font-weight:700">전 종목 순위와 엑셀 내려받기 →</a></p></div>
+</div>
+<div class="card"><h2>5극3특 권역<small>본사 소재지 기준 · 누르면 그 권역으로 범위를 좁혀 시황을 봅니다</small><a class="go" href="sector-region.html">권역·시군구 지수 →</a></h2><div class="kw" id="kw"></div></div>
+<div class="card"><h2>시장 전체의 가격 수준<small id="valD">재무 자료를 불러오는 중</small><a class="go" href="value-analysis.html">재무·가치 분석 →</a></h2><div class="val" id="val"></div><p class="note" id="valN"></p></div>
+<div class="card"><h2>메뉴 바로가기</h2><div class="mn">
+<a href="market.html"><b>오늘의 시황</b><span>지수·시장 폭·시가총액 지도·업종과 지역 등락, 기간 조회</span></a>
+<a href="market.html#rank"><b>종목 순위</b><span>시가총액·등락률·거래대금·재무 지표 순위와 원자료 내려받기</span></a>
+<a href="map.html"><b>시가총액 지도</b><span>업종·권역·시도·시군구로 묶고 수익률·재무로 색칠</span></a>
+<a href="sector-region.html"><b>업종·지역 흐름</b><span>업종·권역·시군구 지수, 상대순환 그래프, 지역 지도</span></a>
+<a href="stock-lookup.html"><b>종목 정보</b><span>가격 그래프·기간 수익률·지역 안 위치·같은 업종 비교</span></a>
+<a href="compare.html"><b>비교 차트</b><span>여러 종목·지수·지역을 장단기 시계열로 겹쳐 보기</span></a>
+<a href="tech-analysis.html"><b>기술적 분석</b><span>이동평균·RSI·MACD·볼린저밴드와 시점별 해설</span></a>
+<a href="value-analysis.html"><b>재무·가치 분석</b><span>그레이엄·린치·버핏의 기준으로 본 재무</span></a>
+<a href="theory.html"><b>투자 이론·대가 해설</b><span>다우 이론부터 효율적 시장가설까지 원전과 함께</span></a>
+</div></div>
+<p class="note" id="foot"></p>
+</div>
+<script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/overview-page.js?v=20261205o1"></script>
+</body>
+</html>

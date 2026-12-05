@@ -1,7 +1,7 @@
 /* 증시·상장기업 분석 특별관 공통 머리띠: <script src="assets/hall.js" data-page="market" data-title="..." data-desc="..."></script> 를 body 맨 앞에 둔다 */
 (function () {
   var s = document.currentScript, page = s.getAttribute("data-page") || "";
-  var items = [["market", "오늘의 시황", "market.html"], ["rank", "종목 순위", "market.html#rank"], ["map", "시가총액 지도", "map.html"], ["flow", "업종·지역 흐름", "sector-region.html"], ["stock", "종목 정보", "stock-lookup.html"], ["compare", "비교 차트", "compare.html"],
+  var items = [["home", "한눈에", "overview.html"], ["market", "오늘의 시황", "market.html"], ["rank", "종목 순위", "market.html#rank"], ["map", "시가총액 지도", "map.html"], ["flow", "업종·지역 흐름", "sector-region.html"], ["stock", "종목 정보", "stock-lookup.html"], ["compare", "비교 차트", "compare.html"],
     ["tech", "기술적 분석", "tech-analysis.html"], ["value", "재무·가치 분석", "value-analysis.html"], ["theory", "투자 이론·대가", "theory.html"]];
   function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   var nav = items.map(function (it) {
