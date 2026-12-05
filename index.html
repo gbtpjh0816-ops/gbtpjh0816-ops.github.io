@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261205s1">
+<link rel="stylesheet" href="assets/site.css?v=20261205r2">
 <link rel="stylesheet" href="assets/explorer.css?v=20261205s1">
 <script src="assets/theme.js?v=20261205s1"></script>
 <script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261205s1"></script>
@@ -93,7 +93,7 @@
       <div class="nav-row main">
         <div class="nav-grp">
           <button type="button" class="nav-grp-btn" data-views="indicators econ" aria-expanded="false" aria-controls="nav-sub-econ"><svg class="nav-i" aria-hidden="true"><use href="#i-formula"/></svg>경제지표·동향<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="nav-sub three" id="nav-sub-econ">
+          <div class="nav-sub" id="nav-sub-econ">
             <div class="nav-col">
               <p class="nav-col-t">경제 동향</p>
               <a href="#econ"><b>경제 동향 한눈에</b><span>물가·금리·환율·수출·경기심리</span></a>
@@ -101,23 +101,13 @@
               <a href="#econ/region"><b>지역 경기·금융</b><span>경기 날씨 지도, 대출·연체율, 땅값, 미분양</span></a>
               <a href="#econ/prices"><b>지역 물가</b><span>17개 시도 물가 지도, 품목별 비교, 경북 시군 밥상물가</span></a>
               <a href="#rmarket"><b>부동산 경기지표 →</b><span>주택 가격·지가·거래·미분양·공실률(특별관)</span></a>
+              <a href="market.html"><b>증시·상장기업 분석 →</b><span>코스피·코스닥 전 종목, 업종·권역·시군구(특별관)</span></a>
               <a href="#econ/calc"><b>물가 계산기</b><span>그때 그 돈은 지금 얼마일까</span></a>
             </div>
             <div class="nav-col">
               <p class="nav-col-t">지표 소개</p>
               <a href="#indicators"><b>주요 경제지표 소개</b><span>입지계수·증가율 등 25가지 뜻과 계산법</span></a>
               <a href="#calcs"><b>직접 계산해 보기</b><span>지표·돈·인구·부동산 계산기 40가지</span></a>
-            </div>
-            <div class="nav-col nav-special">
-              <p class="nav-special-hd"><b>특별관</b>경제·금융 · 증시와 상장기업</p>
-              <a href="market.html"><b>오늘의 시황</b><span>지수·시장 요약·시가총액 지도·업종별 등락</span></a>
-              <a href="market.html#rank"><b>종목 순위</b><span>시가총액·등락률·거래대금 등 10가지</span></a>
-              <a href="map.html"><b>시가총액 지도</b><span>업종·지역·시군구별, 수익률·재무 지표로 색칠</span></a>
-              <a href="sector-region.html"><b>업종·지역 흐름</b><span>업종·본사 지역 지수, 상대순환, 시도 지도</span></a>
-              <a href="stock-lookup.html"><b>종목 정보</b><span>종가·기간 수익률·시가총액·본사 소재지</span></a>
-              <a href="tech-analysis.html"><b>기술적 분석</b><span>이동평균·RSI·MACD·볼린저밴드와 해설</span></a>
-              <a href="value-analysis.html"><b>재무·가치 분석</b><span>그레이엄·린치·버핏의 기준으로 본 재무</span></a>
-              <a href="theory.html"><b>투자 이론·대가 해설</b><span>다우 이론부터 가치투자·효율적 시장가설까지</span></a>
             </div>
           </div>
         </div>
@@ -178,6 +168,33 @@
         </div>
         <a href="#analysis/pop" data-fam="pop" class="nav-ic"><svg aria-hidden="true"><use href="#i-user"/></svg>인구·지역소멸</a>
         <a href="place/" class="nav-ic"><svg aria-hidden="true"><use href="#i-pin"/></svg>입지·산업단지</a>
+        <span class="nav-break" aria-hidden="true"></span>
+        <div class="nav-grp">
+          <button type="button" class="nav-grp-btn nav-stock" aria-expanded="false" aria-controls="nav-sub-stock"><svg class="nav-i" aria-hidden="true"><use href="#i-chart"/></svg>증시·상장기업 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-sub three" id="nav-sub-stock">
+            <p class="nav-sub-hd"><b>특별관</b>증시·상장기업 분석 — 유가증권·코스닥 전 종목 · 업종 · 5극3특 권역 · 시도 · 시군구</p>
+            <div class="nav-col">
+              <p class="nav-col-t">시장</p>
+              <a href="market.html"><b>오늘의 시황</b><span>지수·시장 요약·업종별 등락·지역 범위</span></a>
+              <a href="market.html#period"><b>기간 조회</b><span>2020년부터 어느 기간이든 전 종목 수익률</span></a>
+              <a href="market.html#rank"><b>종목 순위</b><span>시가총액·등락률·거래대금·재무 등 원자료 내려받기</span></a>
+              <a href="map.html"><b>시가총액 지도</b><span>업종·권역·시도·시군구로 묶고 수익률·재무로 색칠</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">업종·지역</p>
+              <a href="sector-region.html"><b>업종·지역 흐름</b><span>업종·권역·시군구 지수, 상대순환, 지역 지도</span></a>
+              <a href="market.html#region"><b>본사 지역별 상장기업</b><span>5극3특 권역 → 시도 → 시군구 상장기업 전체</span></a>
+              <a href="market.html#secList"><b>업종별 상장기업</b><span>표준산업분류 소·세·세세분류별 목록</span></a>
+            </div>
+            <div class="nav-col">
+              <p class="nav-col-t">종목 분석·이론</p>
+              <a href="stock-lookup.html"><b>종목 정보</b><span>가격 그래프·기간 수익률·지역 안 위치</span></a>
+              <a href="tech-analysis.html"><b>기술적 분석</b><span>이동평균·RSI·MACD·볼린저밴드와 해설</span></a>
+              <a href="value-analysis.html"><b>재무·가치 분석</b><span>그레이엄·린치·버핏의 기준으로 본 재무</span></a>
+              <a href="theory.html"><b>투자 이론·대가 해설</b><span>다우 이론부터 효율적 시장가설까지</span></a>
+            </div>
+          </div>
+        </div>
         <div class="nav-grp">
           <button type="button" class="nav-grp-btn nav-estate" data-views="realty rmarket taxcalc" aria-expanded="false" aria-controls="nav-sub-space"><svg class="nav-i" aria-hidden="true"><use href="#i-region"/></svg>부동산 실물경제·공간데이터 분석<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="nav-sub three" id="nav-sub-space">
@@ -771,8 +788,8 @@
         </div>
         <dl class="cv">
           <div class="row"><dt>학력</dt><dd class="list">
-            <div><span>영남대학교 대학원 행정학 박사</span><small>지역개발 및 부동산학</small></div>
-            <div><span>학부 경제금융학 전공</span><small>경제학사</small></div>
+            <div class="deg"><b>행정학박사</b><span>영남대학교 일반대학원 지역 및 복지행정학과</span><small>지역개발 및 부동산전공</small></div>
+            <div class="deg"><b>경제학사</b><span>영남대학교 상경대학</span><small>경제금융전공</small></div>
           </dd></div>
           <div class="row"><dt>경력</dt><dd class="list">
             <div><span>경북테크노파크 선임연구원</span><small>2016년부터 지역산업 정책·혁신사업 기획, 기술사업화, 기업 지원</small></div>
@@ -1428,7 +1445,7 @@
         <a href="#econ/region"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 경기·금융</b><span>경기 날씨 지도·연체율</span></a>
         <a href="#econ/prices"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역 물가</b><span>시도 물가·밥상물가</span></a>
         <a href="#rmarket"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>부동산 경기지표 →</b><span>가격·지가·거래·미분양</span></a>
-        <a href="market.html"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>경제·금융 특별관 →</b><span>시황·순위·종목 분석</span></a>
+        <a href="market.html"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>증시·상장기업 분석 →</b><span>시황·순위·종목 분석</span></a>
         <a href="#econ/calc"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>물가 계산기</b><span>그때 그 돈은 지금</span></a>
         <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>주요 경제지표</b><span>뜻과 계산법</span></a>
       </div>
@@ -1441,12 +1458,13 @@
         <a href="#realty/apt" data-views="realty"><svg aria-hidden="true"><use href="#i-region"/></svg><b>부동산 실거래</b><span>전국 시군구·공매</span></a>
         <div class="ms-chips" aria-label="부동산 실거래 바로 가기"><a href="#realty/apt">아파트 매매</a><a href="#realty/rent">전월세</a><a href="#realty/house">연립·단독</a><a href="#realty/land">토지</a><a href="#realty/etc">오피스텔·상업·공장</a><a href="#realty/auction">공매(온비드)</a><a href="#realty/bunyang">분양·임대 공고</a></div>
       </div>
-      <p class="ms-sec ms-stock">경제·금융 · 증시와 상장기업 <span class="ms-tag ms-tag-stock">특별관</span></p>
+      <p class="ms-sec ms-stock">증시·상장기업 분석 <span class="ms-tag ms-tag-stock">특별관</span></p>
       <div class="ms-grid ms-stock-grid">
         <a href="market.html"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>오늘의 시황</b><span>지수·시장 요약·지도</span></a>
         <a href="market.html#rank"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>종목 순위</b><span>시가총액·등락률·거래대금</span></a>
         <a href="map.html"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>시가총액 지도</b><span>업종·지역별 지도</span></a>
-        <a href="sector-region.html"><svg aria-hidden="true"><use href="#i-region"/></svg><b>업종·지역 흐름</b><span>업종·지역 지수·지도</span></a>
+        <a href="sector-region.html"><svg aria-hidden="true"><use href="#i-region"/></svg><b>업종·지역 흐름</b><span>업종·권역·시군구 지수</span></a>
+        <a href="market.html#period"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>기간 조회</b><span>어느 기간이든 전 종목</span></a>
         <a href="stock-lookup.html"><svg aria-hidden="true"><use href="#i-data"/></svg><b>종목 정보</b><span>종가·수익률·본사</span></a>
         <a href="tech-analysis.html"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>기술적 분석</b><span>이동평균·RSI·MACD</span></a>
         <a href="value-analysis.html"><svg aria-hidden="true"><use href="#i-formula"/></svg><b>재무·가치 분석</b><span>대가들의 기준</span></a>

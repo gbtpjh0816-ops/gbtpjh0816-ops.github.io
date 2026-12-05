@@ -92,13 +92,14 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 .pl h3{font-size:13.5px;color:#102347;margin:4px 0}.pl ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.8}.pl a{color:#172033;font-weight:600;text-decoration:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205s8">
+<link rel="stylesheet" href="assets/hall.css?v=20261205r1">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205s8" data-page="market" data-title="오늘의 시황" data-desc="유가증권시장·코스닥시장 상장 종목 전체를 한 화면에서 봅니다. 지수와 시장 폭, 시가총액 지도, 업종·지역별 등락, 10가지 종목 순위를 거래일 종가로 정리합니다."></script>
+<script src="assets/hall.js?v=20261205r1" data-page="market" data-title="오늘의 시황" data-desc="유가증권시장·코스닥시장 상장 종목 전체를 한 화면에서 봅니다. 지수와 시장 폭, 시가총액 지도, 업종·지역별 등락, 10가지 종목 순위를 거래일 종가로 정리합니다."></script>
 
 <div class="wrap hall-wrap">
 <div class="idx" id="idx"></div>
+<div id="rf"></div>
 
 <div class="card pcard" style="margin-top:12px" id="period"><h2>기간 조회<small>2020년 1월 2일부터 최근 거래일까지 어느 기간이든 전 종목·업종·지역 수익률을 계산합니다</small></h2>
 <div class="bar"><span class="seg2" id="pPre"></span><span class="pd"><input type="date" id="pS"> ~ <input type="date" id="pE"></span><button type="button" id="pGo" class="go2">조회</button></div>
@@ -141,10 +142,10 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 <button class="more" id="more">50개 더 보기</button>
 </div>
 
-<div class="card" style="margin-top:12px" id="region"><h2 id="regionH">본사 소재지별 상장기업<small>시도 이름을 누르면 아래에 기업 목록이 나옵니다</small></h2><div class="scroll" id="regionT"></div></div>
+<div class="card" style="margin-top:12px" id="region"><h2 id="regionH">본사 소재지별 상장기업<small id="regionSub"></small></h2><div class="scroll" id="regionT"></div></div>
 <div class="card" style="margin-top:12px" id="regionList"><h2 id="rlH">본사 소재지별 상장기업 목록<small id="rlN"></small></h2>
-<div class="bar"><span class="seg2" id="rlSido"></span></div>
-<div class="bar"><select id="rlSgg" class="sel2"></select><span class="seg2" id="rlMkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><input id="rlQ" placeholder="기업명·업종으로 거르기"><span id="rlX"></span></div>
+<p class="desc" style="margin-top:-4px">위 ‘지역 범위’에서 고른 권역·시도·시군구의 상장기업 전체입니다.</p>
+<div class="bar"><span class="seg2" id="rlMkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><input id="rlQ" placeholder="기업명·업종으로 거르기"><span id="rlX"></span></div>
 <div class="scroll" id="rlT" style="max-height:640px;overflow:auto"></div>
 <p class="desc" style="margin-top:6px">본사 소재지는 금융감독원 전자공시시스템 상장기업 개황의 주소 기준이며(우선주는 보통주의 개황), 공장·사업장 위치와 다를 수 있습니다.</p></div>
 
@@ -157,9 +158,11 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 </div>
 </div>
 
-<script src="assets/xlsx-lite.js?v=20261205s5"></script>
+<script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/regfilter.js?v=20261205r1"></script>
+<script src="assets/xlsx-lite.js?v=20261205r2"></script>
 <script src="assets/fa-core.js?v=20261205s6"></script>
 <script src="assets/period.js?v=20261205s9"></script>
-<script src="assets/market-page.js?v=20261205s10"></script>
+<script src="assets/market-page.js?v=20261205r3"></script>
 </body>
 </html>

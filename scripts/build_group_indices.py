@@ -15,6 +15,12 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# 5극3특(지방시대위원회 「5극3특 국가균형성장 추진전략」, 2025.9.30)
+KW = {"sd": ("수도권", {"11", "23", "31"}), "dn": ("동남권", {"21", "26", "38"}), "dg": ("대경권", {"22", "37"}),
+      "jb": ("중부권", {"25", "29", "33", "34"}), "hn": ("호남권", {"24", "36"}),
+      "gw": ("강원특별자치도", {"32"}), "jn": ("전북특별자치도", {"35"}), "jj": ("제주특별자치도", {"39"})}
+SIDO_NM = {"11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기",
+           "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주"}
 M = ROOT / "data" / "market"
 NS = 50
 JUMP = 0.305
@@ -31,6 +37,7 @@ def main():
             "ind2": str(r[C["업종 코드(한국표준산업분류)"]] or "")[:2],
             "sido": str(r[C["본사 시도 코드"]] or ""),
             "cap": r[C["시가총액(억 원)"]] or 0,
+            "sgg": str(r[C["본사 시군구"]] or ""),
         }
     # 종목별 일별 종가
     px, dates = {}, set()
@@ -61,9 +68,44 @@ def main():
             add("ind-%s-%s" % (m, k), nm + st["ind"].get(k, k), "ind", m, lambda x, k=k, m=m: x["ind2"] == k and (m == "all" or x["m"] == m))
     for s in sorted({x["sido"] for x in info.values() if x["sido"]}):
         add("sido-" + s, s, "sido", "all", lambda x, s=s: x["sido"] == s)
+    for k, (nm, sids) in KW.items():
+        add("kw-" + k, nm, "kw", "all", lambda x, sids=sids: x["sido"] in sids)
     groups = {g: v for g, v in groups.items() if len(v["codes"]) >= 3}
 
-    # 날마다 종목별 비율(점프 제외)과 시가총액
+    # 종목별 날짜 i(1..)의 (주식수×오늘 종가, 주식수×어제 종가) — 둘 다 있고 ±30% 이내일 때만
+    from array import array
+    nD = len(D)
+    AB = {}
+    for c, p in px.items():
+        sh = info[c]["sh"]
+        if not sh:
+            continue
+        A = array("d", bytes(8 * nD)); B = array("d", bytes(8 * nD)); ok = False
+        for i in range(1, nD):
+            v0, v1 = p.get(D[i - 1]), p.get(D[i])
+            if v0 is None or v1 is None or abs(v1 / v0 - 1) > JUMP:
+                continue
+            A[i] = sh * v1; B[i] = sh * v0; ok = True
+        if ok:
+            AB[c] = (A, B)
+
+    def build_fast(codes):
+        sa = [0.0] * nD; sb = [0.0] * nD
+        for c in codes:
+            ab = AB.get(c)
+            if not ab:
+                continue
+            A, B = ab
+            for i in range(1, nD):
+                b = B[i]
+                if b:
+                    sa[i] += A[i]; sb[i] += b
+        idx = [100.0]
+        for i in range(1, nD):
+            idx.append(idx[-1] * (sa[i] / sb[i]) if sb[i] > 0 else idx[-1])
+        return idx
+
+    # 날마다 종목별 비율(점프 제외)과 시가총액(검증용 원래 방식)
     def build(codes):
         idx = [100.0]
         n_used = []
@@ -98,8 +140,23 @@ def main():
     wi = [i for _, i in wk]
     years = sorted({t[:4] for t in D})
     out = {}
+    def pack(v, idx):
+        yr = {}
+        for y in years:
+            yr[y] = round((idx[YL[y]] / idx[YB[y]] - 1) * 100, 3)
+        return {"name": v["name"], "kind": v["kind"], "mkt": v["mkt"], "n": len(v["codes"]),
+                "cap": round(sum(info[c]["cap"] for c in v["codes"])),
+                "w": [round(idx[i], 2) for i in wi], "yr": yr, "last": round(idx[-1], 4)}
+    YL, YB = {}, {}
+    for y in years:
+        YL[y] = max(i for i, t in enumerate(D) if t[:4] == y)
+        prev = [i for i, t in enumerate(D) if t[:4] < y]
+        YB[y] = prev[-1] if prev else 0
+    # 빠른 계산 = 원래 방식 확인(유가증권시장 전체)
+    slow, fast = build(groups["mkt-0"]["codes"]), build_fast(groups["mkt-0"]["codes"])
+    assert max(abs(a / b - 1) for a, b in zip(slow, fast)) < 1e-9, "빠른 계산 불일치"
     for g, v in groups.items():
-        idx = build(v["codes"])
+        idx = build_fast(v["codes"])
         yr = {}
         for y in years:
             last = max(i for i, t in enumerate(D) if t[:4] == y)
@@ -134,6 +191,55 @@ def main():
                     "method": "현재 상장주식수 × 종가의 연쇄 가중 지수(2020년 첫 거래일 = 100), 하루 ±30% 초과 변동 종목은 그날 제외",
                     "src": "금융위원회 「주식시세정보」(원자료 한국거래소), 업종·본사: 금융감독원 전자공시시스템 상장기업 개황"},
            "g": out}
+    # ── 지역(5극3특 권역·시도·시군구)별 파일: 그 지역 본사 상장기업만으로 같은 방식 지수 ──
+    gd = M / "grp"
+    gd.mkdir(exist_ok=True)
+    for f in gd.glob("*.json"):
+        f.unlink()
+    manifest = {}
+    sgg_seq = {}
+
+    def region_file(rid, fname, name, codes, kids):
+        sub = {}
+        def addg(gid, nm, kind, mkt, cs, minn=3):
+            if len(cs) >= minn:
+                sub[gid] = {"name": nm, "kind": kind, "mkt": mkt, "codes": cs}
+        addg("mkt-all", name + " 전체", "market", "all", codes, 1)
+        addg("mkt-0", name + " 코스피", "market", "0", [c for c in codes if info[c]["m"] == "0"])
+        addg("mkt-1", name + " 코스닥", "market", "1", [c for c in codes if info[c]["m"] == "1"])
+        for k in sorted({info[c]["ind2"] for c in codes if info[c]["ind2"]}):
+            addg("ind-all-" + k, st["ind"].get(k, k), "ind", "all", [c for c in codes if info[c]["ind2"] == k])
+        for gid, nm, kind, cs in kids:
+            addg(gid, nm, kind, "all", cs)
+        g = {k: pack(v, build_fast(v["codes"])) for k, v in sub.items()}
+        (gd / fname).write_text(json.dumps({"id": rid, "name": name, "g": g}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        manifest[rid] = {"f": fname, "name": name, "n": len(codes), "cap": round(sum(info[c]["cap"] for c in codes))}
+
+    def sgg_kids(sids, codes):
+        out = []
+        for sd in sids:
+            names = sorted({info[c]["sgg"] for c in codes if info[c]["sido"] == sd and info[c]["sgg"]})
+            for nm in names:
+                cs = [c for c in codes if info[c]["sido"] == sd and info[c]["sgg"] == nm]
+                out.append(("sgg-" + sd + "|" + nm, SIDO_NM[sd] + " " + nm, "sgg", cs))
+        return out
+
+    for k, (nm, sids) in KW.items():
+        codes = [c for c, x in info.items() if x["sido"] in sids]
+        kids = [("sido-" + sd, SIDO_NM[sd], "sido", [c for c in codes if info[c]["sido"] == sd]) for sd in sids] + sgg_kids(sids, codes)
+        region_file("kw." + k, "kw-" + k + ".json", nm, codes, kids)
+    for sd in sorted(SIDO_NM):
+        codes = [c for c, x in info.items() if x["sido"] == sd]
+        if not codes:
+            continue
+        region_file("sido." + sd, "sido-" + sd + ".json", SIDO_NM[sd], codes, sgg_kids([sd], codes))
+        for i, nm in enumerate(sorted({info[c]["sgg"] for c in codes if info[c]["sgg"]})):
+            cs = [c for c in codes if info[c]["sgg"] == nm]
+            if len(cs) >= 3:
+                region_file("sgg." + sd + "." + nm, "sgg-%s-%02d.json" % (sd, i), SIDO_NM[sd] + " " + nm, cs, [])
+    (gd / "index.json").write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("지역 파일", len(manifest))
+
     (M / "groups.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("묶음", len(out), "주", len(wi), "검증", check)
 

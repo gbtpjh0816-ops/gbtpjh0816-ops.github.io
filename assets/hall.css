@@ -47,3 +47,15 @@ body{margin:0;background:var(--h-bg)!important;color:var(--h-ink);font-family:"I
 .hz-x{margin-left:auto;border:0;background:#fff;color:#102347;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hz-body{flex:1;overflow:auto;background:#fff;border-radius:12px;padding:14px}
 body.hz-open{overflow:hidden}
+
+/* 지역 범위(5극3특 권역·시도·시군구) */
+.rf{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;padding:9px 12px;background:#fff;border:1px solid #cfd6e2;border-left:4px solid #102347;border-radius:12px;box-shadow:0 2px 8px rgba(16,35,71,.06)}
+.rf .rf-t{font-weight:800;color:#102347;font-size:14px;margin-right:2px}
+.rf .rf-c{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
+.rf .rf-c i{font-style:normal;font-size:11px;color:#6b7587;font-weight:700;padding:0 3px 0 6px}
+.rf .rf-c button{border:0;background:transparent;padding:5px 10px;font:inherit;font-size:13px;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
+.rf .rf-c button.on{background:#102347;color:#fff}
+.rf select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:13px;background:#fff;max-width:200px}
+.rf .rf-n{font-size:13px;color:#4b5565;margin-left:auto}.rf .rf-n b{color:#102347}
+.rf-lab{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:#fff;background:#1b3561;border-radius:6px;padding:2px 8px;vertical-align:middle}
+@media(max-width:760px){.rf{position:static}.rf .rf-n{margin-left:0;width:100%}}

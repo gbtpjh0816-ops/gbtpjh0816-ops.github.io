@@ -5,7 +5,7 @@
   var SIDO = { "11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기", "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주" };
   var SHORT = { "10": "식료품", "11": "음료", "12": "담배", "13": "섬유", "14": "의복", "15": "가죽·신발", "16": "목재", "17": "종이", "18": "인쇄", "19": "석유정제", "20": "화학", "21": "의약품", "22": "고무·플라스틱", "23": "비금속광물", "24": "1차 금속", "25": "금속가공", "26": "전자부품·통신장비", "27": "의료·정밀기기", "28": "전기장비", "29": "기계", "30": "자동차", "31": "기타 운송장비", "32": "가구", "33": "기타 제품", "35": "전기·가스", "41": "종합건설", "42": "전문건설", "45": "자동차 판매", "46": "도매", "47": "소매", "49": "육상운송", "50": "수상운송", "51": "항공운송", "52": "창고·운송서비스", "55": "숙박", "56": "음식점", "58": "출판·소프트웨어", "59": "영상·방송제작", "60": "방송", "61": "통신", "62": "IT서비스", "63": "정보서비스", "64": "금융", "65": "보험", "66": "금융서비스", "68": "부동산", "69": "임대", "70": "연구개발", "71": "전문서비스", "72": "엔지니어링", "73": "기타 과학기술", "74": "사업시설관리", "75": "사업지원", "85": "교육", "86": "보건", "90": "창작·예술", "91": "스포츠·오락", "96": "기타 개인서비스" };
   var PAL = ["#102347", "#d0312d", "#2a9d8f", "#e07b00", "#7b4fa3", "#1f5fbf", "#b58a2a", "#5d6778"];
-  var G, S, MAP, W = [], N = 0, mkt = "all", per = 52, sel = [], wkI = 0, regSel = ["37", "22"], regPer = 52, xMode = "share", timer = 0;
+  var G0, RG = null, MAN = null, NM2 = {}, MAPC = {}, regKind = "kw", G, S, MAP, W = [], N = 0, mkt = "all", per = 52, sel = [], wkI = 0, regSel = [], regPer = 52, xMode = "share", timer = 0;
   var yrSt = { k: "cap", d: -1 }, regSt = { k: "cap", d: -1 };
 
   function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; var s = Math.abs(v).toFixed(d || 0).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 && Number(Math.abs(v).toFixed(d || 0)) !== 0 ? "-" : "") + s.join("."); }
@@ -22,18 +22,47 @@
   function segBind(id, attr, fn) { Array.prototype.forEach.call($(id).children, function (b) { b.onclick = function () { Array.prototype.forEach.call($(id).children, function (x) { x.className = x === b ? "on" : ""; }); fn(b.getAttribute(attr)); }; }); }
   function xlBtn(host, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "xl"; b.innerHTML = "<b>X</b>엑셀"; b.style.marginLeft = "auto"; b.onclick = fn; $(host).appendChild(b); }
 
-  Promise.all([J("data/market/groups.json"), J("data/market/stocks.json"), J("data/region/map/kr.json")]).then(function (a) {
-    G = a[0]; S = a[1]; MAP = a[2]; W = G.meta.weeks; N = W.length; wkI = N - 1;
+  Promise.all([J("data/market/groups.json"), J("data/market/stocks.json"), J("data/region/map/kr.json"), J("data/market/grp/index.json"), J("data/region/index.json")]).then(function (a) {
+    G0 = G = a[0]; S = a[1]; MAP = a[2]; MAN = a[3]; W = G.meta.weeks; N = W.length; wkI = N - 1; MAPC.kr = MAP;
+    a[4].regions.forEach(function (r) { if (r.level === 2) NM2[r.id] = r.name; });
+    var ci = S.cols.indexOf("본사 시도 코드"), cg = S.cols.indexOf("본사 시군구"), cc = S.cols.indexOf("시가총액(억 원)");
+    RegionFilter.mount("rf", S.rows.map(function (r) { return { sido: String(r[ci] || ""), sgg: r[cg] || "", cap: r[cc] || 0 }; }), function () { loadScope(true); });
+    segBind("rkSeg", "data-k", function (k) { regKind = k; regSel = []; kmap(); regLine(); regTbl(); matrix(); heads(""); });
     hallAsof(dt(G.meta.date) + " 종가까지 · 2020년 첫 거래일 = 100 · 매 거래일 갱신");
     segBind("mSeg", "data-m", function (m) { mkt = m; sel = []; initSel(); chips(); line(); rrgInit(); yearTbl(); });
     segBind("pSeg", "data-p", function (p) { per = +p; line(); });
     segBind("rpSeg", "data-p", function (p) { regPer = p; kmap(); regLine(); regTbl(); });
     segBind("xSeg", "data-x", function (x) { xMode = x; matrix(); });
-    initSel(); chips(); line(); rrgInit(); yearTbl(); kmap(); regLine(); regTbl(); matrix(); method();
+    loadScope(false); method();
     if (window.hallZoom) { hallZoom($("aH"), $("lineBox"), "업종 지수 비교", function () { setTimeout(line, 30); }); hallZoom($("rH"), $("rrg").parentNode, "업종 상대순환 그래프", null); hallZoom($("mH"), $("mapBox"), "본사 지역별 주가 지도", null); }
     xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx);
   }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
 
+  function scopeLab() { return RegionFilter.level() === "all" ? "" : RegionFilter.label(true); }
+  function loadScope(redraw) {
+    var lv = RegionFilter.level(), st = RegionFilter.state(), key = lv === "kw" ? "kw." + st.kw : lv === "sido" ? "sido." + st.sido : lv === "sgg" ? "sgg." + st.sido + "." + st.sgg : "", note = "";
+    var go = function (file) {
+      RG = file; G = file ? { meta: G0.meta, g: file.g } : G0;
+      if (file) { mkt = "all"; } 
+      Array.prototype.forEach.call($("mSeg").children, function (b) { b.disabled = !!file && b.getAttribute("data-m") !== "all"; b.classList.toggle("on", b.getAttribute("data-m") === mkt); b.title = b.disabled ? "지역을 고르면 그 지역 전체 기준으로만 봅니다" : ""; });
+      sel = []; regSel = []; initSel(); chips(); line(); rrgInit(); yearTbl(); kmap(); regLine(); regTbl(); matrix(); heads(note);
+    };
+    if (!key) return go(null);
+    if (!MAN[key] && lv === "sgg") { note = RegionFilter.label() + "은 상장기업이 3개 미만이라 지수를 만들지 않았습니다. 위 업종 그래프는 " + RegionFilter.kwName(st.kw) + "·" + "시도 기준입니다."; key = "sido." + st.sido; }
+    if (!MAN[key]) return go(null);
+    J("data/market/grp/" + MAN[key].f).then(go).catch(function () { go(null); });
+  }
+  function heads(note) {
+    var L = scopeLab(), lv = RegionFilter.level();
+    $("scopeNote").innerHTML = L ? "<b>지역 범위: " + L + "</b> · 아래 업종 지수·상대순환·연도 수익률은 이 지역 본사 상장기업만으로 같은 방식으로 산출한 값이며, 비교 기준선도 이 지역 전체 지수입니다." + (note ? " " + note : "") : "";
+    $("scopeNote").style.display = L ? "" : "none";
+    $("rkWrap").style.display = lv === "all" ? "" : "none";
+    var kn = kidName();
+    $("mH").firstChild.textContent = (L ? RegionFilter.label() + " " : "") + kn + "별 주가 지도"; $("mH").querySelector("small").textContent = "본사 " + kn + "별 상장기업 지수의 수익률" + (lv === "all" ? "" : " · 회색은 상장기업 3개 미만");
+    $("rlH").firstChild.textContent = (L ? RegionFilter.label() + " " : "본사 ") + kn + " 지수";
+    $("xH").firstChild.textContent = (L ? RegionFilter.label() + " " : "") + kn + "별 상장기업의 업종 구성";
+    $("mlgT").textContent = lv === "all" && regKind === "kw" ? "권역을 누르면 그 권역으로 범위가 좁혀집니다" : lv === "sgg" ? "다른 시군구를 누르면 범위가 바뀝니다" : kn + "을 누르면 오른쪽 그래프에 더하거나 뺍니다 · 두 번 누르면 그 " + kn + "으로 범위가 좁혀집니다";
+  }
   function secList(m) { return Object.keys(G.g).filter(function (g) { return g.indexOf("ind-" + (m || mkt) + "-") === 0; }).map(function (g) { return { g: g, k: g.split("-")[2], o: G.g[g] }; }).sort(function (a, b) { return b.o.cap - a.o.cap; }); }
   function initSel() { if (!sel.length) sel = secList().slice(0, 6).map(function (x) { return x.k; }); }
   function chips() {
@@ -75,7 +104,7 @@
   function line() {
     var series = sel.filter(function (k) { return G.g[gid(k)]; }).map(function (k, i) { return { n: nm(k), w: G.g[gid(k)].w, c: PAL[sel.indexOf(k) % 8] }; });
     var b = G.g["mkt-" + mkt];
-    lines("lc", "ltip", "lineBox", series, { n: mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피(산출)" : "코스닥(산출)", w: b.w, c: "#8a93a3", bench: 1 }, per);
+    lines("lc", "ltip", "lineBox", series, { n: RG ? RG.name + " 전체" : mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피(산출)" : "코스닥(산출)", w: b.w, c: "#8a93a3", bench: 1 }, per);
   }
 
   /* 상대순환 */
@@ -155,82 +184,141 @@
   }
   function yearXlsx() {
     var ys = G.meta.years, hd = ["업종 코드", "업종", "종목 수", "시가총액(억 원)"].concat(ys.map(function (y) { return y + "년 수익률(%)"; })).concat(["2020년 첫 거래일 이후 누적(%)"]);
-    var rows = [["업종별 연도 수익률 — " + (mkt === "all" ? "전체" : mkt === "0" ? "코스피" : "코스닥") + " (이 사이트 산출 업종 지수)"], [dt(G.meta.date) + " 종가까지 · " + G.meta.method], [], hd];
+    var rows = [["업종별 연도 수익률 — " + (scopeLab() ? scopeLab() + " 본사 상장기업" : mkt === "all" ? "전체" : mkt === "0" ? "코스피" : "코스닥") + " (이 사이트 산출 업종 지수)"], [dt(G.meta.date) + " 종가까지 · " + G.meta.method], [], hd];
     yearRows().forEach(function (o) { rows.push([o.k, o.nm, o.n, o.cap].concat(ys.map(function (y) { return o.yr[y]; })).concat([o.cum])); });
-    XLSX_LITE.download("업종별_연도수익률_" + G.meta.date + ".xlsx", [{ name: "업종별 연도 수익률", head: 3, freeze: 4, widths: [9, 24, 8, 14, 11, 11, 11, 11, 11, 11, 11, 14], rows: rows }, srcSheet()]);
+    XLSX_LITE.download((scopeLab() ? scopeLab().replace(/[ ›]+/g, "_") + "_" : "") + "업종별_연도수익률_" + G.meta.date + ".xlsx", [{ name: "업종별 연도 수익률", head: 3, freeze: 4, widths: [9, 24, 8, 14, 11, 11, 11, 11, 11, 11, 11, 14], rows: rows }, srcSheet()]);
   }
   function srcSheet() { return { name: "출처·방법", head: 0, widths: [16, 110], rows: [["항목", "내용"], ["출처", G.meta.src + " (공공데이터포털)"], ["이용허락범위", "주식시세정보: 공공누리 제4유형(출처표시·비영리·변경금지), 한국거래소 권리 포함"], ["산출 방법", G.meta.method + " — 이 사이트가 산출한 값이며 공식 지수가 아님"], ["검증", "유가증권시장 전체 산출 지수와 코스피(한국은행 ECOS) 일별 수익률 상관계수 " + G.meta.check.corr + ", 연간 추적오차 " + G.meta.check.te_annual_pct + "%"], ["한계", "현재 상장 종목만 포함(상장폐지 종목 제외)하여 생존 편향이 있음, 상장주식수는 현재 값"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] }; }
 
-  /* 지역 */
+  /* 지역: 범위의 다음 단계(전국→권역 또는 시도, 권역→시도·시군구, 시도→시군구, 시군구→자기·시도·권역) */
   function regRet(o) {
     var w = o.w, n = w.length;
-    if (regPer === "ytd") return o.yr[G.meta.years[G.meta.years.length - 1]];
+    if (regPer === "ytd") return o.yr[G0.meta.years[G0.meta.years.length - 1]];
     if (regPer === "all") return (w[n - 1] / w[0] - 1) * 100;
     var p = +regPer; return n - 1 - p >= 0 ? (w[n - 1] / w[n - 1 - p] - 1) * 100 : null;
   }
+  function kidName() { var lv = RegionFilter.level(); return lv === "all" ? (regKind === "kw" ? "권역" : "시도") : lv === "kw" ? (KW53.by[RegionFilter.state().kw].s.length > 1 ? "시도" : "시군구") : "시군구"; }
+  function kids() {
+    var lv = RegionFilter.level(), st = RegionFilter.state(), out = [];
+    if (lv === "all") Object.keys(G0.g).forEach(function (g) { if (regKind === "kw" ? g.indexOf("kw-") === 0 : g.indexOf("sido-") === 0) { var k = g.slice(g.indexOf("-") + 1); out.push({ id: g, k: k, nm: regKind === "kw" ? KW53.name(k) : SIDO[k], o: G0.g[g], hl: k === "dg" || k === "37" || k === "22" }); } });
+    else if (lv === "sgg") {
+      if (RG && RG.id && RG.id.indexOf("sgg.") === 0) out.push({ id: "mkt-all", k: "self", nm: RegionFilter.label(), o: RG.g["mkt-all"], hl: true });
+      if (G0.g["sido-" + st.sido]) out.push({ id: "sido-" + st.sido, k: st.sido, nm: SIDO[st.sido] + " 전체", o: G0.g["sido-" + st.sido] });
+      if (G0.g["kw-" + st.kw] && KW53.by[st.kw].s.length > 1) out.push({ id: "kw-" + st.kw, k: st.kw, nm: KW53.name(st.kw) + " 전체", o: G0.g["kw-" + st.kw] });
+    } else if (RG) {
+      var want = kidName() === "시도" ? "sido-" : "sgg-";
+      Object.keys(RG.g).forEach(function (g) { if (g.indexOf(want) === 0) { var k = g.slice(want.length); out.push({ id: g, k: k, nm: want === "sido-" ? SIDO[k] : RG.g[g].name, o: RG.g[g], hl: k === "37" || k === "22" }); } });
+    }
+    return lv === "sgg" ? out : out.sort(function (a, b) { return b.o.cap - a.o.cap; });
+  }
+  function regDefault(K) { if (!regSel.length) regSel = K.slice(0, RegionFilter.level() === "all" && regKind === "sido" ? 4 : 6).map(function (x) { return x.id; }); if (RegionFilter.level() === "all" && regKind === "sido") { ["sido-37", "sido-22"].forEach(function (g) { if (regSel.indexOf(g) < 0) regSel.unshift(g); }); regSel = regSel.slice(0, 6); } }
+  function colorOf(v, mx) { if (v === null || v === undefined) return "#e5e8ee"; var a = Math.min(1, Math.abs(v) / mx); return "rgba(" + (v >= 0 ? "208,49,45," : "31,95,191,") + (0.12 + 0.75 * a).toFixed(2) + ")"; }
+  var MFILE = { sd: "sudo", dn: "dongnam", dg: "daegyeong", jb: "jungbu", hn: "honam", gw: "32", jn: "35", jj: "39" };
+  var ALIAS = { "23|제물포구": ["중구", "동구"], "23|서해구": ["서구"] };
   function kmap() {
+    var lv = RegionFilter.level(), st = RegionFilter.state(), K = kids(); regDefault(K);
+    if (lv === "all") return kmapNat(K);
+    var f = lv === "kw" ? MFILE[st.kw] : st.sido;
+    if (!MAPC[f]) { J("data/region/map/" + f + ".json").then(function (m) { MAPC[f] = m; kmap(); }); return; }
+    var M = MAPC[f], svg = $("kmap"); svg.setAttribute("viewBox", "0 0 " + M.w + " " + M.h); svg.innerHTML = "";
+    var sg2 = {}, src = RG && RG.id && RG.id.indexOf("sgg.") !== 0 ? RG.g : null;
+    if (!src && lv === "sgg") { var par = MAN["sido." + st.sido]; if (par && !MAPC["g:" + par.f]) { J("data/market/grp/" + par.f).then(function (x) { MAPC["g:" + par.f] = x; kmap(); }); return; } src = par ? MAPC["g:" + par.f].g : {}; }
+    Object.keys(src || {}).forEach(function (g) { if (g.indexOf("sgg-") === 0) { var sd = g.slice(4, 6), nm = g.slice(7); (ALIAS[sd + "|" + nm] || [nm]).forEach(function (n2) { sg2[sd + "|" + n2] = { g: g, nm: nm, o: src[g] }; }); } });
+    var vals = {}, mx = 1;
+    M.items.forEach(function (it) { var x = sg2[it.id.slice(0, 2) + "|" + NM2[it.id]]; vals[it.id] = x ? regRet(x.o) : null; if (vals[it.id] !== null) mx = Math.max(mx, Math.abs(vals[it.id])); });
+    M.items.forEach(function (it) {
+      var x = sg2[it.id.slice(0, 2) + "|" + NM2[it.id]], v = vals[it.id], on = lv === "sgg" ? x && x.nm === st.sgg && it.id.slice(0, 2) === st.sido : x && regSel.indexOf(x.g) >= 0;
+      var p = el(svg, "path", { d: it.d, fill: colorOf(v, mx), class: on ? "sel" : "", opacity: lv === "sgg" && !(x && x.nm === st.sgg && it.id.slice(0, 2) === st.sido) ? 0.55 : 1 });
+      p.onpointermove = function (e) { var tip = $("mtip"), r = $("mapBox").getBoundingClientRect(); tip.hidden = false; tip.innerHTML = "<b>" + SIDO[it.id.slice(0, 2)] + " " + (x ? x.nm : NM2[it.id] || "") + "</b><br>" + (x ? "상장기업 " + x.o.n + "개 · 시가총액 " + eok(x.o.cap) + "<br>수익률 " + sg(v, 1) + "%" : "본사 상장기업 3개 미만(지수 없음)"); tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 10) + "px"; };
+      p.onpointerleave = function () { $("mtip").hidden = true; };
+      if (x) { p.onclick = function () { if (lv === "sgg") { RegionFilter.set({ sido: it.id.slice(0, 2), sgg: x.nm }); return; } var i = regSel.indexOf(x.g); if (i >= 0) regSel.splice(i, 1); else if (regSel.length < 8) regSel.push(x.g); kmap(); regLine(); }; p.ondblclick = function () { RegionFilter.set({ sido: it.id.slice(0, 2), sgg: x.nm }); }; }
+    });
+    var FS = M.w / 34, placed = [];
+    M.items.filter(function (it) { return vals[it.id] !== null; }).sort(function (a, b) { return sg2[b.id.slice(0, 2) + "|" + NM2[b.id]].o.cap - sg2[a.id.slice(0, 2) + "|" + NM2[a.id]].o.cap; }).forEach(function (it) { var v = vals[it.id]; var x = sg2[it.id.slice(0, 2) + "|" + NM2[it.id]];
+      var bw = Math.max(x.nm.length * FS * 0.95, FS * 3.2) / 2, bx = [it.x - bw, it.y - FS, it.x + bw, it.y + FS * 1.3];
+      if (placed.some(function (q) { return bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]; })) return; placed.push(bx);
+      el(svg, "text", { x: it.x, y: it.y, "text-anchor": "middle", "font-size": FS, "font-weight": 800, fill: "#172033", stroke: "#fff", "stroke-width": FS / 5, "paint-order": "stroke", "pointer-events": "none" }, x.nm);
+      el(svg, "text", { x: it.x, y: it.y + FS * 1.05, "text-anchor": "middle", "font-size": FS * 0.85, "font-weight": 700, fill: v >= 0 ? "#b3221c" : "#1a56b0", stroke: "#fff", "stroke-width": FS / 5, "paint-order": "stroke", "pointer-events": "none" }, sg(v, 1) + "%"); });
+    var base = RG && RG.g["mkt-all"] && RG.id.indexOf("sgg.") !== 0 ? regRet(RG.g["mkt-all"]) : null;
+    el(svg, "text", { x: M.w - 20, y: M.h - 20, "text-anchor": "end", "font-size": FS * 0.8, fill: "#5d6778" }, (base !== null ? RG.name + " 전체 " + sg(base, 1) + "% · " : "") + "전체 시장 " + sg(regRet(G0.g["mkt-all"]), 1) + "% · 회색: 상장기업 3개 미만");
+  }
+  function kmapNat(K) {
     var svg = $("kmap"); svg.setAttribute("viewBox", "0 0 " + MAP.w + " " + MAP.h); svg.innerHTML = "";
-    var vals = {}, mx = 1; MAP.sido.forEach(function (s) { var o = G.g["sido-" + s.id]; vals[s.id] = o ? regRet(o) : null; if (vals[s.id] !== null) mx = Math.max(mx, Math.abs(vals[s.id])); });
-    var base = regRet(G.g["mkt-all"]);
+    var vals = {}, mx = 1, byK = {}; K.forEach(function (x) { byK[x.k] = x; var v = regRet(x.o); vals[x.k] = v; if (v !== null) mx = Math.max(mx, Math.abs(v)); });
+    var base = regRet(G0.g["mkt-all"]);
     MAP.sido.forEach(function (s) {
-      var v = vals[s.id], d = v === null ? null : v - base, a = v === null ? 0 : Math.min(1, Math.abs(v) / mx);
-      var fill = v === null ? "#e5e8ee" : "rgba(" + (v >= 0 ? "208,49,45," : "31,95,191,") + (0.12 + 0.75 * a).toFixed(2) + ")";
-      var p = el(svg, "path", { d: s.d, fill: fill, class: regSel.indexOf(s.id) >= 0 ? "sel" : "" });
-      p.onclick = function () { var i = regSel.indexOf(s.id); if (i >= 0) regSel.splice(i, 1); else if (regSel.length < 6) regSel.push(s.id); kmap(); regLine(); };
-      p.onpointermove = function (e) { var o = G.g["sido-" + s.id], tip = $("mtip"), r = $("mapBox").getBoundingClientRect(); tip.hidden = false; tip.innerHTML = "<b>" + SIDO[s.id] + "</b><br>상장기업 " + (o ? o.n : 0) + "개 · 시가총액 " + (o ? eok(o.cap) : "-") + "<br>수익률 " + sg(v, 1) + "% (전체 대비 " + sg(d, 1) + "%p)"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 10) + "px"; };
+      var key = regKind === "kw" ? KW53.of(s.id) : s.id, x = byK[key], v = x ? vals[key] : null;
+      var p = el(svg, "path", { d: s.d, fill: colorOf(v, mx), class: regKind === "sido" && regSel.indexOf("sido-" + s.id) >= 0 ? "sel" : "", style: regKind === "kw" ? "stroke:rgba(255,255,255,.55);stroke-width:.8" : "" });
+      p.onclick = function () { if (regKind === "kw") { RegionFilter.set({ kw: key }); return; } var i = regSel.indexOf("sido-" + s.id); if (i >= 0) regSel.splice(i, 1); else if (regSel.length < 8) regSel.push("sido-" + s.id); kmap(); regLine(); };
+      p.ondblclick = function () { RegionFilter.set({ sido: s.id }); };
+      p.onpointermove = function (e) { var tip = $("mtip"), r = $("mapBox").getBoundingClientRect(); tip.hidden = false; tip.innerHTML = "<b>" + (regKind === "kw" ? KW53.name(key) + "</b> (" + KW53.by[key].s.map(function (c) { return SIDO[c]; }).join("·") + ")" : SIDO[s.id] + "</b> · " + KW53.short(KW53.of(s.id))) + "<br>상장기업 " + (x ? x.o.n : 0) + "개 · 시가총액 " + (x ? eok(x.o.cap) : "-") + "<br>수익률 " + sg(v, 1) + "% (전체 대비 " + sg(v - base, 1) + "%p)"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 10) + "px"; };
       p.onpointerleave = function () { $("mtip").hidden = true; };
     });
-    var OFF = { "11": [70, -70], "23": [-95, 10], "29": [-110, -55], "25": [-120, 70], "24": [-120, 20], "21": [90, 40], "26": [95, -10], "22": [-5, 0] };
-    MAP.sido.forEach(function (s) {
-      var v = vals[s.id]; if (v === null) return; var o = OFF[s.id], big = !o, lx = s.x + (o ? o[0] : 0), ly = s.y + (o ? o[1] : 0);
-      if (o && (o[0] || o[1])) { el(svg, "line", { x1: s.x, y1: s.y, x2: lx, y2: ly - 8, stroke: "#5d6778", "stroke-width": 1.5, "pointer-events": "none" }); el(svg, "circle", { cx: s.x, cy: s.y, r: 4, fill: "#102347", "pointer-events": "none" }); }
-      el(svg, "text", { x: lx, y: ly, "text-anchor": "middle", "font-size": big ? 30 : 23, "font-weight": 800, fill: "#172033", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, SIDO[s.id]);
-      el(svg, "text", { x: lx, y: ly + (big ? 32 : 25), "text-anchor": "middle", "font-size": big ? 26 : 21, "font-weight": 700, fill: v >= 0 ? "#b3221c" : "#1a56b0", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, sg(v, 1) + "%");
-    });
-    el(svg, "text", { x: MAP.w - 20, y: MAP.h - 20, "text-anchor": "end", "font-size": 22, fill: "#5d6778" }, "전체 시장 " + sg(base, 1) + "%");
+    (MAP.grp || []).forEach(function (g) { el(svg, "path", { d: g.d, fill: "none", stroke: "#102347", "stroke-width": regKind === "kw" ? 3.2 : 2, "stroke-dasharray": regKind === "kw" ? "" : "7 5", "pointer-events": "none" }); });
+    if (regKind === "kw") {
+      var GID = { sudo: "sd", dongnam: "dn", daegyeong: "dg", jungbu: "jb", honam: "hn", "32": "gw", "35": "jn", "39": "jj" };
+      (MAP.grp || []).forEach(function (g) { var k = GID[g.id], v = vals[k]; if (v === null || v === undefined) return; var big = KW53.by[k].t === "5극";
+        el(svg, "text", { x: g.x, y: g.y, "text-anchor": "middle", "font-size": big ? 30 : 24, "font-weight": 800, fill: "#172033", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, KW53.short(k));
+        el(svg, "text", { x: g.x, y: g.y + (big ? 32 : 26), "text-anchor": "middle", "font-size": big ? 26 : 21, "font-weight": 700, fill: v >= 0 ? "#b3221c" : "#1a56b0", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, sg(v, 1) + "%"); });
+    } else {
+      var OFF = { "11": [70, -70], "23": [-95, 10], "29": [-110, -55], "25": [-120, 70], "24": [-120, 20], "21": [90, 40], "26": [95, -10], "22": [-5, 0] };
+      MAP.sido.forEach(function (s) {
+        var v = vals[s.id]; if (v === null || v === undefined) return; var o = OFF[s.id], big = !o, lx = s.x + (o ? o[0] : 0), ly = s.y + (o ? o[1] : 0);
+        if (o && (o[0] || o[1])) { el(svg, "line", { x1: s.x, y1: s.y, x2: lx, y2: ly - 8, stroke: "#5d6778", "stroke-width": 1.5, "pointer-events": "none" }); el(svg, "circle", { cx: s.x, cy: s.y, r: 4, fill: "#102347", "pointer-events": "none" }); }
+        el(svg, "text", { x: lx, y: ly, "text-anchor": "middle", "font-size": big ? 30 : 23, "font-weight": 800, fill: "#172033", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, SIDO[s.id]);
+        el(svg, "text", { x: lx, y: ly + (big ? 32 : 25), "text-anchor": "middle", "font-size": big ? 26 : 21, "font-weight": 700, fill: v >= 0 ? "#b3221c" : "#1a56b0", stroke: "#fff", "stroke-width": 5, "paint-order": "stroke", "pointer-events": "none" }, sg(v, 1) + "%");
+      });
+    }
+    el(svg, "text", { x: MAP.w - 20, y: MAP.h - 20, "text-anchor": "end", "font-size": 22, fill: "#5d6778" }, "전체 시장 " + sg(base, 1) + "% · 굵은 선: 5극3특 권역 경계");
   }
-  function regBack() { return regPer === "all" ? 999 : regPer === "ytd" ? (function () { var y = G.meta.years[G.meta.years.length - 1], i = W.length - 1; while (i > 0 && W[i - 1].slice(0, 4) >= y) i--; return W.length - i; })() : +regPer; }
+  function regBack() { return regPer === "all" ? 999 : regPer === "ytd" ? (function () { var y = G0.meta.years[G0.meta.years.length - 1], i = W.length - 1; while (i > 0 && W[i - 1].slice(0, 4) >= y) i--; return W.length - i; })() : +regPer; }
   function regLine() {
-    var series = regSel.filter(function (k) { return G.g["sido-" + k]; }).map(function (k, i) { return { n: SIDO[k], w: G.g["sido-" + k].w, c: PAL[i % 8] }; });
-    lines("rlc", "rltip", "rlBox", series, { n: "전체 시장", w: G.g["mkt-all"].w, c: "#8a93a3", bench: 1 }, regBack(), { vw: 620 });
+    var K = kids(); regDefault(K); var by = {}; K.forEach(function (x) { by[x.id] = x; });
+    var series = (RegionFilter.level() === "sgg" ? K.map(function (x) { return x.id; }) : regSel).filter(function (g) { return by[g]; }).map(function (g, i) { return { n: by[g].nm, w: by[g].o.w, c: PAL[i % 8] }; });
+    lines("rlc", "rltip", "rlBox", series, { n: "전체 시장", w: G0.g["mkt-all"].w, c: "#8a93a3", bench: 1 }, regBack(), { vw: 620 });
   }
   function regTbl() {
-    var rows = Object.keys(SIDO).filter(function (k) { return G.g["sido-" + k]; }).map(function (k) { var o = G.g["sido-" + k], w = o.w, n = w.length; return { nm: SIDO[k], k: k, n: o.n, cap: o.cap, r4: (w[n - 1] / w[n - 5] - 1) * 100, r52: (w[n - 1] / w[n - 53] - 1) * 100, ytd: o.yr[G.meta.years[G.meta.years.length - 1]], cum: (o.last / 100 - 1) * 100, hl: k === "37" || k === "22" }; });
-    var cols = [{ id: "nm", h: "시도", l: 1, v: function (o) { return o.nm; }, f: function (o) { return o.nm; } }, { id: "n", h: "기업", v: function (o) { return o.n; }, f: function (o) { return "<span>" + o.n + "</span>"; } }, { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return "<span>" + eok(o.cap) + "</span>"; } },
+    var lv = RegionFilter.level(), kn = kidName();
+    var rows = kids().map(function (x) { var o = x.o, w = o.w, n = w.length; return { id: x.id, nm: x.nm, k: x.k, n: o.n, cap: o.cap, r4: (w[n - 1] / w[n - 5] - 1) * 100, r52: (w[n - 1] / w[n - 53] - 1) * 100, ytd: o.yr[G0.meta.years[G0.meta.years.length - 1]], cum: (o.last / 100 - 1) * 100, hl: x.hl }; });
+    var cols = [{ id: "nm", h: lv === "sgg" ? "지역" : kn, l: 1, v: function (o) { return o.nm; }, f: function (o) { return lv === "sgg" || o.id === "mkt-all" ? o.nm : '<a class="rk" data-id="' + o.id + '" style="cursor:pointer;color:#102347;text-decoration:underline">' + o.nm + "</a>"; } }, { id: "n", h: "기업", v: function (o) { return o.n; }, f: function (o) { return "<span>" + o.n + "</span>"; } }, { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return "<span>" + eok(o.cap) + "</span>"; } },
       { id: "r4", h: "4주", v: function (o) { return o.r4; }, f: function (o) { return '<span style="' + heat(o.r4, 15) + '">' + sg(o.r4, 1) + "%</span>"; } }, { id: "r52", h: "52주", v: function (o) { return o.r52; }, f: function (o) { return '<span style="' + heat(o.r52, 60) + '">' + sg(o.r52, 1) + "%</span>"; } },
       { id: "ytd", h: "올해", v: function (o) { return o.ytd; }, f: function (o) { return '<span style="' + heat(o.ytd, 60) + '">' + sg(o.ytd, 1) + "%</span>"; } }, { id: "cum", h: "2020년~", v: function (o) { return o.cum; }, f: function (o) { return '<span style="' + heat(o.cum, 150) + '">' + sg(o.cum, 1) + "%</span>"; } }];
     sortable("regTbl", cols, rows, regSt, regTbl);
+    Array.prototype.forEach.call($("regTbl").querySelectorAll("a.rk"), function (a) { a.onclick = function () { var id = a.getAttribute("data-id"), k = id.slice(id.indexOf("-") + 1); if (id.indexOf("kw-") === 0) RegionFilter.set({ kw: k }); else if (id.indexOf("sido-") === 0) RegionFilter.set({ sido: k }); else if (id.indexOf("sgg-") === 0) RegionFilter.set({ sido: k.slice(0, 2), sgg: k.slice(3) }); }; });
   }
 
-  /* 지역 × 업종 */
+  /* 지역 × 업종: 행은 범위의 다음 단계 */
+  function rowKey(sd, sgg) { var lv = RegionFilter.level(), kn = kidName(); if (lv === "all") return regKind === "kw" ? KW53.of(sd) : (SIDO[sd] ? sd : ""); if (kn === "시도") return sd; return SIDO[sd] ? sd + "|" + (sgg || "(미상)") : ""; }
+  function rowName(k) { if (KW53.by[k]) return KW53.name(k); if (SIDO[k]) return SIDO[k]; var a = k.split("|"); return (SIDO[a[0]] || "") + " " + a[1]; }
   function matrixData() {
-    var C = function (n) { return S.cols.indexOf(n); }, ci = C("본사 시도 코드"), ii = C("업종 코드(한국표준산업분류)"), cc = C("시가총액(억 원)");
+    var C = function (n) { return S.cols.indexOf(n); }, ci = C("본사 시도 코드"), cg = C("본사 시군구"), ii = C("업종 코드(한국표준산업분류)"), cc = C("시가총액(억 원)");
     var cell = {}, rowT = {}, colT = {}, tot = 0;
-    S.rows.forEach(function (r) { var s = String(r[ci] || ""), k = String(r[ii] || "").slice(0, 2), v = r[cc] || 0; if (!SIDO[s] || !k) return; cell[s + "|" + k] = (cell[s + "|" + k] || 0) + v; rowT[s] = (rowT[s] || 0) + v; colT[k] = (colT[k] || 0) + v; tot += v; });
+    S.rows.forEach(function (r) { var sd = String(r[ci] || ""), sgg = r[cg] || ""; if (!RegionFilter.test({ sido: sd, sgg: sgg })) return; var s = rowKey(sd, sgg), k = String(r[ii] || "").slice(0, 2), v = r[cc] || 0; if (!s || !k) return; cell[s + "#" + k] = (cell[s + "#" + k] || 0) + v; rowT[s] = (rowT[s] || 0) + v; colT[k] = (colT[k] || 0) + v; tot += v; });
     var cols = Object.keys(colT).sort(function (a, b) { return colT[b] - colT[a]; }).slice(0, 12), rows = Object.keys(rowT).sort(function (a, b) { return rowT[b] - rowT[a]; });
     return { cell: cell, rowT: rowT, colT: colT, tot: tot, cols: cols, rows: rows };
   }
   function matrix() {
-    var M = matrixData(), h = '<table class="ht"><tr><th class="l">시도</th><th>시가총액</th>' + M.cols.map(function (k) { return "<th>" + nm(k) + "</th>"; }).join("") + "</tr>";
+    var M = matrixData(), h = '<table class="ht"><tr><th class="l">' + kidName() + "</th><th>시가총액</th>" + M.cols.map(function (k) { return "<th>" + nm(k) + "</th>"; }).join("") + "</tr>";
+    var big = RegionFilter.level() === "all" ? 200000 : 20000;
     M.rows.forEach(function (s) {
-      h += "<tr" + (s === "37" || s === "22" ? ' style="font-weight:800"' : "") + '><td class="l">' + SIDO[s] + "</td><td><span>" + eok(M.rowT[s]) + "</span></td>";
+      h += "<tr" + (s === "37" || s === "22" || s === "dg" ? ' style="font-weight:800"' : "") + '><td class="l">' + rowName(s) + "</td><td><span>" + eok(M.rowT[s]) + "</span></td>";
       M.cols.forEach(function (k) {
-        var v = M.cell[s + "|" + k] || 0, share = v / M.rowT[s] * 100, lq = v ? (v / M.rowT[s]) / (M.colT[k] / M.tot) : 0, st, tx;
+        var v = M.cell[s + "#" + k] || 0, share = v / M.rowT[s] * 100, lq = v ? (v / M.rowT[s]) / (M.colT[k] / M.tot) : 0, st, tx;
         if (xMode === "share") { st = v ? "background:rgba(16,35,71," + (0.06 + 0.8 * Math.min(1, share / 60)).toFixed(2) + ");color:" + (share > 30 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? fmt(share, 1) + "%" : "-"; }
         else if (xMode === "lq") { var a = lq ? Math.min(1, Math.abs(Math.log(lq)) / Math.log(8)) : 0; st = v ? "background:rgba(" + (lq >= 1 ? "208,49,45," : "31,95,191,") + (0.08 + 0.75 * a).toFixed(2) + ");color:" + (a > 0.6 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? fmt(lq, 2) : "-"; }
-        else { st = v ? "background:rgba(16,35,71," + (0.06 + 0.8 * Math.min(1, Math.sqrt(v / 200000))).toFixed(2) + ");color:" + (v > 60000 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? eok(v) : "-"; }
+        else { st = v ? "background:rgba(16,35,71," + (0.06 + 0.8 * Math.min(1, Math.sqrt(v / big))).toFixed(2) + ");color:" + (v > big * 0.3 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? eok(v) : "-"; }
         h += '<td><span style="' + st + '">' + tx + "</span></td>";
       });
       h += "</tr>";
     });
-    $("xTbl").innerHTML = h + "</table>";
+    $("xTbl").innerHTML = h + "</table>" + (RegionFilter.level() !== "all" ? '<p class="note" style="margin-top:6px">입지계수는 ' + RegionFilter.label() + " 전체 업종 구성을 1로 둔 값입니다.</p>" : "");
   }
   function matrixXlsx() {
-    var M = matrixData(), hd = ["시도", "시가총액 합계(억 원)"].concat(M.cols.map(nm));
-    var a = [["지역별 상장기업의 업종 구성 — 시가총액(억 원)"], [dt(S.meta.date) + " 종가 기준"], [], hd], b = [["지역 안 비중(%)"], [], [], hd], c = [["입지계수(LQ)"], [], [], hd];
-    M.rows.forEach(function (s) { var v = M.cols.map(function (k) { return M.cell[s + "|" + k] || 0; }); a.push([SIDO[s], M.rowT[s]].concat(v)); b.push([SIDO[s], M.rowT[s]].concat(v.map(function (x) { return x / M.rowT[s] * 100; }))); c.push([SIDO[s], M.rowT[s]].concat(v.map(function (x, i) { return x ? (x / M.rowT[s]) / (M.colT[M.cols[i]] / M.tot) : 0; }))); });
-    var wd = [8, 16].concat(M.cols.map(function () { return 13; }));
-    XLSX_LITE.download("지역별_업종구성_" + S.meta.date + ".xlsx", [{ name: "시가총액", head: 3, freeze: 4, widths: wd, rows: a }, { name: "지역 안 비중", head: 3, freeze: 4, widths: wd, rows: b }, { name: "입지계수", head: 3, freeze: 4, widths: wd, rows: c }, srcSheet()]);
+    var M = matrixData(), kn = kidName(), hd = [kn, "시가총액 합계(억 원)"].concat(M.cols.map(nm)), L = scopeLab();
+    var a = [[(L ? L + " " : "") + kn + "별 상장기업의 업종 구성 — 시가총액(억 원)"], [dt(S.meta.date) + " 종가 기준" + (L ? " · 지역 범위 " + L : "") + " · " + KW53.src], [], hd], b = [["지역 안 비중(%)"], [], [], hd], c = [["입지계수(LQ)" + (L ? " — " + L + " 전체 = 1" : " — 전국 = 1")], [], [], hd];
+    M.rows.forEach(function (s) { var v = M.cols.map(function (k) { return M.cell[s + "#" + k] || 0; }); a.push([rowName(s), M.rowT[s]].concat(v)); b.push([rowName(s), M.rowT[s]].concat(v.map(function (x) { return x / M.rowT[s] * 100; }))); c.push([rowName(s), M.rowT[s]].concat(v.map(function (x, i) { return x ? (x / M.rowT[s]) / (M.colT[M.cols[i]] / M.tot) : 0; }))); });
+    var wd = [16, 16].concat(M.cols.map(function () { return 13; }));
+    XLSX_LITE.download((L ? L.replace(/[ ›]+/g, "_") + "_" : "") + kn + "별_업종구성_" + S.meta.date + ".xlsx", [{ name: "시가총액", head: 3, freeze: 4, widths: wd, rows: a, heat: { c0: 2, c1: 1 + M.cols.length }, chart: false }, { name: "지역 안 비중", head: 3, freeze: 4, widths: wd, rows: b, heat: { c0: 2, c1: 1 + M.cols.length }, chart: false }, { name: "입지계수", head: 3, freeze: 4, widths: wd, rows: c, heat: { c0: 2, c1: 1 + M.cols.length, mid: 1 }, chart: false }, srcSheet()]);
   }
 
   function method() {

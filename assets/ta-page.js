@@ -7,6 +7,11 @@
   function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
   function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function regTxt(st, row) {
+    if (!row || !window.KW53) return ""; var sd = String(row[st.cols.indexOf("본사 시도 코드")] || ""), sgg = row[st.cols.indexOf("본사 시군구")] || "", kw = KW53.of(sd);
+    if (!kw) return ""; var r = "sgg." + sd + "." + sgg;
+    return ' · 본사 <a href="sector-region.html?r=' + encodeURIComponent(r) + '" title="본사 지역 지수와 업종 흐름">' + KW53.short(kw) + " · " + KW53.sido[sd] + " " + sgg + "</a>";
+  }
   function ensureStocks() { return stocks ? Promise.resolve(stocks) : J("data/market/stocks.json").then(function (j) { stocks = j; return j; }); }
   function ensureDaily() { return daily ? Promise.resolve(daily) : J("data/market/daily_long.json").then(function (j) { daily = j.s; return daily; }); }
   function idxSeries(k) { var s = daily[k], d = [], c = []; for (var i = 0; i < s.t.length; i++) if (s.v[i] !== null) { d.push(s.t[i]); c.push(s.v[i]); } return { d: d, c: c }; }
@@ -42,7 +47,7 @@
       return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {
         var d = [], c = [];
         parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { d.push(j.d[i]); c.push(j.s[code][i]); } });
-        setTarget(T.analyze(d, c, { jump: true }), { code: code, name: row ? row[ni] : code, meta: code + " · " + (kq ? "코스닥시장" : "유가증권시장") + " · 금융위원회 「주식시세정보」", dec: 0, isIndex: false }, kq ? "kosdaq" : "kospi", kq ? "코스닥" : "코스피");
+        setTarget(T.analyze(d, c, { jump: true }), { code: code, name: row ? row[ni] : code, meta: code + " · " + (kq ? "코스닥시장" : "유가증권시장") + regTxt(st, row) + " · 금융위원회 「주식시세정보」", dec: 0, isIndex: false }, kq ? "kosdaq" : "kospi", kq ? "코스닥" : "코스피");
       });
     }).catch(function () { $("msg").textContent = "자료를 불러오지 못했습니다."; });
   }

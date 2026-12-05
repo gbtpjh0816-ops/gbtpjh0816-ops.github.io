@@ -382,6 +382,18 @@ SIDO = {"서울특별시": "11", "부산광역시": "21", "대구광역시": "22
         "전라북도": "35", "전라남도": "36", "경상북도": "37", "경상남도": "38", "제주특별자치도": "39"}
 
 
+# 전자공시 개황 주소의 옛 행정구역 이름을 현재 이름으로, 옛 광주광역시 5개 구는 광주(24)로 맞춤
+# (2026년 7월 출범한 전남광주통합특별시는 통계와 맞추려고 옛 광주·전남으로 나눔 — 사이트 공통 기준)
+OLD_SGG = {("33", "청원군"): "청주시", ("31", "여주군"): "여주시", ("23", "남구"): "미추홀구"}
+GJ_GU = {"동구", "서구", "남구", "북구", "광산구"}
+
+
+def norm_region(sd, sgg):
+    if sd == "36" and sgg in GJ_GU:
+        sd = "24"
+    return sd, OLD_SGG.get((sd, sgg), sgg)
+
+
 def company_info():
     info = {}
     p = ROOT / "data" / "dart" / "listed.csv"
@@ -390,7 +402,8 @@ def company_info():
             for r in csv.DictReader(f):
                 c = (r.get("종목코드") or "").strip()
                 if c:
-                    info[c] = (SIDO.get(r.get("시도", "").strip(), ""), r.get("시군구", "").strip(), (r.get("업종코드") or "").strip())
+                    sd, sgg = norm_region(SIDO.get(r.get("시도", "").strip(), ""), r.get("시군구", "").strip())
+                    info[c] = (sd, sgg, (r.get("업종코드") or "").strip())
     names = {}
     k = ROOT / "data" / "region" / "ksic.json"
     if k.exists():

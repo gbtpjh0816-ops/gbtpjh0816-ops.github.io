@@ -49,13 +49,15 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 .foot{font-size:12px;color:#4b5563;line-height:1.75}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205s8">
+<link rel="stylesheet" href="assets/hall.css?v=20261205r1">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205s8" data-page="flow" data-title="업종·지역 흐름" data-desc="2020년부터 전 종목의 일별 종가로 이 사이트가 직접 산출한 업종별·본사 지역별 주가지수입니다. 업종의 상대 순환, 연도별 성과, 시도별 지도와 지역의 산업 구성을 한 화면에서 봅니다."></script>
+<script src="assets/hall.js?v=20261205r1" data-page="flow" data-title="업종·지역 흐름" data-desc="2020년부터 전 종목의 일별 종가로 이 사이트가 직접 산출한 업종별·본사 지역별 주가지수입니다. 업종의 상대 순환, 연도별 성과, 시도별 지도와 지역의 산업 구성을 한 화면에서 봅니다."></script>
 <div class="hall-wrap">
+<div id="rf" style="margin:0 0 12px"></div>
 
 <div class="card">
+<p class="lead" id="scopeNote" style="display:none;margin:0 0 10px;padding:8px 12px;background:#f2f5fa;border-radius:10px"></p>
 <h2 id="aH">업종 지수 비교<small>2020년 첫 거래일 = 100 · 보기 시작일을 100으로 다시 맞춤</small></h2>
 <div class="ctl"><span class="seg" id="mSeg"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><span class="seg" id="pSeg"><button data-p="13">3개월</button><button data-p="26">6개월</button><button data-p="52" class="on">1년</button><button data-p="156">3년</button><button data-p="999">2020년~</button></span></div>
 <div class="chips" id="secChips"></div>
@@ -87,12 +89,12 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 <div class="g2">
 <div class="card">
 <h2 id="mH">본사 지역별 주가 지도<small>본사 시도별 상장기업 지수의 수익률</small></h2>
-<div class="ctl"><span class="seg" id="rpSeg"><button data-p="4">1개월</button><button data-p="13">3개월</button><button data-p="52" class="on">1년</button><button data-p="ytd">올해</button><button data-p="all">2020년~</button></span></div>
+<div class="ctl"><span id="rkWrap"><span class="seg" id="rkSeg"><button data-k="kw" class="on">5극3특 권역</button><button data-k="sido">시도</button></span></span><span class="seg" id="rpSeg"><button data-p="4">1개월</button><button data-p="13">3개월</button><button data-p="52" class="on">1년</button><button data-p="ytd">올해</button><button data-p="all">2020년~</button></span></div>
 <div class="mapbox rel" id="mapBox"><svg id="kmap"></svg><div class="tip" id="mtip" hidden></div></div>
-<div class="mlg">하락 <span></span> 상승 · 시도를 누르면 오른쪽 그래프에 더하거나 뺍니다</div>
+<div class="mlg">하락 <span></span> 상승 · <span id="mlgT" style="background:none;width:auto;height:auto"></span></div>
 </div>
 <div class="card">
-<h2>본사 지역 지수<small>전체 시장(점선)과 비교</small></h2>
+<h2 id="rlH">본사 지역 지수<small>전체 시장(점선)과 비교</small></h2>
 <div class="rel" id="rlBox"><svg id="rlc" viewBox="0 0 620 330"></svg><div class="tip" id="rltip" hidden></div></div>
 <div class="scroll" id="regTbl" style="margin-top:8px"></div>
 </div>
@@ -117,7 +119,9 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 업종은 한국표준산업분류 중분류, 지역은 본사 소재 시도 기준이며 공장·사업장 소재지와 다를 수 있습니다. 지수와 국면 판정은 이 사이트가 계산한 것으로 공식 지수가 아닙니다. 본 자료는 정보 제공용이며 투자 권유가 아닙니다.
 </div>
 </div>
-<script src="assets/xlsx-lite.js?v=20261205s5"></script>
-<script src="assets/flow-page.js?v=20261205s5"></script>
+<script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/regfilter.js?v=20261205r1"></script>
+<script src="assets/xlsx-lite.js?v=20261205r2"></script>
+<script src="assets/flow-page.js?v=20261205r2"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@
 
   function head(o) {
     $("nm").textContent = o.name;
-    $("badges").innerHTML = '<span class="bd k">' + (o.m === "0" ? "코스피" : "코스닥") + '</span><span class="bd">' + o.code + "</span>" + (SHORT[o.ind2] ? '<span class="bd">' + SHORT[o.ind2] + "</span>" : "") + (SIDO[o.sido] ? '<span class="bd">본사 ' + SIDO[o.sido] + " " + o.sgg + "</span>" : "") + '<span class="bd">' + (o.m === "0" ? "코스피" : "코스닥") + " 시가총액 " + o.mrank + "위</span>";
+    $("badges").innerHTML = '<span class="bd k">' + (o.m === "0" ? "코스피" : "코스닥") + '</span><span class="bd">' + o.code + "</span>" + (SHORT[o.ind2] ? '<span class="bd">' + SHORT[o.ind2] + "</span>" : "") + (SIDO[o.sido] ? '<span class="bd">' + KW53.short(KW53.of(o.sido)) + " · 본사 " + SIDO[o.sido] + " " + o.sgg + "</span>" : "") + '<span class="bd">' + (o.m === "0" ? "코스피" : "코스닥") + " 시가총액 " + o.mrank + "위</span>";
     $("px").textContent = fmt(o.close) + "원"; $("px").className = "p " + cls(o.rate);
     $("chg").innerHTML = '<span class="' + cls(o.diff) + '">' + (o.diff > 0 ? "▲ " : o.diff < 0 ? "▼ " : "") + fmt(Math.abs(o.diff)) + "원 (" + sg(o.rate, 2) + "%)</span>";
     $("asof").textContent = dt(S.meta.date) + " 종가 · 실시간 아님";
@@ -111,21 +111,37 @@
     var r20 = rows[1];
     $("rNote").textContent = r20.s !== null && r20.m !== null ? "1개월 기준 " + IX.name + " 대비 " + sg(r20.s - r20.m, 1) + "%p" : "";
   }
+  var PS = "all";
+  function inScope(x, o, sc) { return sc === "all" ? true : sc === "kw" ? KW53.of(x.sido) === KW53.of(o.sido) : sc === "sido" ? x.sido === o.sido : x.sido === o.sido && x.sgg === o.sgg; }
+  function scopeNm(o, sc) { return sc === "all" ? "전국" : sc === "kw" ? KW53.name(KW53.of(o.sido)) : sc === "sido" ? SIDO[o.sido] : SIDO[o.sido] + " " + o.sgg; }
   function peers(o) {
     if (!o.ind2) { $("peers").innerHTML = '<p class="note">업종 정보가 없습니다.</p>'; $("peerNote").textContent = ""; return; }
-    var all = R.filter(function (x) { return x.ind2 === o.ind2; }).sort(function (x, y) { return y.cap - x.cap; }), rk = all.indexOf(o) + 1;
+    if (!SIDO[o.sido] && PS !== "all") PS = "all";
+    $("peerSc").innerHTML = ["all", "kw", "sido", "sgg"].map(function (k) { return '<button data-s="' + k + '"' + (PS === k ? ' class="on"' : "") + (k !== "all" && !SIDO[o.sido] ? " disabled" : "") + ">" + (k === "all" ? "전국" : SIDO[o.sido] ? scopeNm(o, k) : k) + "</button>"; }).join("");
+    Array.prototype.forEach.call($("peerSc").children, function (b) { b.onclick = function () { PS = b.getAttribute("data-s"); peers(o); }; });
+    var all = R.filter(function (x) { return x.ind2 === o.ind2 && inScope(x, o, PS); }).sort(function (x, y) { return y.cap - x.cap; }), rk = all.indexOf(o) + 1;
     var list = all.slice(0, 10); if (list.indexOf(o) < 0) list.push(o);
     var tcap = all.reduce(function (s, x) { return s + x.cap; }, 0);
-    $("peerNote").textContent = (SHORT[o.ind2] || S.ind[o.ind2] || "") + " · " + all.length + "개 종목 중 시가총액 " + rk + "위 · 업종 내 비중 " + fmt(o.cap / tcap * 100, 1) + "%";
+    $("peerNote").textContent = (PS === "all" ? "" : scopeNm(o, PS) + " 본사 · ") + (SHORT[o.ind2] || S.ind[o.ind2] || "") + " · " + all.length + "개 종목 중 시가총액 " + rk + "위 · 업종 내 비중 " + fmt(o.cap / tcap * 100, 1) + "%";
     $("peers").innerHTML = '<table class="pt"><tr><th class="l">순위</th><th class="l">종목</th><th>종가</th><th>등락률</th><th>시가총액</th><th>업종 내 비중</th><th>1개월</th><th>1년</th><th class="l">본사</th></tr>' + list.map(function (x) {
       return '<tr class="' + (x === o ? "me" : "") + '"><td class="l">' + (all.indexOf(x) + 1) + '</td><td class="l"><a href="?code=' + x.code + '" data-c="' + x.code + '">' + x.name + "</a> <small>" + (x.m === "0" ? "코스피" : "코스닥") + "</small></td><td>" + fmt(x.close) + '</td><td class="' + cls(x.rate) + '">' + sg(x.rate, 2) + "%</td><td>" + eok(x.cap) + "</td><td>" + fmt(x.cap / tcap * 100, 1) + '%</td><td class="' + cls(x.r1m) + '">' + sg(x.r1m, 1) + '%</td><td class="' + cls(x.r1y) + '">' + sg(x.r1y, 1) + '%</td><td class="l">' + (SIDO[x.sido] ? SIDO[x.sido] + " " + x.sgg : "-") + "</td></tr>";
     }).join("") + "</table>";
     Array.prototype.forEach.call($("peers").querySelectorAll("a[data-c]"), function (a) { a.onclick = function (e) { e.preventDefault(); go(a.getAttribute("data-c")); window.scrollTo({ top: 0, behavior: "smooth" }); }; });
   }
+  function retW(list, k) { var a = 0, b = 0, n = 0; list.forEach(function (x) { var r = x[k]; if (r === null || r === undefined || !isFinite(r)) return; a += x.cap; b += x.cap / (1 + r / 100); n++; }); return n && b ? (a / b - 1) * 100 : null; }
   function loc(o) {
     if (!SIDO[o.sido]) { $("loc").innerHTML = '<p class="note">본사 소재지 정보가 없습니다.</p>'; return; }
-    var same = R.filter(function (x) { return x.sido === o.sido; }), sg2 = same.filter(function (x) { return x.sgg === o.sgg; });
-    $("loc").innerHTML = '<div class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg></div><div><b>' + SIDO[o.sido] + " " + o.sgg + '</b><div class="note">같은 시도 본사 상장기업 ' + same.length + "개 · 같은 시군구 " + sg2.length + '개</div></div><a href="market.html#region" style="margin-left:auto;font-weight:700;color:#1b3561">본사 지역별 상장기업 보기 →</a>';
+    var kw = KW53.of(o.sido), lv = [["sgg", SIDO[o.sido] + " " + o.sgg, "sgg." + o.sido + "." + o.sgg], ["sido", SIDO[o.sido], "sido." + o.sido], ["kw", KW53.name(kw), "kw." + kw], ["all", "전국", ""]];
+    var P = [["r1m", "1개월"], ["r3m", "3개월"], ["r1y", "1년"], ["ytd", "올해"]];
+    var h = '<div class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg></div><div><b>' + SIDO[o.sido] + " " + o.sgg + '</b><div class="note">' + KW53.name(kw) + " (" + KW53.by[kw].t + ") · 본사 기준(전자공시 기업개황)</div></div>";
+    h += '<div class="scroll" style="width:100%"><table class="pt"><tr><th class="l">비교 범위</th><th>상장기업</th><th>시가총액 순위</th><th>범위 안 비중</th>' + P.map(function (p) { return "<th>" + p[1] + "</th>"; }).join("") + '<th class="l">지역 화면</th></tr>';
+    h += '<tr class="me"><td class="l">' + o.name + "</td><td>-</td><td>-</td><td>-</td>" + P.map(function (p) { return '<td class="' + cls(o[p[0]]) + '">' + sg(o[p[0]], 1) + "%</td>"; }).join("") + "<td></td></tr>";
+    lv.forEach(function (L) {
+      var list = R.filter(function (x) { return inScope(x, o, L[0]); }).sort(function (x, y) { return y.cap - x.cap; }), cap = list.reduce(function (a, x) { return a + x.cap; }, 0), q = L[2] ? "?r=" + encodeURIComponent(L[2]) : "?r=";
+      h += '<tr><td class="l">' + L[1] + (L[0] === "kw" ? ' <small>' + KW53.by[kw].s.map(function (c) { return SIDO[c]; }).join("·") + "</small>" : "") + "</td><td>" + fmt(list.length) + "</td><td>" + (list.indexOf(o) + 1) + "위</td><td>" + fmt(o.cap / cap * 100, 2) + "%</td>" + P.map(function (p) { var v = retW(list, p[0]); return '<td class="' + cls(v) + '">' + sg(v, 1) + "%</td>"; }).join("") +
+        '<td class="l" style="white-space:nowrap"><a href="market.html' + q + '#region">시황</a> · <a href="sector-region.html' + q + '">흐름</a> · <a href="map.html' + q + '">지도</a></td></tr>';
+    });
+    $("loc").innerHTML = h + '</table></div><p class="note" style="width:100%;margin:4px 0 0">지역 수익률은 범위 안 종목의 기간 수익률을 현재 시가총액으로 가중해 합친 값입니다. ' + KW53.src + ".</p>";
   }
 
   /* 가격 그래프 */

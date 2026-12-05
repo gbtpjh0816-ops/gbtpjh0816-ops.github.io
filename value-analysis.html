@@ -40,10 +40,10 @@ svg{width:100%;height:auto;display:block}
 a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205s8">
+<link rel="stylesheet" href="assets/hall.css?v=20261205r1">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205s8" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
+<script src="assets/hall.js?v=20261205r1" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
 <div class="wrap hall-wrap">
 <div class="panel sel">
 <h2>종목 선택</h2>
@@ -106,6 +106,7 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </div>
 </div>
 <script src="assets/fa-core.js?v=20261205s5"></script>
+<script src="assets/kw53.js?v=20261205r1"></script>
 <script>
 (function(){
 "use strict";
@@ -135,7 +136,7 @@ function show(code){
     var L=A.last;
     $("out").style.display="block";
     $("nm").textContent=row[col("종목명")];
-    $("meta").innerHTML='<a href="'+dartUrl(code)+'" target="_blank" rel="noopener" style="font-weight:700">DART 공시·사업보고서 ↗</a> · '+code+" · "+(Number(row[col("시장(0 유가증권·1 코스닥)")])===0?"유가증권시장":"코스닥시장")+" · 재무 "+L.y+"년 "+(L.kind==="C"?"연결":"별도")+" 기준";
+    $("meta").innerHTML='<a href="'+dartUrl(code)+'" target="_blank" rel="noopener" style="font-weight:700">DART 공시·사업보고서 ↗</a> · '+code+" · "+(Number(row[col("시장(0 유가증권·1 코스닥)")])===0?"유가증권시장":"코스닥시장")+" · 재무 "+L.y+"년 "+(L.kind==="C"?"연결":"별도")+" 기준"+(function(){var sd=String(row[col("본사 시도 코드")]||""),sgg=row[col("본사 시군구")]||"",kw=window.KW53?KW53.of(sd):"";return kw?' · 본사 <a href="stock-lookup.html?code='+code+'">'+KW53.short(kw)+" · "+KW53.sido[sd]+" "+sgg+"</a>":"";})();
     $("px").textContent="종가 "+fmt(row[col("종가(원)")])+"원 · 시가총액 "+won(Number(row[cc])*1e8)+" ("+stocks.meta.date.slice(0,4)+"."+stocks.meta.date.slice(4,6)+"."+stocks.meta.date.slice(6)+")";
     var w=[];
     if(finance)w.push("금융업(업종 코드 "+ind+")은 예금·보험부채 등 부채의 성격이 달라 부채비율과 그레이엄 재무상태 기준을 일반 기업과 같이 읽기 어렵습니다.");
