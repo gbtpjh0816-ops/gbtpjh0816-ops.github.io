@@ -145,8 +145,8 @@ def main():
             addr[code] = [cr, clean(rec["addr"])]
         if not rec.get("lat"):
             miss += 1; continue
-        lv1 = rec.get("lv1", ""); want = FULL.get(SIDO.get(sd, ""), "")
-        if sd and want and not lv1.startswith(want) and not (sd in ("24", "36") and ("광주" in lv1 or "전남" in lv1 or "전라남도" in lv1)):
+        lv1 = rec.get("lv1", ""); short = SIDO.get(sd, ""); want = FULL.get(short, "")
+        if sd and lv1 and not (lv1.startswith(short) or (want and lv1.startswith(want))) and not (sd in ("24", "36") and ("광주" in lv1 or "전남" in lv1 or "전라남도" in lv1)):
             bad += 1; continue
         out[code] = [rec["lat"], rec["lng"], 1 if rec.get("typ") == "road" else 2]
     res = {"addr": addr, "meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "miss": miss, "mismatch": bad,
