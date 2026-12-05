@@ -137,6 +137,8 @@ def size_of(txt):
         m = re.search(w + r"\s*해당\s*여부\s*([^가-힣]{0,12})(미해당|해당|비해당|아니오|예|부|여)", txt)
         if m:
             v = m.group(2); out[k] = "Y" if v in ("해당", "예", "여") else "N"
+    if re.search(r"(상호출자제한|공시대상)\s*기업\s*집단", txt):
+        out["grp"] = 1
     return out
 
 
