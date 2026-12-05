@@ -921,11 +921,10 @@
 "YT_OPE_SPL_QOM": "청년공급물량"
 },
 "spl:13-26:dsList01": {
-"CNP_NM": "지자체명",
 "DNG_HS_ADR": "주택정보",
 "LTR_SPL_RMNO": "공급호수",
 "QUP_CNT": "모집인원",
-"SX_PP_DS_NM": "전용여부"
+"SGG_NM": "지자체명"
 },
 "spl:13-26:dsList02": {
 "CNP_NM": "지자체명",

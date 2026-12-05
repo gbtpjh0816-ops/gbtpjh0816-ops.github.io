@@ -1,120 +1,120 @@
 {
- "run": "2026-12-05T07:32:48+09:00",
- "finished": "2026-12-05T08:05:58+09:00",
+ "run": "2026-12-06T07:25:40+09:00",
+ "finished": "2026-12-06T07:58:03+09:00",
  "days": 400,
  "files": {
-  "ch_apt": 418,
-  "ch_apt_mdl": 2183,
-  "ch_apt_cmpet": 8044,
-  "ch_apt_score": 4216,
-  "ch_apt_spsply": 1816,
-  "ch_urbty": 124,
-  "ch_urbty_mdl": 551,
-  "ch_urbty_cmpet": 500,
-  "ch_remndr": 434,
-  "ch_remndr_mdl": 1055,
+  "ch_apt": 412,
+  "ch_apt_mdl": 2142,
+  "ch_apt_cmpet": 7842,
+  "ch_apt_score": 4123,
+  "ch_apt_spsply": 1776,
+  "ch_urbty": 120,
+  "ch_urbty_mdl": 543,
+  "ch_urbty_cmpet": 493,
+  "ch_remndr": 433,
+  "ch_remndr_mdl": 1054,
   "ch_remndr_cmpet": 953,
-  "ch_canc_cmpet": 87,
-  "ch_pvtrent": 60,
-  "ch_pvtrent_mdl": 250,
-  "ch_pvtrent_cmpet": 1000,
-  "ch_opt": 302,
-  "ch_opt_mdl": 910,
-  "ch_opt_cmpet": 904,
-  "lh_list": 3406,
-  "lh_dtl": 6944,
-  "lh_spl": 3936
+  "ch_canc_cmpet": 86,
+  "ch_pvtrent": 59,
+  "ch_pvtrent_mdl": 245,
+  "ch_pvtrent_cmpet": 980,
+  "ch_opt": 301,
+  "ch_opt_mdl": 904,
+  "ch_opt_cmpet": 898,
+  "lh_list": 3401,
+  "lh_dtl": 6932,
+  "lh_spl": 3935
  },
  "calls": {
   "ApplyhomeInfoDetailSvc": 13,
   "ApplyhomeInfoCmpetRtSvc": 25,
   "lhLeaseNoticeInfo1": 8,
-  "lhLeaseNoticeDtlInfo1": 1778,
-  "lhLeaseNoticeSplInfo1": 652
+  "lhLeaseNoticeDtlInfo1": 1734,
+  "lhLeaseNoticeSplInfo1": 651
  },
  "detail": {
   "ch": {
    "getAPTLttotPblancDetail": {
-    "since": "2025-10-31",
-    "rows": 418,
-    "match": 418,
+    "since": "2025-11-01",
+    "rows": 412,
+    "match": 412,
     "total": 2971,
     "pages": 1
    },
    "getAPTLttotPblancMdl": {
-    "rows": 2183,
+    "rows": 2142,
     "pages": 3,
     "total": 15169,
-    "want": 418,
-    "found_by_paging": 418,
+    "want": 412,
+    "found_by_paging": 412,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getAPTLttotPblancCmpet": {
-    "rows": 8044,
+    "rows": 7842,
     "pages": 10,
     "total": 56550,
-    "want": 418,
-    "found_by_paging": 359,
+    "want": 412,
+    "found_by_paging": 353,
     "missing_after_paging": 59,
     "single_calls": 0
    },
    "getAptLttotPblancScore": {
-    "rows": 4216,
+    "rows": 4123,
     "pages": 6,
-    "total": 30598,
-    "want": 418,
-    "found_by_paging": 373,
-    "missing_after_paging": 45,
+    "total": 30606,
+    "want": 412,
+    "found_by_paging": 368,
+    "missing_after_paging": 44,
     "single_calls": 0
    },
    "getAPTSpsplyReqstStus": {
-    "rows": 1816,
+    "rows": 1776,
     "pages": 3,
     "total": 12702,
-    "want": 418,
-    "found_by_paging": 330,
-    "missing_after_paging": 88,
+    "want": 412,
+    "found_by_paging": 325,
+    "missing_after_paging": 87,
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancDetail": {
-    "since": "2025-10-31",
-    "rows": 124,
-    "match": 124,
+    "since": "2025-11-01",
+    "rows": 120,
+    "match": 120,
     "total": 640,
     "pages": 1
    },
    "getUrbtyOfctlLttotPblancMdl": {
-    "rows": 551,
+    "rows": 543,
     "pages": 1,
     "total": 3307,
-    "want": 124,
-    "found_by_paging": 124,
+    "want": 120,
+    "found_by_paging": 120,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancCmpet": {
-    "rows": 500,
+    "rows": 493,
     "pages": 1,
     "total": 2830,
-    "want": 124,
-    "found_by_paging": 120,
+    "want": 120,
+    "found_by_paging": 116,
     "missing_after_paging": 4,
     "single_calls": 0
    },
    "getRemndrLttotPblancDetail": {
-    "since": "2025-10-31",
-    "rows": 434,
-    "match": 434,
+    "since": "2025-11-01",
+    "rows": 433,
+    "match": 433,
     "total": 1776,
     "pages": 1
    },
    "getRemndrLttotPblancMdl": {
-    "rows": 1055,
+    "rows": 1054,
     "pages": 2,
     "total": 4918,
-    "want": 434,
-    "found_by_paging": 434,
+    "want": 433,
+    "found_by_paging": 433,
     "missing_after_paging": 0,
     "single_calls": 0
    },
@@ -122,74 +122,74 @@
     "rows": 953,
     "pages": 1,
     "total": 4434,
-    "want": 434,
+    "want": 433,
     "found_by_paging": 370,
-    "missing_after_paging": 64,
+    "missing_after_paging": 63,
     "single_calls": 0
    },
    "getCancResplLttotPblancCmpet": {
-    "rows": 87,
+    "rows": 86,
     "pages": 1,
     "total": 469,
-    "want": 434,
-    "found_by_paging": 58,
+    "want": 433,
+    "found_by_paging": 57,
     "missing_after_paging": 376,
     "single_calls": 0
    },
    "getPblPvtRentLttotPblancDetail": {
-    "since": "20251031",
-    "rows": 60,
-    "match": 60,
+    "since": "20251101",
+    "rows": 59,
+    "match": 59,
     "total": 195,
     "pages": 1
    },
    "getPblPvtRentLttotPblancMdl": {
-    "rows": 250,
+    "rows": 245,
     "pages": 1,
     "total": 1046,
-    "want": 60,
-    "found_by_paging": 60,
+    "want": 59,
+    "found_by_paging": 59,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getPblPvtRentLttotPblancCmpet": {
-    "rows": 1000,
+    "rows": 980,
     "pages": 2,
     "total": 4184,
-    "want": 60,
-    "found_by_paging": 60,
+    "want": 59,
+    "found_by_paging": 59,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getOPTLttotPblancDetail": {
-    "since": "20251031",
-    "rows": 302,
-    "match": 302,
+    "since": "20251101",
+    "rows": 301,
+    "match": 301,
     "total": 719,
     "pages": 1
    },
    "getOPTLttotPblancMdl": {
-    "rows": 910,
+    "rows": 904,
     "pages": 1,
     "total": 2269,
-    "want": 302,
-    "found_by_paging": 302,
+    "want": 301,
+    "found_by_paging": 301,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getOPTLttotPblancCmpet": {
-    "rows": 904,
+    "rows": 898,
     "pages": 1,
     "total": 2263,
-    "want": 302,
-    "found_by_paging": 301,
+    "want": 301,
+    "found_by_paging": 300,
     "missing_after_paging": 1,
     "single_calls": 0
    }
   },
   "lh": {
    "list": {
-    "rows": 3406,
+    "rows": 3401,
     "queries": [
      [
       "recent p1",
@@ -208,8 +208,8 @@
      ],
      [
       "recent p4",
-      360,
-      360
+      355,
+      355
      ],
      [
       "old clsg>=today (got 32)",
@@ -233,10 +233,10 @@
      ]
     ]
    },
-   "candidates": 1778,
-   "live": 652,
-   "dtl_rows": 6944,
-   "spl_rows": 3936,
+   "candidates": 1734,
+   "live": 651,
+   "dtl_rows": 6932,
+   "spl_rows": 3935,
    "errors": [],
    "n_err": 0
   }
