@@ -1,0 +1,148 @@
+"""상장기업 본사 주소 → 좌표 → data/market/hq.json
+
+1) 금융위원회 「기업기본정보」 기업개요조회(공공데이터포털 오픈API 15043184, getCorpOutline_V2)로
+   법인등록번호별 본사 주소를 받는다(인증키: 저장소 비밀값 DATA_GO_KR_KEY).
+2) 국토교통부 브이월드 주소 검색(Geocoder API 2.0, getCoord)으로 도로명 → 지번 순서로 좌표를 구한다
+   (키: land/vworld-key.js 의 gbstatistics.kr 등록 키, domain=gbstatistics.kr).
+3) 좌표가 가리키는 시도가 전자공시 기업개황의 본사 시도와 다르면 쓰지 않는다(엉뚱한 동명 주소 방지).
+이미 받은 법인은 다시 받지 않는다(이어받기). 표준 라이브러리만 쓴다.
+실행: python3 scripts/fetch_hq_geo.py [probe|full]
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+M = ROOT / "data" / "market"
+RAW = M / "hq_raw.json"
+OUT = M / "hq.json"
+KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
+URL = "https://apis.data.go.kr/1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2"
+VW = "https://api.vworld.kr/req/address"
+SIDO = {"11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기",
+        "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주"}
+FULL = {"서울": "서울특별시", "부산": "부산광역시", "대구": "대구광역시", "인천": "인천광역시", "광주": "광주광역시", "대전": "대전광역시", "울산": "울산광역시",
+        "세종": "세종특별자치시", "경기": "경기도", "강원": "강원", "충북": "충청북도", "충남": "충청남도", "전북": "전", "전남": "전라남도",
+        "경북": "경상북도", "경남": "경상남도", "제주": "제주특별자치도"}
+
+
+def vworld_key():
+    t = (ROOT / "land" / "vworld-key.js").read_text(encoding="utf-8")
+    m = re.search(r"'gbstatistics\.kr'\s*:\s*'([0-9A-Fa-f-]{20,})'", t)
+    return m.group(1) if m else ""
+
+
+def get(url, q, tries=3):
+    full = url + "?" + urllib.parse.urlencode(q)
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(full, timeout=40) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            if i == tries - 1:
+                print("  실패", type(e).__name__, str(e)[:80].replace(KEY, "***"))
+                return None
+            time.sleep(2 + i * 3)
+
+
+def outline(crno):
+    j = get(URL, {"serviceKey": KEY, "pageNo": 1, "numOfRows": 10, "resultType": "json", "crno": crno})
+    try:
+        it = j["response"]["body"]["items"]["item"]
+    except (TypeError, KeyError):
+        return None
+    if isinstance(it, dict):
+        it = [it]
+    if not it:
+        return None
+    it.sort(key=lambda x: str(x.get("basDt", "")), reverse=True)
+    return it[0]
+
+
+def clean(a):
+    a = re.sub(r"\(.*?\)", " ", a or "")
+    a = re.split(r",", a)[0]
+    return re.sub(r"\s+", " ", a).strip()
+
+
+def geocode(addr, vkey):
+    for typ in ("road", "parcel"):
+        j = get(VW, {"service": "address", "request": "getCoord", "version": "2.0", "crs": "epsg:4326", "refine": "true", "simple": "false",
+                     "format": "json", "type": typ, "address": addr, "key": vkey, "domain": "https://gbstatistics.kr"})
+        try:
+            r = j["response"]
+            if r.get("status") == "OK":
+                p = r["result"]["point"]
+                lv1 = (r.get("refined") or {}).get("structure", {}).get("level1", "")
+                return float(p["y"]), float(p["x"]), typ, lv1
+        except (TypeError, KeyError, ValueError):
+            pass
+    return None
+
+
+def main():
+    mode = (sys.argv[1] if len(sys.argv) > 1 else "full").strip()
+    if not KEY:
+        sys.exit("DATA_GO_KR_KEY 가 없습니다")
+    vkey = vworld_key()
+    fin = json.loads((M / "fin.json").read_text(encoding="utf-8"))
+    st = json.loads((M / "stocks.json").read_text(encoding="utf-8"))
+    C = {c: i for i, c in enumerate(st["cols"])}
+    if mode == "probe":
+        it = outline("1301110006246")
+        print("PROBE 기업개요 필드:", sorted((it or {}).keys()))
+        for k, v in (it or {}).items():
+            if any(s in k.lower() for s in ("adr", "addr", "ozp", "zip", "nm", "dt")):
+                print("  ", k, "=", str(v)[:80])
+        print("PROBE 브이월드 키", "있음" if vkey else "없음")
+        g = geocode("경기도 수원시 영통구 삼성로 129", vkey) if vkey else None
+        print("PROBE 좌표", g)
+        return
+    raw = json.loads(RAW.read_text(encoding="utf-8")) if RAW.exists() else {}
+    crnos = sorted(set(fin["code2crno"].values()))
+    t0 = time.time(); n = 0
+    for c in crnos:
+        if c in raw and raw[c].get("ok"):
+            continue
+        if time.time() - t0 > float(os.environ.get("HQ_MINUTES", "80")) * 60:
+            print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음"); break
+        it = outline(c)
+        if not it:
+            raw[c] = {"ok": False, "at": datetime.now(timezone.utc).isoformat()[:10]}; continue
+        a = " ".join(x for x in (it.get("enpBsadr") or "", it.get("enpDtadr") or "") if x).strip()
+        rec = {"ok": True, "addr": a, "zip": it.get("enpOzpno") or "", "nm": it.get("corpNm") or "", "bas": it.get("basDt") or ""}
+        g = geocode(clean(it.get("enpBsadr") or a), vkey) if (a and vkey) else None
+        if g:
+            rec.update({"lat": round(g[0], 6), "lng": round(g[1], 6), "typ": g[2], "lv1": g[3]})
+        raw[c] = rec; n += 1
+        if n % 100 == 0:
+            RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); print("진행", n)
+        time.sleep(0.05)
+    RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # 종목별 결과: 좌표 시도 = 전자공시 본사 시도일 때만 사용
+    out, bad, miss = {}, 0, 0
+    for r in st["rows"]:
+        code, sd = r[C["종목코드"]], str(r[C["본사 시도 코드"]] or "")
+        rec = raw.get(fin["code2crno"].get(code, ""), {})
+        if not rec.get("lat"):
+            miss += 1; continue
+        lv1 = rec.get("lv1", ""); want = FULL.get(SIDO.get(sd, ""), "")
+        if sd and want and not lv1.startswith(want) and not (sd in ("24", "36") and ("광주" in lv1 or "전남" in lv1 or "전라남도" in lv1)):
+            bad += 1; continue
+        out[code] = [rec["lat"], rec["lng"], 1 if rec.get("typ") == "road" else 2]
+    res = {"meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "miss": miss, "mismatch": bad,
+                    "src": "주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털 오픈API 15043184) · 좌표: 국토교통부 브이월드 주소 검색(Geocoder API 2.0)",
+                    "cols": ["위도", "경도", "좌표 기준(1 도로명, 2 지번)"]}, "p": out}
+    OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("본사 좌표", len(out), "좌표 없음", miss, "시도 불일치 제외", bad, "법인", len(raw))
+
+
+if __name__ == "__main__":
+    main()

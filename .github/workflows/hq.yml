@@ -1,0 +1,28 @@
+name: 상장기업 본사 위치
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe(필드 확인) 또는 full(전체)"
+        default: "full"
+  schedule:
+    - cron: "23 22 1 * *"   # 매월 2일 07:23(한국 시각)
+concurrency:
+  group: hq
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  hq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: 본사 주소·좌표
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          HQ_MINUTES: "85"
+        run: python3 -u scripts/fetch_hq_geo.py "${{ inputs.mode || 'full' }}"
+      - name: 올리기
+        if: ${{ always() && (inputs.mode || 'full') != 'probe' }}
+        run: bash scripts/push_data.sh "상장기업 본사 위치 $(date -u +%Y-%m-%d)" data/market/hq.json data/market/hq_raw.json
