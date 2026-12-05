@@ -26,12 +26,13 @@ INFO = {
     "data/raw/customs_sido_hs2.csv.gz": ("관세청", "시도별 품목별 수출입실적", "17개 시도 · HS 2단위 · 수출액·수입액", "관세청_시도별_수출입"),
     "data/raw/ksic11_names.csv.gz": ("국가데이터처", "한국표준산업분류(제11차) 업종 이름", "대분류~세세분류 코드와 이름", "한국표준산업분류_11차_코드"),
     "data/factory/factories.csv.gz": ("한국산업단지공단", "전국등록공장현황", "시도·시군구·단지·생산품 · 회사명은 법인만(개인사업자는 비움)", "전국등록공장현황"),
+    "data/factory/factory_addr_2025.csv.gz": ("한국산업단지공단", "전국등록공장현황(공장주소)", "회사명·단지명·생산품·공장주소 · 법인만", "전국등록공장현황"),
     "data/dart/listed.csv": ("금융감독원", "전자공시시스템(DART) 상장기업 개황", "상장기업 · 종목코드·업종·소재지·설립일", "상장기업_개황"),
 }
 
 
 # 연도 열이 없는 파일의 기준 시점
-FIXED = {"data/raw/ksic11_names.csv.gz": "제11차(2024년 시행)", "data/factory/factories.csv.gz": "2024년 12월 31일 기준",
+FIXED = {"data/raw/ksic11_names.csv.gz": "제11차(2024년 시행)", "data/factory/factories.csv.gz": "2024년 12월 31일 기준", "data/factory/factory_addr_2025.csv.gz": "2025년 12월 31일 기준",
          "data/dart/listed.csv": "2026년 11월 조회"}
 
 
@@ -45,7 +46,7 @@ GROUP = {
     "data/raw/mmc_hist_2007_2020.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/moel_sigungu_2017_2024.csv.gz": ("산업·사업체", LIC_KOSIS),
     "data/raw/moel_hist_2004_2016.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/gyeongbuk_sigun_sobunryu.csv.gz": ("산업·사업체", LIC_KOSIS),
     "data/raw/ksic11_names.csv.gz": ("산업·사업체", LIC_KOSIS), "data/raw/customs_sido_hs2.csv.gz": ("무역", LIC_PORTAL),
-    "data/factory/factories.csv.gz": ("입지·산업단지", LIC_PORTAL), "data/dart/listed.csv": ("산업·사업체", "출처 표시(금융감독원 전자공시시스템)"),
+    "data/factory/factories.csv.gz": ("입지·산업단지", LIC_PORTAL), "data/factory/factory_addr_2025.csv.gz": ("증시·상장기업(본사 위치 지도)", LIC_PORTAL), "data/dart/listed.csv": ("산업·사업체", "출처 표시(금융감독원 전자공시시스템)"),
     "data/raw/kicox_complex.csv.gz": ("입지·산업단지", LIC_PORTAL), "data/ecos/econ_long.csv.gz": ("물가·금융·경기", LIC_BOK),
 }
 INFO.update({
@@ -172,6 +173,7 @@ URLS = {
     "data/raw/customs_sido_hs2.csv.gz": portal("15101641", "openapi"),
     "data/raw/ksic11_names.csv.gz": kosis_search("한국표준산업분류 제11차"),
     "data/factory/factories.csv.gz": portal("15105482"),
+    "data/factory/factory_addr_2025.csv.gz": portal("15105482"),
     "data/dart/listed.csv": "https://opendart.fss.or.kr/",
     "data/raw/kicox_complex.csv.gz": portal("15085874"),
     "data/ecos/econ_long.csv.gz": "https://ecos.bok.or.kr/",

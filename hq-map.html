@@ -21,6 +21,8 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 #map{width:100%;height:72vh;min-height:520px;border-radius:12px;border:1px solid #cfd6e2;background:#e9eef5}
 .lg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:#4b5563;margin-top:8px}
 .lg .sc{display:inline-flex;height:10px;border-radius:3px;overflow:hidden}.lg .sc i{width:22px}
+.fac{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:9px;height:9px;border:1.5px solid #172033;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.fsg{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:6px}.fsg h3{font-size:13.5px;margin:4px 0 6px;color:#172033}.fsg table{width:100%;border-collapse:collapse;font-size:13px}.fsg th{font-size:12px;color:#5d6778;font-weight:600;text-align:right;padding:5px 6px;border-bottom:1px solid #d9dee6}.fsg td{padding:5px 6px;text-align:right;border-bottom:1px solid #edf0f4}.fsg .l{text-align:left}@media(max-width:760px){.fsg{grid-template-columns:1fr}}
 .dot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
 .dot:hover{outline:2px solid #102347;z-index:5}
 .dot b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:11.5px;color:#172033;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
@@ -55,6 +57,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <span><label>색</label><span class="seg" id="cSeg"><button data-v="rate" class="on">1일</button><button data-v="r1m">1개월</button><button data-v="r1y">1년</button><button data-v="ytd">올해</button><button data-v="ind">업종</button></span></span>
 <span><label>크기</label><span class="seg" id="sSeg"><button data-v="cap" class="on">시가총액</button><button data-v="amt">거래대금</button><button data-v="one">같게</button></span></span>
 <span><label>시장</label><span class="seg" id="mSeg"><button data-v="all" class="on">전체</button><button data-v="0">코스피</button><button data-v="1">코스닥</button></span></span>
+<span><label>공장</label><span class="seg" id="fSeg"><button data-v="on" class="on">대구·경북 공장</button><button data-v="off">숨기기</button></span></span>
 <span><label>업종</label><select id="ind"><option value="">전체 업종</option></select></span>
 </div></div>
 <div class="lay">
@@ -68,11 +71,13 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <div class="card"><h2>지금 화면 안 기업<small id="lN"></small></h2><div class="lst" id="lst"></div></div>
 </div>
 </div>
+<div class="card" id="facCard"><h2>대구·경북 공장과 본사 <small>시범: 대구·경북 등록공장</small></h2><div id="facSum"></div>
+<p class="note">지도의 작은 마름모가 공장입니다(색은 회사와 같음). 기업을 누르면 본사와 공장을 점선으로 잇습니다. 공장: 한국산업단지공단 「전국등록공장현황」(2025.12.31 기준)의 공장주소. 상장사 법인명과 등록공장 회사명이 같은 공장 중 생산품이 회사의 실제 사업과 맞는 공장만 넣었고(같은 이름의 다른 회사 제외), 자회사 공장과 지사·연구소는 포함하지 않습니다.</p></div>
 <p class="note" id="foot"></p>
 </div>
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/regfilter.js?v=20261205r1"></script>
 <script src="place/kakao-sdk.js?v=1"></script>
-<script src="assets/hq-map.js?v=20261205h2"></script>
+<script src="assets/hq-map.js?v=20261205f1"></script>
 </body>
 </html>
