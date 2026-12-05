@@ -10,7 +10,7 @@
     var ov = document.createElement("div"); ov.className = "sn-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "sn-t");
     ov.innerHTML = '<div class="sn-box"><p class="sn-k">공지</p><h2 id="sn-t">사이트 운영 안내</h2>' +
       '<dl class="sn-l">' +
-      '<div><dt>운영</dt><dd>이 사이트는 <b>비영리</b>로 운영합니다. 도메인 등 <b>운영비는 개발자가 자부담</b>합니다.</dd></div>' +
+      '<div><dt>운영</dt><dd>이 사이트는 <b>비영리</b>로 운영합니다. 도메인 등 <b>운영비는 개발자가 자부담</b>합니다. 개인 저서도 <b>판매가 무료</b>이며 어떠한 수익도 취하지 않습니다.</dd></div>' +
       '<div><dt>개설 목적</dt><dd><b>개인 학습과 전공 분야(지역개발·부동산, 경제·금융, 지역산업) 연구</b>를 위해 개설했습니다.</dd></div>' +
       '<div><dt>자료</dt><dd>이곳의 모든 정보는 국가데이터처·한국은행·중앙부처·금융위원회·금융감독원 등 공공기관이 공개한 <b>공개정보를 바탕으로 제작</b>했으며, 수치마다 출처와 기준 시점을 적었습니다.</dd></div>' +
       '<div><dt>유의</dt><dd>분석과 해설은 개발자 개인의 학습 결과로, 소속 기관이나 관련 기관의 공식 입장이 아니며 투자 등 의사결정을 권유하지 않습니다.</dd></div>' +
