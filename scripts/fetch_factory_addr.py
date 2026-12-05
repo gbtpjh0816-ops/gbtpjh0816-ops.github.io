@@ -26,10 +26,10 @@ API = "https://api.odcloud.kr/api"
 CORP = re.compile(r"주식회사|\(주\)|㈜|\(유\)|유한회사|\(합\)|합자회사|\(재\)|재단법인|\(사\)|사단법인|협동조합|\(株\)|농업회사법인|영농조합법인")
 
 
-def get(url, tries=4):
+def get(url, tries=4, hdr=None):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr or {}), timeout=60) as r:
                 return json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace")[:200]
@@ -63,7 +63,12 @@ def main():
     if not path:
         print("API 경로를 찾지 못함"); sys.exit(1)
     url = lambda page, per: API + path + "?" + urllib.parse.urlencode({"page": page, "perPage": per, "returnType": "JSON", "serviceKey": KEY})
-    first = get(url(1, 5))
+    first = get(url(1, 5), tries=1)
+    if not first:
+        # 인증키를 머리글로 보내는 방식도 시험
+        u2 = API + path + "?" + urllib.parse.urlencode({"page": 1, "perPage": 5, "returnType": "JSON"})
+        first = get(u2, tries=1, hdr={"Authorization": "Infuser " + KEY})
+        print("머리글 방식", "성공" if first else "실패")
     if not first:
         print("API 응답 없음(활용신청이 필요한지 확인)"); sys.exit(1)
     total = first.get("totalCount", 0)
