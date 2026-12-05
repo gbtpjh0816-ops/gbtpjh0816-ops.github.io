@@ -64,7 +64,7 @@
   function draw() {
     if (!map) return; clear();
     var L = pts(), lv = map.getLevel(), bd = map.getBounds();
-    var mode = st.v === "sido" ? "sido" : st.v === "sgg" ? "sgg" : st.v === "dot" ? "dot" : lv >= 11 ? "sido" : lv >= 8 ? "sgg" : "dot";
+    var mode = st.v === "sido" ? "sido" : st.v === "sgg" ? "sgg" : st.v === "dot" ? "dot" : lv >= 11 && RegionFilter.level() === "all" ? "sido" : lv >= (RegionFilter.level() === "sgg" ? 10 : 8) ? "sgg" : "dot";
     $("mSub").textContent = RegionFilter.label(true) + " · 공장 " + fmt(L.length) + "곳 · " + ({ dot: "개별 공장", sgg: "시군구별 묶음", sido: "시도별 묶음" })[mode] + " 보기";
     if (mode === "dot") {
       var vis = L.filter(function (f) { return bd.contain(new kakao.maps.LatLng(f.lat, f.lng)); });
