@@ -6,232 +6,142 @@
 <title>기술적 분석 · 경제·금융 특별관 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:22px;color:#1d3557;margin:8px 0 4px}
-.sub{font-size:13px;color:#555;margin:0 0 16px}
-.panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
-.panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
+.panel{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.panel h2{font-size:16px;color:#102347;margin:0 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h2 small{font-weight:normal;color:#5d6778;font-size:12.5px}
 .sel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sel button{border:1px solid #1d3557;background:#fff;color:#1d3557;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
-.sel button.on{background:#1d3557;color:#fff}
-.sel input{flex:1;min-width:180px;padding:8px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
-#hits{margin-top:6px;font-size:14px}
-#hits a{display:inline-block;margin:2px 10px 2px 0;color:#1d3557;cursor:pointer;text-decoration:underline}
-.head{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:8px}
-.head .nm{font-size:20px;font-weight:bold;color:#1d3557}
-.head .px{font-size:22px;font-weight:bold}
-.up{color:#c0392b}.dn{color:#1f5fa8}
-.note{font-size:12px;color:#666}
-.warn{background:#f1f2f4;border-left:3px solid #1d3557;padding:8px 10px;font-size:13px;margin:8px 0}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border:1px solid #d5d8de;padding:6px 8px;text-align:right}
-th{background:#eceef1;color:#1d3557;text-align:center;font-weight:bold}
-td.l,th.l{text-align:left}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
-.kv{border:1px solid #d5d8de;padding:8px 10px;font-size:13px}
-.kv b{display:block;color:#1d3557;margin-bottom:2px}
-svg{width:100%;height:auto;display:block;background:#fff}
-.rg button{border:1px solid #9aa0aa;background:#fff;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;margin-right:4px}
-.rg button.on{background:#1d3557;color:#fff;border-color:#1d3557}
-.sec h3{font-size:14px;margin:10px 0 2px;color:#1d3557}
-.sec ul{margin:0;padding-left:18px;font-size:13.5px}
-.lg{font-size:12px;color:#444;margin:4px 0 0}
-.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
-.foot{font-size:12px;color:#555;line-height:1.7}
-a.back{font-size:13px;color:#1d3557}
-#ret{overflow-x:auto}@media(max-width:640px){th,td{padding:5px 4px;font-size:12px}}
+.sel button{border:1px solid #1b3561;background:#fff;color:#1b3561;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;border-radius:8px;font-weight:600}
+.sel button.on{background:#1b3561;color:#fff}
+.sel input{flex:1;min-width:200px;padding:9px 12px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:14px}
+#hits{margin-top:6px;font-size:14px}#hits a{display:inline-block;margin:3px 12px 3px 0;color:#1b3561;cursor:pointer;text-decoration:underline}
+.note{font-size:12.5px;color:#5d6778}
+.headrow{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.nm{font-size:24px;font-weight:700;color:#102347;letter-spacing:-.3px}
+.meta{font-size:13px;color:#5d6778;margin-top:2px}
+.px{font-size:30px;font-weight:700;letter-spacing:-.5px;text-align:right}
+.chg{font-size:16px;font-weight:700;text-align:right}
+.up{color:#d0312d}.dn{color:#1f5fbf}.fl{color:#5d6778}
+.when{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:5px 12px;border-radius:999px;background:#102347;color:#fff;font-size:14px;font-weight:700}
+.when.past{background:#b58a2a;color:#1b1404}
+.when button{border:0;background:#fff;color:#102347;border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.warn{background:#fff8e6;border:1px solid #ecd9a6;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px;color:#5b4512}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media(max-width:1100px){.board{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.board{grid-template-columns:repeat(2,1fr);gap:8px}}
+.tile{position:relative;background:#fff;border:2px solid #dde2ea;border-radius:12px;padding:14px 12px 10px;cursor:pointer;text-align:left;font:inherit;color:inherit;overflow:hidden;transition:transform .12s,box-shadow .12s,border-color .12s}
+.tile::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:#9aa3b2}
+.tile.t1::before{background:#d0312d}.tile.t-1::before{background:#1f5fbf}
+.tile:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(16,35,71,.6)}
+.tile.on{border-color:#102347;box-shadow:0 0 0 3px rgba(16,35,71,.15)}
+.tile .tn{font-size:13px;color:#5d6778;font-weight:600}.tile .tn i{font-style:normal;color:#8a93a3;font-weight:normal}
+.tile .ts{font-size:19px;font-weight:800;margin:4px 0 2px;letter-spacing:-.3px;line-height:1.3}
+.tile.t1 .ts{color:#c0281f}.tile.t-1 .ts{color:#1a56b0}.tile.t0 .ts{color:#2b3445}
+.tile .tv{font-size:13.5px;font-weight:600;color:#273247}
+.tile .tc{font-size:12px;color:#5d6778;margin-top:6px;line-height:1.5;min-height:36px}
+.tile .tl{display:inline-block;margin-top:6px;font-size:12px;color:#1b3561;font-weight:700;text-decoration:none}
+.tile .tl:hover{text-decoration:underline}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5d6778;margin-top:8px}.legend2 b{display:inline-block;width:14px;height:6px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.scrub{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.scrub input{flex:1;accent-color:#102347;height:28px}
+.scrub button{border:1px solid #b8c1cf;background:#fff;border-radius:8px;padding:6px 11px;font:inherit;font-size:14px;cursor:pointer}
+.rg button{border:1px solid #b8c1cf;background:#fff;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;margin-right:4px;border-radius:999px}
+.rg button.on{background:#102347;color:#fff;border-color:#102347}
+.charts{position:relative;touch-action:pan-y;user-select:none}
+svg{width:100%;height:auto;display:block}
+.plab{font-size:13px;color:#273247;font-weight:700;margin:8px 0 2px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.plab.dim{opacity:.55}
+.plab i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:3px}
+.plab a{font-size:12px;font-weight:600;color:#1b3561}
+@media(max-width:640px){.tip{position:static!important;display:block;font-size:12.5px;margin:0 0 6px}.tile .ts{font-size:17px}.tile .tc{display:none}}
+.tip{position:absolute;top:30px;left:72px;background:rgba(16,35,71,.92);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.55;pointer-events:none;font-variant-numeric:tabular-nums}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:860px){.detail{grid-template-columns:1fr}}
+.dbox{border:1px solid #dde2ea;border-radius:10px;padding:12px 14px;background:#fbfcfe}
+.dbox h3{margin:0 0 6px;font-size:14.5px;color:#102347;display:flex;gap:8px;align-items:center}
+.dbox h3 span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#102347;color:#fff;font-size:12px}
+.dbox p,.dbox li{font-size:14px;line-height:1.75;color:#273247;margin:4px 0}
+.dbox ul{margin:0;padding-left:18px}
+.dbox.key{background:linear-gradient(180deg,#f3f6fb,#fff);border-color:#b9c7de}
+.dbox .more{font-size:13px;font-weight:700;color:#1b3561}
+table.st{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.st th,table.st td{border-bottom:1px solid #e6eaf0;padding:7px 8px;text-align:right}
+table.st th{background:#f2f5fa;color:#334155;text-align:center}
+table.st td.l,table.st th.l{text-align:left}
+details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;color:#1b3561;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:8px}
+.kv{border:1px solid #e1e6ee;border-radius:8px;padding:7px 10px;font-size:13px}.kv b{display:block;color:#5d6778;font-weight:600;font-size:12px}
+.foot{font-size:12px;color:#4b5563;line-height:1.75}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="assets/hall.css">
 </head>
 <body>
-<script src="assets/hall.js" data-page="tech" data-title="기술적 분석" data-desc="가격 자료에서 계산한 이동평균선·RSI·MACD·볼린저밴드·변동성으로 추세와 모멘텀의 현재 상태를 서술합니다. 지표마다 창시자와 원리, 읽는 법과 한계를 함께 적었습니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
-<div class="wrap hall-wrap">
+<script src="assets/hall.js" data-page="tech" data-title="기술적 분석" data-desc="이론별 현황판으로 지금 상태를 한눈에 보고, 칸을 누르면 그 이론의 원리와 이 시점 그래프의 뜻, 같은 날 시장과의 비교, 과거 같은 신호 이후의 흐름을 펼쳐 봅니다. 그래프에서 시점을 옮기면 모든 판독이 그날 기준으로 함께 바뀝니다."></script>
+<div class="hall-wrap">
+
 <div class="panel">
-<h2>대상 선택</h2>
-<div class="sel">
-<button id="bK" class="on">코스피</button><button id="bQ">코스닥</button>
-<input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off">
-</div>
-<div id="hits"></div>
-<div id="msg" class="note"></div>
+<div class="sel"><button id="bK" class="on">코스피</button><button id="bQ">코스닥</button><input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off"></div>
+<div id="hits"></div><div id="msg" class="note"></div>
 </div>
 
 <div id="out" style="display:none">
 <div class="panel">
-<div class="head"><div><span class="nm" id="nm"></span> <span class="note" id="meta"></span></div><div><span class="px" id="px"></span> <span id="chg"></span></div></div>
+<div class="headrow">
+<div><div class="nm" id="nm"></div><div class="meta" id="meta"></div><div class="when" id="when"></div></div>
+<div><div class="px" id="px"></div><div class="chg" id="chg"></div></div>
+</div>
 <div id="warn"></div>
 </div>
-<div class="panel"><h2>가격과 이동평균선</h2>
-<div class="rg" id="rg"></div>
-<svg id="c1" viewBox="0 0 960 330"></svg>
-<div class="lg"><i style="background:#222"></i>종가<i style="background:#e07b00"></i>20일<i style="background:#2a9d8f"></i>60일<i style="background:#7b4fa3"></i>120일<i style="background:#888"></i>200일<i style="background:#bbb"></i>볼린저밴드(20일, ±2σ)</div>
-<svg id="c2" viewBox="0 0 960 120"></svg>
-<div class="lg">RSI(14, Wilder) — 기준선 30·70</div>
-<svg id="c3" viewBox="0 0 960 130"></svg>
-<div class="lg">MACD(12,26,9) — <i style="background:#1d3557"></i>MACD<i style="background:#e07b00"></i>시그널, 막대는 히스토그램</div><details class="theory-box"><summary>이동평균선과 다우 이론 — 추세를 보는 가장 오래된 도구</summary><div class="tb">
-<p>이동평균은 최근 n일 종가의 평균을 날마다 다시 계산한 선으로, 하루하루의 잡음을 걸러 추세의 방향을 보여 줍니다. 20일선은 약 한 달, 60일선은 한 분기, 120일선은 반년, 200일선은 약 1년의 거래일에 해당해 단기·중기·장기 추세의 기준으로 씁니다.</p>
-<p>추세라는 개념의 뿌리는 다우 이론입니다. 찰스 다우가 1900년 전후 월스트리트저널 사설에서 밝힌 생각을 윌리엄 해밀턴과 로버트 레아가 정리했으며, 시장에는 수개월~수년의 주추세, 그 안의 수주~수개월 조정인 2차 추세, 며칠 단위의 소추세가 겹쳐 있다고 보았습니다.</p>
-<p><b>정배열·역배열:</b> 짧은 이동평균이 긴 이동평균보다 위에 차례로 놓이면 정배열로, 오름 추세가 단기부터 장기까지 이어진 상태입니다. 반대면 역배열입니다. <b>골든크로스·데드크로스:</b> 짧은 선이 긴 선을 아래에서 위로 뚫으면 골든크로스, 위에서 아래로 뚫으면 데드크로스라 부릅니다.</p>
-<p><b>한계:</b> 이동평균은 과거 가격의 평균이라 늘 뒤늦게 움직이며, 뚜렷한 추세가 없는 횡보장에서는 교차가 잦아 신호가 자주 뒤집힙니다.</p>
-<p class="src">참고: W. P. Hamilton, 『The Stock Market Barometer』(1922); R. Rhea, 『The Dow Theory』(1932); J. J. Murphy, 『Technical Analysis of the Financial Markets』(1999).</p></div></details>
-<details class="theory-box"><summary>RSI — J. 웰스 와일더(1978)</summary><div class="tb">
-<p>상대강도지수(RSI)는 일정 기간 오른 폭의 평균과 내린 폭의 평균을 견주어 0~100으로 나타낸 모멘텀 지표입니다. 와일더는 1978년 저서에서 14일을 기본으로 제안했고, 평균을 낼 때 직전 평균에 13/14, 새 값에 1/14의 무게를 주는 고유의 평활 방식을 썼습니다. 이 화면도 그 방식을 그대로 따릅니다.</p>
-<p><span class="formula">RSI = 100 − 100 ÷ (1 + 평균 상승폭 ÷ 평균 하락폭)</span></p>
-<p>와일더는 70 이상을 과매수, 30 이하를 과매도 구간으로 보았습니다. 다만 강한 추세에서는 RSI가 오래 70 위(또는 30 아래)에 머물 수 있어, 이 구간 진입만으로 방향 전환을 뜻하지 않습니다. 가격은 새 고점을 내는데 RSI는 낮아지는 '다이버전스'를 모멘텀 약화의 단서로 보는 경우가 많습니다.</p>
-<p class="src">원전: J. Welles Wilder Jr., 『New Concepts in Technical Trading Systems』(1978).</p></div></details>
-<details class="theory-box"><summary>MACD — 제럴드 아펠(1970년대 후반)</summary><div class="tb">
-<p>MACD(이동평균 수렴·확산)는 12일 지수이동평균에서 26일 지수이동평균을 뺀 값입니다. 두 평균이 벌어지면 추세에 힘이 붙고, 좁혀지면 힘이 빠지는 것으로 읽습니다. MACD의 9일 지수이동평균을 시그널선이라 하고, 둘의 차이를 막대(히스토그램)로 그립니다.</p>
-<p><span class="formula">MACD = EMA12 − EMA26, 시그널 = MACD의 EMA9, 히스토그램 = MACD − 시그널</span></p>
-<p>MACD가 0선 위면 단기 평균이 장기 평균보다 높은 상태이고, 시그널선 위로 올라서면 단기 모멘텀이 개선되는 중으로 봅니다. 히스토그램 막대의 높이 변화는 모멘텀의 가속·감속을 보여 줍니다.</p>
-<p class="src">원전: G. Appel, 『Technical Analysis: Power Tools for Active Investors』(2005)에 정리. 히스토그램은 1986년 T. Aspray가 덧붙였습니다.</p></div></details>
-<details class="theory-box"><summary>볼린저밴드와 변동성 — 존 볼린저(1980년대)</summary><div class="tb">
-<p>볼린저밴드는 20일 이동평균을 가운데 선으로, 그 위아래에 20일 표준편차의 2배를 더하고 뺀 선을 그린 띠입니다. 변동성이 커지면 띠가 넓어지고 작아지면 좁아집니다. %b는 종가가 띠 안 어디에 있는지(하단 0, 상단 1)를, 밴드폭은 띠의 너비를 가운데 선 대비 비율로 나타냅니다.</p>
-<p>볼린저는 밴드 상단 접촉을 그 자체로 매도 신호로 보지 말라고 했습니다. 강한 추세에서는 가격이 밴드를 따라 걸어가듯 움직이기 때문입니다. 밴드폭이 크게 좁아진 뒤 넓어지는 구간(스퀴즈)이 변동성 확대의 시작으로 자주 거론됩니다.</p>
-<p>연환산 변동성은 일별 로그수익률의 표준편차에 √252를 곱한 값으로, 하루 변동을 1년 단위로 바꾼 것입니다. 금융 이론에서 위험을 재는 가장 기본적인 척도입니다.</p>
-<p class="src">원전: J. Bollinger, 『Bollinger on Bollinger Bands』(2001).</p></div></details>
+
+<div class="panel">
+<h2>이론별 현황판<small>칸을 누르면 아래 상세 해석과 그래프 표시가 바뀝니다 · ‘원리’를 누르면 이론 설명으로 갑니다</small></h2>
+<div class="board" id="board"></div>
+<div class="legend2"><span><b style="background:#d0312d"></b>오름·강세 쪽 상태</span><span><b style="background:#1f5fbf"></b>내림·약세 쪽 상태</span><span><b style="background:#9aa3b2"></b>중립·판단 보류</span><span>색은 상태의 방향일 뿐 매수·매도 판단이 아닙니다.</span></div>
 </div>
-<div class="panel"><h2>지표 값</h2><div id="tbl"></div></div>
-<div class="panel"><h2>기간별 수익률</h2><div id="ret"></div></div>
-<div class="panel sec"><h2>지표 해설 (정해진 규칙에 따라 같은 숫자는 같은 문장으로 표시)</h2><div id="desc"></div></div>
+
+<div class="panel">
+<h2>그래프<small id="lensNote"></small></h2>
+<div class="scrub"><button id="prev" aria-label="하루 앞으로">◀</button><input type="range" id="slider" aria-label="시점 이동"><button id="next" aria-label="하루 뒤로">▶</button></div>
+<div class="rg" id="rg"></div>
+<div class="charts" id="charts">
+<div class="tip" id="tip" hidden></div>
+<div class="plab" id="l1"><span><i style="background:#111"></i>종가</span><span><i style="background:#e07b00"></i>20일</span><span><i style="background:#2a9d8f"></i>60일</span><span><i style="background:#7b4fa3"></i>120일</span><span><i style="background:#8a8f98"></i>200일</span><span><i style="background:#c3c8d0"></i>볼린저밴드</span><span><i style="border-top:2px dashed #b58a2a;height:0;background:none"></i><span id="mkName"></span>(보기 시작일에 맞춤)</span><a href="theory.html#t-dow">원리 →</a></div>
+<svg id="c1" viewBox="0 0 960 330"></svg>
+<div class="plab" id="l2">RSI(14) — 30·70 기준선 <a href="theory.html#t-rsi">원리 →</a></div>
+<svg id="c2" viewBox="0 0 960 120"></svg>
+<div class="plab" id="l3"><span><i style="background:#102347"></i>MACD</span><span><i style="background:#e07b00"></i>시그널</span><span>막대: 히스토그램</span><a href="theory.html#t-macd">원리 →</a></div>
+<svg id="c3" viewBox="0 0 960 130"></svg>
+</div>
+<p class="note">그래프를 누르거나 끌면(마우스는 올리기만 해도) 그 날짜로 이동하고, 현황판과 해석이 함께 바뀝니다. 키보드 ← → 로 하루씩 움직입니다. ▲▼◆는 고른 이론의 과거 신호이며, 고른 시점 뒤의 신호는 흐리게 보입니다.</p>
+</div>
+
+<div class="panel">
+<h2 id="dTitle">상세 해석</h2>
+<div class="detail">
+<div class="dbox"><h3><span>1</span>이 이론은</h3><p id="d1"></p><a class="more" id="d1a" href="theory.html">원리 자세히 보기 →</a></div>
+<div class="dbox"><h3><span>2</span>이 시점 그래프가 뜻하는 것</h3><ul id="d2"></ul></div>
+<div class="dbox"><h3><span>3</span>같은 날 시장</h3><ul id="d3"></ul></div>
+<div class="dbox key"><h3><span>4</span>종합</h3><ul id="d4"></ul></div>
+</div>
+<div class="dbox" style="margin-top:12px"><h3><span>5</span>과거 같은 신호 이후 20거래일</h3><div id="d5"></div>
+<p class="note">고른 시점 이전에 나온 신호 가운데 20거래일 뒤 결과가 확정된 것만 셉니다. 과거 통계이며 앞으로의 움직임을 보장하지 않습니다.</p></div>
+<details class="all"><summary>이 시점의 모든 지표 값</summary><div class="grid" id="tbl"></div></details>
+</div>
 </div>
 
 <div class="panel foot">
 <b>산출 방법</b><br>
-· 모든 지표는 일별 종가로 계산합니다(고가·저가·거래량 미사용). 이동평균은 단순이동평균, RSI는 와일더 방식 14일, MACD는 지수이동평균 12·26일과 시그널 9일, 볼린저밴드는 20일 평균±2×모표준편차, 변동성은 일별 로그수익률의 표본표준편차×√252입니다. 52주는 최근 252거래일 종가 기준입니다.<br>
-· 계산 결과는 별도 도구(pandas)로 독립 계산한 값과 일치함을 확인했습니다.<br>
-· 종목 종가는 액면분할·병합, 무상증자 등을 조정하지 않은 값입니다. 하루 변동이 가격제한폭(±30%)을 넘는 구간은 조정되지 않은 것으로 보고, 마지막 해당일 이후 자료만 사용하며 화면에 표시합니다.<br>
-· 이동평균선 정배열·역배열, 교차 시점은 가격 흐름의 현재 상태를 기술한 것이며 향후 가격을 예측하지 않습니다.<br>
-<b>출처</b> 지수: 한국은행 경제통계시스템(ECOS) 코스피·코스닥 일별 지수 / 종목: 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)<br>
+· 모든 지표는 일별 종가로 계산합니다. 이동평균은 단순이동평균, RSI는 와일더 방식 14일, MACD는 지수이동평균 12·26일과 시그널 9일, 볼린저밴드는 20일 평균±2×모표준편차, 변동성은 일별 로그수익률의 표본표준편차×√252, 52주는 최근 252거래일 종가 기준입니다.<br>
+· 어느 시점을 고르든 그 날짜까지의 자료만으로 지표와 판독을 다시 계산합니다(그 뒤의 자료를 쓰지 않음). 지표 계산은 별도 도구(pandas)로 독립 계산한 값과 일치함을 확인했습니다.<br>
+· 다우 이론의 주추세는 ‘종가가 200일선 위이고 200일선이 20거래일 전보다 높으면 상승, 반대면 하락, 그 밖은 전환 구간’으로, 2차 추세는 60일선, 소추세는 5·20일선으로 나타냈습니다. 이 수치 규칙과 다이버전스·스퀴즈의 판정 기간은 이 사이트가 이론을 옮겨 정한 것입니다.<br>
+· 시장 비교는 종목이 속한 시장의 지수(유가증권시장 → 코스피, 코스닥시장 → 코스닥)를, 지수를 볼 때는 다른 쪽 지수를 같은 날짜 기준으로 씁니다.<br>
+· 종목 종가는 액면분할·병합 등을 조정하지 않은 값입니다. 하루 변동이 ±30%를 넘는 구간은 미조정으로 보고 마지막 해당일 이후 자료만 씁니다.<br>
+<b>출처</b> 지수: 한국은행 경제통계시스템(ECOS) 「주식시장(일)」 / 종목: 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)<br>
 본 자료는 정보 제공용이며 투자 권유가 아닙니다.
 </div>
 </div>
 <script src="assets/ta-core.js"></script>
-<script>
-(function(){
-"use strict";
-var T=TACore, $=function(i){return document.getElementById(i)};
-var NS=50, YEARS=[2020,2021,2022,2023,2024,2025,2026];
-var stocks=null, daily=null, A=null, cur=null, range=252;
-function shard(code){var s=0;for(var i=0;i<code.length;i++)s+=(i+1)*code.charCodeAt(i);return s%NS;}
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
-function ensureStocks(){return stocks?Promise.resolve(stocks):jget("data/market/stocks.json").then(function(j){stocks=j;return j;});}
-function ensureDaily(){return daily?Promise.resolve(daily):jget("data/market/daily_long.json").then(function(j){daily=j.s;return daily;});}
-
-function loadIndex(key,label){
-  $("msg").textContent="불러오는 중...";
-  ensureDaily().then(function(s){
-    var k=s[key],d=[],c=[];
-    for(var i=0;i<k.t.length;i++)if(k.v[i]!==null){d.push(k.t[i]);c.push(k.v[i]);}
-    cur={name:label,meta:"지수 · 한국은행 ECOS",dec:2};
-    show(T.analyze(d,c,{}));
-  }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
-}
-function loadStock(code){
-  $("msg").textContent="불러오는 중...";
-  ensureStocks().then(function(st){
-    var ci=st.cols.indexOf("종목코드"),ni=st.cols.indexOf("종목명"),mi=st.cols.indexOf("시장(0 유가증권·1 코스닥)"),row=null;
-    for(var i=0;i<st.rows.length;i++)if(st.rows[i][ci]===code){row=st.rows[i];break;}
-    var sh=("0"+shard(code)).slice(-2);
-    return Promise.all(YEARS.map(function(y){return jget("data/market/hist/"+y+"/"+sh+".json").catch(function(){return null;});})).then(function(parts){
-      var d=[],c=[];
-      parts.forEach(function(j){if(!j||!j.s[code])return;for(var i=0;i<j.d.length;i++){d.push(j.d[i]);c.push(j.s[code][i]);}});
-      cur={name:row?row[ni]:code,meta:code+" · "+(row&&Number(row[mi])===0?"유가증권시장":"코스닥시장")+" · 금융위원회 「주식시세정보」",dec:0};
-      show(T.analyze(d,c,{jump:true}));
-    });
-  }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
-}
-
-/* ---------- 그리기 ---------- */
-var NS_="http://www.w3.org/2000/svg";
-function el(p,n,a,t){var e=document.createElementNS(NS_,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;p.appendChild(e);return e;}
-function line(svg,xs,ys,col,w){var s="",on=false;for(var i=0;i<ys.length;i++){if(ys[i]===null||!isFinite(ys[i])){on=false;continue;}s+=(on?"L":"M")+xs[i].toFixed(1)+" "+ys[i].toFixed(1);on=true;}el(svg,"path",{d:s,fill:"none",stroke:col,"stroke-width":w||1.2});}
-function frame(svg,W,H,m,lo,hi,ticks,fmtf,dates,i0,i1,xf){
-  svg.innerHTML="";
-  var y=function(v){return m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);};
-  ticks.forEach(function(v){if(y(v)>H-m.b-9&&m.b>10)return;el(svg,"line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:"#e3e5e9"});el(svg,"text",{x:m.l-6,y:y(v)+4,"text-anchor":"end","font-size":11,fill:"#555"},fmtf(v));});
-  var n=i1-i0,steps=6;
-  for(var s=0;s<=steps;s++){var k=i0+Math.round(n*s/steps);el(svg,"text",{x:xf(k),y:H-4,"text-anchor":s===0?"start":s===steps?"end":"middle","font-size":11,fill:"#555"},dates[k].slice(0,4)+"."+dates[k].slice(4,6));}
-  return y;
-}
-function nice(lo,hi,n){var r=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(r/n))),e=r/n/st;st*=e>=5?5:e>=2?2:1;var a=[];for(var v=Math.ceil(lo/st)*st;v<=hi;v+=st)a.push(v);return a;}
-
-function draw(){
-  var n=A.n,i1=n-1,i0=Math.max(0,n-range),W=960,m={l:64,r:10,t:8,b:20};
-  var xf=function(i){return m.l+(i-i0)/Math.max(1,i1-i0)*(W-m.l-m.r);};
-  var xs=[];for(var i=0;i<n;i++)xs.push(xf(i));
-  var lo=Infinity,hi=-Infinity;
-  for(i=i0;i<=i1;i++){[A.close[i],A.bbU[i],A.bbL[i]].forEach(function(v){if(v!==null){if(v<lo)lo=v;if(v>hi)hi=v;}});}
-  var pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
-  var f=cur.dec?function(v){return T.fmt(v,0);}:function(v){return T.fmt(v,0);};
-  var y=frame($("c1"),W,330,m,lo,hi,nice(lo,hi,5),f,A.dates,i0,i1,xf);
-  var sl=function(a){return a.map(function(v){return v===null?null:y(v);});};
-  var s1=$("c1");
-  line(s1,xs,sl(A.bbU),"#bbb",1);line(s1,xs,sl(A.bbL),"#bbb",1);
-  line(s1,xs,sl(A.ma200),"#888",1.2);line(s1,xs,sl(A.ma120),"#7b4fa3",1.2);line(s1,xs,sl(A.ma60),"#2a9d8f",1.2);line(s1,xs,sl(A.ma20),"#e07b00",1.2);
-  line(s1,xs,sl(A.close),"#222",1.6);
-  /* 줄 범위 밖 점 제거 대신 clip */
-  var m2={l:64,r:10,t:6,b:4},y2=frame($("c2"),W,120,m2,0,100,[30,50,70],function(v){return v;},A.dates,i0,i0,function(){return m.l;});
-  $("c2").innerHTML=$("c2").innerHTML.replace(/<text[^>]*>\d{4}\.\d{2}<\/text>/g,"");
-  var s2=$("c2");el(s2,"rect",{x:m.l,y:y2(70),width:W-m.l-m.r,height:y2(30)-y2(70),fill:"#f3f4f6"});
-  [30,70].forEach(function(v){el(s2,"line",{x1:m.l,x2:W-m.r,y1:y2(v),y2:y2(v),stroke:"#9aa0aa","stroke-dasharray":"4 3"});});
-  line(s2,xs,A.rsi.map(function(v){return v===null?null:y2(v);}),"#1d3557",1.3);
-  var mlo=Infinity,mhi=-Infinity;
-  for(i=i0;i<=i1;i++)[A.macd[i],A.sig[i],A.hist[i]].forEach(function(v){if(v<mlo)mlo=v;if(v>mhi)mhi=v;});
-  var mp=(mhi-mlo)*0.08;mlo-=mp;mhi+=mp;
-  var m3={l:64,r:10,t:6,b:20};
-  var y3=frame($("c3"),W,130,m3,mlo,mhi,nice(mlo,mhi,3),function(v){return T.fmt(v,Math.abs(mhi-mlo)<20?1:0);},A.dates,i0,i1,xf);
-  var s3=$("c3"),bw=Math.max(0.6,(W-m.l-m.r)/(i1-i0+1)*0.7);
-  el(s3,"line",{x1:m.l,x2:W-m.r,y1:y3(0),y2:y3(0),stroke:"#9aa0aa"});
-  for(i=i0;i<=i1;i++){var h=A.hist[i],t=y3(Math.max(h,0)),b=y3(Math.min(h,0));el(s3,"rect",{x:xs[i]-bw/2,y:t,width:bw,height:Math.max(0.5,b-t),fill:h>=0?"#e8b4ae":"#aac4e0"});}
-  line(s3,xs,A.macd.map(y3),"#1d3557",1.3);line(s3,xs,A.sig.map(y3),"#e07b00",1.3);
-}
-function cls(v){return v>0?"up":v<0?"dn":"";}
-function show(a){
-  A=a;$("msg").textContent="";
-  if(!A.ma20){$("out").style.display="none";$("msg").textContent="자료가 21거래일에 못 미쳐 기술적 지표를 계산하지 않습니다.";return;}
-  $("out").style.display="block";
-  var dec=cur.dec,F=function(v){return T.fmt(v,dec);},L=A.L;
-  $("nm").textContent=cur.name;$("meta").textContent=cur.meta+" · "+T.dfmt(A.dates[L])+" 종가 기준";
-  $("px").textContent=F(A.last);
-  $("chg").innerHTML='<span class="'+cls(A.chg)+'">'+T.sfmt(A.chg,dec)+" ("+T.sfmt(A.chgPct,2)+"%)</span>";
-  $("warn").innerHTML=A.warn?'<div class="warn">'+T.dfmt(A.warn.date)+' 종가가 전일 대비 '+T.sfmt(A.warn.ratio*100,1)+'% 변동하여 액면분할·병합 등 미조정 가능성이 있어, 이 날짜부터의 자료만 사용했습니다(자료 '+A.n+'거래일).</div>':"";
-  var rows=[["종가",F(A.last)],["5일 이동평균",F(A.ma5[L])],["20일 이동평균",F(A.ma20[L])],["60일 이동평균",F(A.ma60[L])],["120일 이동평균",F(A.ma120[L])],["200일 이동평균",F(A.ma200[L])],
-   ["20일 이격도(%)",T.fmt(A.last/A.ma20[L]*100,1)],["60일 이격도(%)",A.ma60[L]!==null?T.fmt(A.last/A.ma60[L]*100,1):"-"],
-   ["RSI(14)",T.fmt(A.rsi[L],1)],["MACD",T.fmt(A.macd[L],dec?2:1)],["시그널",T.fmt(A.sig[L],dec?2:1)],["히스토그램",T.sfmt(A.hist[L],dec?2:1)],
-   ["볼린저 상단",F(A.bbU[L])],["볼린저 하단",F(A.bbL[L])],["%b",T.fmt(A.pctB,2)],["밴드폭(%)",T.fmt(A.bw,1)],
-   ["변동성 20일(연환산,%)",T.fmt(A.vol20,1)],["변동성 60일(연환산,%)",T.fmt(A.vol60,1)],
-   [(A.wk.full?"52주":"자료기간 "+A.wk.days+"거래일")+" 종가 최고",F(A.wk.hi)],[(A.wk.full?"52주":"자료기간")+" 종가 최저",F(A.wk.lo)],["고점 대비(%)",T.sfmt(A.wk.dd,2)]];
-  var h='<div class="grid">';rows.forEach(function(r){h+='<div class="kv"><b>'+r[0]+'</b>'+r[1]+'</div>';});$("tbl").innerHTML=h+"</div>";
-  var ks=["1주","1개월","3개월","6개월","1년","올해"],t='<table><tr>';ks.forEach(function(k){t+="<th>"+k+"</th>";});t+="</tr><tr>";
-  ks.forEach(function(k){var v=A.ret[k];t+='<td class="'+(v===null?"":cls(v))+'">'+(v===null?"-":T.sfmt(v,2)+"%")+"</td>";});
-  $("ret").innerHTML=t+'</tr></table><p class="note">거래일 기준(1주=5, 1개월=21, 3개월=63, 6개월=126, 1년=252거래일 전 종가 대비). 올해는 지난해 마지막 거래일 종가 대비.</p>';
-  var D=T.describe(A,{dec:dec}),d="";
-  D.sections.forEach(function(s){d+="<h3>"+s.title+"</h3><ul>";s.lines.forEach(function(l){d+="<li>"+l+"</li>";});d+="</ul>";});
-  $("desc").innerHTML=d;
-  var rg=$("rg");rg.innerHTML="";
-  [["6개월",126],["1년",252],["3년",756],["전체",1e9]].forEach(function(p){var b=document.createElement("button");b.textContent=p[0];if(p[1]===range)b.className="on";b.onclick=function(){range=p[1];show(A);};rg.appendChild(b);});
-  draw();
-}
-
-/* ---------- 조작 ---------- */
-function mark(b){$("bK").className=$("bQ").className="";if(b)b.className="on";}
-$("bK").onclick=function(){mark(this);$("q").value="";$("hits").innerHTML="";loadIndex("kospi","코스피");};
-$("bQ").onclick=function(){mark(this);$("q").value="";$("hits").innerHTML="";loadIndex("kosdaq","코스닥");};
-$("q").addEventListener("input",function(){
-  var q=this.value.trim();if(!q){$("hits").innerHTML="";return;}
-  ensureStocks().then(function(st){
-    var ci=st.cols.indexOf("종목코드"),ni=st.cols.indexOf("종목명"),hit=[];
-    for(var i=0;i<st.rows.length&&hit.length<20;i++){var r=st.rows[i];if(r[ni].indexOf(q)>=0||r[ci].indexOf(q)>=0)hit.push(r);}
-    var h="";hit.forEach(function(r){h+='<a data-c="'+r[ci]+'">'+r[ni]+" ("+r[ci]+")</a>";});
-    $("hits").innerHTML=h||'<span class="note">검색 결과가 없습니다.</span>';
-    Array.prototype.forEach.call($("hits").querySelectorAll("a"),function(a){a.onclick=function(){mark(null);$("hits").innerHTML="";loadStock(a.getAttribute("data-c"));};});
-  });
-});
-var p=new URLSearchParams(location.search).get("code");
-if(p&&/^[0-9A-Za-z]{6}$/.test(p)){mark(null);loadStock(p);}else loadIndex("kospi","코스피");
-})();
-</script>
+<script src="assets/ta-lens.js"></script>
+<script src="assets/ta-page.js"></script>
 </body>
 </html>

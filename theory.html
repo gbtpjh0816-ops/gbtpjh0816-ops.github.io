@@ -44,6 +44,8 @@ table.cmp{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
 table.cmp th,table.cmp td{border:1px solid #dde2ea;padding:8px 10px;vertical-align:top;text-align:left;line-height:1.65}
 table.cmp th{background:#f2f5fa;color:#1b3561;white-space:nowrap}
 .scroll{overflow-x:auto}
+tr:target td,h3:target{background:#fff4d6;transition:background 1s}
+[id^="t-"]{scroll-margin-top:20px}
 .cite{font-size:12px;color:#5d6778;border-top:1px dashed #d6deeb;margin-top:12px;padding-top:8px;line-height:1.75}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
@@ -81,7 +83,7 @@ table.cmp th{background:#f2f5fa;color:#1b3561;white-space:nowrap}
 <section class="sec" id="tech">
 <h2>기술적 분석 — 가격과 거래에 남은 흔적을 읽는다</h2>
 <p class="lead">기술적 분석은 가격에 이미 모든 정보가 반영되어 있고, 가격은 추세를 이루며 움직이고, 비슷한 흐름이 되풀이된다는 세 가지 전제에서 출발합니다. 기업의 가치를 묻지 않고 시장 참여자들의 행동이 남긴 가격·거래량의 흔적에서 현재 상태를 읽습니다.</p>
-<h3>다우 이론의 여섯 원칙</h3>
+<h3 id="t-dow">다우 이론의 여섯 원칙</h3>
 <div class="two"><div><ol>
 <li><b>평균 지수는 모든 것을 반영한다.</b> 알려진 정보와 예상은 이미 가격에 들어 있다.</li>
 <li><b>시장에는 세 가지 추세가 있다.</b> 1년 이상의 주추세, 수주~수개월의 2차 추세(조정), 며칠 단위의 소추세.</li>
@@ -94,11 +96,11 @@ table.cmp th{background:#f2f5fa;color:#1b3561;white-space:nowrap}
 <h3>이 특별관에서 계산하는 지표</h3>
 <div class="scroll"><table class="cmp">
 <tr><th>지표</th><th>고안자·시기</th><th>무엇을 보나</th><th>계산</th><th>흔한 오해와 한계</th></tr>
-<tr><td>이동평균선(20·60·120·200일)</td><td>다우 이론 이후 널리 쓰임</td><td>추세의 방향과 길이</td><td>최근 n일 종가의 단순평균</td><td>늘 뒤늦게 움직이며, 횡보장에서는 교차 신호가 잦다</td></tr>
-<tr><td>RSI(14)</td><td>J. 웰스 와일더, 1978</td><td>오른 힘과 내린 힘의 상대적 크기(모멘텀)</td><td>100 − 100 ÷ (1 + 평균 상승폭 ÷ 평균 하락폭), 와일더 평활</td><td>70 이상이 곧 하락을 뜻하지 않는다. 강한 추세에서는 오래 머문다</td></tr>
-<tr><td>MACD(12, 26, 9)</td><td>제럴드 아펠, 1970년대 후반</td><td>단기·장기 평균의 벌어짐으로 본 추세의 힘</td><td>EMA12 − EMA26, 시그널 = MACD의 EMA9</td><td>지수이동평균도 결국 과거 가격이라 전환점을 늦게 알린다</td></tr>
-<tr><td>볼린저밴드(20, 2)</td><td>존 볼린저, 1980년대</td><td>평균 대비 가격의 위치와 변동성의 크기</td><td>20일 평균 ± 2 × 20일 표준편차</td><td>상단 접촉은 그 자체로 매도 신호가 아니라고 고안자가 직접 말했다</td></tr>
-<tr><td>역사적 변동성</td><td>현대 금융 이론의 위험 척도</td><td>가격이 흔들리는 정도</td><td>일별 로그수익률 표준편차 × √252</td><td>과거의 변동성이 미래에도 같다는 보장은 없다</td></tr>
+<tr id="t-ma"><td>이동평균선(20·60·120·200일)</td><td>다우 이론 이후 널리 쓰임</td><td>추세의 방향과 길이</td><td>최근 n일 종가의 단순평균</td><td>늘 뒤늦게 움직이며, 횡보장에서는 교차 신호가 잦다</td></tr>
+<tr id="t-rsi"><td>RSI(14)</td><td>J. 웰스 와일더, 1978</td><td>오른 힘과 내린 힘의 상대적 크기(모멘텀)</td><td>100 − 100 ÷ (1 + 평균 상승폭 ÷ 평균 하락폭), 와일더 평활</td><td>70 이상이 곧 하락을 뜻하지 않는다. 강한 추세에서는 오래 머문다</td></tr>
+<tr id="t-macd"><td>MACD(12, 26, 9)</td><td>제럴드 아펠, 1970년대 후반</td><td>단기·장기 평균의 벌어짐으로 본 추세의 힘</td><td>EMA12 − EMA26, 시그널 = MACD의 EMA9</td><td>지수이동평균도 결국 과거 가격이라 전환점을 늦게 알린다</td></tr>
+<tr id="t-bb"><td>볼린저밴드(20, 2)</td><td>존 볼린저, 1980년대</td><td>평균 대비 가격의 위치와 변동성의 크기</td><td>20일 평균 ± 2 × 20일 표준편차</td><td>상단 접촉은 그 자체로 매도 신호가 아니라고 고안자가 직접 말했다</td></tr>
+<tr id="t-vol"><td>역사적 변동성</td><td>현대 금융 이론의 위험 척도</td><td>가격이 흔들리는 정도</td><td>일별 로그수익률 표준편차 × √252</td><td>과거의 변동성이 미래에도 같다는 보장은 없다</td></tr>
 </table></div>
 <p class="cite">원전: W. P. Hamilton, 『The Stock Market Barometer』(1922); R. Rhea, 『The Dow Theory』(1932); J. W. Wilder Jr., 『New Concepts in Technical Trading Systems』(1978); G. Appel, 『Technical Analysis: Power Tools for Active Investors』(2005); J. Bollinger, 『Bollinger on Bollinger Bands』(2001); J. J. Murphy, 『Technical Analysis of the Financial Markets』(1999).</p>
 </section>
