@@ -94,20 +94,21 @@ function retW(list,key){var a=0,b=0,n=0;list.forEach(function(o){var r=o[key];if
 function sectorList(m){var g={};R.forEach(function(o){if(m&&o.m!==m)return;var k=o.ind2||"--";(g[k]=g[k]||[]).push(o);});
   return Object.keys(g).filter(function(k){return k!=="--";}).map(function(k){var a=g[k],x={k:k,nm:SHORT[k]||(S.ind[k]||"업종 미상"),n:a.length,cap:a.reduce(function(s,o){return s+o.cap;},0),amt:a.reduce(function(s,o){return s+o.amt;},0),chg:capW(a),u:a.filter(function(o){return o.rate>0;}).length,top:a.slice().sort(function(p,q){return q.cap-p.cap;})[0]};
     PER.forEach(function(p){x["p_"+p[0]]=retW(a,p[0]);});x.up=x.u/x.n*100;return x;});}
-var SEC=null,secSt={k:"cap",d:-1},heatSt={k:"cap",d:-1};
-function sectors(){SEC=sectorList();var all=R.reduce(function(s,o){return s+o.cap;},0),mx=0;SEC.forEach(function(x){x.w=x.cap/all*100;mx=Math.max(mx,Math.abs(x.chg));});
-  mkTable("sect",[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"n",k:"n",h:"종목"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:"비중",f:function(o){return fmt(o.w,1)+"%";}},
+var SEC=null,secSt={k:"cap",d:-1},heatSt={k:"cap",d:-1},secM="all";
+function mkName(m){return m==="0"?"코스피":m==="1"?"코스닥":"전체";}
+function sectors(){SEC=sectorList(secM==="all"?null:secM);var all=R.reduce(function(s,o){return secM==="all"||o.m===secM?s+o.cap:s;},0),mx=0;SEC.forEach(function(x){x.w=x.cap/all*100;mx=Math.max(mx,Math.abs(x.chg));});
+  mkTable("sect",[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"n",k:"n",h:"종목"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:mkName(secM)+" 내 비중",f:function(o){return fmt(o.w,1)+"%";}},
     {id:"chg",k:"chg",h:"등락률",l:1,cls:function(o){return cls(o.chg);},f:function(o){return sg(o.chg,2)+'%<span class="minibar" style="width:'+(Math.abs(o.chg)/(mx||1)*46)+'px;background:'+(o.chg>=0?"#e8a19c":"#9dbbe3")+'"></span>';}},
     {id:"up",k:"up",h:"상승 비율",f:function(o){return fmt(o.up,0)+"%";}},{id:"top",k:function(o){return o.top.name;},h:"대표 종목",l:1,asc:1,f:function(o){return'<a href="stock-lookup.html?code='+o.top.code+'">'+o.top.name+"</a>";}}],SEC,secSt);}
 function heatColor(v,lim){if(v===null)return"";var a=Math.min(1,Math.abs(v)/lim),al=(0.12+0.78*a).toFixed(2);return"background:rgba("+(v>=0?"208,49,45,":"31,95,191,")+al+");color:"+(a>0.55?"#fff":"#1b2333");}
 function heat(){var LIM={rate:3,r1m:10,r3m:20,r6m:30,r1y:50,ytd:50};
-  var cols=[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}}];
+  var cols=[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:mkName(secM)+" 내 비중",f:function(o){return fmt(o.w,1)+"%";}}];
   PER.forEach(function(p){cols.push({id:"p_"+p[0],k:"p_"+p[0],h:p[1],cls:function(){return"hm";},f:function(o){var v=o["p_"+p[0]];return'<span style="display:block;margin:-6px;padding:6px;'+heatColor(v,LIM[p[0]])+'">'+(v===null?"-":sg(v,1)+"%")+"</span>";}});});
-  mkTable("heat",cols,SEC.filter(function(x){return x.cap>=10000;}),heatSt);}
-function secXlsx(){var hd=["업종 코드(중분류)","업종","종목 수","시가총액(억 원)","시가총액 비중(%)","상승 종목 비율(%)"].concat(PER.map(function(p){return p[1]+" 수익률(%)";})).concat(["대표 종목"]);
-  var rows=[["업종별 등락·기간 수익률(시가총액 가중, 이 사이트 계산)"],[dt(S.meta.date)+" 종가 기준"],[],hd];
+  mkTable("heat",cols,SEC.filter(function(x){return x.cap>=(secM==="1"?2000:10000);}),heatSt);}
+function secXlsx(){var hd=["업종 코드(중분류)","업종","종목 수","시가총액(억 원)",mkName(secM)+" 내 시가총액 비중(%)","상승 종목 비율(%)"].concat(PER.map(function(p){return p[1]+" 수익률(%)";})).concat(["대표 종목"]);
+  var rows=[["업종별 등락·기간 수익률 — "+mkName(secM)+"(시가총액 가중, 이 사이트 계산)"],[dt(S.meta.date)+" 종가 기준"],[],hd];
   SEC.slice().sort(function(a,b){return b.cap-a.cap;}).forEach(function(x){rows.push([x.k,x.nm,x.n,Math.round(x.cap),x.w].concat([x.up]).concat(PER.map(function(p){var v=x["p_"+p[0]];return v===null?"":v;})).concat([x.top.name]));});
-  XLSX_LITE.download("업종별_등락_"+stamp()+".xlsx",[{name:"업종별 등락",head:3,freeze:4,widths:[10,22,8,14,10,10,9,9,9,9,9,9,18],rows:rows},srcSheet([["계산 방법","업종 등락률 = 업종 시가총액 합계 ÷ 전일 시가총액 합계 − 1. 기간 수익률은 종목별 기간 수익률을 현재 상장주식수 기준 시가총액으로 가중(주식 수 변화 미반영). 업종은 한국표준산업분류 중분류"]])]);}
+  XLSX_LITE.download("업종별_등락_"+mkName(secM)+"_"+stamp()+".xlsx",[{name:"업종별 등락",head:3,freeze:4,widths:[10,22,8,14,10,10,9,9,9,9,9,9,18],rows:rows},srcSheet([["계산 방법","업종 등락률 = 업종 시가총액 합계 ÷ 전일 시가총액 합계 − 1. 기간 수익률은 종목별 기간 수익률을 현재 상장주식수 기준 시가총액으로 가중(주식 수 변화 미반영). 업종은 한국표준산업분류 중분류"]])]);}
 
 /* ───── 본사 지역 ───── */
 var REG=null,regSt={k:"cap",d:-1};
@@ -182,6 +183,8 @@ var rz=0;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTime
 function tools(){
   if(window.hallZoom)hallZoom($("mapH"),$("mapWrap"),"시가총액 지도",function(open){$("map").style.height=open?Math.max(420,window.innerHeight-150)+"px":"";mapN=open?300:120;treemap();});
   if(window.hallZoom)hallZoom($("heatH"),$("heat"),"업종별 기간 수익률",null);
+  ["sectH","heatH"].forEach(function(h){var d=document.createElement("span");d.className="mk secm";d.innerHTML='<button data-sm="all" class="on">전체</button><button data-sm="0">코스피</button><button data-sm="1">코스닥</button>';$(h).appendChild(d);});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sm]"),function(b){b.onclick=function(){secM=b.getAttribute("data-sm");Array.prototype.forEach.call(document.querySelectorAll("[data-sm]"),function(x){x.className=x.getAttribute("data-sm")===secM?"on":"";});sectors();heat();};});
   xlBtn("sectH",secXlsx);xlBtn("heatH",secXlsx);xlBtn("rankX",rankXlsx);xlBtn("regionH",regXlsx);
   if(location.hash==="#rank"||location.hash==="#region")setTimeout(function(){var e=document.querySelector(location.hash);if(e)e.scrollIntoView();},300);
 }
