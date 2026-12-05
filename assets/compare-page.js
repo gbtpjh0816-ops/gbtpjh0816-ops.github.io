@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var SV = "http://www.w3.org/2000/svg", NS = 50, YEARS = [];
-  var PAL = ["#102347", "#d0312d", "#2a9d8f", "#e07b00", "#7b4fa3", "#1f5fbf", "#b58a2a", "#5d6778", "#c2185b", "#00838f"];
+  var PAL = ["#102347", "#d0312d", "#2a9d8f", "#e07b00", "#7b4fa3", "#1f5fbf", "#b58a2a", "#5d6778", "#c2185b", "#00838f", "#6d4c41", "#558b2f", "#3949ab", "#ef6c00", "#00695c", "#ad1457", "#4e342e", "#827717", "#283593", "#7f6a00"], MAXS = 20;
   var SHORT = { "10": "식료품", "11": "음료", "13": "섬유", "14": "의복", "15": "가죽·신발", "16": "목재", "17": "종이", "18": "인쇄", "19": "석유정제", "20": "화학", "21": "의약품", "22": "고무·플라스틱", "23": "비금속광물", "24": "1차 금속", "25": "금속가공", "26": "전자부품·통신장비", "27": "의료·정밀기기", "28": "전기장비", "29": "기계", "30": "자동차", "31": "기타 운송장비", "32": "가구", "33": "기타 제품", "35": "전기·가스", "41": "종합건설", "42": "전문건설", "45": "자동차 판매", "46": "도매", "47": "소매", "49": "육상운송", "50": "수상운송", "51": "항공운송", "52": "창고·운송서비스", "55": "숙박", "56": "음식점", "58": "출판·소프트웨어", "59": "영상·방송제작", "60": "방송", "61": "통신", "62": "IT서비스", "63": "정보서비스", "64": "금융", "65": "보험", "66": "금융서비스", "68": "부동산", "70": "연구개발", "71": "전문서비스", "72": "엔지니어링", "73": "기타 과학기술", "74": "사업시설관리", "75": "사업지원", "85": "교육", "86": "보건", "90": "창작·예술", "91": "스포츠·오락", "96": "기타 개인서비스" };
   var JUMP = 0.305;
   var S, R = [], BY = {}, DL, G0, MAN, FIN = null, finTried = false;
@@ -44,12 +44,13 @@
     seg("aSeg", "data-a", function (a) { st.a = a; draw(); });
     seg("mSeg", "data-m", function (m) { st.m = m; draw(); });
     search();
+    StockPicker.mount("spk", { multi: true, max: MAXS, has: function (c) { return list.some(function (x) { return x.code === c; }); }, count: function () { return list.filter(function (x) { return x.k === "s"; }).length; }, onMany: function (cs) { Promise.all(cs.map(function (c) { return addStock(c, true); })).then(draw); } });
     if (window.hallZoom) hallZoom($("cH"), $("box"), "비교 차트", function () { setTimeout(draw, 30); });
     $("xBtn").onclick = xlsx;
     var q = new URLSearchParams(location.search), codes = (q.get("codes") || q.get("code") || "").split(",").filter(function (c) { return BY[c]; });
     if (q.get("v")) { st.v = q.get("v"); Array.prototype.forEach.call($("vSeg").children, function (x) { x.classList.toggle("on", x.getAttribute("data-v") === st.v); }); }
     if (!codes.length) codes = ["005930", "000660"];
-    Promise.all(codes.slice(0, 8).map(function (c) { return addStock(c, true); })).then(function () { if (codes.length === 1) addIndex(BY[codes[0]].m === "1" ? "kosdaq" : "kospi", true).then(draw); else draw(); });
+    Promise.all(codes.slice(0, MAXS).map(function (c) { return addStock(c, true); })).then(function () { if (codes.length === 1) addIndex(BY[codes[0]].m === "1" ? "kosdaq" : "kospi", true).then(draw); else draw(); });
   }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
 
   function dates() { $("dS").value = iso(st.s); $("dE").value = iso(st.e); }
@@ -58,7 +59,7 @@
   function color() { var used = list.map(function (x) { return x.c; }); for (var i = 0; i < PAL.length; i++) if (used.indexOf(PAL[i]) < 0) return PAL[i]; return PAL[list.length % PAL.length]; }
   function addStock(code, quiet) {
     if (list.some(function (x) { return x.id === "s:" + code; })) return Promise.resolve();
-    if (list.filter(function (x) { return x.k === "s"; }).length >= 8) { alert("종목은 8개까지 비교할 수 있습니다."); return Promise.resolve(); }
+    if (list.filter(function (x) { return x.k === "s"; }).length >= MAXS) { alert("종목은 " + MAXS + "개까지 비교할 수 있습니다."); return Promise.resolve(); }
     var o = BY[code], sh = ("0" + shard(code)).slice(-2), item = { id: "s:" + code, k: "s", code: code, n: o.name, sub: (o.m === "0" ? "코스피" : "코스닥"), c: color(), fq: "d", loading: true };
     list.push(item); chips();
     return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {

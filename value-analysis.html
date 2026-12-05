@@ -40,15 +40,16 @@ svg{width:100%;height:auto;display:block}
 a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205t2">
+<link rel="stylesheet" href="assets/hall.css?v=20261205t6">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205t4" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
+<script src="assets/hall.js?v=20261205t6" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
 <div class="wrap hall-wrap">
 <div class="panel sel">
 <h2>종목 선택</h2>
 <input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off">
 <div id="hits"></div><div id="msg" class="note"></div>
+<div id="spk"></div>
 </div>
 
 <div id="out" style="display:none">
@@ -107,6 +108,7 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </div>
 <script src="assets/fa-core.js?v=20261205s5"></script>
 <script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/stock-picker.js?v=20261205p1"></script>
 <script>
 (function(){
 "use strict";
@@ -206,6 +208,7 @@ $("q").addEventListener("input",function(){
   }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
 });
 if(window.hallZoom)hallZoom($("fH"),$("fWrap"),"재무 추이",null);
+StockPicker.mount("spk",{onPick:function(c){$("hits").innerHTML="";history.replaceState(null,"","?code="+c);show(c);}});
 var p=new URLSearchParams(location.search).get("code");
 show(p&&/^[0-9A-Za-z]{6}$/.test(p)?p:"005930");
 })();

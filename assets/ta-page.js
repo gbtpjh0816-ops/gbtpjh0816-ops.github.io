@@ -198,6 +198,7 @@
     });
   });
   if (window.hallZoom) hallZoom($("gH"), $("gWrap"), "기술적 분석 그래프", function () { if (A) setTimeout(update, 30); });
+  window.__pick = function (c) { mark(null); $("hits").innerHTML = ""; history.replaceState(null, "", "?code=" + c); loadStock(c); };
   var p = new URLSearchParams(location.search).get("code");
   if (p && /^[0-9A-Za-z]{6}$/.test(p)) { mark(null); loadStock(p); } else loadIndex("kospi", "코스피");
 })();

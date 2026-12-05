@@ -35,6 +35,7 @@
   }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
+  if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
   window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; };
 
   /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */

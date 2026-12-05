@@ -53,16 +53,17 @@ table.st i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-
 .ev{font-size:12px;color:#7a5a12;background:#fff8e6;border:1px solid #ecd9a6;border-radius:8px;padding:6px 10px;margin-top:8px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205t2">
+<link rel="stylesheet" href="assets/hall.css?v=20261205t6">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205t4" data-page="compare" data-title="비교 차트" data-desc="종목·지수·업종·지역 지수를 골라 단기부터 장기까지 시계열로 겹쳐 봅니다. 수익률·주가·시가총액·고점 대비 하락·초과수익·변동성·연도별·월별 수익률·재무 추이를 한 화면에서 바꿔 볼 수 있습니다."></script>
+<script src="assets/hall.js?v=20261205t6" data-page="compare" data-title="비교 차트" data-desc="종목·지수·업종·지역 지수를 골라 단기부터 장기까지 시계열로 겹쳐 봅니다. 수익률·주가·시가총액·고점 대비 하락·초과수익·변동성·연도별·월별 수익률·재무 추이를 한 화면에서 바꿔 볼 수 있습니다."></script>
 <div class="hall-wrap">
 
-<div class="card"><h2>비교 대상<small>종목은 8개까지 · 지수·업종 지수·본사 지역 지수도 함께 겹쳐 볼 수 있습니다</small></h2>
+<div class="card"><h2>비교 대상<small>종목은 20개까지 · 지수·업종 지수·본사 지역 지수도 함께 겹쳐 볼 수 있습니다</small></h2>
 <div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" placeholder="종목명이나 종목코드로 찾아 더하기 (예: 포스코, 005930)" autocomplete="off"><div class="drop" id="drop" hidden></div></div>
 <div class="sel" id="sel"></div>
 <div class="quick" id="quick"></div>
+<div id="spk"></div>
 </div>
 
 <div class="card"><h2>보기 선택</h2>
@@ -91,6 +92,7 @@ table.st i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-
 <script src="assets/period.js?v=20261205s9"></script>
 <script src="assets/fa-core.js?v=20261205s8"></script>
 <script src="assets/xlsx-lite.js?v=20261205r3"></script>
-<script src="assets/compare-page.js?v=20261205c2"></script>
+<script src="assets/stock-picker.js?v=20261205p1"></script>
+<script src="assets/compare-page.js?v=20261205p1"></script>
 </body>
 </html>

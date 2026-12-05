@@ -51,6 +51,7 @@
   });
   document.addEventListener("click", function (e) { if (!e.target.closest(".srch")) $("drop").hidden = true; });
 
+  window.__pick = function (c) { go(c); };
   function go(code) {
     var o = BY[code]; if (!o) return;
     cur = o; $("drop").hidden = true; $("q").value = ""; history.replaceState(null, "", "?code=" + code);

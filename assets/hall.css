@@ -73,3 +73,44 @@ body.hz-open{overflow:hidden}
 .hn-box li{margin:3px 0}
 .hn-ok{display:block;width:100%;border:0;background:#102347;color:#fff;border-radius:10px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 @media(max-width:640px){.hn-box h2{font-size:20px}.hall-notice-more{margin-left:0;align-self:flex-start}}
+
+/* 종목 목록 고르기(펼침) */
+.spk{margin-top:12px}
+.spk-tg{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #1b3561;background:#f4f7fc;color:#102347;border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
+.spk-tg:hover{background:#e9eff8}
+.spk-tg span{font-size:13px}
+.spk-p{border:1px solid #cfd6e2;border-top:0;border-radius:0 0 10px 10px;padding:10px 12px;margin-top:-4px;background:#fff}
+.spk-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.spk-seg{display:inline-flex;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
+.spk-seg button{border:0;background:transparent;padding:5px 10px;font:inherit;font-size:12.5px;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
+.spk-seg button.on{background:#102347;color:#fff}
+.spk select,.spk input[type=search]{padding:6px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:12.5px;background:#fff}
+.spk input[type=search]{flex:1;min-width:170px}
+.spk-n{margin:8px 0 6px;font-size:12px;color:#5d6778}
+.spk-l{max-height:440px;overflow:auto;border:1px solid #edf0f4;border-radius:8px}
+.spk-l table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.spk-l th{position:sticky;top:0;z-index:1;background:#f2f5fa;color:#334155;padding:6px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid #d9e0ea}
+.spk-l td{padding:6px 7px;text-align:right;border-bottom:1px solid #f0f2f6;white-space:nowrap;cursor:pointer}
+.spk-l .l{text-align:left}
+.spk-l tr:hover td{background:#f4f7fc}
+.spk-l tr.on td{background:#fff6dc}
+.spk-l a{color:#102347;font-weight:700}
+.spk-l small{color:#6b7587}
+.spk-l .up{color:#c8291f}.spk-l .dn{color:#1f5fbf}
+.spk-more{display:block;width:100%;border:0;border-top:1px solid #edf0f4;background:#fafbfd;color:#1b3561;padding:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.spk-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.spk-f b{font-size:13px;color:#102347;margin-right:auto}
+.spk-f button{border:1px solid #b8c1cf;background:#fff;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#374151}
+.spk-f .spk-go{background:#102347;border-color:#102347;color:#fff}
+.spk-f .spk-go:disabled{opacity:.4;cursor:default}
+
+/* 머리글 정렬 표시 */
+th.ts{cursor:pointer;user-select:none;white-space:nowrap}
+th.ts:hover{background:#e6ecf5}
+th.ts::after{content:"↕";margin-left:4px;font-size:10px;color:#9aa3b2}
+th.ts.desc::after{content:"▼";color:#102347}
+th.ts.asc::after{content:"▲";color:#102347}
+.spk-l th[data-s]{cursor:pointer;user-select:none}
+.spk-l th[data-s]::after{content:"↕";margin-left:3px;font-size:10px;color:#9aa3b2}
+.spk-l th[data-s].desc::after{content:"▼";color:#102347}
+.spk-l th[data-s].asc::after{content:"▲";color:#102347}
