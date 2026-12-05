@@ -2,23 +2,23 @@
  "type": "sh_rent",
  "name": "단독/다가구 전월세",
  "mode": "full",
- "run": "2026-12-04T12:41:27.910504+09:00",
+ "run": "2026-12-05T08:40:38.026033+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 7239,
- "pairs_done": 7206,
- "rows_new": 1022587,
+ "calls": 7298,
+ "pairs_done": 7284,
+ "rows_new": 999930,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 23396,
+ "pairs_todo": 16190,
  "pairs_all": 49376,
  "kept_old": [],
  "coverage": {
-  "done": 33186,
+  "done": 40470,
   "all": 49376,
   "complete": false
  },
- "finished": "2026-12-04T18:01:42.597438+09:00"
+ "finished": "2026-12-05T14:01:04.339119+09:00"
 }
