@@ -75,7 +75,7 @@
         var top = {}; if (st.c === "ind") x.l.forEach(function (o) { top[o.ind2] = (top[o.ind2] || 0) + o.cap; });
         var ti = st.c === "ind" ? Object.keys(top).sort(function (a, b) { return top[b] - top[a]; })[0] : null;
         d.className = "bub"; d.style.width = d.style.height = (r * 2) + "px"; d.style.background = st.c === "ind" ? (IND[ti] || "#7a8494") : col(x.v); d.style.opacity = 0.9;
-        d.innerHTML = r > 22 ? "<span style=\"font-size:" + (r > 34 ? 13 : 11) + "px\">" + x.nm.replace(/^[^ ]+ /, mode === "sgg" ? "" : "") + "</span><small>" + x.l.length + "곳" + (st.c === "ind" ? "" : " " + sg(x.v, 1) + "%") + "</small>" : "";
+        if (r < 23) d.className += " sm"; d.innerHTML = '<span class="t"><b>' + (mode === "sgg" ? (x.l[0].sido === "29" ? "세종" : x.l[0].sgg) : x.nm) + "</b><small>" + x.l.length + "곳" + (st.c === "ind" ? "" : " " + sg(x.v, 1) + "%") + "</small></span>";
         d.title = x.nm + " · " + x.l.length + "곳 · 시가총액 " + eok(x.cap) + " 원" + (st.c === "ind" ? " · 최대 업종 " + (SHORT[ti] || "") : " · " + sg(x.v, 1) + "%");
         d.onclick = function () { area(x, mode); };
         var c = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(x.lat, x.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 }); c.setMap(map); ov.push(c);

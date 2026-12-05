@@ -2,7 +2,7 @@
    선택은 주소(?r=)와 브라우저 저장소에 남아 특별관 화면끼리 이어진다. */
 (function (root) {
   var K = root.KW53, SIDO = K.sido, KEY = "gbs.region";
-  var st = { kw: "", sido: "", sgg: "" }, hosts = [], rows = [], subs = [];
+  var st = { kw: "", sido: "", sgg: "" }, hosts = [], rows = [], subs = [], opt = {};
   function enc() { return st.sgg ? "sgg." + st.sido + "." + st.sgg : st.sido ? "sido." + st.sido : st.kw ? "kw." + st.kw : ""; }
   function dec(v) {
     var o = { kw: "", sido: "", sgg: "" }; if (!v) return o; var a = v.split(".");
@@ -61,14 +61,15 @@
         var g = {}; rows.forEach(function (o) { if (o.sido === st.sido) { var k = o.sgg || ""; g[k] = (g[k] || 0) + 1; } });
         b += '<select class="rf-g"><option value="">' + SIDO[st.sido] + " 전체 시군구</option>" + Object.keys(g).filter(function (k) { return k; }).sort(function (a, c) { return g[c] - g[a] || (a < c ? -1 : 1); }).map(function (k) { return '<option value="' + k + '"' + (st.sgg === k ? " selected" : "") + ">" + k + " (" + g[k] + ")</option>"; }).join("") + "</select>";
       }
-      b += '<span class="rf-n"><b>' + label(true) + "</b> · 상장기업 " + n.toLocaleString("ko-KR") + "개" + (cap ? " · 시가총액 " + (cap >= 10000 ? (cap / 10000).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "조" : Math.round(cap).toLocaleString("ko-KR") + "억") + " 원" : "") + "</span>";
+      b += '<span class="rf-n"><b>' + label(true) + "</b> · " + (opt.unit || "상장기업") + " " + n.toLocaleString("ko-KR") + (opt.suf || "개") + (cap && !opt.unit ? " · 시가총액 " + (cap >= 10000 ? (cap / 10000).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "조" : Math.round(cap).toLocaleString("ko-KR") + "억") + " 원" : "") + "</span>";
       h.innerHTML = b;
       Array.prototype.forEach.call(h.querySelectorAll(".rf-c button"), function (x) { x.onclick = function () { set({ kw: x.getAttribute("data-k") }); }; });
       h.querySelector(".rf-s").onchange = function () { this.value ? set({ sido: this.value }) : set({ kw: st.kw }); };
       var gs = h.querySelector(".rf-g"); if (gs) gs.onchange = function () { set({ sido: st.sido, sgg: this.value }); };
     });
   }
-  function mount(host, data, onChange) {
+  function mount(host, data, onChange, o) {
+    if (o) opt = o;
     if (typeof host === "string") host = document.getElementById(host);
     if (!host) return; host.classList.add("rf"); hosts.push(host); if (data) rows = data; if (onChange) subs.push(onChange); render();
   }

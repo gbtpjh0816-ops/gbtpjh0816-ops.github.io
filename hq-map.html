@@ -28,6 +28,10 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 .dot b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:11.5px;color:#172033;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .bub{position:absolute;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;text-align:center;line-height:1.15;border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer}
 .bub small{font-size:10.5px;font-weight:700;opacity:.95}
+.bub .t{display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap;text-shadow:0 0 3px rgba(0,0,0,.5)}
+.bub .t b{font-size:12.5px;font-weight:800}
+.bub.sm .t{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;color:#172033;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.bub.sm .t b{font-size:11.5px}
 .side{display:grid;gap:12px;align-content:start}
 .info{font-size:13px;line-height:1.6}
 .info .nm{font-size:17px;font-weight:800;color:#102347}
@@ -50,7 +54,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <link rel="stylesheet" href="assets/hall.css?v=20261205t6">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205t8" data-page="hqmap" data-title="본사 위치 지도" data-desc="상장기업의 공시상 본사 주소를 실제 지도 위에 찍었습니다. 멀리서 보면 시군구별로 묶이고, 가까이 확대하면 기업 하나하나가 보입니다. 크기는 시가총액, 색은 기간 수익률이나 업종입니다."></script>
+<script src="assets/hall.js?v=20261205f3" data-page="hqmap" data-title="본사 위치 지도" data-desc="상장기업의 공시상 본사 주소를 실제 지도 위에 찍었습니다. 멀리서 보면 시군구별로 묶이고, 가까이 확대하면 기업 하나하나가 보입니다. 크기는 시가총액, 색은 기간 수익률이나 업종입니다."></script>
 <div class="hall-wrap">
 <div id="rf" style="margin:0 0 12px"></div>
 <div class="card"><div class="ctl">
@@ -76,8 +80,8 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <p class="note" id="foot"></p>
 </div>
 <script src="assets/kw53.js?v=20261205r1"></script>
-<script src="assets/regfilter.js?v=20261205r1"></script>
+<script src="assets/regfilter.js?v=20261205f2"></script>
 <script src="place/kakao-sdk.js?v=1"></script>
-<script src="assets/hq-map.js?v=20261205n1"></script>
+<script src="assets/hq-map.js?v=20261205n2"></script>
 </body>
 </html>
