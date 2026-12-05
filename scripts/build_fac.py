@@ -34,6 +34,23 @@ def norm(s):
     return FORM.sub("", s).upper()
 
 
+CORP = r"(?:\(주\)|주식회사|㈜|\(주 \)|\( 주\))"
+SFX = r"(?:제?\s*\d+\s*)?[가-힣A-Za-z0-9]{0,10}(?:공장|사업장|사업소|캠퍼스|지점|사업부|연구소|센터|본부|플랜트|단지)(?:\s*\d+)?"
+
+
+def bases(nm):
+    """등록공장 회사명에서 법인명을 꺼낸다. '삼성전자(주)제1공장', '(주)바이오시네틱스 제1공장', '삼성전자(주) 온양사업장'처럼
+    법인 표시 뒤(또는 띄어쓴 뒤)에 붙은 공장·사업장 이름은 떼어 본다."""
+    out = [norm(nm)]
+    m = re.match(r"^\s*(.+?)\s*" + CORP + r"\s*(" + SFX + r")\s*$", nm)
+    if m:
+        out.append(norm(m.group(1)))
+    m = re.match(r"^\s*" + CORP + r"\s*(\S+)\s+(" + SFX + r")\s*$", nm)
+    if m:
+        out.append(norm(m.group(1)))
+    return [x for i, x in enumerate(out) if x and x not in out[:i]]
+
+
 def road(ad):
     for t in ad.split()[2:5]:
         m = re.match(r"^([가-힣0-9]+?(?:로|길))(\d.*)?$", t)
@@ -93,7 +110,10 @@ def load():
     M_ = []
     for nm, dj, pr, ad in F:
         t = ad.split()
-        for c in names.get(norm(nm), ()):
+        cs = []
+        for b in bases(nm):
+            cs += [c for c in names.get(b, ()) if c not in cs]
+        for c in cs:
             M_.append({"code": c, "cm": common(c), "sd": t[0] if t else "", "sg": t[1] if len(t) > 1 else "", "dj": dj, "pr": pr, "ad": ad})
     for m in M_:
         m["kw"] = kw(m["sd"], m["sg"], m["ad"]) if m["sd"] in SIDO_NM else ""
