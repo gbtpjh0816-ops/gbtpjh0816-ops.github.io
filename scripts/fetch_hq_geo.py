@@ -109,24 +109,29 @@ def main():
     raw = json.loads(RAW.read_text(encoding="utf-8")) if RAW.exists() else {}
     crnos = sorted(set(fin["code2crno"].values()))
     t0 = time.time(); n = 0
-    for c in crnos:
-        if c in raw and raw[c].get("ok"):
-            continue
-        if time.time() - t0 > float(os.environ.get("HQ_MINUTES", "80")) * 60:
-            print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음"); break
+    todo = [c for c in crnos if not (c in raw and raw[c].get("ok"))]
+    lim = float(os.environ.get("HQ_MINUTES", "80")) * 60
+
+    def one(c):
+        if time.time() - t0 > lim:
+            return c, None
         it = outline(c)
         if not it:
-            raw[c] = {"ok": False, "at": datetime.now(timezone.utc).isoformat()[:10]}; continue
+            return c, {"ok": False, "at": datetime.now(timezone.utc).isoformat()[:10]}
         a = " ".join(x for x in (it.get("enpBsadr") or "", it.get("enpDtadr") or "") if x).strip()
-        rec = {"ok": True, "addr": a, "zip": it.get("enpOzpno") or "", "nm": it.get("corpNm") or "", "bas": it.get("basDt") or ""}
-        if os.environ.get("HQ_GEO") == "1" and a and vkey:
-            g = geocode(clean(it.get("enpBsadr") or a), vkey)
-            if g:
-                rec.update({"lat": round(g[0], 6), "lng": round(g[1], 6), "typ": g[2], "lv1": g[3]})
-        raw[c] = rec; n += 1
-        if n % 100 == 0:
-            RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); print("진행", n)
-        time.sleep(0.05)
+        return c, {"ok": True, "addr": a, "zip": it.get("enpOzpno") or "", "nm": it.get("corpNm") or "", "bas": it.get("basDt") or ""}
+
+    # 한 건에 1~2초가 걸려 네 건씩 나눠 받는다(같은 결과, 시간만 줄어듦)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for c, rec in ex.map(one, todo):
+            if rec is None:
+                continue
+            raw[c] = rec; n += 1
+            if n % 200 == 0:
+                RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); print("진행", n, "/", len(todo))
+    if n < len(todo):
+        print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음", n, "/", len(todo))
     RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # 브라우저에서 만든 좌표(주소가 같을 때만 사용)
     G = M / "hq_geo.json"

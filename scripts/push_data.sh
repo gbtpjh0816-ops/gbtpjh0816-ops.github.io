@@ -7,7 +7,9 @@ msg="$1"; shift
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 keep=$(mktemp -d)
-git add -A -- "$@"
+# 없는 경로가 하나 섞여도 나머지는 올라가게 한 경로씩 더한다
+addall() { for p in "$@"; do if [ -e "$p" ] || git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then git add -A -- "$p"; fi; done; }
+addall "$@"
 git diff --cached --name-only --diff-filter=ACMR -- "$@" > "$keep/list"
 git diff --cached --name-only --diff-filter=D -- "$@" > "$keep/gone"
 if [ ! -s "$keep/list" ] && [ ! -s "$keep/gone" ]; then echo "변경 없음"; exit 0; fi
@@ -17,7 +19,7 @@ for i in 1 2 3 4 5; do
   git reset -q --hard origin/main
   [ -d "$keep/files" ] && cp -r "$keep/files/." .
   while read -r f; do [ -n "$f" ] && git rm -q --ignore-unmatch -- "$f"; done < "$keep/gone"
-  git add -A -- "$@"
+  addall "$@"
   if git diff --cached --quiet; then echo "main 에 이미 같은 자료가 있음"; exit 0; fi
   git commit -q -m "$msg"
   if git push -q origin HEAD:main; then echo "올림: $(wc -l < "$keep/list")개 파일"; exit 0; fi
