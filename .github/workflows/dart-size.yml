@@ -23,11 +23,11 @@ jobs:
         if: ${{ inputs.smenp == 'yes' || github.event_name == 'schedule' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 -u scripts/fetch_smenp.py
+        run: python3 -u scripts/fetch_smenp.py && python3 scripts/build_size.py && bash scripts/push_data.sh "상장사 중소기업 여부 $(date -u +%Y-%m-%d)" data/market/smenp.json data/market/firm_size.json
       - name: 사업보고서 회사의 개요 — 중소·중견기업 해당 여부(한 회사씩 차례로)
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
-          DART_MINUTES: "85"
+          DART_MINUTES: "80"
         run: python3 -u scripts/fetch_dart_sites.py size
       - name: 규모 파일
         if: ${{ always() }}

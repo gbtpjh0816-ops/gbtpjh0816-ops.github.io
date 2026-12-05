@@ -22,17 +22,21 @@ def main():
     fin = json.loads((ROOT / "data/market/fin.json").read_text(encoding="utf-8"))
     crs = sorted({fin["code2crno"][r[0]] for r in st["rows"] if fin["code2crno"].get(r[0])})
     old = json.loads(OUT.read_text(encoding="utf-8")).get("c", {}) if OUT.exists() else {}
-    out, n = {}, 0
-    for cr in crs:
-        it = hq.outline(cr)
-        if it and it.get("smenpYn") in ("Y", "N"):
-            out[cr] = [it["smenpYn"], it.get("enpEmpeCnt") or "", it.get("basDt") or ""]
-        elif cr in old:
-            out[cr] = old[cr]
-        n += 1
-        if n % 200 == 0:
-            print("진행", n, "/", len(crs))
-        time.sleep(0.05)
+    out, n, t0 = {}, 0, time.time()
+
+    def one(cr):
+        return cr, hq.outline(cr)
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:  # 본사 주소 받기(fetch_hq_geo.py)와 같은 4개
+        for cr, it in ex.map(one, crs):
+            if it and it.get("smenpYn") in ("Y", "N"):
+                out[cr] = [it["smenpYn"], it.get("enpEmpeCnt") or "", it.get("basDt") or ""]
+            elif cr in old:
+                out[cr] = old[cr]
+            n += 1
+            if n % 200 == 0:
+                print("진행", n, "/", len(crs), round(time.time() - t0), "초")
     meta = {"built": time.strftime("%Y-%m-%d"), "n": len(out), "of": len(crs),
             "src": "금융위원회 「기업기본정보」 기업개요조회(공공데이터포털 15043184) 중소기업여부(smenpYn)",
             "cols": ["중소기업 여부(Y/N)", "종업원 수", "기준일자"]}
