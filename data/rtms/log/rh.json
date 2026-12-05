@@ -2,23 +2,23 @@
  "type": "rh",
  "name": "연립다세대 매매",
  "mode": "full",
- "run": "2026-12-05T06:30:40.544233+09:00",
+ "run": "2026-12-06T06:28:09.168445+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 8033,
- "pairs_done": 8032,
- "rows_new": 479571,
+ "calls": 9700,
+ "pairs_done": 9699,
+ "rows_new": 388314,
  "errors": [],
- "stopped": "시간 한도(320분)",
- "pairs_todo": 36013,
+ "stopped": "호출 한도(9700번)",
+ "pairs_todo": 27981,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
-  "done": 36820,
+  "done": 46519,
   "all": 64801,
   "complete": false
  },
- "finished": "2026-12-05T11:50:42.068148+09:00"
+ "finished": "2026-12-06T08:01:38.906980+09:00"
 }
