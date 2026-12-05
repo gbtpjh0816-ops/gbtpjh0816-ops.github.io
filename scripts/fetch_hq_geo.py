@@ -102,6 +102,9 @@ def main():
         for k, v in (it or {}).items():
             if any(s in k.lower() for s in ("adr", "addr", "ozp", "zip", "nm", "dt")):
                 print("  ", k, "=", str(v)[:80])
+        for cr in sorted(set(fin["code2crno"].values()))[:: 400]:
+            x = outline(cr) or {}
+            print("  PROBE 규모", cr[:6], x.get("corpNm"), repr(x.get("smenpYn")), repr(x.get("enpEmpeCnt")), x.get("basDt"))
         print("PROBE 브이월드 키", "있음" if vkey else "없음")
         g = geocode("경기도 수원시 영통구 삼성로 129", vkey) if vkey else None
         print("PROBE 좌표", g)
