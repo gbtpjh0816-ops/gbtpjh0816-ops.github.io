@@ -62,15 +62,22 @@ def main():
     base, path = latest_path()
     if not path:
         print("API 경로를 찾지 못함"); sys.exit(1)
-    url = lambda page, per: API + path + "?" + urllib.parse.urlencode({"page": page, "perPage": per, "returnType": "JSON", "serviceKey": KEY})
-    first = get(url(1, 5), tries=1)
-    if not first:
-        # 인증키를 머리글로 보내는 방식도 시험
-        u2 = API + path + "?" + urllib.parse.urlencode({"page": 1, "perPage": 5, "returnType": "JSON"})
-        first = get(u2, tries=1, hdr={"Authorization": "Infuser " + KEY})
-        print("머리글 방식", "성공" if first else "실패")
-    if not first:
-        print("API 응답 없음(활용신청이 필요한지 확인)"); sys.exit(1)
+    # 인증키 형태(인코딩·디코딩)에 따라 받는 방식이 달라 차례로 시험한다
+    dk = urllib.parse.unquote(KEY)
+    forms = [("디코딩키 인코딩", lambda q: urllib.parse.urlencode(dict(q, serviceKey=dk))),
+             ("원래 키 그대로", lambda q: urllib.parse.urlencode(q) + "&serviceKey=" + KEY),
+             ("원래 키 인코딩", lambda q: urllib.parse.urlencode(dict(q, serviceKey=KEY)))]
+    form = None
+    for nm, f in forms:
+        if get(API + path + "?" + f({"page": 1, "perPage": 1, "returnType": "JSON"}), tries=1):
+            form = f; print("인증 방식:", nm); break
+        print("인증 실패:", nm)
+    if not form:
+        j = get(API + path + "?" + urllib.parse.urlencode({"page": 1, "perPage": 1, "returnType": "JSON"}), tries=1, hdr={"Authorization": "Infuser " + dk})
+        print("머리글(디코딩키)", "성공" if j else "실패")
+        sys.exit(1)
+    url = lambda page, per: API + path + "?" + form({"page": page, "perPage": per, "returnType": "JSON"})
+    first = get(url(1, 5))
     total = first.get("totalCount", 0)
     print("기준일", base, "전체", total, "건, 항목", sorted((first.get("data") or [{}])[0].keys()))
     if mode == "probe":
