@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       smenp:
-        description: "금융위 기업개요 중소기업여부도 새로 받기(yes/no)"
+        description: "(쓰지 않음)"
         default: "no"
   schedule:
     - cron: "41 23 10 4 *"   # 매년 4월 11일 08:41(한국 시각) — 사업보고서 제출 뒤
@@ -19,11 +19,6 @@ jobs:
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
-      - name: 금융위원회 기업개요 중소기업여부
-        if: ${{ inputs.smenp == 'yes' || github.event_name == 'schedule' }}
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 -u scripts/fetch_smenp.py && python3 scripts/build_size.py && bash scripts/push_data.sh "상장사 중소기업 여부 $(date -u +%Y-%m-%d)" data/market/smenp.json data/market/firm_size.json
       - name: 사업보고서 회사의 개요 — 중소·중견기업 해당 여부(한 회사씩 차례로)
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
@@ -34,7 +29,7 @@ jobs:
         run: python3 scripts/build_size.py
       - name: 올리기
         if: ${{ always() }}
-        run: bash scripts/push_data.sh "상장사 기업 규모 $(date -u +%Y-%m-%d)" data/dart/size.json data/market/firm_size.json data/market/smenp.json
+        run: bash scripts/push_data.sh "상장사 기업 규모 $(date -u +%Y-%m-%d)" data/dart/size.json data/market/firm_size.json
       - name: 남은 회사가 있으면 이어서 실행
         if: ${{ success() }}
         env:
@@ -42,4 +37,4 @@ jobs:
         run: |
           left=$(python3 scripts/build_size.py --left)
           echo "남은 회사 $left"
-          if [ "$left" -gt 0 ]; then gh workflow run dart-size.yml --ref main -f smenp=no; fi
+          if [ "$left" -gt 0 ]; then gh workflow run dart-size.yml --ref main; fi

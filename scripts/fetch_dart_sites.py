@@ -154,7 +154,7 @@ def size_run(cc, mode):
         return
     fac = json.loads((ROOT / "data" / "market" / "fac.json").read_text(encoding="utf-8"))["f"]
     st = json.loads((ROOT / "data" / "market" / "stocks.json").read_text(encoding="utf-8"))
-    # 순서: 공장 지도에 오른 회사 중 중소기업이 아닌 회사(금융위 기업개요 기준) → 나머지 비중소 → 그 밖의 회사
+    # 순서: 공장 지도에 오른 회사 → 그 밖의 상장사
     fin = json.loads((ROOT / "data" / "market" / "fin.json").read_text(encoding="utf-8"))
     smp = ROOT / "data" / "market" / "smenp.json"
     sm = json.loads(smp.read_text(encoding="utf-8")).get("c", {}) if smp.exists() else {}

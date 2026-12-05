@@ -52,8 +52,8 @@ def main():
         return
     cnt = {k: sum(1 for v in out.values() if v == k) for k in "LMS"}
     meta = {"built": max(dates) if dates else "", "n": len(out), "of": len(codes), "cnt": cnt, "by": src,
-            "src": "금융감독원 전자공시시스템(Open DART) 사업보고서 「회사의 개요」 중소기업 등 해당 여부, 금융위원회 「기업기본정보」 기업개요 중소기업여부",
-            "method": "회사가 최근 사업보고서 「회사의 개요」에 공시한 중소기업·중견기업 해당 여부 기준(중소기업 해당 → 중소기업, 중견기업 해당 → 중견기업, 둘 다 미해당 → 대기업). 사업보고서에서 확인하지 못한 회사는 금융위원회 기업기본정보의 중소기업여부가 Y이면 중소기업으로 봄. 우선주는 보통주와 같은 규모"}
+            "src": "금융감독원 전자공시시스템(Open DART) 사업보고서 「회사의 개요」 중소기업 등 해당 여부",
+            "method": "회사가 최근 사업보고서 「회사의 개요」에 공시한 중소기업·중견기업 해당 여부 기준(중소기업 해당 → 중소기업, 중견기업 해당 → 중견기업, 둘 다 미해당 → 대기업). 우선주는 보통주와 같은 규모"}
     (ROOT / "data/market/firm_size.json").write_text(json.dumps({"meta": meta, "s": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(meta["n"], "/", meta["of"], cnt, src)
 
