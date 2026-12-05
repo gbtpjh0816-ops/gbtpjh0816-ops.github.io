@@ -127,12 +127,66 @@ def check(txt, kws):
     return hit, ctx, ex
 
 
+SZK = [("sm", "중소기업"), ("mid", "중견기업"), ("ven", "벤처기업")]
+
+
+def size_of(txt):
+    """'회사의 개요'의 기업 구분 표(중소기업·중견기업·벤처기업 해당 여부)를 읽는다."""
+    out = {}
+    for k, w in SZK:
+        m = re.search(w + r"\s*해당\s*여부\s*([^가-힣]{0,12})(미해당|해당|비해당|아니오|예|부|여)", txt)
+        if m:
+            v = m.group(2); out[k] = "Y" if v in ("해당", "예", "여") else "N"
+    return out
+
+
+def size_run(cc, mode):
+    """상장사 기업 규모(사업보고서 회사의 개요 기준). 공장 지도에 오른 회사부터 받는다."""
+    so = ROOT / "data" / "dart" / "size.json"
+    if mode == "size-probe":
+        for code in (sys.argv[2] if len(sys.argv) > 2 else "005930").split(","):
+            for r in reports(cc.get(code, ""))[:3]:
+                t = body(r["rcept_no"])
+                if t:
+                    i = t.find("해당 여부"); print(code, r["report_nm"], size_of(t), t[max(0, i - 200):i + 300]); break
+        return
+    fac = json.loads((ROOT / "data" / "market" / "fac.json").read_text(encoding="utf-8"))["f"]
+    st = json.loads((ROOT / "data" / "market" / "stocks.json").read_text(encoding="utf-8"))
+    codes = list(dict.fromkeys([f[0] for f in fac] + [r[0] for r in st["rows"]]))
+    res = json.loads(so.read_text(encoding="utf-8")) if so.exists() else {}
+    t0, n = time.time(), 0
+    for code in codes:
+        if code in res and (res[code].get("sm") or res[code].get("tries", 0) >= 2):
+            continue
+        if time.time() - t0 > float(os.environ.get("DART_MINUTES", "80")) * 60:
+            print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음"); break
+        rec = {"tries": res.get(code, {}).get("tries", 0) + 1}
+        c = cc.get(code)
+        if c:
+            for r in reports(c)[:3]:
+                t = body(r["rcept_no"])
+                if t:
+                    rec.update(size_of(t)); rec.update({"rcp": r["rcept_no"], "dt": r["rcept_dt"]})
+                    if rec.get("sm"):
+                        break
+        res[code] = rec; n += 1
+        if n % 25 == 0:
+            so.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            print("진행", n, len(res), "/", len(codes))
+        time.sleep(0.2)
+    so.parent.mkdir(parents=True, exist_ok=True)
+    so.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("저장", len(res), "/", len(codes), "규모 확인", sum(1 for v in res.values() if v.get("sm")))
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "full"
     if not KEY:
         print("DART_API_KEY 가 없습니다"); sys.exit(1)
     cc = corp_codes()
     print("고유번호", len(cc))
+    if mode.startswith("size"):
+        return size_run(cc, mode)
     cand = json.loads(CAND.read_text(encoding="utf-8"))["firms"]
     if mode == "probe":
         code = sys.argv[2] if len(sys.argv) > 2 else "005930"
