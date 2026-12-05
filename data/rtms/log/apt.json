@@ -2,23 +2,23 @@
  "type": "apt",
  "name": "아파트 매매",
  "mode": "full",
- "run": "2026-12-04T07:20:26.564118+09:00",
+ "run": "2026-12-05T06:31:37.725282+09:00",
  "first": "200509",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 5734,
- "pairs_done": 5699,
- "rows_new": 994949,
+ "calls": 6819,
+ "pairs_done": 6769,
+ "rows_new": 1522484,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 36829,
+ "pairs_todo": 31130,
  "pairs_all": 65829,
  "kept_old": [],
  "coverage": {
-  "done": 34699,
+  "done": 41468,
   "all": 65829,
   "complete": false
  },
- "finished": "2026-12-04T12:40:46.100339+09:00"
+ "finished": "2026-12-05T11:52:29.294583+09:00"
 }
