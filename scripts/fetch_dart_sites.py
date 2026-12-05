@@ -154,7 +154,13 @@ def size_run(cc, mode):
         return
     fac = json.loads((ROOT / "data" / "market" / "fac.json").read_text(encoding="utf-8"))["f"]
     st = json.loads((ROOT / "data" / "market" / "stocks.json").read_text(encoding="utf-8"))
-    codes = list(dict.fromkeys([f[0] for f in fac] + [r[0] for r in st["rows"]]))
+    # 순서: 공장 지도에 오른 회사 중 중소기업이 아닌 회사(금융위 기업개요 기준) → 나머지 비중소 → 그 밖의 회사
+    fin = json.loads((ROOT / "data" / "market" / "fin.json").read_text(encoding="utf-8"))
+    smp = ROOT / "data" / "market" / "smenp.json"
+    sm = json.loads(smp.read_text(encoding="utf-8")).get("c", {}) if smp.exists() else {}
+    isS = lambda c: (sm.get(fin["code2crno"].get(c, "")) or [""])[0] == "Y"
+    fc = list(dict.fromkeys(f[0] for f in fac)); ac = [r[0] for r in st["rows"]]
+    codes = list(dict.fromkeys([c for c in fc if not isS(c)] + [c for c in ac if not isS(c)] + fc + ac))
     res = json.loads(so.read_text(encoding="utf-8")) if so.exists() else {}
     t0, n = time.time(), 0
     for code in codes:
