@@ -99,9 +99,9 @@ function sectorList(m){var g={};R.forEach(function(o){if(m&&o.m!==m)return;var k
 var SEC=null,secSt={k:"cap",d:-1},heatSt={k:"cap",d:-1},secM="all";
 function mkName(m){return m==="0"?"코스피":m==="1"?"코스닥":"전체";}
 function sectors(){SEC=sectorList(secM==="all"?null:secM);var all=R.reduce(function(s,o){return secM==="all"||o.m===secM?s+o.cap:s;},0),mx=0;SEC.forEach(function(x){x.w=x.cap/all*100;mx=Math.max(mx,Math.abs(x.chg));});
-  mkTable("sect",[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"n",k:"n",h:"종목"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:mkName(secM)+" 내 비중",f:function(o){return fmt(o.w,1)+"%";}},
+  mkTable("sect",[{id:"nm",k:"nm",h:"업종",l:1,asc:1,f:function(o){return'<a class="sn" data-k="'+o.k+'">'+o.nm+"</a>";}},{id:"n",k:"n",h:"종목"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:mkName(secM)+" 내 비중",f:function(o){return fmt(o.w,1)+"%";}},
     {id:"chg",k:"chg",h:"등락률",l:1,cls:function(o){return cls(o.chg);},f:function(o){return sg(o.chg,2)+'%<span class="minibar" style="width:'+(Math.abs(o.chg)/(mx||1)*46)+'px;background:'+(o.chg>=0?"#e8a19c":"#9dbbe3")+'"></span>';}},
-    {id:"up",k:"up",h:"상승 비율",f:function(o){return fmt(o.up,0)+"%";}},{id:"top",k:function(o){return o.top.name;},h:"대표 종목",l:1,asc:1,f:function(o){return'<a href="stock-lookup.html?code='+o.top.code+'">'+o.top.name+"</a>";}}],SEC,secSt);}
+    {id:"up",k:"up",h:"상승 비율",f:function(o){return fmt(o.up,0)+"%";}},{id:"top",k:function(o){return o.top.name;},h:"대표 종목",l:1,asc:1,f:function(o){return'<a href="stock-lookup.html?code='+o.top.code+'">'+o.top.name+"</a>";}}],SEC,secSt,{onSort:sectors});Array.prototype.forEach.call(document.querySelectorAll("#sect a.sn"),function(a){a.onclick=function(){slInd=a.getAttribute("data-k");slInit();$("secList").scrollIntoView({behavior:"smooth"});};});}
 function heatColor(v,lim){if(v===null)return"";var a=Math.min(1,Math.abs(v)/lim),al=(0.12+0.78*a).toFixed(2);return"background:rgba("+(v>=0?"208,49,45,":"31,95,191,")+al+");color:"+(a>0.55?"#fff":"#1b2333");}
 function heat(){var LIM={rate:3,r1m:10,r3m:20,r6m:30,r1y:50,ytd:50};
   var cols=[{id:"nm",k:"nm",h:"업종",l:1,asc:1},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:mkName(secM)+" 내 비중",f:function(o){return fmt(o.w,1)+"%";}}];
@@ -116,9 +116,56 @@ function secXlsx(){var hd=["업종 코드(중분류)","업종","종목 수","시
 var REG=null,regSt={k:"cap",d:-1};
 function region(){var g={};R.forEach(function(o){var k=o.sido||"";(g[k]=g[k]||[]).push(o);});var all=R.reduce(function(s,o){return s+o.cap;},0);
   REG=Object.keys(g).filter(function(k){return SIDO[k];}).map(function(k){var l=g[k],x={k:k,nm:SIDO[k],n:l.length,k0:l.filter(function(o){return o.m==="0";}).length,cap:l.reduce(function(s,o){return s+o.cap;},0),chg:capW(l),u:l.filter(function(o){return o.rate>0;}).length,top:l.slice().sort(function(p,q){return q.cap-p.cap;}).slice(0,3)};x.w=x.cap/all*100;PER.forEach(function(p){x["p_"+p[0]]=retW(l,p[0]);});return x;});
-  mkTable("regionT",[{id:"nm",k:"nm",h:"시도",l:1,asc:1},{id:"n",k:"n",h:"상장기업"},{id:"k0",k:"k0",h:"코스피",},{id:"kq",k:function(o){return o.n-o.k0;},h:"코스닥"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:"비중",f:function(o){return fmt(o.w,1)+"%";}},
+  mkTable("regionT",[{id:"nm",k:"nm",h:"시도",l:1,asc:1,f:function(o){return'<a class="sd" data-sd="'+o.k+'">'+o.nm+"</a>";}},{id:"n",k:"n",h:"상장기업"},{id:"k0",k:"k0",h:"코스피",},{id:"kq",k:function(o){return o.n-o.k0;},h:"코스닥"},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},{id:"w",k:"w",h:"비중",f:function(o){return fmt(o.w,1)+"%";}},
     {id:"chg",k:"chg",h:"1일",cls:function(o){return cls(o.chg);},f:function(o){return sg(o.chg,2)+"%";}},{id:"p_r1m",k:"p_r1m",h:"1개월",cls:function(o){return cls(o.p_r1m);},f:function(o){return pct(o.p_r1m,1);}},{id:"p_r1y",k:"p_r1y",h:"1년",cls:function(o){return cls(o.p_r1y);},f:function(o){return pct(o.p_r1y,1);}},
-    {id:"u",k:"u",h:"상승 종목"},{id:"top",s:false,h:"시가총액 상위 기업",l:1,f:function(o){return o.top.map(function(t){return'<a href="stock-lookup.html?code='+t.code+'">'+t.name+"</a>";}).join(", ");}}],REG,regSt,{rowAttr:function(o){return o.k==="37"||o.k==="22"?' style="background:#f2f5fa;font-weight:bold"':"";}});}
+    {id:"u",k:"u",h:"상승 종목"},{id:"top",s:false,h:"시가총액 상위 기업",l:1,f:function(o){return o.top.map(function(t){return'<a href="stock-lookup.html?code='+t.code+'">'+t.name+"</a>";}).join(", ");}}],REG,regSt,{rowAttr:function(o){return o.k==="37"||o.k==="22"?' style="background:#f2f5fa;font-weight:bold"':"";},onSort:function(){region();}});bindSd();}
+function bindSd(){Array.prototype.forEach.call(document.querySelectorAll("#regionT a.sd"),function(a){a.onclick=function(){rlSido=a.getAttribute("data-sd");rlSgg="";rlInit();$("regionList").scrollIntoView({behavior:"smooth"});};});}
+/* 업종별 기업 목록(하위 분류별) */
+var slInd="26",slLv=3,slM="all";
+function codeName(c){return S.ind[c]||"";}
+function slInit(){var cnt={};R.forEach(function(o){if(o.ind2)cnt[o.ind2]=(cnt[o.ind2]||0)+1;});
+  $("slInd").innerHTML=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];}).map(function(k){return'<option value="'+k+'"'+(k===slInd?" selected":"")+">"+k+" "+(S.ind[k]||SHORT[k]||"")+" ("+cnt[k]+")</option>";}).join("");
+  $("slMap").href="map.html?group=sub&ind="+slInd;slTable();}
+function slRows(){return R.filter(function(o){return o.ind2===slInd&&(slM==="all"||o.m===slM);});}
+function slTable(){var L=slRows(),g={},capT=0;
+  L.forEach(function(o){var k=o.ind.length>=slLv?o.ind.slice(0,slLv):o.ind;(g[k]=g[k]||[]).push(o);capT+=o.cap;});
+  var keys=Object.keys(g).sort(function(a,b){return g[b].reduce(function(s,o){return s+o.cap;},0)-g[a].reduce(function(s,o){return s+o.cap;},0);});
+  $("slN").textContent=slInd+" "+(S.ind[slInd]||"")+" · "+L.length+"개 기업 · 하위 분류 "+keys.length+"개 · 시가총액 "+eok(capT)+" 원";
+  var h='<table><tr><th class="l">기업</th><th class="l">업종 코드·분류명</th><th>종가</th><th>등락률</th><th>시가총액</th><th>업종 내 비중</th><th>1개월</th><th>1년</th><th>매출액</th><th>영업이익률</th><th class="l">본사</th><th class="l">분석</th></tr>';
+  keys.forEach(function(k){var a=g[k].slice().sort(function(x,y){return y.cap-x.cap;}),c=a.reduce(function(s,o){return s+o.cap;},0);
+    h+='<tr class="grp"><td class="l" colspan="2">'+k+" "+(codeName(k)||"(분류명 없음)")+' · '+a.length+'개</td><td></td><td class="'+cls(capW(a))+'">'+sg(capW(a),2)+"%</td><td>"+eok(c)+"</td><td>"+fmt(c/capT*100,1)+'%</td><td colspan="6"></td></tr>';
+    a.forEach(function(o){h+='<tr><td class="l nm"><a href="stock-lookup.html?code='+o.code+'">'+o.name+"</a><small>"+o.code+'</small><span class="tag">'+(o.m==="0"?"코스피":"코스닥")+'</span></td><td class="l">'+o.ind+" "+indFull(o)+"</td><td>"+fmt(o.close)+'</td><td class="'+cls(o.rate)+'">'+sg(o.rate,2)+"%</td><td>"+eok(o.cap)+"</td><td>"+fmt(o.cap/capT*100,2)+'%</td><td class="'+cls(o.r1m)+'">'+pct(o.r1m,1)+'</td><td class="'+cls(o.r1y)+'">'+pct(o.r1y,1)+"</td><td>"+(o.f_sale===undefined?"-":eok(o.f_sale))+"</td><td>"+(o.f_opm===undefined||o.f_opm===null?"-":fmt(o.f_opm,1)+"%")+'</td><td class="l">'+(SIDO[o.sido]?SIDO[o.sido]+" "+o.sgg:"-")+'</td><td class="l go"><a href="tech-analysis.html?code='+o.code+'">차트</a><a href="value-analysis.html?code='+o.code+'">재무</a><a href="'+dartUrl(o.code)+'" target="_blank" rel="noopener">공시↗</a></td></tr>';});});
+  $("slT").innerHTML=h+"</table>";}
+function slXlsx(){var L=slRows().slice().sort(function(a,b){return a.ind.localeCompare(b.ind)||b.cap-a.cap;}),rows=[["업종별 상장기업 목록 — "+slInd+" "+(S.ind[slInd]||"")],[dt(S.meta.date)+" 종가 기준 · "+L.length+"개 기업 · 분류: 통계청 한국표준산업분류, 기업 업종: 금융감독원 전자공시시스템 상장기업 개황"],[],["종목코드","기업명","시장","중분류","중분류명","소분류","소분류명","세분류","세분류명","세세분류","세세분류명","종가(원)","등락률(%)","시가총액(억 원)","1개월 수익률(%)","1년 수익률(%)","매출액(억 원)","영업이익률(%)","본사 시도","본사 시군구"]];
+  L.forEach(function(o){var c=o.ind;rows.push([o.code,o.name,o.m==="0"?"코스피":"코스닥",c.slice(0,2),codeName(c.slice(0,2)),c.slice(0,3),codeName(c.slice(0,3)),c.length>=4?c.slice(0,4):"",c.length>=4?codeName(c.slice(0,4)):"",c.length>=5?c:"",c.length>=5?codeName(c):"",o.close,o.rate,o.cap,nz(o.r1m),nz(o.r1y),nz(o.f_sale),nz(o.f_opm),SIDO[o.sido]||"",o.sgg]);});
+  XLSX_LITE.download("업종별_상장기업_"+slInd+"_"+stamp()+".xlsx",[{name:"기업 목록",head:3,freeze:4,widths:[9,22,8,7,26,7,26,7,26,8,30,11,9,13,11,11,13,10,8,12],rows:rows},FIN?finSrc():srcSheet()]);}
+function secBind(){$("slInd").onchange=function(){slInd=this.value;$("slMap").href="map.html?group=sub&ind="+slInd;slTable();};
+  Array.prototype.forEach.call($("slLv").children,function(b){b.onclick=function(){slLv=+b.getAttribute("data-l");Array.prototype.forEach.call($("slLv").children,function(x){x.className=x===b?"on":"";});slTable();};});
+  Array.prototype.forEach.call($("slMkt").children,function(b){b.onclick=function(){slM=b.getAttribute("data-m");Array.prototype.forEach.call($("slMkt").children,function(x){x.className=x===b?"on":"";});slTable();};});
+  xlBtn("slX",slXlsx);slInit();}
+/* 본사 소재지별 기업 목록 */
+var rlSido="37",rlSgg="",rlM="all",rlSt={k:"cap",d:-1},RL=[];
+function rlInit(){var cnt={};R.forEach(function(o){if(SIDO[o.sido])cnt[o.sido]=(cnt[o.sido]||0)+1;});
+  $("rlSido").innerHTML=Object.keys(SIDO).filter(function(k){return cnt[k];}).sort(function(a,b){return cnt[b]-cnt[a];}).map(function(k){return'<button data-s="'+k+'"'+(k===rlSido?' class="on"':"")+">"+SIDO[k]+" "+cnt[k]+"</button>";}).join("");
+  Array.prototype.forEach.call($("rlSido").children,function(b){b.onclick=function(){rlSido=b.getAttribute("data-s");rlSgg="";rlInit();};});
+  var sg2={};R.forEach(function(o){if(o.sido===rlSido)sg2[o.sgg||"(미상)"]=(sg2[o.sgg||"(미상)"]||0)+1;});
+  $("rlSgg").innerHTML='<option value="">'+SIDO[rlSido]+" 전체 시군구</option>"+Object.keys(sg2).sort(function(a,b){return sg2[b]-sg2[a];}).map(function(k){return'<option value="'+k+'"'+(k===rlSgg?" selected":"")+">"+k+" ("+sg2[k]+")</option>";}).join("");
+  rlTable();}
+function rlRows(){var q=$("rlQ").value.trim();return R.filter(function(o){return o.sido===rlSido&&(!rlSgg||(o.sgg||"(미상)")===rlSgg)&&(rlM==="all"||o.m===rlM)&&(!q||o.name.indexOf(q)>=0||(SHORT[o.ind2]||"").indexOf(q)>=0||(S.ind[o.ind]||"").indexOf(q)>=0);});}
+function indFull(o){var c=o.ind;return S.ind[c]||S.ind[c.slice(0,4)]||S.ind[c.slice(0,3)]||S.ind[c.slice(0,2)]||"-";}
+function rlTable(){var L=rlRows(),capT=L.reduce(function(s,o){return s+o.cap;},0);
+  $("rlN").textContent=SIDO[rlSido]+(rlSgg?" "+rlSgg:"")+" · "+fmt(L.length)+"개 기업 · 시가총액 합계 "+eok(capT)+" 원";
+  RL=mkTable("rlT",[{id:"rk",s:false,h:"순위",f:function(o,i){return i+1;}},{id:"name",k:"name",h:"기업",l:1,asc:1,cls:function(){return"nm";},f:function(o){return'<a href="stock-lookup.html?code='+o.code+'">'+o.name+"</a><small>"+o.code+'</small><span class="tag">'+(o.m==="0"?"코스피":"코스닥")+"</span>";}},
+    {id:"sgg",k:"sgg",h:"시군구",l:1,asc:1,f:function(o){return o.sgg||"-";}},{id:"ind",k:function(o){return indFull(o);},h:"업종(세분류)",l:1,asc:1,f:function(o){return'<span title="'+o.ind+'">'+indFull(o)+"</span>";}},
+    {id:"close",k:"close",h:"종가",f:function(o){return fmt(o.close);}},{id:"rate",k:"rate",h:"등락률",cls:function(o){return cls(o.rate);},f:function(o){return sg(o.rate,2)+"%";}},{id:"cap",k:"cap",h:"시가총액",f:function(o){return eok(o.cap);}},
+    {id:"r1y",k:"r1y",h:"1년",cls:function(o){return cls(o.r1y);},f:function(o){return pct(o.r1y,1);}},{id:"f_sale",k:"f_sale",h:"매출액",f:function(o){return o.f_sale===undefined?"-":eok(o.f_sale);}},{id:"f_opm",k:"f_opm",h:"영업이익률",f:function(o){return o.f_opm===undefined||o.f_opm===null?"-":fmt(o.f_opm,1)+"%";}},
+    {id:"go",s:false,h:"분석",l:1,cls:function(){return"go";},f:function(o){return'<a href="tech-analysis.html?code='+o.code+'">차트</a><a href="value-analysis.html?code='+o.code+'">재무</a><a href="'+dartUrl(o.code)+'" target="_blank" rel="noopener">공시↗</a>';}}],L,rlSt,{onSort:rlTable});}
+function rlXlsx(){var L=RL.length?RL:rlRows(),rows=[["본사 소재지별 상장기업 목록 — "+SIDO[rlSido]+(rlSgg?" "+rlSgg:"")],[dt(S.meta.date)+" 종가 기준 · "+L.length+"개 기업 · 본사 소재지: 금융감독원 전자공시시스템 상장기업 개황"],[],["종목코드","기업명","시장","본사 시도","본사 시군구","업종 코드","업종","종가(원)","등락률(%)","시가총액(억 원)","1년 수익률(%)","매출액(억 원, 최근 사업연도)","영업이익률(%)"]];
+  L.forEach(function(o){rows.push([o.code,o.name,o.m==="0"?"코스피":"코스닥",SIDO[o.sido],o.sgg,o.ind,indFull(o),o.close,o.rate,o.cap,nz(o.r1y),nz(o.f_sale),nz(o.f_opm)]);});
+  XLSX_LITE.download("본사소재지_상장기업_"+SIDO[rlSido]+(rlSgg?"_"+rlSgg:"")+"_"+stamp()+".xlsx",[{name:"기업 목록",head:3,freeze:4,widths:[9,22,8,8,12,9,34,11,9,13,11,16,11],rows:rows},FIN?finSrc():srcSheet()]);}
+function rlBind(){$("rlSgg").onchange=function(){rlSgg=this.value;rlTable();};$("rlQ").oninput=rlTable;
+  Array.prototype.forEach.call($("rlMkt").children,function(b){b.onclick=function(){rlM=b.getAttribute("data-m");Array.prototype.forEach.call($("rlMkt").children,function(x){x.className=x===b?"on":"";});rlTable();};});
+  xlBtn("rlX",rlXlsx);rlInit();}
 function regXlsx(){var rows=[["본사 소재지별 상장기업(이 사이트 계산)"],[dt(S.meta.date)+" 종가 기준"],[],["시도","상장기업 수","유가증권시장","코스닥시장","시가총액(억 원)","비중(%)"].concat(PER.map(function(p){return p[1]+" 수익률(%)";})).concat(["상승 종목 수","시가총액 상위 기업"])];
   REG.slice().sort(function(a,b){return b.cap-a.cap;}).forEach(function(x){rows.push([x.nm,x.n,x.k0,x.n-x.k0,Math.round(x.cap),x.w].concat(PER.map(function(p){var v=x["p_"+p[0]];return v===null?"":v;})).concat([x.u,x.top.map(function(t){return t.name;}).join(", ")]));});
   XLSX_LITE.download("본사지역별_상장기업_"+stamp()+".xlsx",[{name:"본사 지역별",head:3,freeze:4,widths:[8,10,10,10,14,9,9,9,9,9,9,9,10,40],rows:rows},srcSheet()]);}
@@ -222,7 +269,7 @@ function tools(){
   if(window.hallZoom)hallZoom($("heatH"),$("heat"),"업종별 기간 수익률",null);
   ["sectH","heatH"].forEach(function(h){var d=document.createElement("span");d.className="mk secm";d.innerHTML='<button data-sm="all" class="on">전체</button><button data-sm="0">코스피</button><button data-sm="1">코스닥</button>';$(h).appendChild(d);});
   Array.prototype.forEach.call(document.querySelectorAll("[data-sm]"),function(b){b.onclick=function(){secM=b.getAttribute("data-sm");Array.prototype.forEach.call(document.querySelectorAll("[data-sm]"),function(x){x.className=x.getAttribute("data-sm")===secM?"on":"";});sectors();heat();};});
-  xlBtn("sectH",secXlsx);xlBtn("heatH",secXlsx);xMenu();xlBtn("regionH",regXlsx);
+  xlBtn("sectH",secXlsx);xlBtn("heatH",secXlsx);xMenu();rlBind();secBind();xlBtn("regionH",regXlsx);
   if(location.hash==="#rank"||location.hash==="#region")setTimeout(function(){var e=document.querySelector(location.hash);if(e)e.scrollIntoView();},300);
 }
 })();

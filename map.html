@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시가총액 지도 · 경제·금융 특별관 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+*{box-sizing:border-box}
+.ctl{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctl label{font-size:12px;color:#5d6778;font-weight:700;margin-right:4px}
+.ctl .g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:2px;background:#eef1f6;border-radius:9px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 10px;font:inherit;font-size:13px;border-radius:7px;cursor:pointer;color:#374151}
+.seg button.on{background:#102347;color:#fff;font-weight:700}
+.seg button.fin{color:#1d4f91}.seg button.fin.on{background:#1d4f91;color:#fff}
+select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:13px;background:#fff}
+.crumb{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;flex-wrap:wrap}
+.crumb a{color:#1b3561;font-weight:700;cursor:pointer;text-decoration:underline}
+.crumb b{color:#102347}
+.crumb .sum{margin-left:auto;font-size:13px;color:#5d6778}
+#tm{position:relative;width:100%;background:#20242b;border-radius:10px;overflow:hidden;user-select:none}
+#tm .t{position:absolute;overflow:hidden;color:#fff;line-height:1.2;padding:3px 4px;border:1px solid #1a1d22;cursor:pointer}
+#tm .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tm .t:hover{outline:2px solid #fff;z-index:3}
+#tm .h{position:absolute;background:#15181d;color:#d7dde8;font-size:12px;font-weight:700;padding:1px 5px;white-space:nowrap;overflow:hidden;cursor:pointer;z-index:2}
+#tm .h:hover{background:#2c3442;color:#fff}
+#tm .gb{position:absolute;border:2px solid #0f1115;pointer-events:none;z-index:1}
+.tip{position:fixed;background:rgba(16,35,71,.95);color:#fff;border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.6;pointer-events:none;z-index:50;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
+.leg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#5d6778;flex-wrap:wrap}
+.leg .bar{display:flex;height:12px;border-radius:3px;overflow:hidden}.leg .bar i{display:block;width:30px}
+.gl{margin-top:12px;background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:12px 14px}
+.gl h2{font-size:15px;color:#102347;margin:0 0 8px}
+.gl table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.gl th{background:#f2f5fa;padding:6px 8px;text-align:right;border-top:2px solid #1b3561;white-space:nowrap}
+.gl td{padding:6px 8px;text-align:right;border-bottom:1px solid #eef1f6;white-space:nowrap}
+.gl .l{text-align:left}.gl a{color:#102347;font-weight:700;cursor:pointer;text-decoration:underline}
+.up{color:#d0312d}.dn{color:#1f5fbf}
+.scroll{overflow-x:auto}
+.note{font-size:12.5px;color:#5d6778;margin-top:8px;line-height:1.7}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261205s8">
+</head>
+<body>
+<script src="assets/hall.js?v=20261205s8" data-page="map" data-title="시가총액 지도" data-desc="상장 종목 전체를 면적과 색으로 한눈에 봅니다. 업종·세부 업종·본사 지역·시군구로 묶고, 색은 기간 수익률이나 재무 지표로, 크기는 시가총액이나 거래대금으로 바꿀 수 있습니다. 묶음 이름을 누르면 그 안으로 들어갑니다."></script>
+<div class="hall-wrap">
+<div class="ctl">
+<div class="g"><label>시장</label><span class="seg" id="cM"><button data-v="all" class="on">전체</button><button data-v="0">코스피</button><button data-v="1">코스닥</button></span></div>
+<div class="g"><label>묶기</label><span class="seg" id="cG"><button data-v="ind" class="on">업종</button><button data-v="sub">세부 업종</button><button data-v="sido">본사 시도</button><button data-v="sgg">본사 시군구</button><button data-v="mkt">시장</button><button data-v="none">묶지 않음</button></span></div>
+<div class="g"><label>색</label><span class="seg" id="cC"><button data-v="rate" class="on">1일</button><button data-v="r1w">1주</button><button data-v="r1m">1개월</button><button data-v="r3m">3개월</button><button data-v="r1y">1년</button><button data-v="ytd">올해</button><button data-v="hiGap">52주 최고 대비</button><button data-v="f_opm" class="fin">영업이익률</button><button data-v="f_roe" class="fin">ROE</button><button data-v="f_per" class="fin">PER</button><button data-v="f_dy" class="fin">배당수익률</button></span></div>
+<div class="g"><label>크기</label><span class="seg" id="cS"><button data-v="cap" class="on">시가총액</button><button data-v="amt">거래대금</button><button data-v="f_sale" class="fin">매출액</button></span></div>
+<div class="g"><label>종목 수</label><span class="seg" id="cN"><button data-v="150">상위 150</button><button data-v="400" class="on">상위 400</button><button data-v="1000">상위 1,000</button><button data-v="99999">전체</button></span></div>
+</div>
+<div class="crumb" id="crumb"></div>
+<div id="tm"></div>
+<div class="leg" id="leg"></div>
+<div class="gl"><h2 id="glH">묶음별 요약</h2><div class="scroll" id="gl"></div></div>
+<p class="note">면적은 고른 크기 기준(시가총액 등), 색은 고른 지표입니다. 수익률 색은 빨강이 오름, 파랑이 내림이며, 재무 지표 색은 전체 상장기업의 가운데 값보다 높으면 빨강, 낮으면 파랑입니다(PER은 낮을수록 파랑). 시세는 금융위원회 「주식시세정보」(원자료 한국거래소)의 거래일 종가, 업종·본사 소재지는 금융감독원 전자공시시스템 상장기업 개황, 재무는 금융위원회 「기업 재무정보」입니다. 본 자료는 정보 제공용이며 투자 권유가 아닙니다.</p>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script src="assets/fa-core.js?v=20261205s8"></script>
+<script src="assets/map-page.js?v=20261205s8"></script>
+</body>
+</html>

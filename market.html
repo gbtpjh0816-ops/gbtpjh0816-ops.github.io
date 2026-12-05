@@ -77,12 +77,17 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 .xmenu p{margin:4px 8px 8px;font-size:12px;color:#5d6778}
 .xmenu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 10px;border-radius:8px;cursor:pointer;font:inherit}
 .xmenu button:hover{background:#eef5f0}.xmenu b{display:block;font-size:13.5px;color:#1d6f42}.xmenu span{font-size:12px;color:#5d6778}
+.sel2{padding:6px 10px;border:1px solid #b8bec8;border-radius:8px;font:inherit;font-size:13.5px;background:#fff}
+#rlSido{flex-wrap:wrap}#rlSido button{padding:5px 10px}
+#regionT td.l a.sd{font-weight:700;color:#102347;cursor:pointer;text-decoration:underline}
+#slT tr.grp td{background:#eaf0f8;font-weight:800;color:#102347;border-top:2px solid #b9c7de}
+#sect td.l a.sn{font-weight:700;color:#102347;cursor:pointer;text-decoration:underline}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205s5">
+<link rel="stylesheet" href="assets/hall.css?v=20261205s8">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205s5" data-page="market" data-title="오늘의 시황" data-desc="유가증권시장·코스닥시장 상장 종목 전체를 한 화면에서 봅니다. 지수와 시장 폭, 시가총액 지도, 업종·지역별 등락, 10가지 종목 순위를 거래일 종가로 정리합니다."></script>
+<script src="assets/hall.js?v=20261205s8" data-page="market" data-title="오늘의 시황" data-desc="유가증권시장·코스닥시장 상장 종목 전체를 한 화면에서 봅니다. 지수와 시장 폭, 시가총액 지도, 업종·지역별 등락, 10가지 종목 순위를 거래일 종가로 정리합니다."></script>
 
 <div class="wrap hall-wrap">
 <div class="idx" id="idx"></div>
@@ -95,7 +100,7 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 <p class="src">참고: 다우 이론의 정리 — W. P. Hamilton, 『The Stock Market Barometer』(1922), R. Rhea, 『The Dow Theory』(1932). 코스피 산출 방식 — 한국거래소 지수 산출 기준(시가총액 가중).</p></div></details></div>
 
 <div class="two">
-<div class="card"><h2 id="mapH">시가총액 지도<small id="mapNote">업종별로 묶은 상위 종목 · 면적은 시가총액, 색은 등락률</small></h2>
+<div class="card"><h2 id="mapH">시가총액 지도<a href="map.html" style="font-size:13px;font-weight:700;color:#1b3561">전용 화면에서 다양하게 보기 →</a><small id="mapNote">업종별로 묶은 상위 종목 · 면적은 시가총액, 색은 등락률</small></h2>
 <div id="mapWrap"><div class="mk" style="margin:-4px 0 8px"><button data-mm="0" class="on">코스피</button><button data-mm="1">코스닥</button><button data-mm="all">전체</button></div>
 <div id="map"></div>
 <div class="legend">-3% 이하<span style="background:#1e4f96"></span><span style="background:#3f6fae"></span><span style="background:#6b7c93"></span><span style="background:#4a4f57"></span><span style="background:#93676a"></span><span style="background:#b84a44"></span><span style="background:#c92a24"></span>+3% 이상</div></div>
@@ -110,6 +115,11 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 <div class="card" style="margin-top:12px"><h2 id="heatH">업종별 기간 수익률<small>시가총액 가중 · 색이 진할수록 크게 오르거나 내림 · 머리글을 누르면 정렬</small></h2><div class="scroll" id="heat"></div>
 <p class="desc" style="margin-top:6px">기간 수익률은 종목별 기간 수익률을 현재 상장주식수 기준 시가총액으로 가중해 합친 값입니다(기간 중 주식 수 변화는 반영하지 않음). 기간 시작 전 상장하지 않은 종목은 그 기간 계산에서 뺍니다.</p></div>
 
+<div class="card" style="margin-top:12px" id="secList"><h2 id="slH">업종별 상장기업 목록<small id="slN">업종 이름을 누르면 그 업종 기업이 하위 분류별로 정리됩니다</small></h2>
+<div class="bar"><select id="slInd" class="sel2"></select><span class="seg2" id="slLv"><button data-l="3" class="on">소분류별</button><button data-l="4">세분류별</button><button data-l="5">세세분류별</button></span><span class="seg2" id="slMkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><a class="xl" href="map.html" id="slMap" style="text-decoration:none">시가총액 지도로 보기</a><span id="slX"></span></div>
+<div class="scroll" id="slT" style="max-height:720px;overflow:auto"></div>
+<p class="desc" style="margin-top:6px">업종 분류는 통계청 한국표준산업분류(중분류 2자리 → 소분류 3자리 → 세분류 4자리 → 세세분류 5자리)이며, 기업별 업종 코드는 금융감독원 전자공시시스템 상장기업 개황을 따릅니다.</p></div>
+
 <div class="card" style="margin-top:12px" id="rank">
 <h2>전 종목 순위<small id="rankN"></small></h2>
 <div class="tabs" id="tabs"></div>
@@ -119,7 +129,12 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 <button class="more" id="more">50개 더 보기</button>
 </div>
 
-<div class="card" style="margin-top:12px" id="region"><h2 id="regionH">본사 소재지별 상장기업<small>시도별 시가총액·등락, 대구·경북 강조</small></h2><div class="scroll" id="regionT"></div></div>
+<div class="card" style="margin-top:12px" id="region"><h2 id="regionH">본사 소재지별 상장기업<small>시도 이름을 누르면 아래에 기업 목록이 나옵니다</small></h2><div class="scroll" id="regionT"></div></div>
+<div class="card" style="margin-top:12px" id="regionList"><h2 id="rlH">본사 소재지별 상장기업 목록<small id="rlN"></small></h2>
+<div class="bar"><span class="seg2" id="rlSido"></span></div>
+<div class="bar"><select id="rlSgg" class="sel2"></select><span class="seg2" id="rlMkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><input id="rlQ" placeholder="기업명·업종으로 거르기"><span id="rlX"></span></div>
+<div class="scroll" id="rlT" style="max-height:640px;overflow:auto"></div>
+<p class="desc" style="margin-top:6px">본사 소재지는 금융감독원 전자공시시스템 상장기업 개황의 주소 기준이며(우선주는 보통주의 개황), 공장·사업장 위치와 다를 수 있습니다.</p></div>
 
 <div class="card foot" style="margin-top:12px">
 <b>자료와 계산</b><br>
@@ -132,6 +147,6 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 
 <script src="assets/xlsx-lite.js?v=20261205s5"></script>
 <script src="assets/fa-core.js?v=20261205s6"></script>
-<script src="assets/market-page.js?v=20261205s6"></script>
+<script src="assets/market-page.js?v=20261205s8"></script>
 </body>
 </html>
