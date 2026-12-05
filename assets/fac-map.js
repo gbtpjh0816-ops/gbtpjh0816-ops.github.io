@@ -126,7 +126,7 @@
     $("rIn").onclick = function (e) { e.preventDefault(); var sd = x.l[0].sido; if (mode === "sido") RegionFilter.set({ sido: sd }); else RegionFilter.set({ sido: sd, sgg: x.l[0].sgg }); };
   }
   function legend() {
-    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>';
+    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#8a5a00">기업 규모는 사업보고서를 차례로 확인하는 중입니다(' + fmt(m) + " / " + fmt(n) + "개사)</span>" : ""; })();
   }
 
   /* 지역별 표: 지금 범위의 다음 단계(전국→권역, 권역→시도, 시도→시군구) 또는 시군구 */
@@ -194,7 +194,7 @@
   function foot() {
     var zn = ZM.meta && ZM.meta.n ? ZM.meta.n : 0;
     $("foot").innerHTML = "공장: 한국산업단지공단 「전국등록공장현황」(" + (FM.base || "").replace(/-/g, ".") + " 기준) 공장주소·산업단지·생산품. 상장사 법인명과 등록공장 회사명이 같은 공장 가운데 그 회사 사업보고서(회사의 개요·사업의 내용)에 공장 소재 시군구가 나오거나 공장 도로명이 나오는 공장, 본사와 같은 시군구에 있는 공장, 대구·경북에서 생산품과 회사 사업 내용을 하나씩 대조해 채택한 공장만 넣었습니다(같은 이름의 다른 회사, 생산품이 '임대'뿐인 공장 제외). " +
-      "기업 규모: " + ((ZM.meta && ZM.meta.method) || "금융감독원 전자공시 사업보고서 「회사의 개요」의 중소기업·중견기업 해당 여부") + (zn ? "" : " — 자료를 받는 중이라 지금은 모두 '규모 미확인'으로 보입니다") + ". 좌표: 카카오 지도 주소 검색. 지도: 카카오맵. 자회사·협력사 명의 공장과 연구소·지사는 포함하지 않습니다. 투자 권유가 아닌 학습·연구용 정보입니다.";
+      "기업 규모: " + ((ZM.meta && ZM.meta.method) || "금융감독원 전자공시 사업보고서 「회사의 개요」의 중소기업·중견기업 해당 여부") +  + ". 좌표: 카카오 지도 주소 검색. 지도: 카카오맵. 자회사·협력사 명의 공장과 연구소·지사는 포함하지 않습니다. 투자 권유가 아닌 학습·연구용 정보입니다.";
   }
   var rz = 0; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (map) map.relayout(); }, 150); });
 })();
