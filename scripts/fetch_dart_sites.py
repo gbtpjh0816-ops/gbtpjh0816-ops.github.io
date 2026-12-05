@@ -56,15 +56,18 @@ def corp_codes():
     return m
 
 
-def latest(cc):
+def reports(cc):
+    """최근 사업보고서 후보(최신 순). 정정 보고서가 첨부만 고친 경우를 대비해 여러 건을 돌려준다."""
     j = get("list.json", {"corp_code": cc, "bgn_de": "20240101", "end_de": time.strftime("%Y%m%d"), "pblntf_detail_ty": "A001",
-                          "last_reprt_at": "Y", "page_count": 10})
+                          "last_reprt_at": "N", "page_count": 20})
     if not j or j.get("status") != "000":
-        return None
-    for r in j.get("list", []):
-        if "사업보고서" in r.get("report_nm", ""):
-            return r
-    return None
+        return []
+    return [r for r in j.get("list", []) if "사업보고서" in r.get("report_nm", "")]
+
+
+def latest(cc):
+    r = reports(cc)
+    return r[0] if r else None
 
 
 def body(rcp):
@@ -73,32 +76,48 @@ def body(rcp):
     if not b or b[:2] != b"PK":
         return ""
     z = zipfile.ZipFile(io.BytesIO(b))
-    names = sorted(z.namelist(), key=lambda n: (len(n), n))
-    x = z.read(names[0]).decode("utf-8", "replace")
+    x = ""
+    for n in sorted(z.namelist(), key=lambda n: (len(n), n)):
+        y = z.read(n).decode("utf-8", "replace")
+        if re.search(r"사업의\s*내용", y) and re.search(r"회사의\s*개요", y):
+            x = y; break
+    if not x:
+        return ""
     heads = [(m.start(), re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()) for m in re.finditer(r"<TITLE[^>]*ATOC=\"Y\"[^>]*>(.*?)</TITLE>", x, re.S)]
     parts = []
     for k, (pos, t) in enumerate(heads):
-        if re.match(r"^(I|II)\.\s*(회사의 개요|사업의 내용)", t):
+        if re.match(r"^(I|II)\.\s*(회사의\s*개요|사업의\s*내용)", t):
             end = len(x)
             for p2, t2 in heads[k + 1:]:
                 if re.match(r"^[IVX]+\.\s", t2):
                     end = p2; break
             parts.append(x[pos:end])
     if not parts:
-        parts = [x[:400000]]
+        i = x.find("사업의 내용"); parts = [x[max(0, i - 60000):i + 400000]] if i >= 0 else []
     t = re.sub(r"<[^>]+>", " ", " ".join(parts))
     t = re.sub(r"&nbsp;|&#160;", " ", t)
     return re.sub(r"\s+", " ", t)
 
 
+FACW = re.compile(r"공장|사업장|생산|제조|설비|소재지|본점|본사|공단|산업단지|단지|연구소|물류|플랜트|라인|캠퍼스|부지|지점|센터")
+
+
 def check(txt, kws):
-    hit, ex = {}, {}
+    """지명이 나온 횟수(hit)와, 그 가운데 앞뒤 40자 안에 공장·사업장 같은 말이 함께 나온 횟수(ctx)."""
+    hit, ctx, ex = {}, {}, {}
     for k in kws:
-        n = txt.count(k)
-        hit[k] = n
-        if n:
+        n = c = 0
+        for m in re.finditer(re.escape(k), txt):
+            n += 1
+            w = txt[max(0, m.start() - 40):m.end() + 40]
+            if FACW.search(w):
+                c += 1
+                if k not in ex:
+                    ex[k] = txt[max(0, m.start() - 40):m.end() + 60]
+        hit[k] = n; ctx[k] = c
+        if n and k not in ex:
             i = txt.find(k); ex[k] = txt[max(0, i - 40):i + 60]
-    return hit, ex
+    return hit, ctx, ex
 
 
 def main():
@@ -110,28 +129,31 @@ def main():
     cand = json.loads(CAND.read_text(encoding="utf-8"))["firms"]
     if mode == "probe":
         code = sys.argv[2] if len(sys.argv) > 2 else "005930"
-        kws = next((f[2] for f in cand if f[0] == code), ["구미"]) + ["제주"]
-        r = latest(cc.get(code, ""))
-        print("보고서", r and (r["rcept_no"], r["report_nm"], r["rcept_dt"]))
-        if r:
-            t = body(r["rcept_no"]); print("본문 길이", len(t)); print(check(t, kws))
+        f = next((f for f in cand if f[0] == code), [code, "", ["구미"], []])
+        kws = f[2] + (f[3] if len(f) > 3 else []) + ["제주"]
+        for r in reports(cc.get(code, ""))[:3]:
+            t = body(r["rcept_no"]); print("보고서", r["rcept_no"], r["report_nm"], "본문 길이", len(t))
+            if t:
+                print(check(t, kws)); break
         return
     res = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     t0, n = time.time(), 0
-    for code, name, kws in cand:
+    for f in cand:
+        code, name, kws = f[0], f[1], f[2] + (f[3] if len(f) > 3 else [])
         old = res.get(code)
-        if old and set(kws) <= set(old.get("hit", {})) and old.get("rcp"):
+        if old and set(kws) <= set(old.get("ctx", {})) and old.get("len"):
             continue
         if time.time() - t0 > float(os.environ.get("DART_MINUTES", "80")) * 60:
             print("시간 제한으로 멈춤 — 다음 실행에서 이어 받음"); break
         c = cc.get(code)
         rec = {"cc": c or "", "rcp": "", "hit": {}}
         if c:
-            r = latest(c)
-            if r:
+            for r in reports(c)[:3]:
                 t = body(r["rcept_no"])
                 rec.update({"rcp": r["rcept_no"], "nm": r["report_nm"], "dt": r["rcept_dt"], "len": len(t)})
-                rec["hit"], rec["ex"] = check(t, kws)
+                if t:
+                    rec["hit"], rec["ctx"], rec["ex"] = check(t, kws)
+                    break
         res[code] = rec; n += 1
         if n % 25 == 0:
             OUT.parent.mkdir(parents=True, exist_ok=True)
