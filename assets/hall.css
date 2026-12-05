@@ -62,3 +62,14 @@ body.hz-open{overflow:hidden}
 .rf .rf-n{font-size:13px;color:#4b5565;margin-left:auto}.rf .rf-n b{color:#102347}
 .rf-lab{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:#fff;background:#1b3561;border-radius:6px;padding:2px 8px;vertical-align:middle}
 @media(max-width:760px){.rf{position:static}.rf .rf-n{margin-left:0;width:100%}}
+
+.hall-notice-more{flex-shrink:0;margin-left:auto;align-self:center;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:7px;padding:3px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.hall-notice-more:hover{background:rgba(255,255,255,.15)}
+.hn-ov{position:fixed;inset:0;z-index:2000;background:rgba(8,18,38,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+.hn-box{background:#fff;border-radius:16px;max-width:540px;width:100%;padding:26px 26px 22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);border-top:6px solid #102347}
+.hn-k{margin:0;font-size:12.5px;font-weight:700;color:#5d6778;letter-spacing:.02em}
+.hn-box h2{margin:6px 0 14px;font-family:"Noto Serif KR","IBM Plex Sans KR",serif;font-size:24px;line-height:1.35;color:#102347}
+.hn-box ul{margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.7;color:#273247}
+.hn-box li{margin:3px 0}
+.hn-ok{display:block;width:100%;border:0;background:#102347;color:#fff;border-radius:10px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+@media(max-width:640px){.hn-box h2{font-size:20px}.hall-notice-more{margin-left:0;align-self:flex-start}}

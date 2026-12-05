@@ -12,9 +12,28 @@
     '<header class="hall-top"><div class="hall-in">' +
     '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span></div>' +
     "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
-    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span>이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span></p>' +
+    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span>이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
   document.body.classList.add("hall");
+  /* 처음 열 때(브라우저 세션마다 한 번) 이용 안내창 */
+  function notice(force) {
+    var seen = false; try { seen = sessionStorage.getItem("gbs.notice") === "1"; } catch (e) {}
+    if (seen && !force) return;
+    var ov = document.createElement("div"); ov.className = "hn-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "hn-t");
+    ov.innerHTML = '<div class="hn-box"><p class="hn-k">증시·상장기업 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아니며<br>개인 학습·연구용입니다</h2>' +
+      '<ul><li>이 특별관의 수치·그래프·해설은 금융위원회·한국은행·금융감독원 등의 공공데이터로 계산한 정보입니다.</li>' +
+      '<li>특정 종목이나 상품의 매수·매도·보유를 권하지 않으며, 대가들의 기준과 견주어 보여 줄 뿐 종합 판정을 하지 않습니다.</li>' +
+      '<li>투자 판단과 그 결과에 대한 책임은 투자자 본인에게 있습니다.</li>' +
+      '<li>자료는 거래일 종가로 하루 한 번 갱신되며 실시간 시세가 아닙니다. 중요한 결정 전에는 원자료와 공시(DART)를 확인하십시오.</li></ul>' +
+      '<button type="button" class="hn-ok">확인했습니다</button></div>';
+    document.body.appendChild(ov); document.body.classList.add("hz-open");
+    var ok = ov.querySelector(".hn-ok"); ok.focus();
+    function close() { ov.remove(); document.body.classList.remove("hz-open"); try { sessionStorage.setItem("gbs.notice", "1"); } catch (e) {} document.removeEventListener("keydown", key); }
+    function key(e) { if (e.key === "Escape" || e.key === "Enter") close(); }
+    ok.onclick = close; document.addEventListener("keydown", key);
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
   window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; };
 
   /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */
