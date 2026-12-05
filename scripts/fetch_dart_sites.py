@@ -75,6 +75,10 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "probe"
     if mode == "probe":
         name = sys.argv[2] if len(sys.argv) > 2 else "삼성전자"
+        q = {"currentPage": 1, "maxResults": 15, "maxLinks": 10, "sort": "date", "series": "desc", "textCrpCik": "", "textCrpNm": name,
+             "startDate": "20240101", "endDate": time.strftime("%Y%m%d"), "publicType": "A001", "finalReport": "recent"}
+        h = req(BASE + "/dsab007/detailSearch.do", q)
+        print("검색 응답 길이", len(h)); i = h.find("rcpNo"); print("rcpNo 주변:", re.sub(r"\s+", " ", h[max(0, i - 400):i + 600]) if i >= 0 else re.sub(r"\s+", " ", h[:1500]))
         rcp, rn, corp = latest_report(name)
         print("보고서", rcp, rn, corp)
         if rcp:
