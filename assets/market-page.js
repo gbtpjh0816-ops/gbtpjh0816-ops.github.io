@@ -69,6 +69,7 @@ function summary(){
   if(gb.length){var gu=gb.filter(function(o){return o.rate>0;}).length;L.push("본사가 대구·경북인 상장기업 "+gb.length+"개는 시가총액 가중 "+sg(capW(gb),2)+"%로, 이 가운데 "+gu+"개가 올랐음.");}
   $("sum").innerHTML="<ul>"+L.map(function(t){return"<li>"+t+"</li>";}).join("")+"</ul>";
 }/* ───── 공통: 정렬 가능한 표 ───── */
+function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
 function val(o,c){return typeof c.k==="function"?c.k(o):o[c.k];}
 function mkTable(id,cols,rows,st,opt){
   opt=opt||{};var L=rows.slice();
@@ -138,12 +139,12 @@ function rankCols(){return[{id:"rk",s:false,h:"순위",f:function(o,i){return i+
   {id:"r1m",k:"r1m",h:"1개월",cls:function(o){return cls(o.r1m);},f:function(o){return pct(o.r1m,1);}},{id:"r3m",k:"r3m",h:"3개월",cls:function(o){return cls(o.r3m);},f:function(o){return pct(o.r3m,1);}},
   {id:"r1y",k:"r1y",h:"1년",cls:function(o){return cls(o.r1y);},f:function(o){return pct(o.r1y,1);}},{id:"ytd",k:"ytd",h:"올해",cls:function(o){return cls(o.ytd);},f:function(o){return pct(o.ytd,1);}},
   {id:"ind",k:function(o){return SHORT[o.ind2]||"";},h:"업종",l:1,asc:1,f:function(o){return SHORT[o.ind2]||"-";}},{id:"sido",k:function(o){return(SIDO[o.sido]||"")+" "+o.sgg;},h:"본사",l:1,asc:1,f:function(o){return SIDO[o.sido]?SIDO[o.sido]+" "+o.sgg:"-";}},
-  {id:"go",s:false,h:"분석",l:1,cls:function(){return"go";},f:function(o){return'<a href="tech-analysis.html?code='+o.code+'">차트</a><a href="value-analysis.html?code='+o.code+'">재무</a>';}}];}
+  {id:"go",s:false,h:"분석",l:1,cls:function(){return"go";},f:function(o){return'<a href="tech-analysis.html?code='+o.code+'">차트</a><a href="value-analysis.html?code='+o.code+'">재무</a><a href="'+dartUrl(o.code)+'" target="_blank" rel="noopener">공시↗</a>';}}];}
 function table(){
   var q=$("flt").value.trim(),L=R.filter(function(o){return(mkt==="all"||o.m===mkt)&&(!q||o.name.indexOf(q)>=0||o.code.indexOf(q)>=0);});
   if(tab==="up"||tab==="down")L=L.filter(function(o){return o.amt>=1;});
   var t=TABS.filter(function(x){return x[0]===tab;})[0];
-  $("tdesc").textContent=t[1]+": "+t[4]+". 머리글을 누르면 그 열로 오름·내림차순 정렬하고, 종목명은 종목 정보, ‘차트’는 기술적 분석, ‘재무’는 재무·가치 분석으로 갑니다.";
+  $("tdesc").textContent=t[1]+": "+t[4]+". 머리글을 누르면 그 열로 오름·내림차순 정렬하고, 종목명은 종목 정보, ‘차트’는 기술적 분석, ‘재무’는 재무·가치 분석, ‘공시’는 금융감독원 DART 공시 목록으로 갑니다.";
   $("rankN").textContent=fmt(L.length)+"개 종목";
   LAST=mkTable("tbl",rankCols(),L,rankSt,{limit:shown,onSort:function(){shown=50;table();}});
   $("more").style.display=LAST.length>shown?"block":"none";

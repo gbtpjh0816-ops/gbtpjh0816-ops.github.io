@@ -4,6 +4,7 @@
   var T = TACore, LZ = TALens, $ = function (i) { return document.getElementById(i); };
   var NS = 50, YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026], LENSES = ["dow", "rsi", "macd", "bb", "pos", "rel"];
   var stocks = null, daily = null, A = null, cur = null, MK = null, range = 252, pos = 0, lens = "dow", evCache = {}, mCache = {}, raf = 0, VIEW = {};
+  function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
   function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
   function ensureStocks() { return stocks ? Promise.resolve(stocks) : J("data/market/stocks.json").then(function (j) { stocks = j; return j; }); }
@@ -19,7 +20,7 @@
     pos = A.L; $("msg").textContent = "";
     if (!A.ma20) { $("out").style.display = "none"; $("msg").textContent = "자료가 21거래일에 못 미쳐 기술적 지표를 계산하지 않습니다."; return; }
     $("out").style.display = "block";
-    $("nm").textContent = cur.name; $("meta").textContent = cur.meta;
+    $("nm").textContent = cur.name; $("meta").innerHTML = cur.meta + (cur.code ? ' · <a href="stock-lookup.html?code=' + cur.code + '">종목 정보</a> · <a href="value-analysis.html?code=' + cur.code + '">재무</a> · <a href="' + dartUrl(cur.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a>' : "");
     $("warn").innerHTML = A.warn ? '<div class="warn">' + T.dfmt(A.warn.date) + " 종가가 전일 대비 " + T.sfmt(A.warn.ratio * 100, 1) + "% 변동해 액면분할·병합 등 미조정 가능성이 있어, 이 날짜부터의 자료(" + A.n + "거래일)만 씁니다.</div>" : "";
     $("mkName").textContent = MK.name;
     var s = $("slider"); s.min = 20; s.max = A.L; s.value = pos;
@@ -41,7 +42,7 @@
       return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {
         var d = [], c = [];
         parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { d.push(j.d[i]); c.push(j.s[code][i]); } });
-        setTarget(T.analyze(d, c, { jump: true }), { name: row ? row[ni] : code, meta: code + " · " + (kq ? "코스닥시장" : "유가증권시장") + " · 금융위원회 「주식시세정보」", dec: 0, isIndex: false }, kq ? "kosdaq" : "kospi", kq ? "코스닥" : "코스피");
+        setTarget(T.analyze(d, c, { jump: true }), { code: code, name: row ? row[ni] : code, meta: code + " · " + (kq ? "코스닥시장" : "유가증권시장") + " · 금융위원회 「주식시세정보」", dec: 0, isIndex: false }, kq ? "kosdaq" : "kospi", kq ? "코스닥" : "코스피");
       });
     }).catch(function () { $("msg").textContent = "자료를 불러오지 못했습니다."; });
   }

@@ -7,6 +7,7 @@
   var NS = 50, YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
   var S = null, D = null, R = [], BY = {}, cur = null, H = null, range = 252, IX = null;
 
+  function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
   function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; var s = Math.abs(v).toFixed(d || 0).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 && Number(Math.abs(v).toFixed(d || 0)) !== 0 ? "-" : "") + s.join("."); }
   function sg(v, d) { return v === null || v === undefined || !isFinite(v) ? "-" : (v > 0 ? "+" : "") + fmt(v, d); }
   function cls(v) { return v > 0 ? "up" : v < 0 ? "dn" : "fl"; }
@@ -78,7 +79,7 @@
     $("chg").innerHTML = '<span class="' + cls(o.diff) + '">' + (o.diff > 0 ? "▲ " : o.diff < 0 ? "▼ " : "") + fmt(Math.abs(o.diff)) + "원 (" + sg(o.rate, 2) + "%)</span>";
     $("asof").textContent = dt(S.meta.date) + " 종가 · 실시간 아님";
     hallAsof(dt(S.meta.date) + " 종가 기준 · " + o.name + "(" + o.code + ")");
-    $("acts").innerHTML = '<a class="pri" href="tech-analysis.html?code=' + o.code + '">기술적 분석</a><a class="pri" href="value-analysis.html?code=' + o.code + '">재무·가치 분석</a><a href="market.html#rank">전 종목 순위</a><a class="ext" href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융 실시간 ↗</a><a class="ext" href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템 ↗</a>';
+    $("acts").innerHTML = '<a class="pri" href="tech-analysis.html?code=' + o.code + '">기술적 분석</a><a class="pri" href="value-analysis.html?code=' + o.code + '">재무·가치 분석</a><a href="market.html#rank">전 종목 순위</a><a class="pri" style="background:#1d4f91;border-color:#1d4f91" href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시·사업보고서 ↗</a><a class="ext" href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융 실시간 ↗</a><a class="ext" href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템 ↗</a>';
   }
   function kpi(o) {
     var turn = o.cap > 0 ? o.amt / o.cap * 100 : null;

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업종·지역 흐름 · 경제·금융 특별관 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+*{box-sizing:border-box}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:16px;color:#102347;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{font-weight:normal;color:#5d6778;font-size:12.5px}
+.lead{font-size:13.5px;color:#4b5563;margin:0 0 10px;line-height:1.7}
+.seg{display:inline-flex;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 12px;font:inherit;font-size:13px;border-radius:7px;cursor:pointer;color:#374151}
+.seg button.on{background:#102347;color:#fff;font-weight:700}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.ctl .sp{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
+.chips button{border:1px solid #cfd7e4;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#374151}
+.chips button.on{color:#fff;border-color:transparent;font-weight:700}
+svg{width:100%;height:auto;display:block}
+.g2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}.g2>*{min-width:0}
+@media(max-width:960px){.g2{grid-template-columns:1fr}}
+.play{display:flex;align-items:center;gap:8px;margin-top:8px}
+.play input{flex:1;accent-color:#102347}
+.play button{border:1px solid #1b3561;background:#fff;color:#1b3561;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.play b{font-size:14px;color:#102347;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+.tip{position:absolute;background:rgba(16,35,71,.93);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.55;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:5}
+.rel{position:relative}
+table.ht{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.ht th{background:#f2f5fa;color:#334155;padding:7px 6px;border-top:2px solid #1b3561;white-space:nowrap;text-align:right}
+table.ht td{padding:0;border-bottom:1px solid #fff;text-align:right;white-space:nowrap}
+table.ht td span{display:block;padding:6px 7px}
+table.ht .l{text-align:left}table.ht td.l{padding:6px 7px;background:#fff;border-bottom:1px solid #eef1f6}
+th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after{content:" ▲";color:#102347}th.sk.on.desc::after{content:" ▼";color:#102347}
+.scroll{overflow-x:auto}
+.xl{display:inline-flex;align-items:center;gap:5px;border:1px solid #1d6f42;background:#fff;color:#1d6f42;border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.xl b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:3px;background:#1d6f42;color:#fff;font-size:10px}
+.mapbox{position:relative}
+.mapbox path{stroke:#fff;stroke-width:1.4;cursor:pointer;transition:opacity .15s}
+.mapbox path:hover{opacity:.8}
+.mapbox path.sel{stroke:#102347;stroke-width:3.2}
+.mlg{display:flex;align-items:center;gap:6px;font-size:12px;color:#5d6778;margin-top:4px}
+.mlg span{display:inline-block;width:150px;height:10px;border-radius:3px;background:linear-gradient(90deg,#1f5fbf,#eef1f6,#d0312d)}
+.check{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
+.check div{border:1px solid #e1e6ee;border-radius:10px;padding:8px 11px;background:#fbfcfe;font-size:12.5px;color:#4b5563}
+.check b{display:block;font-size:17px;color:#102347}
+.note{font-size:12.5px;color:#5d6778}
+.foot{font-size:12px;color:#4b5563;line-height:1.75}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261205s5">
+</head>
+<body>
+<script src="assets/hall.js?v=20261205s5" data-page="flow" data-title="업종·지역 흐름" data-desc="2020년부터 전 종목의 일별 종가로 이 사이트가 직접 산출한 업종별·본사 지역별 주가지수입니다. 업종의 상대 순환, 연도별 성과, 시도별 지도와 지역의 산업 구성을 한 화면에서 봅니다."></script>
+<div class="hall-wrap">
+
+<div class="card">
+<h2 id="aH">업종 지수 비교<small>2020년 첫 거래일 = 100 · 보기 시작일을 100으로 다시 맞춤</small></h2>
+<div class="ctl"><span class="seg" id="mSeg"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><span class="seg" id="pSeg"><button data-p="13">3개월</button><button data-p="26">6개월</button><button data-p="52" class="on">1년</button><button data-p="156">3년</button><button data-p="999">2020년~</button></span></div>
+<div class="chips" id="secChips"></div>
+<div class="rel" id="lineBox"><svg id="lc" viewBox="0 0 960 330"></svg><div class="tip" id="ltip" hidden></div></div>
+<p class="note">업종 칩을 눌러 최대 8개까지 견줄 수 있습니다. 점선은 고른 시장 전체 지수입니다.</p>
+</div>
+
+<div class="g2">
+<div class="card">
+<h2 id="rH">업종 상대순환 그래프<small>시장 대비 상대강도(가로)와 그 모멘텀(세로) · 꼬리는 지난 6주 경로</small></h2>
+<div class="rel"><svg id="rrg" viewBox="0 0 620 560"></svg><div class="tip" id="rtip" hidden></div></div>
+<div class="play"><button id="playB">▶ 재생</button><input type="range" id="wk"><b id="wkLab"></b></div>
+<details class="theory-box"><summary>상대순환 그래프 읽는 법</summary><div class="tb">
+<p>업종 지수를 시장 지수로 나눈 값이 상대강도입니다. 가로축은 상대강도가 최근 26주 평균보다 높은지(100보다 크면 시장보다 강한 상태), 세로축은 그 값이 4주 전보다 높아지고 있는지(100보다 크면 강해지는 중)를 나타냅니다.</p>
+<p>업종은 대개 시계 방향으로 돕니다. 오른쪽 위 <b>선도</b>(강하고 더 강해짐) → 오른쪽 아래 <b>약화</b>(강하지만 힘이 빠짐) → 왼쪽 아래 <b>부진</b>(약하고 더 약해짐) → 왼쪽 위 <b>개선</b>(약하지만 회복 중). 상대 성과의 순환을 한눈에 보려는 이 그림의 착상은 줄리어스 드 켐피너(J. de Kempenaer)가 고안한 상대순환그래프(RRG)에서 왔으며, 축의 계산식은 이 사이트가 공개된 방식으로 정한 것입니다.</p>
+<p class="src">계산: 상대강도 RS = 업종 지수 ÷ 시장 지수를 5주 지수평균으로 다듬은 값, 가로 = 100 × RS ÷ RS의 26주 평균(다시 3주 지수평균), 세로 = 100 × 가로값 ÷ 4주 전 가로값. 주 마지막 거래일 기준이며 축은 100 ± 15에서 자릅니다.</p></div></details>
+</div>
+<div class="card">
+<h2>현재 국면 표<small id="rNote"></small></h2>
+<div class="scroll" id="rTbl"></div>
+</div>
+</div>
+
+<div class="card">
+<h2 id="yH">업종별 연도 수익률<small>업종 지수 기준 · 머리글을 누르면 정렬 · 2020년은 첫 거래일 종가 대비</small></h2>
+<div class="scroll" id="yTbl"></div>
+</div>
+
+<div class="g2">
+<div class="card">
+<h2 id="mH">본사 지역별 주가 지도<small>본사 시도별 상장기업 지수의 수익률</small></h2>
+<div class="ctl"><span class="seg" id="rpSeg"><button data-p="4">1개월</button><button data-p="13">3개월</button><button data-p="52" class="on">1년</button><button data-p="ytd">올해</button><button data-p="all">2020년~</button></span></div>
+<div class="mapbox rel" id="mapBox"><svg id="kmap"></svg><div class="tip" id="mtip" hidden></div></div>
+<div class="mlg">하락 <span></span> 상승 · 시도를 누르면 오른쪽 그래프에 더하거나 뺍니다</div>
+</div>
+<div class="card">
+<h2>본사 지역 지수<small>전체 시장(점선)과 비교</small></h2>
+<div class="rel" id="rlBox"><svg id="rlc" viewBox="0 0 620 330"></svg><div class="tip" id="rltip" hidden></div></div>
+<div class="scroll" id="regTbl" style="margin-top:8px"></div>
+</div>
+</div>
+
+<div class="card">
+<h2 id="xH">지역별 상장기업의 업종 구성<small>본사 시도 × 업종의 시가총액</small></h2>
+<div class="ctl"><span class="seg" id="xSeg"><button data-x="share" class="on">지역 안 비중(%)</button><button data-x="lq">입지계수(LQ)</button><button data-x="cap">시가총액</button></span></div>
+<div class="scroll" id="xTbl"></div>
+<p class="note">입지계수 = (그 시도 상장기업 시가총액 중 해당 업종 비중) ÷ (전국 상장기업 시가총액 중 해당 업종 비중). 1보다 크면 그 지역 상장기업이 그 업종에 상대적으로 몰려 있다는 뜻입니다. 지역 산업 분석에서 쓰는 입지계수를 상장기업 시가총액에 적용한 것입니다.</p>
+</div>
+
+<div class="card">
+<h2>지수 산출 방법과 검증</h2>
+<p class="lead" id="method"></p>
+<div class="check" id="check"></div>
+<p class="note" style="margin-top:8px">현재 상장된 종목만으로 과거를 거슬러 계산하므로, 그사이 상장폐지된 종목이 빠져 실제 시장보다 수익률이 높게 나오는 생존 편향이 있습니다. 위의 누적 수익률 차이는 주로 이 때문이며, 일별 움직임은 코스피와 거의 같습니다.</p>
+</div>
+
+<div class="card foot">
+<b>출처</b> 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소) 종목별 일별 종가·상장주식수 / 금융감독원 전자공시시스템 상장기업 개황(업종·본사 소재지) / 한국은행 경제통계시스템(ECOS) 코스피(검증용).<br>
+업종은 한국표준산업분류 중분류, 지역은 본사 소재 시도 기준이며 공장·사업장 소재지와 다를 수 있습니다. 지수와 국면 판정은 이 사이트가 계산한 것으로 공식 지수가 아닙니다. 본 자료는 정보 제공용이며 투자 권유가 아닙니다.
+</div>
+</div>
+<script src="assets/xlsx-lite.js?v=20261205s5"></script>
+<script src="assets/flow-page.js?v=20261205s5"></script>
+</body>
+</html>

@@ -48,6 +48,10 @@ jobs:
           HIST_FROM: ${{ inputs.hist_from }}
           BUDGET_MIN: ${{ inputs.budget_min }}
         run: python -u scripts/fetch_market.py
+      - name: 업종·본사 지역 지수 계산
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_group_indices.py
       - name: 크게 줄어든 자료는 지난 파일로
         if: ${{ inputs.mode != 'probe' }}
         run: python -u scripts/guard_raw.py data/market
