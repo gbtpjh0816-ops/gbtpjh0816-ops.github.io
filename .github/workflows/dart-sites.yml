@@ -5,9 +5,9 @@ on:
       mode:
         description: "probe(시험) 또는 full(후보 회사 전체)"
         default: "probe"
-      name:
-        description: "probe 때 회사명"
-        default: "삼성전자"
+      code:
+        description: "probe 때 종목코드"
+        default: "005930"
 concurrency:
   group: dart-sites
   cancel-in-progress: false
@@ -19,10 +19,11 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
-      - name: 사업보고서 읽기
+      - name: 사업보고서 원문 확인
         env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
           DART_MINUTES: "85"
-        run: python3 -u scripts/fetch_dart_sites.py "${{ inputs.mode }}" "${{ inputs.name }}"
+        run: python3 -u scripts/fetch_dart_sites.py "${{ inputs.mode }}" "${{ inputs.code }}"
       - name: 올리기
         if: ${{ always() && inputs.mode == 'full' }}
         run: bash scripts/push_data.sh "DART 사업장 소재지 $(date -u +%Y-%m-%d)" data/dart/sites.json
