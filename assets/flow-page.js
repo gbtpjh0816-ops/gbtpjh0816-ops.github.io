@@ -37,7 +37,7 @@
     segBind("xSeg", "data-x", function (x) { xMode = x; matrix(); });
     loadScope(false); method();
     if (window.hallZoom) { hallZoom($("aH"), $("lineBox"), "업종 지수 비교", function () { setTimeout(line, 30); }); hallZoom($("rH"), $("rrg").parentNode, "업종 상대순환 그래프", null); hallZoom($("mH"), $("mapBox"), "본사 지역별 주가 지도", null); }
-    xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx);
+    xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx); xlBtn("sdH", sdXlsx); (function () { var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.style.cssText = "margin-left:6px;border:1px solid #cfd7e4;background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer"; b.onclick = function () { sdK = null; $("sdCard").hidden = true; }; $("sdH").appendChild(b); })();
   }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
 
   function scopeLab() { return RegionFilter.level() === "all" ? "" : RegionFilter.label(true); }
@@ -187,10 +187,65 @@
   function yearTbl() {
     var ys = G.meta.years, bm = G.g["mkt-" + mkt], rows = yearRows();
     rows.unshift({ nm: (mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피 전체(산출)" : "코스닥 전체(산출)"), n: bm.n, cap: bm.cap, yr: bm.yr, cum: (bm.last / 100 - 1) * 100, hl: 1 });
-    var cols = [{ id: "nm", h: "업종", l: 1, v: function (o) { return o.nm; }, f: function (o) { return o.nm; } }, { id: "n", h: "종목", v: function (o) { return o.n; }, f: function (o) { return '<span>' + o.n + "</span>"; } }, { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return "<span>" + eok(o.cap) + "</span>"; } }];
+    var cols = [{ id: "nm", h: "업종", l: 1, v: function (o) { return o.nm; }, f: function (o) { return o.hl ? o.nm : '<a class="sn" data-k="' + o.k + '" title="이 업종 기업 목록 보기">' + o.nm + "</a>"; } }, { id: "n", h: "종목", v: function (o) { return o.n; }, f: function (o) { return '<span>' + o.n + "</span>"; } }, { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return "<span>" + eok(o.cap) + "</span>"; } }];
     ys.forEach(function (y, i) { cols.push({ id: "y" + y, h: y + (i === 0 ? "*" : i === ys.length - 1 ? "(올해)" : ""), v: function (o) { return o.yr[y]; }, f: function (o) { return '<span style="' + heat(o.yr[y], 60) + '">' + sg(o.yr[y], 1) + "%</span>"; } }); });
     cols.push({ id: "cum", h: "2020년~ 누적", v: function (o) { return o.cum; }, f: function (o) { return '<span style="' + heat(o.cum, 150) + ';font-weight:800">' + sg(o.cum, 1) + "%</span>"; } });
     sortable("yTbl", cols, rows, yrSt, yearTbl);
+    Array.prototype.forEach.call($("yTbl").querySelectorAll("a.sn"), function (a) { a.onclick = function (e) { e.preventDefault(); sdK = a.getAttribute("data-k"); sdShow(true); }; });
+    if (sdK) sdShow(false);
+  }
+
+  /* 업종 상세: 업종을 누르면 그 업종 상장기업(지금 고른 시장·지역 범위) 목록 */
+  var sdK = null, sdSt = { k: "cap", d: -1 }, SD = null;
+  function sdRows() {
+    var C = function (n) { return S.cols.indexOf(n); }, ii = C("업종 코드(한국표준산업분류)"), ci = C("본사 시도 코드"), cg = C("본사 시군구"), cm = C("시장(0 유가증권·1 코스닥)");
+    var g = function (r, n) { return r[C(n)]; }, out = [];
+    S.rows.forEach(function (r) {
+      var ind = String(r[ii] || ""), sd = String(r[ci] || ""), sgg = r[cg] || "", m = String(r[cm]);
+      if (ind.slice(0, 2) !== sdK || (mkt !== "all" && m !== mkt) || !RegionFilter.test({ sido: sd, sgg: sgg })) return;
+      out.push({ code: g(r, "종목코드"), name: g(r, "종목명"), m: m, ind: ind, sub: (S.ind[ind] || S.ind[ind.slice(0, 4)] || S.ind[ind.slice(0, 3)] || ""), s3: ind.slice(0, 3), sd: sd, sgg: sgg,
+        close: g(r, "종가(원)"), cap: g(r, "시가총액(억 원)") || 0, amt: (g(r, "거래대금(백만 원)") || 0) / 100, rate: g(r, "등락률(%)"), r1m: g(r, "1개월 수익률(%)"), r3m: g(r, "3개월 수익률(%)"), r1y: g(r, "1년 수익률(%)"), ytd: g(r, "올해 수익률(%, 지난해 마지막 거래일 종가 대비)"),
+        hi: g(r, "최근 1년 종가 최고(원)") });
+    });
+    var tot = out.reduce(function (a, o) { return a + o.cap; }, 0); out.forEach(function (o) { o.w = tot ? o.cap / tot * 100 : 0; o.dd = o.hi ? (o.close / o.hi - 1) * 100 : null; });
+    return out;
+  }
+  function sdShow(scroll) {
+    if (!sdK || !S) return;
+    SD = sdRows(); var card = $("sdCard"); card.hidden = false;
+    var tot = SD.reduce(function (a, o) { return a + o.cap; }, 0), k0 = SD.filter(function (o) { return o.m === "0"; }).length;
+    var wr = function (k) { var a = 0, b = 0; SD.forEach(function (o) { var r = o[k]; if (r === null || r === undefined || !isFinite(r)) return; a += o.cap; b += o.cap / (1 + r / 100); }); return b ? (a / b - 1) * 100 : null; };
+    var scope = (scopeLab() ? scopeLab() + " 본사 · " : "") + (mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피" : "코스닥");
+    $("sdH").firstChild.nodeValue = nm(sdK) + " 업종 기업 현황 ";
+    $("sdSub").textContent = scope + " · " + dt(S.meta.date) + " 종가 기준 · 머리글을 누르면 정렬";
+    var cnt = function (key, lab) { var m = {}; SD.forEach(function (o) { var k = key(o); m[k] = m[k] || { n: 0, cap: 0 }; m[k].n++; m[k].cap += o.cap; }); return Object.keys(m).sort(function (a, b) { return m[b].cap - m[a].cap; }).slice(0, 8).map(function (k) { return '<span class="chip">' + lab(k) + " <b>" + m[k].n + "</b> · " + eok(m[k].cap) + "</span>"; }).join(""); };
+    $("sdSum").innerHTML = '<div class="kp"><div><span>기업</span><b>' + fmt(SD.length) + '곳</b><small>코스피 ' + k0 + " · 코스닥 " + (SD.length - k0) + '</small></div><div><span>시가총액 합계</span><b>' + eok(tot) + ' 원</b></div>' +
+      ["rate", "r1m", "r1y", "ytd"].map(function (k) { var v = wr(k); return '<div><span>' + ({ rate: "1일", r1m: "1개월", r1y: "1년", ytd: "올해" })[k] + ' (시가총액 가중)</span><b class="' + (v > 0 ? "up" : v < 0 ? "dn" : "") + '">' + sg(v, 1) + "%</b></div>"; }).join("") + "</div>" +
+      '<p class="sdl"><span>세부 업종</span>' + cnt(function (o) { return o.s3; }, function (k) { return S.ind[k] || k; }) + '</p><p class="sdl"><span>본사 권역</span>' + cnt(function (o) { return KW53.of(o.sd) || "-"; }, function (k) { return KW53.name(k) || "미상"; }) + "</p>";
+    var cell = function (v, d) { return '<span class="' + (v > 0 ? "up" : v < 0 ? "dn" : "") + '">' + sg(v, d) + "%</span>"; };
+    var cols = [{ id: "name", h: "종목", l: 1, v: function (o) { return o.name; }, f: function (o) { return '<a href="stock-lookup.html?code=' + o.code + '">' + o.name + '</a> <small style="color:#8a93a3">' + o.code + "</small>"; } },
+      { id: "m", h: "시장", l: 1, v: function (o) { return o.m; }, f: function (o) { return o.m === "0" ? "코스피" : "코스닥"; } },
+      { id: "sub", h: "세부 업종", l: 1, v: function (o) { return o.sub; }, f: function (o) { return '<span style="font-size:12px">' + (o.sub || o.ind) + "</span>"; } },
+      { id: "loc", h: "본사", l: 1, v: function (o) { return (SIDO[o.sd] || "") + o.sgg; }, f: function (o) { return (SIDO[o.sd] || "-") + " " + o.sgg; } },
+      { id: "close", h: "종가(원)", v: function (o) { return o.close; }, f: function (o) { return fmt(o.close); } },
+      { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return eok(o.cap); } },
+      { id: "w", h: "업종 내 비중", v: function (o) { return o.w; }, f: function (o) { return fmt(o.w, 1) + "%"; } },
+      { id: "rate", h: "1일", v: function (o) { return o.rate; }, f: function (o) { return cell(o.rate, 2); } },
+      { id: "r1m", h: "1개월", v: function (o) { return o.r1m; }, f: function (o) { return cell(o.r1m, 1); } },
+      { id: "r3m", h: "3개월", v: function (o) { return o.r3m; }, f: function (o) { return cell(o.r3m, 1); } },
+      { id: "r1y", h: "1년", v: function (o) { return o.r1y; }, f: function (o) { return cell(o.r1y, 1); } },
+      { id: "ytd", h: "올해", v: function (o) { return o.ytd; }, f: function (o) { return cell(o.ytd, 1); } },
+      { id: "dd", h: "1년 최고가 대비", v: function (o) { return o.dd; }, f: function (o) { return cell(o.dd, 1); } },
+      { id: "amt", h: "거래대금", v: function (o) { return o.amt; }, f: function (o) { return eok(o.amt); } }];
+    sortable("sdTbl", cols, SD, sdSt, function () { sdShow(false); });
+    if (scroll) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function sdXlsx() {
+    if (!SD) return;
+    var hd = ["종목코드", "종목명", "시장", "업종 코드", "세부 업종", "본사 시도", "본사 시군구", "종가(원)", "시가총액(억 원)", "업종 내 비중(%)", "1일(%)", "1개월(%)", "3개월(%)", "1년(%)", "올해(%)", "1년 최고가 대비(%)", "거래대금(억 원)"];
+    var rows = [[nm(sdK) + " 업종 상장기업 — " + (scopeLab() ? scopeLab() + " 본사 · " : "") + (mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피" : "코스닥")], [dt(S.meta.date) + " 종가 기준 · 업종: 금융감독원 전자공시 기업개황(한국표준산업분류)"], [], hd];
+    SD.slice().sort(function (a, b) { return b.cap - a.cap; }).forEach(function (o) { rows.push([o.code, o.name, o.m === "0" ? "코스피" : "코스닥", o.ind, o.sub, SIDO[o.sd] || "", o.sgg, o.close, Math.round(o.cap), o.w, o.rate, o.r1m, o.r3m, o.r1y, o.ytd, o.dd, Math.round(o.amt)].map(function (v) { return v === null || v === undefined ? "" : v; })); });
+    XLSX_LITE.download(nm(sdK).replace(/[·\/ ]+/g, "_") + "_업종_기업현황_" + S.meta.date + ".xlsx", [{ name: "업종 기업 현황", head: 3, freeze: 4, widths: [9, 18, 8, 9, 26, 8, 10, 10, 12, 10, 8, 8, 8, 8, 8, 10, 10], rows: rows }, srcSheet()]);
   }
   function yearXlsx() {
     var ys = G.meta.years, hd = ["업종 코드", "업종", "종목 수", "시가총액(억 원)"].concat(ys.map(function (y) { return y + "년 수익률(%)"; })).concat(["2020년 첫 거래일 이후 누적(%)"]);

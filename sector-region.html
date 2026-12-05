@@ -15,6 +15,18 @@
 .seg button.on{background:#102347;color:#fff;font-weight:700}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
 .ctl .sp{margin-left:auto}
+#sdTbl a.sn,#yTbl a.sn{color:#102347;font-weight:700;text-decoration:none;border-bottom:1px dashed #9aa3b2;cursor:pointer}
+#yTbl a.sn:hover{color:#1f5fbf}
+#sdTbl th{position:sticky;top:0;background:#fff;z-index:1}
+#sdTbl a{color:#172033;font-weight:700;text-decoration:none}
+#sdSum .kp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:4px 0 8px}
+#sdSum .kp div{border:1px solid #e3e7ee;border-radius:9px;padding:8px 10px;background:#fafbfc}
+#sdSum .kp span{display:block;font-size:12px;color:#5d6778}#sdSum .kp b{font-size:16px}#sdSum .kp small{display:block;font-size:11.5px;color:#6b7587}
+#sdSum .sdl{margin:4px 0;font-size:12.5px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#sdSum .sdl>span{font-weight:700;color:#374151;margin-right:4px;min-width:62px}
+#sdSum .chip{border:1px solid #d9dee6;border-radius:999px;padding:2px 9px;background:#fff;color:#374151}
+#sdSum .up,#sdTbl .up{color:#c8291f}#sdSum .dn,#sdTbl .dn{color:#1f5fbf}
+@media(max-width:760px){#sdSum .kp{grid-template-columns:repeat(2,1fr)}}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
 .chips button{border:1px solid #cfd7e4;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#374151}
 .chips button.on{color:#fff;border-color:transparent;font-weight:700}
@@ -83,8 +95,15 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 </div>
 
 <div class="card">
-<h2 id="yH">업종별 연도 수익률<small>업종 지수 기준 · 머리글을 누르면 정렬 · 2020년은 첫 거래일 종가 대비</small></h2>
+<h2 id="yH">업종별 연도 수익률<small>업종 지수 기준 · 머리글을 누르면 정렬 · 업종 이름을 누르면 그 업종 기업 목록 · 2020년은 첫 거래일 종가 대비</small></h2>
 <div class="scroll" id="yTbl"></div>
+</div>
+
+<div class="card" id="sdCard" hidden>
+<h2 id="sdH">업종 기업 현황 <small id="sdSub"></small></h2>
+<div id="sdSum"></div>
+<div class="scroll" id="sdTbl" style="max-height:620px;overflow:auto"></div>
+<p class="note" style="font-size:12px;color:#5d6778;margin:8px 0 0">자료: 금융위원회 「주식시세정보」(원자료 한국거래소) 종가·시가총액, 업종·본사: 금융감독원 전자공시 기업개황(한국표준산업분류). 기간 수익률은 종목 종가 기준(배당·주식 수 변화 미반영). 업종 합계 수익률은 시가총액 가중. 종목명을 누르면 종목 정보로 갑니다.</p>
 </div>
 
 <div class="g2">
@@ -123,6 +142,6 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/regfilter.js?v=20261205r1"></script>
 <script src="assets/xlsx-lite.js?v=20261205r3"></script>
-<script src="assets/flow-page.js?v=20261205k1"></script>
+<script src="assets/flow-page.js?v=20261205s2"></script>
 </body>
 </html>
