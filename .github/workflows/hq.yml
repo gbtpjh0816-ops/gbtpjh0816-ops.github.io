@@ -25,4 +25,4 @@ jobs:
         run: python3 -u scripts/fetch_hq_geo.py "${{ inputs.mode || 'full' }}"
       - name: 올리기
         if: ${{ always() && (inputs.mode || 'full') != 'probe' }}
-        run: bash scripts/push_data.sh "상장기업 본사 위치 $(date -u +%Y-%m-%d)" data/market/hq.json data/market/hq_raw.json
+        run: bash scripts/push_data.sh "상장기업 본사 위치 $(date -u +%Y-%m-%d)" data/market/hq.json data/market/hq_raw.json data/market/hq_geo.json

@@ -2,8 +2,9 @@
 
 1) 금융위원회 「기업기본정보」 기업개요조회(공공데이터포털 오픈API 15043184, getCorpOutline_V2)로
    법인등록번호별 본사 주소를 받는다(인증키: 저장소 비밀값 DATA_GO_KR_KEY).
-2) 국토교통부 브이월드 주소 검색(Geocoder API 2.0, getCoord)으로 도로명 → 지번 순서로 좌표를 구한다
-   (키: land/vworld-key.js 의 gbstatistics.kr 등록 키, domain=gbstatistics.kr).
+2) 좌표는 data/market/hq_geo.json(법인등록번호 → 위도·경도)에서 가져온다. 이 파일은 사이트 주소에 등록된
+   카카오 지도 주소 검색으로 만든 것이다(국외 서버에서는 국내 주소 검색 API가 막혀 있어 브라우저에서 만든다).
+   주소가 바뀐 법인은 좌표를 버리고, 지도 화면이 그 법인만 다시 주소 검색한다.
 3) 좌표가 가리키는 시도가 전자공시 기업개황의 본사 시도와 다르면 쓰지 않는다(엉뚱한 동명 주소 방지).
 이미 받은 법인은 다시 받지 않는다(이어받기). 표준 라이브러리만 쓴다.
 실행: python3 scripts/fetch_hq_geo.py [probe|full]
@@ -118,27 +119,38 @@ def main():
             raw[c] = {"ok": False, "at": datetime.now(timezone.utc).isoformat()[:10]}; continue
         a = " ".join(x for x in (it.get("enpBsadr") or "", it.get("enpDtadr") or "") if x).strip()
         rec = {"ok": True, "addr": a, "zip": it.get("enpOzpno") or "", "nm": it.get("corpNm") or "", "bas": it.get("basDt") or ""}
-        g = geocode(clean(it.get("enpBsadr") or a), vkey) if (a and vkey) else None
-        if g:
-            rec.update({"lat": round(g[0], 6), "lng": round(g[1], 6), "typ": g[2], "lv1": g[3]})
+        if os.environ.get("HQ_GEO") == "1" and a and vkey:
+            g = geocode(clean(it.get("enpBsadr") or a), vkey)
+            if g:
+                rec.update({"lat": round(g[0], 6), "lng": round(g[1], 6), "typ": g[2], "lv1": g[3]})
         raw[c] = rec; n += 1
         if n % 100 == 0:
             RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); print("진행", n)
         time.sleep(0.05)
     RAW.write_text(json.dumps(raw, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # 브라우저에서 만든 좌표(주소가 같을 때만 사용)
+    G = M / "hq_geo.json"
+    geo = json.loads(G.read_text(encoding="utf-8")).get("g", {}) if G.exists() else {}
+    for c, rec in raw.items():
+        g = geo.get(c)
+        if g and rec.get("ok") and g[3] == clean(rec.get("addr", "")):
+            rec.update({"lat": g[0], "lng": g[1], "typ": "road" if g[2] == 1 else "parcel", "lv1": g[4] if len(g) > 4 else ""})
     # 종목별 결과: 좌표 시도 = 전자공시 본사 시도일 때만 사용
-    out, bad, miss = {}, 0, 0
+    out, bad, miss, addr = {}, 0, 0, {}
     for r in st["rows"]:
         code, sd = r[C["종목코드"]], str(r[C["본사 시도 코드"]] or "")
-        rec = raw.get(fin["code2crno"].get(code, ""), {})
+        cr = fin["code2crno"].get(code, "")
+        rec = raw.get(cr, {})
+        if rec.get("ok") and rec.get("addr"):
+            addr[code] = [cr, clean(rec["addr"])]
         if not rec.get("lat"):
             miss += 1; continue
         lv1 = rec.get("lv1", ""); want = FULL.get(SIDO.get(sd, ""), "")
         if sd and want and not lv1.startswith(want) and not (sd in ("24", "36") and ("광주" in lv1 or "전남" in lv1 or "전라남도" in lv1)):
             bad += 1; continue
         out[code] = [rec["lat"], rec["lng"], 1 if rec.get("typ") == "road" else 2]
-    res = {"meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "miss": miss, "mismatch": bad,
-                    "src": "주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털 오픈API 15043184) · 좌표: 국토교통부 브이월드 주소 검색(Geocoder API 2.0)",
+    res = {"addr": addr, "meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "miss": miss, "mismatch": bad,
+                    "src": "주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털 오픈API 15043184) · 좌표: 카카오 지도 주소 검색",
                     "cols": ["위도", "경도", "좌표 기준(1 도로명, 2 지번)"]}, "p": out}
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("본사 좌표", len(out), "좌표 없음", miss, "시도 불일치 제외", bad, "법인", len(raw))
