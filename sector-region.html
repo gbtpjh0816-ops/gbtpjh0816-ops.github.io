@@ -59,8 +59,9 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 <div class="card">
 <p class="lead" id="scopeNote" style="display:none;margin:0 0 10px;padding:8px 12px;background:#f2f5fa;border-radius:10px"></p>
 <h2 id="aH">업종 지수 비교<small>2020년 첫 거래일 = 100 · 보기 시작일을 100으로 다시 맞춤</small></h2>
-<div class="ctl"><span class="seg" id="mSeg"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><span class="seg" id="pSeg"><button data-p="13">3개월</button><button data-p="26">6개월</button><button data-p="52" class="on">1년</button><button data-p="156">3년</button><button data-p="999">2020년~</button></span></div>
+<div class="ctl"><span class="seg" id="mSeg"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></span><span class="seg" id="pSeg"><button data-p="13">3개월</button><button data-p="26">6개월</button><button data-p="52" class="on">1년</button><button data-p="ytd">올해</button><button data-p="156">3년</button><button data-p="999">2020년~</button></span><span class="dts" style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px"><input type="date" id="lS" style="padding:3px 6px;border:1px solid #b8c1cf;border-radius:7px;font:inherit;font-size:12.5px"> ~ <input type="date" id="lE" style="padding:3px 6px;border:1px solid #b8c1cf;border-radius:7px;font:inherit;font-size:12.5px"><button type="button" id="lGo" style="border:0;background:#102347;color:#fff;border-radius:7px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">기간 적용</button></span></div>
 <div class="chips" id="secChips"></div>
+<p class="note" id="lNote" style="margin:2px 0 4px;font-size:12px;color:#5d6778"></p>
 <div class="rel" id="lineBox"><svg id="lc" viewBox="0 0 960 330"></svg><div class="tip" id="ltip" hidden></div></div>
 <p class="note">업종 칩을 눌러 최대 8개까지 견줄 수 있습니다. 점선은 고른 시장 전체 지수입니다.</p>
 </div>
@@ -122,6 +123,6 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/regfilter.js?v=20261205r1"></script>
 <script src="assets/xlsx-lite.js?v=20261205r3"></script>
-<script src="assets/flow-page.js?v=20261205r2"></script>
+<script src="assets/flow-page.js?v=20261205k1"></script>
 </body>
 </html>

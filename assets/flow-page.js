@@ -30,7 +30,9 @@
     segBind("rkSeg", "data-k", function (k) { regKind = k; regSel = []; kmap(); regLine(); regTbl(); matrix(); heads(""); });
     hallAsof(dt(G.meta.date) + " 종가까지 · 2020년 첫 거래일 = 100 · 매 거래일 갱신");
     segBind("mSeg", "data-m", function (m) { mkt = m; sel = []; initSel(); chips(); line(); rrgInit(); yearTbl(); });
-    segBind("pSeg", "data-p", function (p) { per = +p; line(); });
+    segBind("pSeg", "data-p", function (p) { per = p === "ytd" ? "ytd" : +p; line(); });
+    (function () { var iso = function (d) { return d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8); }; $("lS").min = $("lE").min = iso(W[0]); $("lS").max = $("lE").max = iso(W[N - 1]); $("lS").value = iso(W[Math.max(0, N - 53)]); $("lE").value = iso(W[N - 1]);
+      $("lGo").onclick = function () { var a = $("lS").value.replace(/-/g, ""), b = $("lE").value.replace(/-/g, ""); if (!a || !b) return; if (a > b) { var t = a; a = b; b = t; } per = { s: a, e: b }; Array.prototype.forEach.call($("pSeg").children, function (x) { x.classList.remove("on"); }); line(); }; })();
     segBind("rpSeg", "data-p", function (p) { regPer = p; kmap(); regLine(); regTbl(); });
     segBind("xSeg", "data-x", function (x) { xMode = x; matrix(); });
     loadScope(false); method();
@@ -71,14 +73,21 @@
   }
 
   /* 선 그래프(공통) */
+  /* 기간 → 주간 지수의 시작·끝 위치. 숫자는 주 수, "ytd"는 올해(지난해 마지막 거래일 종가 = 100), {s,e}는 직접 고른 날짜 */
+  function spanOf(p) {
+    var i1 = N - 1;
+    if (p === "ytd") { var y = G0.meta.years[G0.meta.years.length - 1], i = 0; W.forEach(function (d, k) { if (d < y + "0101") i = k; }); return { i0: i, i1: i1, ytd: y }; }
+    if (p && typeof p === "object") { var a = 0, b = i1; W.forEach(function (d, k) { if (d < p.s) a = k; if (d <= p.e) b = k; }); return { i0: a, i1: Math.max(a + 1, b) }; }
+    return { i0: Math.max(0, i1 - (+p || 52)), i1: i1 };
+  }
   function lines(svgId, tipId, boxId, series, bench, back, opt) {
     opt = opt || {};
     var svg = $(svgId), narrow = $(boxId).getBoundingClientRect().width < 560, VW = opt.vw || (narrow ? 520 : 960), VH = 330, FS = narrow ? 15 : 12;
     svg.setAttribute("viewBox", "0 0 " + VW + " " + VH); svg.innerHTML = "";
-    var i1 = N - 1, i0 = Math.max(0, i1 - back), m = { l: 52, r: narrow ? 120 : 150, t: 12, b: 26 };
+    var sp = spanOf(back), i1 = sp.i1, i0 = sp.i0, m = { l: 52, r: narrow ? 120 : 150, t: 12, b: 26 };
     var xf = function (i) { return m.l + (i - i0) / Math.max(1, i1 - i0) * (VW - m.l - m.r); };
     var all = series.concat(bench ? [bench] : []), lo = Infinity, hi = -Infinity;
-    all.forEach(function (s) { s.v = s.w.map(function (x) { return x / s.w[i0] * 100; }); for (var i = i0; i <= i1; i++) { lo = Math.min(lo, s.v[i]); hi = Math.max(hi, s.v[i]); } });
+    all.forEach(function (s) { var b0 = sp.ytd && s.o && s.o.yr && s.o.yr[sp.ytd] !== undefined ? s.o.last / (1 + s.o.yr[sp.ytd] / 100) : s.w[i0]; s.v = s.w.map(function (x) { return x / b0 * 100; }); for (var i = i0; i <= i1; i++) { lo = Math.min(lo, s.v[i]); hi = Math.max(hi, s.v[i]); } });
     var pd = (hi - lo) * 0.06 || 1; lo -= pd; hi += pd;
     var y = function (v) { return m.t + (hi - v) / (hi - lo) * (VH - m.t - m.b); };
     nice(lo, hi, 5).forEach(function (v) { el(svg, "line", { x1: m.l, x2: VW - m.r, y1: y(v), y2: y(v), stroke: v === 100 ? "#9aa3b2" : "#e8ecf2" }); el(svg, "text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": FS, fill: "#5d6778" }, fmt(v)); });
@@ -102,9 +111,10 @@
     box.onpointerleave = function () { tip.hidden = true; vl.setAttribute("opacity", 0); };
   }
   function line() {
-    var series = sel.filter(function (k) { return G.g[gid(k)]; }).map(function (k, i) { return { n: nm(k), w: G.g[gid(k)].w, c: PAL[sel.indexOf(k) % 8] }; });
+    var series = sel.filter(function (k) { return G.g[gid(k)]; }).map(function (k, i) { return { n: nm(k), w: G.g[gid(k)].w, o: G.g[gid(k)], c: PAL[sel.indexOf(k) % 8] }; });
     var b = G.g["mkt-" + mkt];
-    lines("lc", "ltip", "lineBox", series, { n: RG ? RG.name + " 전체" : mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피(산출)" : "코스닥(산출)", w: b.w, c: "#8a93a3", bench: 1 }, per);
+    lines("lc", "ltip", "lineBox", series, { n: RG ? RG.name + " 전체" : mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피(산출)" : "코스닥(산출)", w: b.w, o: b, c: "#8a93a3", bench: 1 }, per);
+    var sp = spanOf(per); $("lNote").textContent = (sp.ytd ? "기준: " + sp.ytd.slice(0, 4) + "년 직전 마지막 거래일 종가 = 100" : "기준: " + dt(W[sp.i0]) + " 주 = 100") + " · " + dt(W[sp.i0]) + " ~ " + dt(W[sp.i1]) + " · 주 마지막 거래일 값";
   }
 
   /* 상대순환 */
@@ -274,8 +284,8 @@
   function regBack() { return regPer === "all" ? 999 : regPer === "ytd" ? (function () { var y = G0.meta.years[G0.meta.years.length - 1], i = W.length - 1; while (i > 0 && W[i - 1].slice(0, 4) >= y) i--; return W.length - i; })() : +regPer; }
   function regLine() {
     var K = kids(); regDefault(K); var by = {}; K.forEach(function (x) { by[x.id] = x; });
-    var series = (RegionFilter.level() === "sgg" ? K.map(function (x) { return x.id; }) : regSel).filter(function (g) { return by[g]; }).map(function (g, i) { return { n: by[g].nm, w: by[g].o.w, c: PAL[i % 8] }; });
-    lines("rlc", "rltip", "rlBox", series, { n: "전체 시장", w: G0.g["mkt-all"].w, c: "#8a93a3", bench: 1 }, regBack(), { vw: 620 });
+    var series = (RegionFilter.level() === "sgg" ? K.map(function (x) { return x.id; }) : regSel).filter(function (g) { return by[g]; }).map(function (g, i) { return { n: by[g].nm, w: by[g].o.w, o: by[g].o, c: PAL[i % 8] }; });
+    lines("rlc", "rltip", "rlBox", series, { n: "전체 시장", w: G0.g["mkt-all"].w, o: G0.g["mkt-all"], c: "#8a93a3", bench: 1 }, regPer === "ytd" ? "ytd" : regBack(), { vw: 620 });
   }
   function regTbl() {
     var lv = RegionFilter.level(), kn = kidName();

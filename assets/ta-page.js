@@ -3,7 +3,7 @@
   "use strict";
   var T = TACore, LZ = TALens, $ = function (i) { return document.getElementById(i); };
   var NS = 50, YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026], LENSES = ["dow", "rsi", "macd", "bb", "pos", "rel"];
-  var stocks = null, daily = null, A = null, cur = null, MK = null, range = 252, pos = 0, lens = "dow", evCache = {}, mCache = {}, raf = 0, VIEW = {};
+  var stocks = null, daily = null, A = null, cur = null, MK = null, range = "1년", pos = 0, lens = "dow", evCache = {}, mCache = {}, raf = 0, VIEW = {};
   function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
   function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
@@ -124,7 +124,7 @@
     return y;
   }
   function draw(B) {
-    var n = A.n, span = Math.min(range, A.L + 1), i1 = A.L, i0 = Math.max(0, i1 - span + 1);
+    var n = A.n, span = range === "전체" ? A.L + 1 : Math.max(10, A.L - baseBefore(A.dates, calStart(A.dates[A.L], range)) + 1), i1 = A.L, i0 = Math.max(0, i1 - span + 1);
     if (pos < i0 + Math.round(span * 0.08)) { i0 = Math.max(0, pos - Math.round(span * 0.5)); i1 = Math.min(A.L, i0 + span - 1); }
     var narrow = $("charts").getBoundingClientRect().width < 640, W = narrow ? 520 : 960, FS = narrow ? 17 : 12;
     ["c1", "c2", "c3"].forEach(function (id, k) { $(id).setAttribute("viewBox", "0 0 " + W + " " + [330, 120, 130][k]); });
@@ -174,7 +174,16 @@
     var r = $("c1").getBoundingClientRect(), px = xs[pos] / W * r.width;
     tip.style.left = (px > r.width * 0.6 ? Math.max(4, px - tip.offsetWidth - 14) : px + 14) + "px";
   }
-  function buildRange() { var rg = $("rg"); rg.innerHTML = ""; [["6개월", 126], ["1년", 252], ["3년", 756], ["전체", 1e9]].forEach(function (p) { var b = document.createElement("button"); b.textContent = p[0]; if (p[1] === range) b.className = "on"; b.onclick = function () { range = p[1]; buildRange(); update(); }; rg.appendChild(b); }); }
+  function buildRange() { var rg = $("rg"); rg.innerHTML = ""; [["3개월"], ["6개월"], ["올해"], ["1년"], ["3년"], ["전체"]].forEach(function (p) { var b = document.createElement("button"); b.textContent = p[0]; if (p[0] === range) b.className = "on"; b.onclick = function () { range = p[0]; buildRange(); update(); }; rg.appendChild(b); }); }
+  /* 달력 기준 기간(기간 조회·순위표 수익률과 같은 기준): 시작일 → 그 전 마지막 거래일이 기준 */
+  function calStart(last, lab) {
+    var y = +last.slice(0, 4), m = +last.slice(4, 6), d = +last.slice(6, 8), iso = function (t) { return t.toISOString().slice(0, 10).replace(/-/g, ""); };
+    if (lab === "1주") return iso(new Date(Date.UTC(y, m - 1, d) - 6 * 864e5));
+    if (lab === "올해") return y + "0101";
+    var k = { "1개월": 1, "3개월": 3, "6개월": 6, "1년": 12, "3년": 36 }[lab]; return k ? iso(new Date(Date.UTC(y, m - 1 - k, d + 1))) : "20200101";
+  }
+  function baseBefore(dates, start) { var lo = 0, hi = dates.length - 1, r = 0; while (lo <= hi) { var md = (lo + hi) >> 1; if (dates[md] < start) { r = md; lo = md + 1; } else hi = md - 1; } return r; }
+
 
   function idxFromEvent(ev) { var r = $("c1").getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * VIEW.W; return Math.round(VIEW.i0 + (x - VIEW.m.l) / (VIEW.W - VIEW.m.l - VIEW.m.r) * (VIEW.i1 - VIEW.i0)); }
   var drag = false, ch = $("charts");
