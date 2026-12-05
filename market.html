@@ -82,6 +82,14 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 #regionT td.l a.sd{font-weight:700;color:#102347;cursor:pointer;text-decoration:underline}
 #slT tr.grp td{background:#eaf0f8;font-weight:800;color:#102347;border-top:2px solid #b9c7de}
 #sect td.l a.sn{font-weight:700;color:#102347;cursor:pointer;text-decoration:underline}
+.pcard{border:2px solid #1b3561!important}
+.pd input{padding:6px 8px;border:1px solid #b8bec8;border-radius:8px;font:inherit;font-size:13.5px}
+.go2{border:0;background:#102347;color:#fff;border-radius:8px;padding:7px 18px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#pPre{flex-wrap:wrap}
+.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0}
+.pk div{border:1px solid #e1e6ee;border-radius:10px;padding:9px 12px;background:#fbfcfe}.pk b{display:block;font-size:12px;color:#5d6778}.pk span{font-size:20px;font-weight:800;letter-spacing:-.3px}.pk em{display:block;font-style:normal;font-size:12px;color:#5d6778}
+.pl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:860px){.pl{grid-template-columns:1fr}}
+.pl h3{font-size:13.5px;color:#102347;margin:4px 0}.pl ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.8}.pl a{color:#172033;font-weight:600;text-decoration:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="assets/hall.css?v=20261205s8">
@@ -91,6 +99,10 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 
 <div class="wrap hall-wrap">
 <div class="idx" id="idx"></div>
+
+<div class="card pcard" style="margin-top:12px" id="period"><h2>기간 조회<small>2020년 1월 2일부터 최근 거래일까지 어느 기간이든 전 종목·업종·지역 수익률을 계산합니다</small></h2>
+<div class="bar"><span class="seg2" id="pPre"></span><span class="pd"><input type="date" id="pS"> ~ <input type="date" id="pE"></span><button type="button" id="pGo" class="go2">조회</button></div>
+<div id="pOut"><p class="desc">기간 버튼을 누르거나 날짜를 정하고 ‘조회’를 누르십시오. 결과는 아래 업종표·히트맵·지역표·순위표에도 ‘지정 기간’으로 반영됩니다.</p></div></div>
 
 <div class="card" style="margin-top:12px"><h2>오늘의 시장 요약<small>공표 수치로만 작성(같은 수치면 같은 문장)</small></h2><div class="summary" id="sum"></div>
 <details class="theory-box"><summary>지수와 시장 폭(오른 종목 수)을 함께 보는 이유</summary><div class="tb">
@@ -123,7 +135,7 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 <div class="card" style="margin-top:12px" id="rank">
 <h2>전 종목 순위<small id="rankN"></small></h2>
 <div class="tabs" id="tabs"></div>
-<div class="bar"><span class="seg2" id="viewSeg"><button data-v="price" class="on">시세</button><button data-v="ret">수익률</button><button data-v="fund">재무</button></span><input id="flt" placeholder="종목명·코드로 거르기"><div class="mk" id="mkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></div><span id="rankX"></span></div>
+<div class="bar"><span class="seg2" id="viewSeg"><button data-v="price" class="on">시세</button><button data-v="ret">수익률</button><button data-v="fund">재무</button><button data-v="period">기간</button></span><input id="flt" placeholder="종목명·코드로 거르기"><div class="mk" id="mkt"><button data-m="all" class="on">전체</button><button data-m="0">코스피</button><button data-m="1">코스닥</button></div><span id="rankX"></span></div>
 <p class="desc" id="tdesc"></p>
 <div class="scroll"><div id="tbl"></div></div>
 <button class="more" id="more">50개 더 보기</button>
@@ -147,6 +159,7 @@ th.sk::after{content:" ⇅";color:#9aa3b2;font-weight:normal}th.sk.on.asc::after
 
 <script src="assets/xlsx-lite.js?v=20261205s5"></script>
 <script src="assets/fa-core.js?v=20261205s6"></script>
-<script src="assets/market-page.js?v=20261205s8"></script>
+<script src="assets/period.js?v=20261205s9"></script>
+<script src="assets/market-page.js?v=20261205s9"></script>
 </body>
 </html>

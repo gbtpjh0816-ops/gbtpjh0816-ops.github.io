@@ -65,7 +65,7 @@
       if (cur !== o) return;
       var d = [], c = [];
       parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) if (j.s[code][i] !== null) { d.push(j.d[i]); c.push(j.s[code][i]); } });
-      H = { d: d, c: c, m20: sma(c, 20), m60: sma(c, 60), map: d.map(function (x) { return idxAt(IX.d, x); }) };
+      CR = null; H = { d: d, c: c, m20: sma(c, 20), m60: sma(c, 60), map: d.map(function (x) { return idxAt(IX.d, x); }) };
       var jumps = []; for (var i = 1; i < c.length; i++) if (Math.abs(c[i] / c[i - 1] - 1) > 0.305) jumps.push(d[i]);
       $("warn").innerHTML = jumps.length ? '<div class="warn">' + jumps.map(dt).join(", ") + " 하루 변동이 ±30%를 넘습니다. 액면분할·병합 등을 조정하지 않은 값일 수 있어 그 전후 가격과 수익률을 직접 비교할 때 주의하십시오.</div>" : "";
       buildRange(); draw();
@@ -129,7 +129,13 @@
   }
 
   /* 가격 그래프 */
-  function buildRange() { var rg = $("rg"); rg.innerHTML = ""; [["3개월", 63], ["6개월", 126], ["1년", 252], ["3년", 756], ["전체", 1e9]].forEach(function (p) { var b = document.createElement("button"); b.textContent = p[0]; if (p[1] === range) b.className = "on"; b.onclick = function () { range = p[1]; buildRange(); draw(); }; rg.appendChild(b); }); }
+  var CR = null;
+  function buildRange() { var rg = $("rg"); rg.innerHTML = "";
+    if (H && H.d.length) { var iso = function (d) { return d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8); }, f = document.createElement("span"); f.className = "cr";
+      f.innerHTML = '<input type="date" id="crS"> ~ <input type="date" id="crE"><button type="button" id="crGo">기간 적용</button>';
+      rg.appendChild(f); $("crS").min = $("crE").min = iso(H.d[0]); $("crS").max = $("crE").max = iso(H.d[H.d.length - 1]);
+      var i0 = CR ? CR[0] : Math.max(0, H.d.length - 1 - Math.min(range, H.d.length - 1)), i1 = CR ? CR[1] : H.d.length - 1; $("crS").value = iso(H.d[i0]); $("crE").value = iso(H.d[i1]);
+      $("crGo").onclick = function () { var a = $("crS").value.replace(/-/g, ""), b = $("crE").value.replace(/-/g, ""); if (!a || !b) return; if (a > b) { var t = a; a = b; b = t; } var x0 = 0, x1 = H.d.length - 1; H.d.forEach(function (d, i) { if (d < a) x0 = i; if (d <= b) x1 = i; }); if (x1 <= x0) return; CR = [x0, x1]; buildRange(); draw(); }; } [["3개월", 63], ["6개월", 126], ["1년", 252], ["3년", 756], ["전체", 1e9]].forEach(function (p) { var b = document.createElement("button"); b.textContent = p[0]; if (!CR && p[1] === range) b.className = "on"; b.onclick = function () { range = p[1]; CR = null; buildRange(); draw(); }; rg.insertBefore(b, rg.firstChild && rg.firstChild.className === "cr" ? rg.firstChild : null); }); }
   var SV = "http://www.w3.org/2000/svg", V = null;
   function el(p, n, a, t) { var e = document.createElementNS(SV, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; p.appendChild(e); return e; }
   function nice(lo, hi, n) { var r = hi - lo || 1, st = Math.pow(10, Math.floor(Math.log10(r / n))), e = r / n / st; st *= e >= 5 ? 5 : e >= 2 ? 2 : 1; var a = []; for (var v = Math.ceil(lo / st) * st; v <= hi; v += st) a.push(v); return a; }
@@ -137,7 +143,7 @@
     if (!H || H.c.length < 2) { $("pc").innerHTML = ""; return; }
     var narrow = $("chart").getBoundingClientRect().width < 560, W = narrow ? 460 : 760, HH = 300, FS = narrow ? 15 : 12;
     var s = $("pc"); s.setAttribute("viewBox", "0 0 " + W + " " + HH); s.innerHTML = "";
-    var n = H.c.length, i1 = n - 1, i0 = Math.max(0, n - 1 - Math.min(range, n - 1)), m = { l: narrow ? 66 : 70, r: 10, t: 12, b: 26 };
+    var n = H.c.length, i1 = CR ? CR[1] : n - 1, i0 = CR ? CR[0] : Math.max(0, n - 1 - Math.min(range, n - 1)), m = { l: narrow ? 66 : 70, r: 10, t: 12, b: 26 };
     var xf = function (i) { return m.l + (i - i0) / Math.max(1, i1 - i0) * (W - m.l - m.r); };
     var b0 = H.map[i0], ix = b0 >= 0 ? H.c.map(function (_, k) { var j = H.map[k]; return j < 0 ? null : IX.c[j] / IX.c[b0] * H.c[i0]; }) : null;
     var lo = Infinity, hi = -Infinity;
@@ -161,7 +167,7 @@
     el(s, "circle", { cx: xf(h), cy: y(H.c[h]), r: 5, fill: "#102347", stroke: "#fff", "stroke-width": 2 });
     V = { i0: i0, i1: i1, m: m, W: W, xf: xf };
     var chg = (H.c[i1] / H.c[i0] - 1) * 100, ichg = ix && ix[i1] !== null ? (ix[i1] / ix[i0] - 1) * 100 : null;
-    $("pNote").innerHTML = "보기 기간 " + dt(H.d[i0]) + "~ · 종목 <b class=\"" + cls(chg) + "\">" + sg(chg, 1) + "%</b>" + (ichg !== null ? " · " + IX.name + " " + sg(ichg, 1) + "%" : "");
+    $("pNote").innerHTML = "보기 기간 " + dt(H.d[i0]) + "~" + dt(H.d[i1]) + " · 종목 <b class=\"" + cls(chg) + "\">" + sg(chg, 1) + "%</b>" + (ichg !== null ? " · " + IX.name + " " + sg(ichg, 1) + "%" : "");
     var tip = $("tip");
     if (hover === undefined) { tip.hidden = true; return; }
     var j = H.map[h], prev = h > 0 ? H.c[h - 1] : null;

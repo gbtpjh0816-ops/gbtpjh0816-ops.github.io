@@ -37,6 +37,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 .up{color:#d0312d}.dn{color:#1f5fbf}
 .scroll{overflow-x:auto}
 .note{font-size:12.5px;color:#5d6778;margin-top:8px;line-height:1.7}
+.dt{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:13px}.go2{border:0;background:#102347;color:#fff;border-radius:8px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="assets/hall.css?v=20261205s8">
@@ -47,7 +48,8 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <div class="ctl">
 <div class="g"><label>시장</label><span class="seg" id="cM"><button data-v="all" class="on">전체</button><button data-v="0">코스피</button><button data-v="1">코스닥</button></span></div>
 <div class="g"><label>묶기</label><span class="seg" id="cG"><button data-v="ind" class="on">업종</button><button data-v="sub">세부 업종</button><button data-v="sido">본사 시도</button><button data-v="sgg">본사 시군구</button><button data-v="mkt">시장</button><button data-v="none">묶지 않음</button></span></div>
-<div class="g"><label>색</label><span class="seg" id="cC"><button data-v="rate" class="on">1일</button><button data-v="r1w">1주</button><button data-v="r1m">1개월</button><button data-v="r3m">3개월</button><button data-v="r1y">1년</button><button data-v="ytd">올해</button><button data-v="hiGap">52주 최고 대비</button><button data-v="f_opm" class="fin">영업이익률</button><button data-v="f_roe" class="fin">ROE</button><button data-v="f_per" class="fin">PER</button><button data-v="f_dy" class="fin">배당수익률</button></span></div>
+<div class="g"><label>색</label><span class="seg" id="cC"><button data-v="rate" class="on">1일</button><button data-v="r1w">1주</button><button data-v="r1m">1개월</button><button data-v="r3m">3개월</button><button data-v="r1y">1년</button><button data-v="ytd">올해</button><button data-v="hiGap">52주 최고 대비</button><button data-v="pr" id="cPr">지정 기간</button><button data-v="f_opm" class="fin">영업이익률</button><button data-v="f_roe" class="fin">ROE</button><button data-v="f_per" class="fin">PER</button><button data-v="f_dy" class="fin">배당수익률</button></span></div>
+<div class="g"><label>기간</label><span class="seg" id="pPre"></span><input type="date" id="pS" class="dt"> ~ <input type="date" id="pE" class="dt"><button type="button" id="pGo" class="go2">적용</button><small id="pInfo" style="color:#5d6778"></small></div>
 <div class="g"><label>크기</label><span class="seg" id="cS"><button data-v="cap" class="on">시가총액</button><button data-v="amt">거래대금</button><button data-v="f_sale" class="fin">매출액</button></span></div>
 <div class="g"><label>종목 수</label><span class="seg" id="cN"><button data-v="150">상위 150</button><button data-v="400" class="on">상위 400</button><button data-v="1000">상위 1,000</button><button data-v="99999">전체</button></span></div>
 </div>
@@ -59,6 +61,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 </div>
 <div class="tip" id="tip" hidden></div>
 <script src="assets/fa-core.js?v=20261205s8"></script>
-<script src="assets/map-page.js?v=20261205s8"></script>
+<script src="assets/period.js?v=20261205s9"></script>
+<script src="assets/map-page.js?v=20261205s9"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@
   var $ = function (i) { return document.getElementById(i); };
   var SIDO = { "11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기", "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주" };
   var SHORT = { "10": "식료품", "11": "음료", "12": "담배", "13": "섬유", "14": "의복", "15": "가죽·신발", "16": "목재", "17": "종이", "18": "인쇄", "19": "석유정제", "20": "화학", "21": "의약품", "22": "고무·플라스틱", "23": "비금속광물", "24": "1차 금속", "25": "금속가공", "26": "전자부품·통신장비", "27": "의료·정밀기기", "28": "전기장비", "29": "기계", "30": "자동차", "31": "기타 운송장비", "32": "가구", "33": "기타 제품", "35": "전기·가스", "41": "종합건설", "42": "전문건설", "45": "자동차 판매", "46": "도매", "47": "소매", "49": "육상운송", "50": "수상운송", "51": "항공운송", "52": "창고·운송서비스", "55": "숙박", "56": "음식점", "58": "출판·소프트웨어", "59": "영상·방송제작", "60": "방송", "61": "통신", "62": "IT서비스", "63": "정보서비스", "64": "금융", "65": "보험", "66": "금융서비스", "68": "부동산", "69": "임대", "70": "연구개발", "71": "전문서비스", "72": "엔지니어링", "73": "기타 과학기술", "74": "사업시설관리", "75": "사업지원", "85": "교육", "86": "보건", "90": "창작·예술", "91": "스포츠·오락", "96": "기타 개인서비스" };
-  var CL = { rate: ["1일", 3, "ret"], r1w: ["1주", 7, "ret"], r1m: ["1개월", 12, "ret"], r3m: ["3개월", 25, "ret"], r1y: ["1년", 60, "ret"], ytd: ["올해", 60, "ret"], hiGap: ["52주 최고 대비", 0, "hi"], f_opm: ["영업이익률", 0, "fin"], f_roe: ["ROE", 0, "fin"], f_per: ["PER", 0, "finr"], f_dy: ["배당수익률", 0, "fin"] };
-  var S, FIN, R = [], st = { m: "all", g: "ind", c: "rate", s: "cap", n: 400 }, path = [], MED = {};
+  var CL = { rate: ["1일", 3, "ret"], r1w: ["1주", 7, "ret"], r1m: ["1개월", 12, "ret"], r3m: ["3개월", 25, "ret"], r1y: ["1년", 60, "ret"], ytd: ["올해", 60, "ret"], hiGap: ["52주 최고 대비", 0, "hi"], pr: ["지정 기간", 30, "ret"], f_opm: ["영업이익률", 0, "fin"], f_roe: ["ROE", 0, "fin"], f_per: ["PER", 0, "finr"], f_dy: ["배당수익률", 0, "fin"] };
+  var PRS = null, S, FIN, R = [], st = { m: "all", g: "ind", c: "rate", s: "cap", n: 400 }, path = [], MED = {};
   function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; var s = Math.abs(v).toFixed(d || 0).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 && Number(Math.abs(v).toFixed(d || 0)) !== 0 ? "-" : "") + s.join("."); }
   function sg(v, d) { return v === null || v === undefined || !isFinite(v) ? "-" : (v > 0 ? "+" : "") + fmt(v, d); }
   function eok(v) { if (v === null || v === undefined || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
@@ -31,10 +31,25 @@
       var key = { cM: "m", cG: "g", cC: "c", cS: "s", cN: "n" }[id];
       Array.prototype.forEach.call($(id).children, function (b) { b.className = (b.getAttribute("data-v") === String(st[key]) ? "on " : "") + (b.classList.contains("fin") ? "fin" : ""); b.onclick = function () { if (b.disabled) return; st[key] = key === "n" ? +b.getAttribute("data-v") : b.getAttribute("data-v"); if (key === "g" && path.length && path[path.length - 1].t !== "ind" && path[path.length - 1].t !== "sido") path = []; Array.prototype.forEach.call($(id).children, function (x) { x.classList.toggle("on", x === b); }); draw(); }; });
     });
+    var last = S.meta.date, iso = function (d) { return d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8); };
+    $("pS").min = $("pE").min = "2020-01-02"; $("pS").max = $("pE").max = iso(last); $("pE").value = iso(last); $("pS").value = iso(last.slice(0, 4) + "0101");
+    $("pPre").innerHTML = Period.presets(last).map(function (p) { return '<button data-s="' + p[1] + '" data-e="' + (p[2] || last) + '">' + p[0] + "</button>"; }).join("");
+    Array.prototype.forEach.call($("pPre").children, function (b) { b.onclick = function () { $("pS").value = iso(b.getAttribute("data-s") < "20200102" ? "20200102" : b.getAttribute("data-s")); $("pE").value = iso(b.getAttribute("data-e") > last ? last : b.getAttribute("data-e")); Array.prototype.forEach.call($("pPre").children, function (x) { x.classList.toggle("on", x === b); }); pApply(); }; });
+    $("pGo").onclick = pApply;
+    $("cPr").onclick = function () { if (!PRS) { pApply(); return; } st.c = "pr"; Array.prototype.forEach.call($("cC").children, function (x) { x.classList.toggle("on", x.id === "cPr"); }); draw(); };
     hallAsof(dt(S.meta.date) + " 종가 기준 · 상장 " + fmt(R.length) + "개 종목");
     draw();
   }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
 
+  function pApply() {
+    var a = $("pS").value.replace(/-/g, ""), b = $("pE").value.replace(/-/g, ""); if (!a || !b) return; if (a > b) { var t = a; a = b; b = t; }
+    $("pInfo").textContent = "계산하는 중...";
+    Period.returns(a, b).then(function (res) { PRS = res.span; R.forEach(function (o) { var x = res.r[o.code]; o.pr = x && !x.jump ? x.r : null; });
+      $("pInfo").textContent = dt(PRS.b) + " 종가 → " + dt(PRS.e) + " 종가 · " + PRS.days + "거래일";
+      CL.pr[0] = "지정 기간(" + dt(PRS.b).slice(2) + "~" + dt(PRS.e).slice(2) + ")"; st.c = "pr";
+      Array.prototype.forEach.call($("cC").children, function (x) { x.classList.toggle("on", x.id === "cPr"); }); draw(); })
+      .catch(function (e) { $("pInfo").textContent = e.message; });
+  }
   function groupKey(o, g) {
     if (g === "ind") return [o.ind2, SHORT[o.ind2] || S.ind[o.ind2] || "기타"];
     if (g === "sub") return [o.ind3 || o.ind2, indN(o.ind3 || o.ind2)];
