@@ -907,6 +907,24 @@
     });
   }
 
+  /* ───────── 소개: 관심분야 단추를 누르면 설명과 관련 저서·연구보고서 ───────── */
+  (function () {
+    var btns = $$('.chips-x .chip-x');
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('aria-expanded') !== 'true';
+        btns.forEach(function (o) {
+          o.setAttribute('aria-expanded', 'false');
+          var p = document.getElementById(o.getAttribute('aria-controls')); if (p) p.hidden = true;
+        });
+        if (open) {
+          b.setAttribute('aria-expanded', 'true');
+          var p = document.getElementById(b.getAttribute('aria-controls')); if (p) p.hidden = false;
+        }
+      });
+    });
+  })();
+
   /* ───────── 연락처 복사 ───────── */
   (function () {
     var btn = document.getElementById('copy-email'), addr = document.getElementById('email');

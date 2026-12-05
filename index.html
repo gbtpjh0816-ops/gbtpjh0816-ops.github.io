@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261205r2">
+<link rel="stylesheet" href="assets/site.css?v=20261205t1">
 <link rel="stylesheet" href="assets/explorer.css?v=20261205s1">
 <script src="assets/theme.js?v=20261205s1"></script>
 <script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261205s1"></script>
@@ -773,12 +773,17 @@
               <p class="role">행정학 박사 · 경북테크노파크 선임연구원</p>
             </div>
           </div>
-          <div class="chips">
-            <span>지역산업 정책</span>
-            <span>공공데이터 분석</span>
-            <span>지역개발·부동산</span>
-            <span>혁신사업 기획</span>
+          <p class="chips-h">관심분야<small>누르면 설명과 관련 저서·연구보고서가 나옵니다</small></p>
+          <div class="chips chips-x">
+            <button type="button" class="chip-x" aria-expanded="false" aria-controls="cp-policy">지역산업 정책</button>
+            <button type="button" class="chip-x" aria-expanded="false" aria-controls="cp-data">공공데이터 분석</button>
+            <button type="button" class="chip-x" aria-expanded="false" aria-controls="cp-estate">지역개발·부동산</button>
+            <button type="button" class="chip-x" aria-expanded="false" aria-controls="cp-plan">혁신사업 기획</button>
           </div>
+          <div class="chip-panel" id="cp-policy" hidden><p class="cp-t">지역산업 정책</p><p>지역의 주력산업을 진단하고 육성 방향을 세우는 분야입니다. 업종별 사업체·종사자·출하액 통계로 지역의 강점과 약점을 찾고, 5극3특 등 국가 균형발전 정책과 이어지는 지원 방향을 정리합니다.</p><p class="cp-h">관련 저서·연구보고서</p><ul><li><a href="#rp-strategy">경상북도 주력산업 및 성장 전략보고서</a><small>연구보고서</small></li><li><a href="#rp-daegyeong">대경권 지역혁신융복합단지 특화산업 분석 및 신규기획 유망업종 도출 보고서</a><small>연구보고서</small></li><li><a href="#bk-mobility">미래모빌리티 부품 특화 지역의 도약</a><small>저서</small></li><li><a href="#bk-gyeongju-auto">경주시 자동차산업의 20년 구조변화와 발전전략</a><small>저서</small></li></ul></div>
+          <div class="chip-panel" id="cp-data" hidden><p class="cp-t">공공데이터 분석</p><p>통계청·한국은행·중앙부처가 공개한 공식 통계를 내려받아 다시 집계하고 비교하는 분야입니다. 조사마다 다른 공표 기준과 한국표준산업분류(KSIC) 코드를 맞춰, 같은 잣대로 지역과 업종을 견주는 데 중점을 둡니다.</p><p class="cp-h">관련 저서·연구보고서</p><ul><li><a href="#bk-auto20">통계로 읽는 자동차산업 20년</a><small>저서</small></li><li><a href="#bk-food">경상북도 식품산업 20년의 변화와 과제</a><small>저서</small></li><li><a href="#rp-dxax">대경권 지역혁신융복합단지의 DX·AX 현황, 글로벌 경쟁력 및 발전전략</a><small>연구보고서</small></li></ul></div>
+          <div class="chip-panel" id="cp-estate" hidden><p class="cp-t">지역개발·부동산</p><p>박사과정 전공 분야입니다. 지역의 성장과 쇠퇴, 산업 입지와 인구 이동, 토지·주택 시장과 금리 같은 금융 여건이 지역경제에 미치는 영향을 다룹니다.</p><p class="cp-h">관련 저서·연구보고서</p><ul><li><a href="#realty">부동산 실물경제·공간데이터 분석</a><small>이 사이트 특별관</small></li></ul></div>
+          <div class="chip-panel" id="cp-plan" hidden><p class="cp-t">혁신사업 기획</p><p>정부 공모사업과 지역 지원사업을 새로 설계하는 분야입니다. 산업 통계와 기업 수요를 근거로 과제를 고르고, 재원과 성과지표까지 정해 사업계획으로 만듭니다.</p><p class="cp-h">관련 저서·연구보고서</p><ul><li><a href="#rp-motherfactory">경상북도 소프트웨어형 마더팩토리 육성</a><small>연구보고서</small></li><li><a href="#rp-fabless">경상북도 차량용 반도체 팹리스 육성</a><small>연구보고서</small></li><li><a href="#rp-dxax">대경권 지역혁신융복합단지의 DX·AX 현황, 글로벌 경쟁력 및 발전전략</a><small>연구보고서</small></li></ul></div>
           <div class="contact">
             연락처
             <div class="row">
@@ -789,36 +794,36 @@
         </div>
         <dl class="cv">
           <div class="row"><dt>학력</dt><dd class="list">
-            <div class="deg"><b>행정학박사</b><span>영남대학교 일반대학원 지역 및 복지행정학과</span><small>지역개발 및 부동산전공</small></div>
-            <div class="deg"><b>경제학사</b><span>영남대학교 상경대학</span><small>경제금융전공</small></div>
+            <details class="cvx"><summary class="deg"><b>행정학박사</b><span>영남대학교 일반대학원 지역 및 복지행정학과</span><small>지역개발 및 부동산전공</small></summary><div class="cvx-b"><p><em>학위</em>행정학 분야의 최고 학위입니다. 박사과정을 마친 뒤 독창적인 연구를 담은 학위논문이 심사를 통과해야 받습니다. 행정학은 정부와 공공기관이 정책을 만들고 집행하는 과정, 조직·인사·재정을 연구하는 사회과학입니다.</p><p><em>전공</em>지역개발 및 부동산은 지역이 성장하고 쇠퇴하는 원리, 산업 입지와 균형발전 정책, 토지·주택 시장과 부동산 가격, 금리 같은 금융 여건이 지역경제에 미치는 영향을 연구합니다. 이 사이트의 지역산업·입지·부동산 분석이 이 전공에 바탕을 둡니다.</p></div></details>
+            <details class="cvx"><summary class="deg"><b>경제학사</b><span>영남대학교 상경대학</span><small>경제금융전공</small></summary><div class="cvx-b"><p><em>학위</em>4년제 대학에서 경제학 과정을 마치면 받는 학사 학위입니다. 경제학은 가계와 기업의 선택(미시경제)과 국민소득·물가·고용·금리의 흐름(거시경제)을 분석합니다.</p><p><em>전공</em>경제금융은 경제학 기초 위에 화폐와 금융, 금리와 통화정책, 금융시장과 투자를 함께 배우는 전공입니다. 이 사이트의 경제지표·동향과 증시·상장기업 분석 특별관이 이 전공에 바탕을 둡니다.</p></div></details>
           </dd></div>
           <div class="row"><dt>경력</dt><dd class="list">
-            <div><span>경북테크노파크 선임연구원</span><small>2016년부터 지역산업 정책·혁신사업 기획, 기술사업화, 기업 지원</small></div>
+            <details class="cvx"><summary><span>경북테크노파크 선임연구원</span><small>2016년부터 지역산업 정책·혁신사업 기획, 기술사업화, 기업 지원</small></summary><div class="cvx-b"><p><em>기관</em>경북테크노파크는 「산업기술단지 지원에 관한 특례법」에 따라 산업기술단지를 조성·운영하는 재단법인입니다. 1998년 경상북도와 경산시, 영남대학교를 비롯한 지역 대학이 함께 세웠으며, 기업의 기술개발과 사업화, 창업 보육, 지역산업 정책 기획을 지원합니다.</p><p><em>맡은 일</em>기술사업화, 지역혁신클러스터육성, 혁신사업 기획을 맡아 산업통상부·중소벤처기업부 정책지정 사업을 수행했고, 창업기업부터 대기업까지 지원했습니다. 지금은 지역산업 정책과 신규사업 기획을 맡고 있습니다.</p></div></details>
           </dd></div>
           <div class="row"><dt>보고서·저서</dt><dd class="list">
-            <div><span>연구보고서 5권(연구책임) · 개인 저서 4권(3권 출간)</span><small><a href="#books">연구보고서·저서 보기</a></small></div>
+            <details class="cvx"><summary><span>연구보고서 5권(연구책임) · 개인 저서 4권(3권 출간)</span><small>제목을 누르면 표지와 내용 소개로 이동합니다</small></summary><div class="cvx-b"><ul class="cvx-list"><li><a href="#rp-strategy">경상북도 주력산업 및 성장 전략보고서</a><small>연구보고서 · 발간 준비 중</small></li><li><a href="#rp-daegyeong">대경권 지역혁신융복합단지 특화산업 분석 및 신규기획 유망업종 도출 보고서</a><small>연구보고서 · 발간 준비 중</small></li><li><a href="#rp-dxax">대경권 지역혁신융복합단지의 DX·AX 현황, 글로벌 경쟁력 및 발전전략</a><small>연구보고서 · 출간 예정</small></li><li><a href="#rp-motherfactory">경상북도 소프트웨어형 마더팩토리 육성</a><small>연구보고서 · 발간 예정(안)</small></li><li><a href="#rp-fabless">경상북도 차량용 반도체 팹리스 육성</a><small>연구보고서 · 발간 예정(안)</small></li><li><a href="#bk-mobility">미래모빌리티 부품 특화 지역의 도약</a><small>저서 · 2026년 12월 3일 출간</small></li><li><a href="#bk-auto20">통계로 읽는 자동차산업 20년</a><small>저서 · 2026년 12월 3일 출간</small></li><li><a href="#bk-food">경상북도 식품산업 20년의 변화와 과제</a><small>저서 · 2026년 12월 3일 출간</small></li><li><a href="#bk-gyeongju-auto">경주시 자동차산업의 20년 구조변화와 발전전략</a><small>저서 · 출간 예정</small></li></ul><p class="cvx-more"><a href="#books">연구보고서·저서 전체 보기</a></p></div></details>
           </dd></div>
           <div class="row"><dt>자격</dt><dd class="list">
-            <div><span>기술거래사</span></div>
+            <details class="cvx"><summary><span>기술거래사</span></summary><div class="cvx-b"><p><em>자격</em>「기술의 이전 및 사업화 촉진에 관한 법률」 제14조에 따라 산업통상부에 등록하는 기술이전·사업화 전문인력입니다. 대학·연구기관·기업이 가진 기술이 필요한 기업으로 옮겨 가도록 기술 수요 조사, 중개·알선, 계약과 사업화 자문을 맡습니다.</p><p><em>근거</em>같은 법 시행령은 기술거래기관 지정에 필요한 전문인력으로 기술거래사를 변호사·변리사·공인회계사·기술사와 함께 정하고 있습니다.</p></div></details>
             <details class="more-rec">
             <summary>자격 자세히 보기 <small>7건</small></summary>
             <div class="more-rec-b">
             <span class="grp">기술·경영</span>
-            <div><span>기술경영사</span></div>
-            <div><span>기술평가사</span></div>
-            <div><span>창업지도사</span></div>
-            <div><span>ISO 9001</span></div>
+            <details class="cvx"><summary><span>기술경영사</span></summary><div class="cvx-b"><p><em>자격</em>기술을 경영 전략과 연결하는 기술경영 분야의 자격입니다. 연구개발 기획, 기술사업화, 지식재산 관리처럼 기술을 사업 성과로 바꾸는 과정을 다룹니다.</p></div></details>
+            <details class="cvx"><summary><span>기술평가사</span></summary><div class="cvx-b"><p><em>자격</em>기술의 가치와 사업성을 평가하는 분야의 자격입니다. 기술성·시장성·사업성을 따져 기술이전 가격 산정이나 투자·보증 심사에 쓰이는 평가를 다룹니다.</p></div></details>
+            <details class="cvx"><summary><span>창업지도사</span></summary><div class="cvx-b"><p><em>자격</em>예비창업자와 초기 창업기업을 돕는 분야의 자격입니다. 사업계획 수립, 자금 조달, 경영 컨설팅과 멘토링을 다룹니다.</p></div></details>
+            <details class="cvx"><summary><span>ISO 9001</span></summary><div class="cvx-b"><p><em>자격</em>ISO 9001은 국제표준화기구(ISO)가 정한 품질경영시스템 국제표준입니다. 조직이 고객 요구를 한결같이 충족하도록 업무 절차를 문서로 정하고 점검·개선하는 체계를 규정하며, 이 자격은 그 요구사항과 운영에 관한 것입니다.</p></div></details>
             <span class="grp">금융·유통</span>
-            <div><span>펀드투자상담사</span></div>
-            <div><span>유통관리사</span></div>
+            <details class="cvx"><summary><span>펀드투자상담사</span></summary><div class="cvx-b"><p><em>자격</em>한국금융투자협회가 운영하던 금융투자 전문인력 자격으로, 펀드 투자를 권유하고 상담하는 데 필요한 자격입니다. 2015년 자격제도 개편으로 지금은 펀드투자권유자문인력 시험으로 이어지고 있습니다.</p></div></details>
+            <details class="cvx"><summary><span>유통관리사</span></summary><div class="cvx-b"><p><em>자격</em>대한상공회의소가 시험을 시행하는 유통 분야 국가자격입니다. 유통경영, 물류, 상권분석, 유통마케팅, 유통정보를 다룹니다.</p></div></details>
             <span class="grp">정보</span>
-            <div><span>워드프로세서</span></div>
+            <details class="cvx"><summary><span>워드프로세서</span></summary><div class="cvx-b"><p><em>자격</em>대한상공회의소가 시행하는 국가기술자격으로, 문서 작성과 편집 능력을 검정합니다.</p></div></details>
             </div>
             </details>
           </dd></div>
           <div class="row"><dt>수상</dt><dd class="list">
-            <div><span>산업통상부장관 표창(2026)</span><small>지역산업 진흥 및 균형발전에 기여</small></div>
-            <div><span>경상북도지사 표창(2019)</span><small>지역전략산업육성사업을 추진해 지역기업 일자리 창출과 지역경제 활성화에 기여</small></div>
+            <details class="cvx"><summary><span>산업통상부장관 표창(2026)</span><small>지역산업 진흥 및 균형발전에 기여</small></summary><div class="cvx-b"><p><em>표창</em>중앙행정기관의 장인 산업통상부장관이 맡은 분야에서 공적이 뚜렷한 사람에게 주는 정부 표창입니다.</p></div></details>
+            <details class="cvx"><summary><span>경상북도지사 표창(2019)</span><small>지역전략산업육성사업을 추진해 지역기업 일자리 창출과 지역경제 활성화에 기여</small></summary><div class="cvx-b"><p><em>표창</em>경상북도지사가 도정과 지역 발전에 공이 있는 사람에게 주는 표창입니다.</p></div></details>
             <details class="more-rec">
             <summary>수상 자세히 보기 <small>사내·군·사회공헌 11건</small></summary>
             <div class="more-rec-b">
@@ -1487,7 +1492,7 @@
 
 <script src="assets/insight.js?v=20261205s1" defer></script>
 <script src="assets/share.js?v=20261205s1" defer></script>
-<script src="assets/site.js?v=20261205s1" defer></script>
+<script src="assets/site.js?v=20261205t1" defer></script>
 <script src="assets/numinfo.js?v=20261205s1" defer></script>
 <script src="assets/finder.js?v=20261205s1" defer></script>
 <script src="assets/calcs.js?v=20261205s1" defer></script>
