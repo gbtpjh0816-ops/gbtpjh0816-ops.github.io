@@ -91,7 +91,7 @@
   }
   function pick(o) {
     $("info").innerHTML = '<div class="nm">' + o.name + ' <small style="font-size:12px;color:#6b7587">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></div>" +
-      [["본사", (o.addr || KW53.sido[o.sido] + " " + o.sgg) + (o.q === 3 ? " (위치 추정)" : "")], ["권역", KW53.name(KW53.of(o.sido))], ["업종", SHORT[o.ind2] || o.ind], ["종가", fmt(o.close) + "원"], ["등락률", '<b class="' + cls(o.rate) + '">' + sg(o.rate, 2) + "%</b>"], ["시가총액", eok(o.cap) + " 원"], ["1개월 · 1년", '<span class="' + cls(o.r1m) + '">' + sg(o.r1m, 1) + '%</span> · <span class="' + cls(o.r1y) + '">' + sg(o.r1y, 1) + "%</span>"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
+      [["본사", (o.addr || KW53.sido[o.sido] + " " + o.sgg) + ""], ["권역", KW53.name(KW53.of(o.sido))], ["업종", SHORT[o.ind2] || o.ind], ["종가", fmt(o.close) + "원"], ["등락률", '<b class="' + cls(o.rate) + '">' + sg(o.rate, 2) + "%</b>"], ["시가총액", eok(o.cap) + " 원"], ["1개월 · 1년", '<span class="' + cls(o.r1m) + '">' + sg(o.r1m, 1) + '%</span> · <span class="' + cls(o.r1y) + '">' + sg(o.r1y, 1) + "%</span>"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
       '<div class="go"><a class="p" href="stock-lookup.html?code=' + o.code + '">종목 정보</a><a href="compare.html?codes=' + o.code + '">비교 차트</a><a href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a></div>';
   }
   function area(x, mode) {
@@ -108,7 +108,10 @@
     else { var lim = LIM[st.c]; h = "<span>-" + lim + '% 이하</span><span class="sc">' + [-1, -0.6, -0.25, 0, 0.25, 0.6, 1].map(function (t) { return '<i style="background:' + col(t * lim) + '"></i>'; }).join("") + "</span><span>+" + lim + "% 이상</span><span style=\"margin-left:10px\">원 크기 = " + ({ cap: "시가총액", amt: "거래대금", one: "같게" })[st.s] + "</span>"; }
     $("lg").innerHTML = h;
   }
-  function foot() { $("foot").textContent = "자료: 금융위원회 「주식시세정보」(원자료 한국거래소) " + dt(S.meta.date) + " 종가, 본사 주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털), 좌표: 카카오 지도 주소 검색, 업종·시군구: 금융감독원 전자공시 기업개황. " + KW53.src + ". 투자 권유가 아닌 학습·연구용 정보입니다."; }
+  function foot() {
+    var fo = R.filter(function (o) { return !o.lat && !o.sido; }), no = R.filter(function (o) { return !o.lat && o.sido; });
+    $("foot").textContent = "지도에 없는 종목: 국외 법인 " + fmt(fo.length) + "개(본사가 해외에 있음)" + (no.length ? ", 주소를 확인하지 못한 " + fmt(no.length) + "개(" + no.map(function (o) { return o.name; }).join("·") + ")" : "") + ". " +
+      "자료: 금융위원회 「주식시세정보」(원자료 한국거래소) " + dt(S.meta.date) + " 종가, 본사 주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털), 좌표: 카카오 지도 주소 검색(주소가 맞지 않는 " + fmt((H.meta && H.meta.fix) || 0) + "개 종목은 카카오 지도 장소 검색으로 본사·사업장을 찾아 공시상 본사 시도와 맞는지 확인), 업종·시군구: 금융감독원 전자공시 기업개황. " + KW53.src + ". 투자 권유가 아닌 학습·연구용 정보입니다."; }
 
   /* 좌표가 없는 기업 주소 검색(카카오): 시도가 본사 시도와 같을 때만 쓴다 */
   function fill(todo) {

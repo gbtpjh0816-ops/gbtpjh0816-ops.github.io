@@ -154,11 +154,22 @@ def main():
         if sd and lv1 and not (lv1.startswith(short) or (want and lv1.startswith(want))) and not (sd in ("24", "36") and ("광주" in lv1 or "전남" in lv1 or "전라남도" in lv1)):
             bad += 1; continue
         out[code] = [rec["lat"], rec["lng"], 1 if rec.get("typ") == "road" else 2]
-    res = {"addr": addr, "meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "miss": miss, "mismatch": bad,
+    # 공공데이터 주소로 찾지 못한 종목: 카카오 장소·주소 검색으로 확인한 보완 좌표(data/market/hq_fix.json)
+    FX = M / "hq_fix.json"
+    fix = json.loads(FX.read_text(encoding="utf-8")).get("p", {}) if FX.exists() else {}
+    nfix = 0
+    for code, v in fix.items():
+        if code in out:
+            continue
+        out[code] = [v[0], v[1], v[2]]; nfix += 1
+        cr = addr.get(code, [fin["code2crno"].get(code, ""), ""])[0]
+        addr[code] = [cr, v[3]]
+    miss = sum(1 for r in st["rows"] if r[C["종목코드"]] not in out)
+    res = {"addr": addr, "meta": {"built": datetime.now(timezone.utc).isoformat()[:16].replace("T", " "), "n": len(out), "fix": nfix, "miss": miss, "mismatch": bad,
                     "src": "주소: 금융위원회 「기업기본정보」 기업개요(공공데이터포털 오픈API 15043184) · 좌표: 카카오 지도 주소 검색",
-                    "cols": ["위도", "경도", "좌표 기준(1 도로명, 2 지번)"]}, "p": out}
+                    "cols": ["위도", "경도", "좌표 기준(1 도로명, 2 지번, 3 장소 검색, 4 주소 정리 후 검색)"]}, "p": out}
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print("본사 좌표", len(out), "좌표 없음", miss, "시도 불일치 제외", bad, "법인", len(raw))
+    print("본사 좌표", len(out), "보완", nfix, "좌표 없음", miss, "시도 불일치 제외", bad, "법인", len(raw))
 
 
 if __name__ == "__main__":
