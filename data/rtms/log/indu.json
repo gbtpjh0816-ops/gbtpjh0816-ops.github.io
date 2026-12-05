@@ -2,23 +2,23 @@
  "type": "indu",
  "name": "공장·창고 등 매매",
  "mode": "full",
- "run": "2026-12-04T12:44:14.516451+09:00",
+ "run": "2026-12-05T11:56:42.370938+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 9700,
- "pairs_done": 9699,
- "rows_new": 45940,
+ "calls": 7528,
+ "pairs_done": 7527,
+ "rows_new": 31252,
  "errors": [],
- "stopped": "호출 한도(9700번)",
- "pairs_todo": 35609,
+ "stopped": "시간 한도(320분)",
+ "pairs_todo": 25910,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
-  "done": 38891,
+  "done": 46418,
   "all": 64801,
   "complete": false
  },
- "finished": "2026-12-04T14:14:42.125453+09:00"
+ "finished": "2026-12-05T17:16:42.811742+09:00"
 }
