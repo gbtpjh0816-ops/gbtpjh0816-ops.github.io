@@ -144,8 +144,9 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 <script src="assets/ta-core.js?v=20261205s5"></script>
 <script src="assets/ta-lens.js?v=20261205s5"></script>
 <script src="assets/kw53.js?v=20261205r1"></script>
-<script src="assets/stock-picker.js?v=20261205p1"></script>
+<script src="assets/stock-picker.js?v=20261205p2"></script>
 <script src="assets/ta-page.js?v=20261205p1"></script>
-<script>StockPicker.mount("spk",{onPick:function(c){if(window.__pick)window.__pick(c);}});</script>
+<script src="assets/smart-find.js?v=20261205f3"></script>
+<script>StockPicker.mount("spk",{onPick:function(c){if(window.__pick)window.__pick(c);}});SmartFind.attach("q",{onPick:function(c){if(window.__pick)window.__pick(c);}});</script>
 </body>
 </html>

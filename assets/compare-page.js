@@ -43,7 +43,7 @@
     seg("bSeg", "data-b", function (b) { st.b = b; draw(); });
     seg("aSeg", "data-a", function (a) { st.a = a; draw(); });
     seg("mSeg", "data-m", function (m) { st.m = m; draw(); });
-    search();
+    if (window.SmartFind) SmartFind.attach("q", { multi: true, groupN: 6, onPick: function (c) { addStock(c); }, onMany: function (cs) { cs.forEach(function (c) { addStock(c); }); } }); else search();
     StockPicker.mount("spk", { multi: true, max: MAXS, has: function (c) { return list.some(function (x) { return x.code === c; }); }, count: function () { return list.filter(function (x) { return x.k === "s"; }).length; }, onMany: function (cs) { Promise.all(cs.map(function (c) { return addStock(c, true); })).then(draw); } });
     if (window.hallZoom) hallZoom($("cH"), $("box"), "비교 차트", function () { setTimeout(draw, 30); });
     $("xBtn").onclick = xlsx;

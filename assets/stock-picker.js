@@ -23,23 +23,23 @@
   function mount(host, opt) {
     if (typeof host === "string") host = document.getElementById(host);
     if (!host) return; opt = opt || {};
-    var st = { m: "0", ind: "", kw: "", q: "", sort: "cap", dir: -1, n: 100 }, picked = [], D = null, max = opt.max || 20;
+    var st = { m: "0", ind: "", kw: "", sido: "", sgg: "", q: "", sort: "cap", dir: -1, n: 100 }, lab = "", picked = [], D = null, max = opt.max || 20;
     host.classList.add("spk");
     host.innerHTML = '<button type="button" class="spk-tg" aria-expanded="false"><span>▾</span> 코스피·코스닥 전체 종목 목록에서 ' + (opt.multi ? "여러 개 골라 비교하기" : "고르기") + '</button><div class="spk-p" hidden>' +
       '<div class="spk-bar"><span class="spk-seg" data-k="m"><button data-v="0" class="on">코스피</button><button data-v="1">코스닥</button><button data-v="">전체</button></span>' +
       '<select data-k="ind" aria-label="업종"><option value="">전체 업종</option></select><select data-k="kw" aria-label="5극3특 권역"><option value="">전체 권역</option>' + KW.map(function (k) { return '<option value="' + k[0] + '">' + k[1] + "</option>"; }).join("") + "</select>" +
-      '<input type="search" data-k="q" placeholder="목록 안에서 거르기(이름·코드·시군구)">' +
+      '<input type="search" data-k="q" placeholder="목록 안에서 거르기(이름·초성·코드·시군구)">' +
       '<span class="spk-seg" data-k="sort"><button data-v="cap" class="on">시가총액순</button><button data-v="rate">등락률순</button><button data-v="r1y">1년 수익률순</button><button data-v="name">이름순</button></span></div>' +
       '<p class="spk-n"></p><div class="spk-l"></div>' +
       (opt.multi ? '<div class="spk-f"><b class="spk-c">선택 0개</b><button type="button" class="spk-top">보이는 상위 5개 선택</button><button type="button" class="spk-clr">선택 해제</button><button type="button" class="spk-go">비교 차트에 넣기</button></div>' : "") + "</div>";
     var tg = host.querySelector(".spk-tg"), P = host.querySelector(".spk-p");
     tg.onclick = function () { var open = P.hidden; P.hidden = !open; tg.setAttribute("aria-expanded", open ? "true" : "false"); tg.firstChild.textContent = open ? "▴" : "▾"; if (open) load().then(function (d) { D = d; fillInd(); draw(); }); };
     Array.prototype.forEach.call(host.querySelectorAll(".spk-seg"), function (sgEl) { Array.prototype.forEach.call(sgEl.children, function (b) { b.onclick = function () { Array.prototype.forEach.call(sgEl.children, function (x) { x.classList.toggle("on", x === b); }); st[sgEl.getAttribute("data-k")] = b.getAttribute("data-v"); if (sgEl.getAttribute("data-k") === "sort") st.dir = st.sort === "name" ? 1 : -1; st.n = 100; draw(); }; }); });
-    Array.prototype.forEach.call(host.querySelectorAll("select,input[data-k]"), function (el) { el.addEventListener(el.tagName === "INPUT" ? "input" : "change", function () { st[el.getAttribute("data-k")] = el.value.trim(); st.n = 100; draw(); }); });
+    Array.prototype.forEach.call(host.querySelectorAll("select,input[data-k]"), function (el) { el.addEventListener(el.tagName === "INPUT" ? "input" : "change", function () { st[el.getAttribute("data-k")] = el.value.trim(); if (el.getAttribute("data-k") !== "q") { st.sido = ""; st.sgg = ""; lab = ""; } st.n = 100; draw(); }); });
     function fillInd() { var c = {}; D.rows.forEach(function (o) { if (o.ind2) c[o.ind2] = (c[o.ind2] || 0) + 1; }); host.querySelector('select[data-k="ind"]').innerHTML = '<option value="">전체 업종</option>' + Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (k) { return '<option value="' + k + '"' + (k === st.ind ? " selected" : "") + ">" + (SHORT[k] || k) + " (" + c[k] + ")</option>"; }).join(""); }
     function rows() {
       var kw = KW.filter(function (k) { return k[0] === st.kw; })[0], q = st.q.toLowerCase();
-      var L = D.rows.filter(function (o) { return (!st.m || o.m === st.m) && (!st.ind || o.ind2 === st.ind) && (!kw || kw[2].indexOf(o.sido) >= 0) && (!q || o.name.toLowerCase().indexOf(q) >= 0 || o.code.indexOf(q) >= 0 || (o.sgg || "").indexOf(q) >= 0); });
+      var L = D.rows.filter(function (o) { return (!st.m || o.m === st.m) && (!st.ind || o.ind2 === st.ind) && (!kw || kw[2].indexOf(o.sido) >= 0) && (!st.sido || o.sido === st.sido) && (!st.sgg || o.sido + "|" + o.sgg === st.sgg) && (!q || (root.SmartFind ? root.SmartFind.match(o, st.q) : (o.name.toLowerCase().indexOf(q) >= 0 || o.code.indexOf(q) >= 0 || (o.sgg || "").indexOf(q) >= 0))); });
       var k = st.sort, d = st.dir;
       L.sort(function (a, b) {
         if (k === "name" || k === "ind") { var x = k === "name" ? a.name : (SHORT[a.ind2] || "") + a.sgg, y = k === "name" ? b.name : (SHORT[b.ind2] || "") + b.sgg; return x.localeCompare(y, "ko") * d; }
@@ -51,7 +51,7 @@
     function isIn(c) { return picked.indexOf(c) >= 0 || (opt.has && opt.has(c)); }
     function draw() {
       if (!D) return; var L = rows();
-      host.querySelector(".spk-n").textContent = fmt(L.length) + "개 종목 · " + D.date.slice(0, 4) + "." + D.date.slice(4, 6) + "." + D.date.slice(6) + " 종가 · " + (opt.multi ? "체크해서 여러 개 고른 뒤 아래 단추를 누르십시오(최대 " + max + "개)" : "이름을 누르면 바로 엽니다");
+      host.querySelector(".spk-n").textContent = (lab ? "‘" + lab + "’ · " : "") + fmt(L.length) + "개 종목 · " + D.date.slice(0, 4) + "." + D.date.slice(4, 6) + "." + D.date.slice(6) + " 종가 · " + (opt.multi ? "체크해서 여러 개 고른 뒤 아래 단추를 누르십시오(최대 " + max + "개)" : "이름을 누르면 바로 엽니다");
       var hd = function (k, t, l) { return '<th data-s="' + k + '"' + (l ? ' class="l' : ' class="') + (st.sort === k ? (st.dir > 0 ? " asc" : " desc") : "") + '" title="누르면 내림차순·오름차순">' + t + "</th>"; };
       var h = '<table class="nosort"><tr>' + (opt.multi ? "<th></th>" : "") + '<th class="l">순위</th>' + hd("name", "종목", 1) + hd("ind", "업종 · 본사", 1) + hd("close", "종가") + hd("rate", "등락률") + hd("cap", "시가총액") + hd("r1y", "1년") + "</tr>";
       L.slice(0, st.n).forEach(function (o, i) { var on = isIn(o.code);
@@ -77,7 +77,16 @@
       host.querySelector(".spk-clr").onclick = function () { picked = []; draw(); };
       host.querySelector(".spk-go").onclick = function () { var c = picked.slice(); picked = []; if (opt.onMany) opt.onMany(c); draw(); };
     }
-    return { refresh: draw, open: function () { if (P.hidden) tg.click(); } };
+    var api = { refresh: draw, open: function () { if (P.hidden) tg.click(); },
+      filter: function (f, label) { /* 스마트 검색에서 업종·지역으로 고른 묶음을 목록으로 펼침 */
+        st.m = f.m !== undefined ? f.m : st.m; st.ind = f.ind || ""; st.kw = f.kw || ""; st.sido = f.sido || ""; st.sgg = f.sgg || ""; st.q = ""; st.n = 100; lab = label || "";
+        Array.prototype.forEach.call(host.querySelectorAll('.spk-seg[data-k="m"] button'), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === st.m); });
+        var ks = host.querySelector('select[data-k="kw"]'); if (ks) ks.value = st.kw; var qi = host.querySelector('input[data-k="q"]'); if (qi) qi.value = "";
+        var run = function () { var is = host.querySelector('select[data-k="ind"]'); if (is) is.value = st.ind; draw(); host.scrollIntoView({ behavior: "smooth", block: "start" }); };
+        if (P.hidden) { P.hidden = false; tg.setAttribute("aria-expanded", "true"); tg.firstChild.textContent = "▴"; load().then(function (d) { D = d; fillInd(); run(); }); } else run();
+      } };
+    root.StockPicker.last = api;
+    return api;
   }
   root.StockPicker = { mount: mount };
 })(window);
