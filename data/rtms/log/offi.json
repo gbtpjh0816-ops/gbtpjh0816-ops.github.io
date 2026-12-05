@@ -2,23 +2,23 @@
  "type": "offi",
  "name": "오피스텔 매매",
  "mode": "full",
- "run": "2026-12-04T12:41:28.715075+09:00",
+ "run": "2026-12-05T11:52:04.890972+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 6057,
- "pairs_done": 6056,
- "rows_new": 88217,
+ "calls": 7332,
+ "pairs_done": 7331,
+ "rows_new": 64468,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 30201,
+ "pairs_todo": 24145,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
-  "done": 40656,
+  "done": 47987,
   "all": 64801,
   "complete": false
  },
- "finished": "2026-12-04T18:02:09.404394+09:00"
+ "finished": "2026-12-05T17:12:50.113938+09:00"
 }
