@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비교 차트 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<style>
+*{box-sizing:border-box}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:15.5px;color:#102347;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{font-weight:normal;color:#5d6778;font-size:12.5px}
+.srch{position:relative;max-width:560px}
+.srch input{width:100%;padding:12px 14px 12px 40px;font:inherit;font-size:15.5px;border:2px solid #c9d3e2;border-radius:11px;background:#fff}
+.srch input:focus{outline:none;border-color:#1b3561;box-shadow:0 0 0 4px rgba(27,53,97,.12)}
+.srch svg{position:absolute;left:13px;top:14px;width:18px;height:18px;color:#5d6778}
+.drop{position:absolute;left:0;right:0;top:100%;margin-top:6px;background:#fff;border:1px solid #c9d3e2;border-radius:12px;box-shadow:0 18px 40px -20px rgba(16,35,71,.55);max-height:340px;overflow:auto;z-index:40}
+.drop a{display:flex;justify-content:space-between;gap:10px;padding:9px 13px;border-bottom:1px solid #eef1f6;color:#172033;text-decoration:none;cursor:pointer;font-size:14px}
+.drop a:hover,.drop a.act{background:#eef3fb}.drop a small{color:#5d6778}
+.sel{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.sel span{display:inline-flex;align-items:center;gap:7px;padding:6px 6px 6px 11px;border-radius:999px;background:#f4f6fa;border:1px solid #d9e0ea;font-size:13.5px;font-weight:700;color:#172033}
+.sel span i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sel span small{font-weight:600;color:#6b7587}
+.sel span button{border:0;background:#e2e7ef;color:#374151;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center;font-size:12.5px;color:#5d6778}
+.quick button{border:1px solid #c7d0dd;background:#fff;color:#1b3561;padding:5px 11px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.quick button:hover{background:#eef3fb}
+.ctl{display:grid;grid-template-columns:88px 1fr;gap:8px 12px;align-items:center}
+.ctl>b{font-size:13px;color:#334155}
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 12px;font:inherit;font-size:13px;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
+.seg button.on{background:#102347;color:#fff}.seg button:disabled{opacity:.38;cursor:default}
+.dts{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:13px}.dts input{padding:5px 7px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:13px}
+.dts button{border:0;background:#102347;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media(max-width:700px){.ctl{grid-template-columns:1fr}.ctl>b{margin-top:6px}}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{width:100%;height:auto;display:block}
+.tip{position:absolute;top:8px;background:rgba(16,35,71,.94);color:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;line-height:1.6;pointer-events:none;white-space:nowrap;z-index:5}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#334155;margin:0 0 6px}
+.lgd i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+table.st{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.st th{background:#f2f5fa;color:#334155;padding:7px 8px;text-align:right;border-top:2px solid #1b3561;white-space:nowrap;font-weight:700}
+table.st td{padding:7px 8px;text-align:right;border-bottom:1px solid #edf0f4;white-space:nowrap}
+table.st .l{text-align:left}
+table.st i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.up{color:#c8291f}.dn{color:#1f5fbf}
+.scroll{overflow-x:auto}
+.note{font-size:12.5px;color:#5d6778;line-height:1.7}
+.mh td span{display:block;border-radius:4px;padding:3px 4px;font-weight:700}
+.empty{text-align:center;padding:40px 10px;color:#5d6778}
+.xl{display:inline-flex;align-items:center;gap:5px;border:1px solid #1f7a4a;color:#1f7a4a;background:#fff;border-radius:8px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:auto}
+.xl b{background:#1f7a4a;color:#fff;border-radius:3px;padding:0 4px;font-size:11px}
+.ev{font-size:12px;color:#7a5a12;background:#fff8e6;border:1px solid #ecd9a6;border-radius:8px;padding:6px 10px;margin-top:8px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261205r1">
+</head>
+<body>
+<script src="assets/hall.js?v=20261205r2" data-page="compare" data-title="비교 차트" data-desc="종목·지수·업종·지역 지수를 골라 단기부터 장기까지 시계열로 겹쳐 봅니다. 수익률·주가·시가총액·고점 대비 하락·초과수익·변동성·연도별·월별 수익률·재무 추이를 한 화면에서 바꿔 볼 수 있습니다."></script>
+<div class="hall-wrap">
+
+<div class="card"><h2>비교 대상<small>종목은 8개까지 · 지수·업종 지수·본사 지역 지수도 함께 겹쳐 볼 수 있습니다</small></h2>
+<div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" placeholder="종목명이나 종목코드로 찾아 더하기 (예: 포스코, 005930)" autocomplete="off"><div class="drop" id="drop" hidden></div></div>
+<div class="sel" id="sel"></div>
+<div class="quick" id="quick"></div>
+</div>
+
+<div class="card"><h2>보기 선택</h2>
+<div class="ctl">
+<b>지표</b><span class="seg" id="vSeg"><button data-v="ret" class="on">누적 수익률</button><button data-v="idx">지수화(시작=100)</button><button data-v="price">주가·지수</button><button data-v="cap">시가총액</button><button data-v="dd">고점 대비 하락</button><button data-v="ex">기준 대비 초과</button><button data-v="vol">변동성</button><button data-v="yr">연도별 수익률</button><button data-v="mo">월별 수익률표</button><button data-v="fin">재무 추이</button></span>
+<b>기간</b><span><span class="seg" id="pSeg"></span><span class="dts"><input type="date" id="dS"> ~ <input type="date" id="dE"><button type="button" id="dGo">적용</button></span></span>
+<b>주기</b><span class="seg" id="fSeg"><button data-f="d" class="on">일별</button><button data-f="w">주별</button><button data-f="m">월별</button></span>
+<b>비교 기준</b><span class="seg" id="bSeg"><button data-b="auto" class="on">종목 소속 시장</button><button data-b="kospi">코스피</button><button data-b="kosdaq">코스닥</button><button data-b="first">첫 번째 대상</button></span>
+<b>세로축</b><span class="seg" id="aSeg"><button data-a="lin" class="on">보통</button><button data-a="log">로그</button></span>
+<b id="finL" style="display:none">재무 항목</b><span class="seg" id="mSeg" style="display:none"><button data-m="sale" class="on">매출액</button><button data-m="op">영업이익</button><button data-m="ni">순이익</button><button data-m="opm">영업이익률</button><button data-m="npm">순이익률</button><button data-m="roe">ROE</button><button data-m="debtRatio">부채비율</button><button data-m="saleG">매출 증가율</button><button data-m="eq">자본총계</button></span>
+</div>
+</div>
+
+<div class="card" id="cCard"><h2 id="cH">시계열<small id="cSub"></small><button type="button" class="xl" id="xBtn"><b>X</b>엑셀(그래프 포함)</button></h2>
+<div class="lgd" id="lgd"></div>
+<div class="chart" id="box"><svg id="svg" viewBox="0 0 1000 460"></svg><div class="tip" id="tip" hidden></div></div>
+<div id="mo"></div>
+<div id="evs"></div>
+</div>
+
+<div class="card"><h2>성과 요약<small id="sSub"></small></h2><div class="scroll" id="stats"></div>
+<p class="note" id="method" style="margin-top:10px"></p></div>
+
+</div>
+<script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/period.js?v=20261205s9"></script>
+<script src="assets/fa-core.js?v=20261205s8"></script>
+<script src="assets/xlsx-lite.js?v=20261205r3"></script>
+<script src="assets/compare-page.js?v=20261205c2"></script>
+</body>
+</html>

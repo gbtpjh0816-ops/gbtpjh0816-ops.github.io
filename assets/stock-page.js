@@ -79,7 +79,7 @@
     $("chg").innerHTML = '<span class="' + cls(o.diff) + '">' + (o.diff > 0 ? "▲ " : o.diff < 0 ? "▼ " : "") + fmt(Math.abs(o.diff)) + "원 (" + sg(o.rate, 2) + "%)</span>";
     $("asof").textContent = dt(S.meta.date) + " 종가 · 실시간 아님";
     hallAsof(dt(S.meta.date) + " 종가 기준 · " + o.name + "(" + o.code + ")");
-    $("acts").innerHTML = '<a class="pri" href="tech-analysis.html?code=' + o.code + '">기술적 분석</a><a class="pri" href="value-analysis.html?code=' + o.code + '">재무·가치 분석</a><a href="market.html#rank">전 종목 순위</a><a class="pri" style="background:#1d4f91;border-color:#1d4f91" href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시·사업보고서 ↗</a><a class="ext" href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융 실시간 ↗</a><a class="ext" href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템 ↗</a>';
+    $("acts").innerHTML = '<a class="pri" href="compare.html?codes=' + o.code + '">비교 차트(장단기 시계열)</a><a class="pri" href="tech-analysis.html?code=' + o.code + '">기술적 분석</a><a class="pri" href="value-analysis.html?code=' + o.code + '">재무·가치 분석</a><a href="market.html#rank">전 종목 순위</a><a class="pri" style="background:#1d4f91;border-color:#1d4f91" href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시·사업보고서 ↗</a><a class="ext" href="https://finance.naver.com/item/main.naver?code=' + o.code + '" target="_blank" rel="noopener">네이버 금융 실시간 ↗</a><a class="ext" href="https://data.krx.co.kr/" target="_blank" rel="noopener">한국거래소 정보데이터시스템 ↗</a>';
   }
   function kpi(o) {
     var turn = o.cap > 0 ? o.amt / o.cap * 100 : null;
