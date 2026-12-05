@@ -40,10 +40,10 @@ svg{width:100%;height:auto;display:block}
 a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261205s1">
+<link rel="stylesheet" href="assets/hall.css?v=20261205s2">
 </head>
 <body>
-<script src="assets/hall.js?v=20261205s1" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
+<script src="assets/hall.js?v=20261205s2" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
 <div class="wrap hall-wrap">
 <div class="panel sel">
 <h2>종목 선택</h2>
@@ -58,10 +58,10 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 <div class="grid" id="kpi" style="margin-top:10px"></div>
 </div>
 
-<div class="panel"><h2>재무 추이<small id="kindNote"></small></h2>
-<svg id="c1" viewBox="0 0 960 260"></svg>
+<div class="panel"><h2 id="fH" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">재무 추이<small id="kindNote"></small></h2>
+<div id="fWrap"><svg id="c1" viewBox="0 0 960 260"></svg>
 <div class="lg"><i style="background:#9fb3c8"></i>매출액<i style="background:#1d3557"></i>당기순이익<i style="background:#e07b00;height:3px"></i>ROE(오른쪽 눈금, %)</div>
-<div class="scroll" id="tbl" style="margin-top:10px"></div>
+<div class="scroll" id="tbl" style="margin-top:10px"></div></div>
 <details class="theory-box"><summary>ROE를 세 갈래로 나누는 듀퐁 분석</summary><div class="tb">
 <p>자기자본이익률(ROE)은 주주가 맡긴 자본으로 얼마를 벌었는지 보여 주지만, 높은 이유가 이익률 때문인지, 자산을 빨리 돌려서인지, 빚을 많이 써서인지는 알려 주지 않습니다. 1920년대 미국 듀퐁(DuPont)사의 재무 담당자 도널드슨 브라운이 만든 분해식은 이를 셋으로 나눕니다.</p>
 <p><span class="formula">ROE = 순이익률(순이익÷매출) × 총자산회전율(매출÷자산) × 재무레버리지(자산÷자본)</span></p>
@@ -105,7 +105,7 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 본 자료는 정보 제공용이며 투자 권유가 아닙니다.
 </div>
 </div>
-<script src="assets/fa-core.js?v=20261205s1"></script>
+<script src="assets/fa-core.js?v=20261205s2"></script>
 <script>
 (function(){
 "use strict";
@@ -203,6 +203,7 @@ $("q").addEventListener("input",function(){
     Array.prototype.forEach.call($("hits").querySelectorAll("a"),function(a){a.onclick=function(){$("hits").innerHTML="";history.replaceState(null,"","?code="+a.getAttribute("data-c"));show(a.getAttribute("data-c"));};});
   }).catch(function(){$("msg").textContent="자료를 불러오지 못했습니다.";});
 });
+if(window.hallZoom)hallZoom($("fH"),$("fWrap"),"재무 추이",null);
 var p=new URLSearchParams(location.search).get("code");
 show(p&&/^[0-9A-Za-z]{6}$/.test(p)?p:"005930");
 })();

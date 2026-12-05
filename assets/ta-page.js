@@ -175,6 +175,7 @@
   ch.addEventListener("pointerdown", function (e) { if (e.target.tagName === "A") return; drag = true; setPos(idxFromEvent(e)); });
   ch.addEventListener("pointermove", function (e) { if (drag || e.pointerType === "mouse") setPos(idxFromEvent(e)); });
   window.addEventListener("pointerup", function () { drag = false; });
+  var rzt = 0; window.addEventListener("resize", function () { clearTimeout(rzt); rzt = setTimeout(function () { if (A) update(); }, 150); });
   $("slider").addEventListener("input", function () { setPos(+this.value); });
   $("prev").onclick = function () { setPos(pos - 1); }; $("next").onclick = function () { setPos(pos + 1); };
   document.addEventListener("keydown", function (e) { if (!A || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") setPos(pos - 1); if (e.key === "ArrowRight") setPos(pos + 1); });
@@ -190,6 +191,7 @@
       Array.prototype.forEach.call($("hits").querySelectorAll("a"), function (a) { a.onclick = function () { mark(null); $("hits").innerHTML = ""; history.replaceState(null, "", "?code=" + a.getAttribute("data-c")); loadStock(a.getAttribute("data-c")); }; });
     });
   });
+  if (window.hallZoom) hallZoom($("gH"), $("gWrap"), "기술적 분석 그래프", function () { if (A) setTimeout(update, 30); });
   var p = new URLSearchParams(location.search).get("code");
   if (p && /^[0-9A-Za-z]{6}$/.test(p)) { mark(null); loadStock(p); } else loadIndex("kospi", "코스피");
 })();

@@ -15,4 +15,24 @@
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
   document.body.classList.add("hall");
   window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; };
+
+  /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */
+  window.hallZoom = function (btnHost, el, title, onChange) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "hz-btn";
+    b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>크게 보기';
+    btnHost.appendChild(b);
+    b.addEventListener("click", function () {
+      var ph = document.createComment("hz"), ov = document.createElement("div");
+      ov.className = "hz-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", title);
+      ov.innerHTML = '<div class="hz-bar"><b></b><span>Esc 또는 닫기로 돌아갑니다</span><button type="button" class="hz-x">닫기 ✕</button></div><div class="hz-body"></div>';
+      ov.querySelector("b").textContent = title;
+      el.parentNode.insertBefore(ph, el); ov.querySelector(".hz-body").appendChild(el);
+      document.body.appendChild(ov); document.body.classList.add("hz-open");
+      function close() { ph.parentNode.insertBefore(el, ph); ph.remove(); ov.remove(); document.body.classList.remove("hz-open"); document.removeEventListener("keydown", esc); if (onChange) onChange(false); }
+      function esc(e) { if (e.key === "Escape") close(); }
+      ov.querySelector(".hz-x").onclick = close; document.addEventListener("keydown", esc);
+      if (onChange) onChange(true, ov.querySelector(".hz-body"));
+    });
+  };
 })();
