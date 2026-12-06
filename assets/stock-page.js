@@ -22,7 +22,7 @@
   function cls(v) { return v > 0 ? "up" : v < 0 ? "dn" : "fl"; }
   function eok(v) { if (v === null || !isFinite(v)) return "-"; if (Math.abs(v) >= 10000) return fmt(v / 10000, 2) + "조 원"; return fmt(v) + "억 원"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
   function sma(a, n) { var o = [], s = 0; for (var i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; o.push(i >= n - 1 ? s / n : null); } return o; }
   function idxAt(dates, d) { var lo = 0, hi = dates.length - 1, r = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (dates[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; }

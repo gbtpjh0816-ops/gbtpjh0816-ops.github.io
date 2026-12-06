@@ -991,7 +991,7 @@
       if (g && SN[g] && g !== '00' && g !== st.reg) { st.reg = g; if (built) { refreshCards(); if (openId) renderPanel(openId); } }
       build();
       if (param && BY[param] && openId !== param) toggle(param, false);
-    }).catch(function () { host.textContent = '지표 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
+    }).catch(function () { if (window.GB && GB.ErrorFallback) GB.ErrorFallback(host, { title: '지표 자료를 불러오지 못했습니다', onRetry: function () { location.reload(); } }); else host.textContent = '지표 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
   }
   window.GBI = { show: show };
   // site.js가 먼저 화면을 띄운 경우

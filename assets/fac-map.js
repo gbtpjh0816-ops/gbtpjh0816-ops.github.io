@@ -14,7 +14,7 @@
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
   function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); if (/\.gz$/.test(u)) { if (typeof DecompressionStream === "undefined") throw new Error("이 브라우저는 압축 풀기를 지원하지 않습니다"); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); } return r.json(); }); }
+  function J(u) { if (window.GB && GB.json) return GB.json(u); /* 저장·재시도·.gz 풀기는 assets/gb-core.js */ return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); if (/\.gz$/.test(u)) { if (typeof DecompressionStream === "undefined") throw new Error("이 브라우저는 압축 풀기를 지원하지 않습니다"); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); } return r.json(); }); }
   function dartUrl(c) { return "https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm=" + c; }
   function sgg0(sd, s) { return sd === "29" ? "" : String(s || "").replace(/^(.+?[시군])(.+[구])$/, "$1"); }
   function shortAd(a) { return String(a || "").replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, x) { return (KW53.sido[SDN[x]] || x) + " "; }); }
@@ -46,7 +46,7 @@
     hallAsof("공장 " + fmt(F.length) + "곳 · 상장기업 " + fmt(Object.keys(F.reduce(function (s, f) { s[f.code] = 1; return s; }, {})).length) + "곳 · 등록공장 " + (FM.base || "").replace(/-/g, ".") + " 기준");
     if (!a[4] || !window.kakao) { $("map").innerHTML = '<p class="warn" style="margin:20px">지도를 불러오지 못했습니다. 이 화면은 gbstatistics.kr 주소에서 열어야 지도가 보입니다.</p>'; return; }
     kakao.maps.load(init);
-  }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
+  }).catch(function (e) { hallFail(e); console.error(e); });
 
   function init() {
     map = new kakao.maps.Map($("map"), { center: new kakao.maps.LatLng(36.3, 127.8), level: 13 });

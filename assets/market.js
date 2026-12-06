@@ -50,7 +50,7 @@
   function arrow(x) { return x > 0 ? '▲' : x < 0 ? '▼' : '■'; }
 
   /* ── 자료 ─────────────────────────────── */
-  function getJ(u) { return fetch(u + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); } // 늘 서버에 새 판인지 확인(하루 네 번 갱신, 서비스 워커도 저장하지 않음)
+  function getJ(u) { if (window.GB && GB.json) return GB.json(u + '?v=' + VER, { cache: 'no-cache' }); return fetch(u + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); } // 늘 서버에 새 판인지 확인(하루 네 번 갱신, 서비스 워커도 저장하지 않음)
   function loadDaily() { if (DS) return Promise.resolve(DS); if (!pD) pD = getJ('data/market/daily.json').then(function (d) { DS = d; return d; }, function (e) { pD = null; throw e; }); return pD; }
   function loadLong() { if (DL) return Promise.resolve(DL); if (!pL) pL = getJ('data/market/daily_long.json').then(function (d) { DL = d; return d; }, function (e) { pL = null; throw e; }); return pL; }
   function loadStocks() { // 종목 시세 파일이 있다고 적혀 있을 때만(daily.json meta.stocks) 읽는다

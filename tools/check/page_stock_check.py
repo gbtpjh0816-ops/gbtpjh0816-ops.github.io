@@ -109,7 +109,7 @@ def main():
 
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path="/usr/bin/google-chrome")
-        pg = br.new_page(viewport={"width": 1300, "height": 900})
+        pg = br.new_context(bypass_csp=True, viewport={"width": 1300, "height": 900}).new_page()  # 시험 도구의 대기 함수가 보안 정책에 막히지 않게
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE + "overview.html")
@@ -173,7 +173,7 @@ def market_sectors():
     want.sort(key=lambda x: -x[0])
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path="/usr/bin/google-chrome")
-        pg = br.new_page(viewport={"width": 1300, "height": 900})
+        pg = br.new_context(bypass_csp=True, viewport={"width": 1300, "height": 900}).new_page()  # 시험 도구의 대기 함수가 보안 정책에 막히지 않게
         pg.goto(BASE + "market.html")
         pg.wait_for_function("document.querySelector('#sect table tr td')", timeout=60000)
         rows = pg.evaluate("Array.from(document.querySelectorAll('#sect table tr')).slice(1).map(function(tr){return Array.from(tr.children).map(function(c){return c.innerText.trim()})})")

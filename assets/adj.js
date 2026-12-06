@@ -6,7 +6,8 @@
   var E = null, P = null;
   function load(prefix) {
     if (E) return Promise.resolve(E);
-    if (!P) P = fetch((prefix || "") + "data/market/day/adj.json").then(function (r) { if (!r.ok) throw new Error("adj"); return r.json(); })
+    var u = (prefix || "") + "data/market/day/adj.json";
+    if (!P) P = (root.GB && root.GB.json ? root.GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error("adj"); return r.json(); }))
       .then(function (d) { E = d || {}; return E; }, function () { P = null; E = {}; return E; });
     return P;
   }

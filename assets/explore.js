@@ -25,7 +25,7 @@
   /* ───── 자료 불러오기 ───── */
   function get(path) {
     if (!REQ[path]) {
-      REQ[path] = fetch(BASE + path, { cache: 'no-cache' }).then(function (r) {
+      REQ[path] = window.GB && GB.json ? GB.json(BASE + path, { cache: 'no-cache' }) : fetch(BASE + path, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(path + ' ' + r.status);
         return r.json();
       });

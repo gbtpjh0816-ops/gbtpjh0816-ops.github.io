@@ -4,7 +4,7 @@
 var F=FACore,$=function(i){return document.getElementById(i)},fmt=F.fmt,won=F.won;
 var stocks=null,fin=null;
 function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
-function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
+function jget(u){return window.GB&&GB.json?GB.json(u):fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
 function load(){return Promise.all([stocks?stocks:jget("data/market/stocks.json"),fin?fin:jget("data/market/fin.json")]).then(function(a){stocks=a[0];fin=a[1];});}
 function col(n){return stocks.cols.indexOf(n);}
 function cls(v){return v>0?"up":v<0?"dn":"";}

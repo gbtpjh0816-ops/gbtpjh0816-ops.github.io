@@ -6,7 +6,7 @@
   var stocks = null, daily = null, A = null, cur = null, MK = null, range = "1년", pos = 0, lens = "dow", evCache = {}, mCache = {}, raf = 0, VIEW = {};
   function dartUrl(c){c=String(c);if(/^\d{6}$/.test(c)&&c.charAt(5)!=="0")c=c.slice(0,5)+"0";return"https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm="+c;}
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function regTxt(st, row) {
     if (!row || !window.KW53) return ""; var sd = String(row[st.cols.indexOf("본사 시도 코드")] || ""), sgg = row[st.cols.indexOf("본사 시군구")] || "", kw = KW53.of(sd);
     if (!kw) return ""; var r = "sgg." + sd + "." + sgg;

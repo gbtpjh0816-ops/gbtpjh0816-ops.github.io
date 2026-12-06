@@ -1511,7 +1511,7 @@
     param = raw.split('/')[0];
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0) param = '';
     cur = param;
-    if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '산학연 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (!D) { load().then(function () { if (cur === param) show(raw); }, function () { if (window.GB && GB.ErrorFallback) GB.ErrorFallback(root, { title: '산학연 자료를 불러오지 못했습니다', onRetry: function () { show(raw); } }); else { root.textContent = ''; root.appendChild(el('p', 'note', '산학연 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); } }); return; }
     if (param === 'uni' && !UA) { loadUni().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '대학알리미 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
     if (Q) { // 주소의 r=(시도) → 지역, 없으면(메뉴에서 들어옴) 마지막으로 고른 시도
       var hq = Q.hq(raw), g = Q.reg.get(), want = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');

@@ -56,9 +56,19 @@
       var own = c.querySelector(":scope > .gb-src");
       if (own) { own.parentNode.removeChild(own); }
       else if (/자료:|출처/.test(c.textContent)) return;
-      c.appendChild(GB.DataSourceFooter({ source: SRC, period: ASOF || "화면 위 기준일" }));
+      c.appendChild(GB.DataSourceFooter({ source: SRC, period: ASOF || "화면 위 기준일", stale: !!GB.staleUsed }));
     });
   }
+  /* 첫 자료를 못 받았을 때: 머리띠 아래에 안내 + 다시 시도(assets/gb-core.js GB.ErrorFallback) */
+  window.hallFail = function (e) {
+    if (e) console.error(e);
+    window.hallAsof("자료를 불러오지 못했습니다.");
+    var top = document.querySelector(".hall-top"); if (!top || !window.GB || !GB.ErrorFallback || document.querySelector(".hall-fail")) return;
+    var box = document.createElement("div"); box.className = "hall-fail"; box.style.cssText = "max-width:1180px;margin:12px auto;padding:0 16px";
+    top.parentNode.insertBefore(box, top.nextSibling);
+    GB.ErrorFallback(box, { onRetry: function () { location.reload(); } });
+  };
+  if (window.GB && GB.on) GB.on("stale", function () { setTimeout(srcFeet, 0); });
   window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; ASOF = String(t || "").split(" · ")[0]; srcFeet(); setTimeout(srcFeet, 2500); };
 
   /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */

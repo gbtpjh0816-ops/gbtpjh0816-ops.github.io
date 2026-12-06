@@ -13,7 +13,7 @@
   function cls(v) { return v > 0 ? "up" : v < 0 ? "dn" : ""; }
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function dartUrl(c) { c = String(c); if (/^\d{6}$/.test(c) && c.charAt(5) !== "0") c = c.slice(0, 5) + "0"; return "https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm=" + c; }
   function retW(list, k) { var a = 0, b = 0, n = 0; list.forEach(function (o) { var r = o[k]; if (r === null || r === undefined || !isFinite(r)) return; a += o.cap; b += o.cap / (1 + r / 100); n++; }); return n && b ? (a / b - 1) * 100 : null; }
   function col(v) { if (v === null || v === undefined || !isFinite(v)) return "#9aa3b2"; var a = Math.min(1, Math.abs(v) / LIM[st.c]), base = [138, 146, 160], h = v >= 0 ? [208, 49, 45] : [31, 95, 191]; return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(base[i] + (h[i] - base[i]) * Math.pow(a, 0.7)); }).join(",") + ")"; }

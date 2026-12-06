@@ -10,7 +10,7 @@
   function sg(v, d) { return v === null || v === undefined || !isFinite(v) ? "-" : (v > 0 ? "+" : "") + fmt(v, d); }
   function eok(v) { if (v === null || v === undefined || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function indN(c) { return (S.ind[c] || SHORT[c.slice(0, 2)] || c); }
 
   Promise.all([J("data/market/stocks.json"), J("data/market/fin.json").catch(function () { return null; })]).then(function (a) {

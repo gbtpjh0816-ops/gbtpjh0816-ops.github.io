@@ -9,7 +9,7 @@
   function cls(v) { return v > 0 ? "up" : v < 0 ? "dn" : ""; }
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function heat(v, lim) { if (v === null || v === undefined || !isFinite(v)) return ""; return heatCss(v, lim); }
   function heatCss(v, lim) { /* 연한 칸은 진한 글씨, 진한 칸은 흰 글씨(글자·배경 명도 대비 4.5:1 이상) */
     if (v === null || v === undefined || !isFinite(v)) return "background:#f6f7f9;color:#5d6778";
@@ -29,7 +29,7 @@
     kpi(); temp(); sectors("rate"); tops("cap"); regions(); periods(); foot();
     seg("sSeg", sectors); seg("tSeg", tops);
     J("data/market/fin.json").then(function (f) { FIN = f; valuation(); }).catch(function () { $("valD").textContent = "재무 자료를 불러오지 못했습니다."; });
-  }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
+  }).catch(function (e) { hallFail(e); console.error(e); });
 
   function seg(id, fn) { Array.prototype.forEach.call($(id).children, function (b) { b.onclick = function () { Array.prototype.forEach.call($(id).children, function (x) { x.classList.toggle("on", x === b); }); fn(b.getAttribute("data-k")); }; }); }
   function spark(k) {

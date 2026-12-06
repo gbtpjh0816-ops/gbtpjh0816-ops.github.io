@@ -14,7 +14,7 @@ function cls(v){return v>0?"up":v<0?"dn":"";}
 function arrow(v){return v>0?"▲ ":v<0?"▼ ":"";}
 function eok(v){if(v===null||!isFinite(v))return"-";if(Math.abs(v)>=10000)return fmt(v/10000,1)+"조";return fmt(v)+"억";}
 function dt(s){return s.slice(0,4)+"."+s.slice(4,6)+"."+s.slice(6,8);}
-function J(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
+function J(u){return window.GB&&GB.json?GB.json(u):fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.json();});}
 
 Promise.all([J("data/market/stocks.json"),J("data/market/daily.json"),J("data/market/latest.json"),J("data/market/fin.json").catch(function(){return null;})]).then(function(a){
   FIN=a[3];
@@ -26,7 +26,7 @@ Promise.all([J("data/market/stocks.json"),J("data/market/daily.json"),J("data/ma
   hallAsof(dt(S.meta.date)+" 종가 기준 · 상장 "+fmt(R.length)+"개 종목 · 하루 한 번 갱신(실시간 아님)");
   RA=R;R=RA.filter(RegionFilter.test);RegionFilter.mount("rf",RA,onRegion);
   indexCards();summary();sectors();heat();region();buildTabs();table();treemap();tools();rfLab();
-}).catch(function(e){hallAsof("자료를 불러오지 못했습니다.");});
+}).catch(function(e){hallFail(e);});
 
 function breadth(m){var u=0,d=0,f=0,lu=0,ld=0;R.forEach(function(o){if(m!==null&&o.m!==m)return;if(o.rate>0)u++;else if(o.rate<0)d++;else f++;if(o.rate>=29.5)lu++;if(o.rate<=-29.5)ld++;});return{u:u,d:d,f:f,lu:lu,ld:ld,n:u+d+f};}
 function spark(key){var s=D[key],t=s.t.slice(-120),v=s.v.slice(-120),W=300,H=56,lo=Infinity,hi=-Infinity;v.forEach(function(x){if(x!==null){lo=Math.min(lo,x);hi=Math.max(hi,x);}});

@@ -18,7 +18,7 @@
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
   function iso(s) { return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8); }
-  function J(u) { if (!fcache[u]) fcache[u] = fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); return fcache[u]; }
+  function J(u) { if (!fcache[u]) fcache[u] = window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); fcache[u].catch(function () { delete fcache[u]; }); return fcache[u]; }
   function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
   function tms(d) { return Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)); }
   function el(p, n, a, t) { var e = document.createElementNS(SV, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; p.appendChild(e); return e; }
@@ -51,7 +51,7 @@
     if (q.get("v")) { st.v = q.get("v"); Array.prototype.forEach.call($("vSeg").children, function (x) { x.classList.toggle("on", x.getAttribute("data-v") === st.v); }); }
     if (!codes.length) codes = ["005930", "000660"];
     Promise.all(codes.slice(0, MAXS).map(function (c) { return addStock(c, true); })).then(function () { if (codes.length === 1) addIndex(BY[codes[0]].m === "1" ? "kosdaq" : "kospi", true).then(draw); else draw(); });
-  }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
+  }).catch(function (e) { hallFail(e); console.error(e); });
 
   function dates() { $("dS").value = iso(st.s); $("dE").value = iso(st.e); }
 

@@ -1352,7 +1352,7 @@
   var PMAP = [['0', '총지수'], ['P:110', '생활물가지수'], ['L:10', '신선식품지수'], ['J:211', '농축수산물'], ['J:212', '공업제품'], ['J:2125', '석유류'], ['J:22', '서비스'], ['J:221', '집세'], ['J:2231', '외식']];
   var PTBL = { T: ['DT_1J22003', '소비자물가지수(2020=100)'], I: ['DT_1J22001', '지출목적별 소비자물가지수(품목포함, 2020=100)'], J: ['DT_1J22002', '품목성질별 소비자물가지수(2020=100)'],
     P: ['DT_1J22005', '생활물가지수(2020=100)'], L: ['DT_1J22004', '신선식품지수(2020=100)'] };
-  function getJ(u) { return fetch(u + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function getJ(u) { if (window.GB && GB.json) return GB.json(u + '?v=' + VER, { cache: 'no-cache' }); return fetch(u + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function loadPR() {
     if (PR) return Promise.resolve(PR);
     if (!prLoading) prLoading = getJ('data/ecos/prices_region.json').then(function (d) {
@@ -1813,7 +1813,7 @@
     if (TABS.map(function (x) { return x[0]; }).indexOf(param) < 0 && !mk) param = '';
     var tab = param === 'stock' ? 'market' : param;
     cur = mk ? raw : param;
-    if (!D && !mk) { load().then(function () { if (cur === param) show(raw); }, function () { root.textContent = ''; root.appendChild(el('p', 'note', '한국은행 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); }); return; }
+    if (!D && !mk) { load().then(function () { if (cur === param) show(raw); }, function () { if (window.GB && GB.ErrorFallback) GB.ErrorFallback(root, { title: '한국은행 자료를 불러오지 못했습니다', onRetry: function () { show(raw); } }); else { root.textContent = ''; root.appendChild(el('p', 'note', '한국은행 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')); } }); return; }
     if (!mk) { regFromHash(raw); if (param !== 'calc') econHash(param); }
     root.textContent = '';
     var tabs = el('nav', 'ec-tabs'); tabs.setAttribute('aria-label', '경제 동향 화면');

@@ -12,7 +12,7 @@
   function sg(v, d) { return v === null || v === undefined || !isFinite(v) ? "-" : (v > 0 ? "+" : "") + fmt(v, d); }
   function eok(v) { return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function nm(k) { return SHORT[k] || (S && S.ind[k]) || k; }
   function gid(k, m) { return "ind-" + (m || mkt) + "-" + k; }
   function heat(v, lim) { return heatCss(v, lim); }
@@ -48,7 +48,7 @@
     loadScope(false); method();
     if (window.hallZoom) { hallZoom($("aH"), $("lineBox"), "업종 지수 비교", function () { setTimeout(line, 30); }); hallZoom($("rH"), $("rrg").parentNode, "업종 상대순환 그래프", null); hallZoom($("mH"), $("mapBox"), "본사 지역별 주가 지도", null); }
     xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx); xlBtn("sdH", sdXlsx); (function () { var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.style.cssText = "margin-left:6px;border:1px solid #cfd7e4;background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer"; b.onclick = function () { sdK = null; $("sdCard").hidden = true; }; $("sdH").appendChild(b); })();
-  }).catch(function (e) { hallAsof("자료를 불러오지 못했습니다."); console.error(e); });
+  }).catch(function (e) { hallFail(e); console.error(e); });
 
   function scopeLab() { return RegionFilter.level() === "all" ? "" : RegionFilter.label(true); }
   function loadScope(redraw) {

@@ -92,6 +92,166 @@
       '<dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + now + "</dcterms:modified></cp:coreProperties>";
   };
 
+  /* ══ 자료 불러오기: 3단 저장(IndexedDB → localStorage → 메모리)·중복 요청 합치기·SWR·재시도·만료 자료 대체 ══ */
+  var CK = "gbstat_cache_v1:", DBN = "gbstat_cache", DBV = 1, ST = "kv", LRU_MAX = 200, MAX_SAVE = 4 * 1024 * 1024;
+  var mem = new Map(), inflight = new Map(), dbp = null;
+  function idb() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (ok) {
+      try {
+        if (!root.indexedDB) return ok(null);
+        var rq = root.indexedDB.open(DBN, DBV);
+        rq.onupgradeneeded = function () { var d = rq.result; if (!d.objectStoreNames.contains(ST)) d.createObjectStore(ST, { keyPath: "k" }).createIndex("a", "a"); };
+        rq.onsuccess = function () { ok(rq.result); };
+        rq.onerror = rq.onblocked = function () { ok(null); };
+      } catch (e) { ok(null); } // 시크릿 창 등
+    });
+    return dbp;
+  }
+  function tx(db, mode, fn) { return new Promise(function (ok) { try { var t = db.transaction(ST, mode), r = fn(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ok(null); }; } catch (e) { ok(null); } }); }
+  function lruTrim(db) { // 200건 넘으면 오래 안 쓴 것부터 지운다
+    return tx(db, "readonly", function (st) { return st.count(); }).then(function (n) {
+      if (!n || n <= LRU_MAX) return;
+      return new Promise(function (ok) { try { var t = db.transaction(ST, "readwrite"), cur = t.objectStore(ST).index("a").openCursor(), left = n - LRU_MAX;
+        cur.onsuccess = function () { var c = cur.result; if (c && left-- > 0) { c.delete(); c.continue(); } }; t.oncomplete = t.onerror = function () { ok(); }; } catch (e) { ok(); } });
+    });
+  }
+  function cacheGet(k) {
+    return idb().then(function (db) {
+      if (db) return tx(db, "readonly", function (st) { return st.get(k); }).then(function (e) { if (e) tx(db, "readwrite", function (st) { e.a = Date.now(); st.put(e); }); return e || null; });
+      return null;
+    }).then(function (e) {
+      if (e) return e;
+      try { var x = root.localStorage && root.localStorage.getItem(k); if (x) return JSON.parse(x); } catch (er) { /* 저장소 막힘 */ }
+      return mem.get(k) || null;
+    });
+  }
+  function cacheSet(k, v) {
+    var e = { k: k, v: v, t: Date.now(), a: Date.now() };
+    mem.set(k, e); if (mem.size > 60) mem.delete(mem.keys().next().value);
+    if (v.length > MAX_SAVE) return Promise.resolve();
+    return idb().then(function (db) {
+      if (db) return tx(db, "readwrite", function (st) { return st.put(e); }).then(function () { return lruTrim(db); });
+      try { if (root.localStorage && v.length < 1500000) root.localStorage.setItem(k, JSON.stringify(e)); } catch (er) { // 용량 초과: 이 사이트 저장분을 비우고 한 번 더
+        try { Object.keys(root.localStorage).forEach(function (x) { if (x.indexOf(CK) === 0) root.localStorage.removeItem(x); }); root.localStorage.setItem(k, JSON.stringify(e)); } catch (e2) { /* 메모리만 */ }
+      }
+    });
+  }
+  function gunzipText(buf) {
+    if (typeof root.DecompressionStream === "undefined") return Promise.reject(new Error("이 브라우저는 압축 풀기를 지원하지 않습니다. 최신 브라우저로 열어 주세요."));
+    return new Response(new Blob([buf]).stream().pipeThrough(new root.DecompressionStream("gzip"))).text();
+  }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  /* 네트워크: 10초 제한, 429·5xx·연결 오류면 1초·2초 쉬고 두 번 더(404 등은 바로 실패) */
+  function netText(url, options, cfg) {
+    var tries = 0, max = cfg.retries == null ? 2 : cfg.retries;
+    function once() {
+      var ac = typeof AbortController !== "undefined" ? new AbortController() : null, to = ac ? setTimeout(function () { ac.abort(); }, cfg.timeout || 10000) : null;
+      var o = {}; for (var x in (options || {})) o[x] = options[x]; if (ac) o.signal = ac.signal;
+      return fetch(url, o).then(function (r) {
+        if (to) clearTimeout(to);
+        if (!r.ok) { var e = new Error(url + " " + r.status); e.status = r.status; e.retry = r.status === 429 || r.status >= 500; throw e; }
+        return /\.gz($|\?)/.test(url) ? r.arrayBuffer().then(gunzipText) : r.text();
+      }, function (e) { if (to) clearTimeout(to); e.retry = true; throw e; });
+    }
+    function go() { return once().catch(function (e) { if (e.retry && tries < max) { var ms = 1000 * Math.pow(2, tries++); return wait(ms).then(go); } throw e; }); }
+    return go();
+  }
+  GB.staleUsed = false;
+  /**
+   * fetchWithCache(url, options, config) → Promise<{ data, isStale, fromCache, savedAt }>
+   *  config: ttl(ms, 기본 24시간) · swr(만료 자료를 바로 주고 뒤에서 새로 받기, 기본 true) · parse('json'|'text') · timeout · retries · store(false면 저장 안 함)
+   *  같은 주소를 동시에 부르면 한 번만 받는다. 받지 못하면 만료된 저장 자료를 { isStale: true } 로 준다(없으면 오류).
+   */
+  GB.fetchWithCache = function (url, options, config) {
+    var cfg = config || {}, ttl = cfg.ttl == null ? 86400000 : cfg.ttl, swr = cfg.swr !== false, parse = cfg.parse || "json";
+    var abs = String(url); try { abs = new URL(url, root.location && root.location.href).href; } catch (e) { /* 그대로 */ }
+    var key = CK + abs + "|" + parse;
+    if (inflight.has(key)) return inflight.get(key);
+    function conv(text) { return parse === "json" ? JSON.parse(text) : text; }
+    function fresh() {
+      return netText(url, options, cfg).then(function (text) {
+        var data = conv(text); // 해석이 되는 응답만 저장
+        if (cfg.store !== false) cacheSet(key, text);
+        return { data: data, isStale: false, fromCache: false, savedAt: Date.now() };
+      });
+    }
+    var p = cacheGet(key).catch(function () { return null; }).then(function (e) {
+      var age = e ? Date.now() - e.t : Infinity;
+      if (e && age < ttl) return { data: conv(e.v), isStale: false, fromCache: true, savedAt: e.t };
+      if (e && swr) { // 만료 자료를 바로 보여 주고 뒤에서 새로 받아 둔다
+        fresh().catch(function () { /* 다음에 다시 */ });
+        return { data: conv(e.v), isStale: true, fromCache: true, savedAt: e.t, revalidating: true };
+      }
+      return fresh().catch(function (err) {
+        if (e) { GB.staleUsed = true; GB.emit("stale", { url: abs, savedAt: e.t }); return { data: conv(e.v), isStale: true, fromCache: true, savedAt: e.t, error: String(err && err.message || err) }; }
+        throw err;
+      });
+    });
+    inflight.set(key, p);
+    var clear = function () { inflight.delete(key); };
+    p.then(clear, clear);
+    return p;
+  };
+  /* 화면 자료용: 공표 자료가 하루 여러 번 바뀌므로 10분 안 다시 열 때만 저장분, 그 뒤엔 서버 먼저(실패하면 저장분) */
+  GB.json = function (url, options) { return GB.fetchWithCache(url, options, { ttl: 10 * 60 * 1000, swr: false }).then(function (r) { return r.data; }); };
+
+  /* ── 작은 알림 모음(이벤트) ── */
+  var EV = {};
+  GB.on = function (n, f) { (EV[n] = EV[n] || []).push(f); };
+  GB.emit = function (n, d) { (EV[n] || []).forEach(function (f) { try { f(d); } catch (e) { /* 무시 */ } }); };
+
+  /* ── 오류 대체 화면: 기관 서버 응답 지연 안내 + 다시 시도 + 저장해 둔 자료 보기 ── */
+  GB.ErrorFallback = function (host, o) {
+    o = o || {}; GB.addCss("gb-core-css", CSS);
+    var box = doc.createElement("div"); box.className = "gb-err"; box.setAttribute("role", "alert");
+    var t = doc.createElement("p"); t.className = "gb-err-t"; t.textContent = o.title || "자료를 불러오지 못했습니다";
+    var m = doc.createElement("p"); m.textContent = o.message || "기관 서버나 이 사이트 서버의 응답이 늦거나 일시적으로 끊겼습니다. 잠시 뒤 다시 시도해 주세요.";
+    box.appendChild(t); box.appendChild(m);
+    var bar = doc.createElement("div"); bar.className = "gb-err-b";
+    if (o.onRetry) { var b1 = doc.createElement("button"); b1.type = "button"; b1.textContent = "다시 시도"; b1.addEventListener("click", function () { o.onRetry(); }); bar.appendChild(b1); }
+    if (o.hasStaleCache && o.onUseStale) { var b2 = doc.createElement("button"); b2.type = "button"; b2.className = "ghost"; b2.textContent = "저장해 둔 지난 자료 보기"; b2.addEventListener("click", function () { o.onUseStale(); }); bar.appendChild(b2); }
+    if (bar.childNodes.length) box.appendChild(bar);
+    if (host) { host.textContent = ""; host.appendChild(box); }
+    return box;
+  };
+  /* 화면 한 부분 그리기를 감싸 오류가 나도 그 부분만 대체 화면으로(나머지는 계속 동작) */
+  GB.guard = function (host, fn, retry) {
+    try { var r = fn(); if (r && r.then) return r.catch(function (e) { console.error(e); GB.ErrorFallback(host, { onRetry: retry }); }); return r; }
+    catch (e) { console.error(e); GB.ErrorFallback(host, { onRetry: retry }); }
+  };
+
+  /* ── 전역 오류 격리: 한 그래프·지도의 오류가 화면 전체를 멈추지 않게 기록하고 한 번만 알린다 ── */
+  var toldErr = false;
+  function onErr(msg) {
+    GB.errors = (GB.errors || []).concat([String(msg).slice(0, 300)]).slice(-20);
+    if (toldErr || !doc || !doc.body || /ResizeObserver|Script error\.?$/.test(String(msg))) return;
+    toldErr = true; GB.toast("화면 일부를 그리지 못했습니다. 새로 고침하면 대부분 해결됩니다.", 6000);
+  }
+  if (root.addEventListener && doc) {
+    root.addEventListener("error", function (e) { if (e && e.message) onErr(e.message); });
+    root.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; if (r && r.name === "AbortError") return; onErr(r && r.message ? r.message : r); });
+  }
+
+  /* ── 짧은 알림(토스트) ── */
+  GB.toast = function (text, ms) {
+    if (!doc || !doc.body) return;
+    GB.addCss("gb-core-css", CSS);
+    var t = doc.querySelector(".gb-toast"); if (!t) { t = doc.createElement("div"); t.className = "gb-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); doc.body.appendChild(t); }
+    t.textContent = text; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("on"); }, ms || 2600);
+  };
+
+  /* ── 오프라인 배너 ── */
+  function netBanner() {
+    if (!doc || !doc.body) return;
+    GB.addCss("gb-core-css", CSS);
+    var b = doc.querySelector(".gb-off");
+    if (root.navigator && navigator.onLine === false) {
+      if (!b) { b = doc.createElement("div"); b.className = "gb-off"; b.setAttribute("role", "status"); b.textContent = "인터넷 연결이 끊겼습니다. 이 기기에 저장해 둔 자료가 있으면 그것으로 보여 드립니다."; doc.body.insertBefore(b, doc.body.firstChild); }
+    } else if (b) { b.parentNode.removeChild(b); GB.toast("인터넷에 다시 연결됐습니다."); }
+  }
+  if (root.addEventListener) { root.addEventListener("online", netBanner); root.addEventListener("offline", netBanner); }
+
   /* ── 모양(한 번만 넣음) ── */
   var CSS = [
     ".gb-legal{border-top:1px solid var(--line,#dfe3ea);margin-top:28px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));font-size:12.5px;line-height:1.65;color:var(--muted,#4b5565)}",
@@ -101,7 +261,14 @@
     "footer .gb-legal{border-top:0;margin-top:6px;padding:8px 0 0;flex-basis:100%;width:100%}",
     ".gb-src{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted,#4b5565)}",
     ".gb-badge{display:inline-block;padding:1px 7px;border-radius:9px;background:#fff4d6;border:1px solid #e2c46e;color:#5b4512;font-size:11.5px;font-weight:600;vertical-align:1px}",
-    "@media print{.gb-legal{font-size:9pt;color:#333}}"
+    ".gb-err{border:1px solid #e2c46e;background:#fffaf0;border-radius:10px;padding:14px 16px;margin:8px 0;color:#3d3420;font-size:14px;line-height:1.6}",
+    ".gb-err-t{font-weight:700;margin:0 0 4px;color:#5b4512}.gb-err p{margin:0}.gb-err-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}",
+    ".gb-err button{font:inherit;font-size:13.5px;padding:7px 14px;border-radius:8px;border:1px solid #1b3561;background:#1b3561;color:#fff;cursor:pointer}.gb-err button.ghost{background:#fff;color:#1b3561}",
+    ".gb-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1c2433;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;max-width:min(92vw,520px);z-index:9999;transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}",
+    ".gb-toast.on{opacity:1;transform:translate(-50%,0)}",
+    ".gb-off{position:sticky;top:0;z-index:9998;background:#5b4512;color:#fff;text-align:center;font-size:13px;padding:7px 12px}",
+    "button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}",
+    "@media print{.gb-legal{font-size:9pt;color:#333}.gb-toast,.gb-off{display:none}}"
   ];
   GB.addCss = function (id, rules) {
     if (!doc || doc.getElementById(id)) return;
@@ -139,6 +306,7 @@
   };
 
   function boot() {
+    netBanner();
     var ft = doc.querySelector("body > footer:not(.gb-legal)");
     GB.LegalFooter(ft ? (ft.querySelector(".wrap") || ft) : null);
   }
