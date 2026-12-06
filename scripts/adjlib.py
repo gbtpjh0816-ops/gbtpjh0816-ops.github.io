@@ -13,13 +13,28 @@ ROOT = Path(__file__).resolve().parents[1]
 ADJ = ROOT / "data" / "market" / "adj.json"
 
 
+def tick(p):
+    """한국거래소 호가 단위(2023년 1월 개편 기준, 유가증권·코스닥 같음)."""
+    return 1 if p < 2000 else 5 if p < 5000 else 10 if p < 20000 else 50 if p < 50000 else 100 if p < 200000 else 500 if p < 500000 else 1000
+
+
+def real(prev, base):
+    """기준가가 전 거래일 종가와 호가 한 단위 넘게 다를 때만 실제 조정으로 본다(1원·1호가 차이는 공표 값 반올림 차이)."""
+    return prev and base and abs(base - prev) > tick(prev)
+
+
 def load(path=ADJ):
-    """{종목코드: [(기준일, 비율), …]} — 날짜 순."""
+    """{종목코드: [(기준일, 비율), …]} — 날짜 순. 호가 한 단위 이하 차이는 뺀다."""
     p = Path(path)
     if not p.exists():
         return {}
     e = json.loads(p.read_text(encoding="utf-8")).get("e", {})
-    return {c: sorted((d, float(f)) for d, f, *_ in v) for c, v in e.items()}
+    out = {}
+    for c, v in e.items():
+        ev = sorted((x[0], float(x[1])) for x in v if len(x) < 4 or real(x[2], x[3]))
+        if ev:
+            out[c] = ev
+    return out
 
 
 def factors(ev, dates):

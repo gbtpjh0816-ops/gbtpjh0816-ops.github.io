@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch_market as fm  # noqa: E402
+import adjlib  # noqa: E402
 
 OUT = fm.OUT / "adj.json"
 T0 = "20200101"
@@ -55,7 +56,7 @@ def events(code, t1):
             base = cl - vs
             if base > 0:
                 f = base / prev
-                if abs(f - 1) > TOL:
+                if abs(f - 1) > TOL and adjlib.real(prev, base):
                     ev.append([r["basDt"], round(f, 8), prev, base])
         if cl:
             prev = cl
