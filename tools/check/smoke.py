@@ -17,7 +17,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path="/usr/bin/google-chrome")
     for w, h in ((1440, 900), (375, 812)):
         ctx = br.new_context(viewport={"width": w, "height": h})
-        ctx.add_init_script("try{sessionStorage.setItem('gbs.siteNotice','1')}catch(e){}")
+        ctx.add_init_script("try{sessionStorage.setItem('gbs.siteNotice','1');sessionStorage.setItem('gbs.notice','1')}catch(e){}")
         for u in PAGES:
             pg = ctx.new_page()
             errs, csp = [], []

@@ -1,0 +1,33 @@
+{
+ "built": "2026-12-06T06:15:54.777Z",
+ "jsFiles": 50,
+ "jsBytes": 3383695,
+ "largest": [
+  "assets/explore.js",
+  751881
+ ],
+ "top5": [
+  [
+   "assets/explore.js",
+   751881
+  ],
+  [
+   "land/land.js",
+   373459
+  ],
+  [
+   "assets/site.js",
+   211779
+  ],
+  [
+   "assets/econ.js",
+   187905
+  ],
+  [
+   "assets/sanhak.js",
+   181994
+  ]
+ ],
+ "maps": 0,
+ "html": 17
+}

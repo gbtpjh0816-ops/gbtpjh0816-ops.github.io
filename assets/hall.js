@@ -45,7 +45,21 @@
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
   if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
-  window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; };
+  /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */
+  var SRC = { hqmap: "금융감독원 전자공시시스템 상장기업 개황", facmap: "한국산업단지공단 「전국등록공장현황」, 금융감독원 전자공시시스템",
+    value: "금융감독원 전자공시시스템 재무제표, 금융위원회 「주식시세정보」(원자료 한국거래소)" }[page] || "금융위원회 「주식시세정보」(원자료 한국거래소), 한국은행 경제통계시스템, 금융감독원 전자공시시스템";
+  var ASOF = "";
+  function srcFeet() {
+    if (page === "theory" || !window.GB || !GB.DataSourceFooter) return;
+    Array.prototype.forEach.call(document.querySelectorAll(".card:not(.foot)"), function (c) {
+      if (!c.querySelector("table, svg, canvas") || c.closest(".hn-ov")) return;
+      var own = c.querySelector(":scope > .gb-src");
+      if (own) { own.parentNode.removeChild(own); }
+      else if (/자료:|출처/.test(c.textContent)) return;
+      c.appendChild(GB.DataSourceFooter({ source: SRC, period: ASOF || "화면 위 기준일" }));
+    });
+  }
+  window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; ASOF = String(t || "").split(" · ")[0]; srcFeet(); setTimeout(srcFeet, 2500); };
 
   /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */
   window.hallZoom = function (btnHost, el, title, onChange) {

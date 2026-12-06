@@ -2507,7 +2507,8 @@
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2000);
   }
   function fileName(t) { return String(t || '자료').replace(/[\\/:*?"<>|]+/g, ' ').replace(/[\s·]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 90); }
-  function xesc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  // XML 5종(& < > " ') 이스케이프와 쓸 수 없는 제어 문자 제거: assets/gb-core.js GB.escapeXml 과 같은 규칙
+  function xesc(t) { return window.GB && GB.escapeXml ? GB.escapeXml(t) : String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
   function busy(btn, p) { var t = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중…'; return p.then(function () { btn.textContent = t; btn.disabled = false; }, function (e) { btn.textContent = t; btn.disabled = false; alertNote(btn, e); }); }
   function alertNote(btn, e) { var n = el('span', 'dl-err', ' 만들지 못했습니다(' + (e && e.message ? e.message : e) + ')'); btn.parentNode.insertBefore(n, btn.nextSibling); setTimeout(function () { n.remove(); }, 6000); }
 
@@ -2580,7 +2581,9 @@
     }
   }
   function blkH(b) { return b.t === 'table' ? tableH(b) : textH(b.text || '', b.t === 'h' && b.lv ? PGS.h1 : PGS[b.t] || PGS.p); }
-  function hwpxBlob(blocks) {
+  // 보고서에 쓴 원자료 이름(겹치지 않게) — 내려받기 파일 끝 줄의 출처
+  function repSrc(reps) { var seen = {}, out = []; (reps || []).forEach(function (rp) { (rp.src || []).forEach(function (t) { t = String(t).replace(/\s+\d{4}(~\d{4})?년.*$/, ''); if (!seen[t]) { seen[t] = 1; out.push(t); } }); }); return out.join(', '); }
+  function hwpxBlob(blocks, src) {
     return Promise.all([zipLib(), fetch('assets/report-template.hwpx?v=3').then(function (r) { if (!r.ok) throw new Error('한글 서식 파일 ' + r.status); return r.arrayBuffer(); })]).then(function (a) {
       var JSZip = a[0];
       return JSZip.loadAsync(a[1]).then(function (z) {
@@ -2655,6 +2658,8 @@
               .replace('hideFirstPageNum="0"', 'hideFirstPageNum="1"').replace('</hp:ctrl></hp:run>', '</hp:ctrl><hp:ctrl><hp:pageNum pos="BOTTOM_CENTER" formatType="DIGIT" sideChar="-"/></hp:ctrl></hp:run>');
           }
           body += blocks.slice(blocks[0] && (blocks[0].t === 'title' || CV) ? 1 : 0).map(blk).join('');
+          // 문서 맨 끝: [출처 | 생성 일시 | 면책] 한 줄(assets/gb-core.js)
+          if (window.GB && GB.exportFooter) { var ft = GB.exportFooter(src); plain.push(ft); body += para(HW.pFs, HW.cR, ft); }
           sec = sec.replace('<hp:t>제목TITLE</hp:t>', '<hp:t>' + xesc(title) + '</hp:t>').replace('</hs:sec>', body + '</hs:sec>');
           z.file('Contents/section0.xml', sec);
           if (imgs.length) {
@@ -2672,12 +2677,12 @@
 
   // 엑셀(XLSX): 시트 여러 개, 첫 줄 머리글 굵게·색, 숫자는 숫자 칸(천 단위 쉼표)
   function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
-  function xlsxBlob(sheets) {
+  function xlsxBlob(sheets, src) {
     return zipLib().then(function (JSZip) {
       var z = new JSZip(), NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-      z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (window.GB ? GB.XLSX_CORE_CT : '') + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
         sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>');
-      z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+      z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' + (window.GB ? GB.XLSX_CORE_REL : '') + '</Relationships>');
       var used = {};
       var names = sheets.map(function (s, i) { var n = String(s.name || ('시트' + (i + 1))).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31); while (used[n]) n = n.slice(0, 28) + '_' + i; used[n] = 1; return n; });
       z.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets>' + names.map(function (n, i) { return '<sheet name="' + xesc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>');
@@ -2711,12 +2716,14 @@
           (s.rows || []).forEach(function (row) { ncol = Math.max(ncol, row.length); rows.push('<row r="' + r + '">' + row.map(function (v, ci) { return cellXml(colName(ci) + r, v, 2); }).join('') + '</row>'); r++; });
         }
         (s.foot || []).forEach(function (ln) { r++; rows.push('<row r="' + r + '">' + cellXml('A' + r, ln, 6) + '</row>'); });
+        if (window.GB && GB.exportFooter) { r = s.foot && s.foot.length ? r + 2 : r + 1; rows.push('<row r="' + r + '">' + cellXml('A' + r, GB.exportFooter(src), 6) + '</row>'); } // 시트 맨 아래: [출처 | 생성 일시 | 면책]
         var widths = s.widths || (s.head ? s.head.map(function (h, ci) { var m = String(h).length * 2 + 2; (s.rows || []).slice(0, 200).forEach(function (row) { var x = row[ci]; m = Math.max(m, (typeof x === 'number' ? String(Math.round(x)).length + 3 : String(x == null ? '' : x).length * 1.7 + 2)); }); return Math.min(60, Math.max(8, Math.round(m))); }) : [110]);
         var view = hdrRow ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + hdrRow + '" topLeftCell="A' + (hdrRow + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
         z.file('xl/worksheets/sheet' + (si + 1) + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '">' + view + '<sheetFormatPr defaultRowHeight="16.5"/><cols>' +
           widths.map(function (w, ci) { return '<col min="' + (ci + 1) + '" max="' + (ci + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + rows.join('') + '</sheetData>' +
           (hdrRow && ncol ? '<autoFilter ref="A' + hdrRow + ':' + colName(ncol - 1) + Math.max(hdrRow, hdrRow + (s.rows || []).length) + '"/>' : '') + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/></worksheet>');
       });
+      if (window.GB && GB.xlsxCore) z.file('docProps/core.xml', GB.xlsxCore(GB.exportFooter(src))); // 문서 속성: 작성자·주제(출처·생성 일시·면책)
       return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     });
   }
@@ -3181,7 +3188,7 @@
   function briefOpen(reps, style, vf) {
     var html = briefDoc(reps, style, vf), w = window.open('', '_blank');
     if (!w) { saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), fileName(reps.map(function (x) { return ipName(x.o.r); }).join('_') + '_의사결정자용_요약') + '.html'); return; }
-    w.document.open(); w.document.write(html); w.document.close();
+    w.document.open(); w.document.write(html); w.document.close(); // verify-overhaul: 허용 — 사이트가 만든 인쇄용 요약(모든 값은 hx 로 이스케이프)을 새 빈 창에 쓴다
     setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* 인쇄 단추로 다시 */ } }, 700);
   }
   function smSheets(reps, style) {
@@ -3446,8 +3453,8 @@
         var bB = el('button', 'btn', '의사결정자용 요약(PDF)'); bB.type = 'button'; bar.insertBefore(bB, bX);
         bB.addEventListener('click', function () { busy(bB, repVerify(reps).then(function (vf) { briefOpen(reps, SM.style, vf); })); });
       }
-      bH.addEventListener('click', function () { busy(bH, (REPV === 2 ? repVerify(reps).then(function (vf) { return figBlocks(smBlocks2(reps, SM.style, vf)); }) : figBlocks(smBlocks(reps, SM.style))).then(hwpxBlob).then(function (b) { saveBlob(b, fname + '.hwpx'); })); });
-      bX.addEventListener('click', function () { busy(bX, xlsxBlob(smSheets(reps, SM.style)).then(function (b) { saveBlob(b, fname + '.xlsx'); })); });
+      bH.addEventListener('click', function () { busy(bH, (REPV === 2 ? repVerify(reps).then(function (vf) { return figBlocks(smBlocks2(reps, SM.style, vf)); }) : figBlocks(smBlocks(reps, SM.style))).then(function (bl) { return hwpxBlob(bl, repSrc(reps)); }).then(function (b) { saveBlob(b, fname + '.hwpx'); })); });
+      bX.addEventListener('click', function () { busy(bX, xlsxBlob(smSheets(reps, SM.style), repSrc(reps)).then(function (b) { saveBlob(b, fname + '.xlsx'); })); });
       bC.addEventListener('click', function () {
         var txt = reps.map(function (rp) { return ipText(rp, SM.style); }).join('\n\n');
         var done = function () { bC.textContent = '복사했습니다'; setTimeout(function () { bC.textContent = '문장 모두 복사'; }, 1800); };

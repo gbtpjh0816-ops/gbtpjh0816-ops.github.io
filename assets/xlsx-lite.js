@@ -11,7 +11,8 @@
   var CRC = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
   var enc = new TextEncoder();
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
+  // XML 5종(& < > " ') 이스케이프·제어 문자 제거(assets/gb-core.js GB.escapeXml 과 같은 규칙)
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ""); }
   function colName(i) { var s = ""; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
   var DIV = /수익률|등락률|증가율|대비|변화율|\(%p\)|%p|초과/, BAR = /시가총액|거래대금|매출액|영업이익\(|순이익\(|기업 수|종목 수|상장기업|비중|자산총계|자본총계/, PCT = /%|배\)|비율|PER|PBR|PEG|ROE|LQ|입지계수/, INT = /원\)|원,|\(주\)|억 원|백만 원|거래량|수\)|기업 수|종목 수|상장기업|유가증권시장|코스닥시장|상승 종목/;
   function plan(sh) {
@@ -58,6 +59,7 @@
       });
       x += "</row>";
     });
+    if (FOOT) x += '<row r="' + (sh.rows.length + 2) + '"><c r="A' + (sh.rows.length + 2) + '" t="inlineStr"><is><t xml:space="preserve">' + esc(FOOT) + "</t></is></c></row>"; // 시트 맨 아래: [출처 | 생성 일시 | 면책]
     x += "</sheetData>";
     if (P) {
       x += '<autoFilter ref="A' + (P.hr + 1) + ":" + colName(P.cols.length - 1) + (P.r1 + 1) + '"/>';
@@ -107,7 +109,15 @@
     });
     return x + "</xdr:wsDr>";
   }
+  /* 내려받기 파일 끝 줄(assets/gb-core.js GB.exportFooter): 출처는 '출처·방법' 시트의 출처·원자료 줄에서 찾는다 */
+  var FOOT = "";
+  function srcOf(sheets) {
+    var out = [];
+    sheets.forEach(function (sh) { (sh.rows || []).forEach(function (r) { if (r && /^(출처|원자료|자료|공장|지수)$/.test(String(r[0])) && typeof r[1] === "string" && r[1]) out.push(r[1]); }); });
+    return out.slice(0, 3).join(" / ").slice(0, 300);
+  }
   function build(sheets) {
+    FOOT = root.GB && root.GB.exportFooter ? root.GB.exportFooter(srcOf(sheets) || null) : "";
     var files = [], P = sheets.map(plan), CH = sheets.map(function (s, i) { return autoCharts(s, P[i]); }), ct = "", nChart = 0, nDraw = 0, extra = [];
     sheets.forEach(function (s, i) {
       if (!CH[i].length) return; nDraw++;
@@ -116,12 +126,13 @@
       extra.push(["xl/drawings/drawing" + dn + ".xml", drawingXml(s, P[i], CH[i])], ["xl/drawings/_rels/drawing" + dn + ".xml.rels", rels + "</Relationships>"], ["xl/worksheets/_rels/sheet" + (i + 1) + ".xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + dn + '.xml"/></Relationships>']);
       ct += '<Override PartName="/xl/drawings/drawing' + dn + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
     });
-    files.push(["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + ct + "</Types>"]);
-    files.push(["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+    files.push(["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (root.GB ? root.GB.XLSX_CORE_CT : "") + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + ct + "</Types>"]);
+    files.push(["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' + (root.GB ? root.GB.XLSX_CORE_REL : "") + '</Relationships>']);
     files.push(["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + esc(s.name.slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets>" + (function () { var d = ""; sheets.forEach(function (s, i) { var p = P[i]; if (p) d += '<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">' + esc(absRef(s, 0, p.hr) + ":$" + colName(p.cols.length - 1) + "$" + (p.r1 + 1)) + "</definedName>"; }); return d ? "<definedNames>" + d + "</definedNames>" : ""; })() + "</workbook>"]);
     files.push(["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']);
     files.push(["xl/styles.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="12"/><color rgb="FF102347"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8ECF3"/></patternFill></fill></fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FF102347"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf fontId="0" fillId="0" borderId="0" xfId="0"/><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
     sheets.forEach(function (s, i) { files.push(["xl/worksheets/sheet" + (i + 1) + ".xml", sheetXml(s, P[i], CH[i].length > 0)]); });
+    if (root.GB && root.GB.xlsxCore) files.push(["docProps/core.xml", root.GB.xlsxCore(FOOT)]); // 문서 속성: 작성자·주제(출처·생성 일시·면책)
     files = files.concat(extra);
     var parts = [], central = [], off = 0;
     files.forEach(function (f) {
