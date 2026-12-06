@@ -103,7 +103,7 @@ if (STAGE >= 7) {
 if (STAGE >= 8) {
   ["robots.txt", "sitemap.xml", "manifest.json"].forEach((p) => has(p) ? ok(p) : bad(p + " 없음"));
   if (has("robots.txt")) { const r = read("robots.txt"); /Allow: \//.test(r) && /Sitemap: https:\/\/gbstatistics\.kr\/sitemap\.xml/.test(r) ? ok("robots.txt 내용") : bad("robots.txt 내용"); }
-  if (has("sitemap.xml")) { const s = read("sitemap.xml"); const n = (s.match(/<loc>/g) || []).length; /^<\?xml/.test(s) && s.includes("</urlset>") && n >= 10 ? ok("sitemap.xml 주소 " + n + "개") : bad("sitemap.xml 형식·주소 수 " + n); }
+  if (has("sitemap.xml")) { const s = read("sitemap.xml"); const n = (s.match(/<loc>/g) || []).length; /* 관리자 전용 증시 화면 9개는 검색 제외라 공개 주소만 */ /^<\?xml/.test(s) && s.includes("</urlset>") && n >= 6 ? ok("sitemap.xml 주소 " + n + "개") : bad("sitemap.xml 형식·주소 수 " + n); }
   for (const p of ["manifest.json", "manifest.webmanifest"]) if (has(p)) { try { const m = JSON.parse(read(p)); m.display === "standalone" && m.icons && m.icons.length ? ok(p + " 형식") : bad(p + " display·icons"); } catch (e) { bad(p + " JSON 오류 " + e.message); } }
   const i = read("index.html"), lds = [...i.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   if (!lds.length) bad("JSON-LD 없음");
