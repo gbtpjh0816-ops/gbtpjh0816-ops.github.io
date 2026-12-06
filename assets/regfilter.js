@@ -48,7 +48,7 @@
   }
   function render() {
     hosts.forEach(function (h) {
-      var cnt = {}, cap = 0, n = 0; rows.forEach(function (o) { if (test(o)) { n++; cap += o.cap || 0; } });
+      var cnt = {}, cap = 0, n = 0; rows.forEach(function (o) { if (test(o)) { n += o.w || 1; cap += o.cap || 0; } });
       var b = '<span class="rf-t">지역 범위</span><span class="rf-c"><button data-k=""' + (!st.kw ? ' class="on"' : "") + ">전국</button>";
       ["5극", "3특"].forEach(function (t) {
         b += '<i>' + t + "</i>";
@@ -56,10 +56,10 @@
       });
       b += "</span>";
       var sids = st.kw ? K.by[st.kw].s : Object.keys(SIDO);
-      b += '<select class="rf-s"><option value="">' + (st.kw ? K.name(st.kw) + " 전체 시도" : "시도 선택") + "</option>" + sids.map(function (c) { var m = rows.filter(function (o) { return o.sido === c; }).length; return '<option value="' + c + '"' + (st.sido === c ? " selected" : "") + ">" + SIDO[c] + " (" + m + ")</option>"; }).join("") + "</select>";
+      b += '<select class="rf-s"><option value="">' + (st.kw ? K.name(st.kw) + " 전체 시도" : "시도 선택") + "</option>" + sids.map(function (c) { var m = rows.reduce(function (s, o) { return s + (o.sido === c ? o.w || 1 : 0); }, 0); return '<option value="' + c + '"' + (st.sido === c ? " selected" : "") + ">" + SIDO[c] + " (" + m.toLocaleString("ko-KR") + ")</option>"; }).join("") + "</select>";
       if (st.sido) {
-        var g = {}; rows.forEach(function (o) { if (o.sido === st.sido) { var k = o.sgg || ""; g[k] = (g[k] || 0) + 1; } });
-        b += '<select class="rf-g"><option value="">' + SIDO[st.sido] + " 전체 시군구</option>" + Object.keys(g).filter(function (k) { return k; }).sort(function (a, c) { return g[c] - g[a] || (a < c ? -1 : 1); }).map(function (k) { return '<option value="' + k + '"' + (st.sgg === k ? " selected" : "") + ">" + k + " (" + g[k] + ")</option>"; }).join("") + "</select>";
+        var g = {}; rows.forEach(function (o) { if (o.sido === st.sido) { var k = o.sgg || ""; g[k] = (g[k] || 0) + (o.w || 1); } });
+        b += '<select class="rf-g"><option value="">' + SIDO[st.sido] + " 전체 시군구</option>" + Object.keys(g).filter(function (k) { return k; }).sort(function (a, c) { return g[c] - g[a] || (a < c ? -1 : 1); }).map(function (k) { return '<option value="' + k + '"' + (st.sgg === k ? " selected" : "") + ">" + k + " (" + g[k].toLocaleString("ko-KR") + ")</option>"; }).join("") + "</select>";
       }
       b += '<span class="rf-n"><b>' + label(true) + "</b> · " + (opt.unit || "상장기업") + " " + n.toLocaleString("ko-KR") + (opt.suf || "개") + (cap && !opt.unit ? " · 시가총액 " + (cap >= 10000 ? (cap / 10000).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "조" : Math.round(cap).toLocaleString("ko-KR") + "억") + " 원" : "") + "</span>";
       h.innerHTML = b;
@@ -73,5 +73,5 @@
     if (typeof host === "string") host = document.getElementById(host);
     if (!host) return; host.classList.add("rf"); hosts.push(host); if (data) rows = data; if (onChange) subs.push(onChange); render();
   }
-  root.RegionFilter = { mount: mount, test: test, level: level, label: label, child: child, childName: childName, pick: pick, set: set, state: function () { return { kw: st.kw, sido: st.sido, sgg: st.sgg }; }, kwOf: K.of, kwName: K.name, src: K.src, param: function () { var v = enc(); return v ? "r=" + encodeURIComponent(v) : ""; }, refresh: render, setRows: function (d) { rows = d; render(); } };
+  root.RegionFilter = { mount: mount, test: test, level: level, label: label, child: child, childName: childName, pick: pick, set: set, state: function () { return { kw: st.kw, sido: st.sido, sgg: st.sgg }; }, kwOf: K.of, kwName: K.name, src: K.src, param: function () { var v = enc(); return v ? "r=" + encodeURIComponent(v) : ""; }, refresh: render, setRows: function (d) { rows = d; render(); }, setOpt: function (o) { opt = o || {}; render(); } };
 })(window);

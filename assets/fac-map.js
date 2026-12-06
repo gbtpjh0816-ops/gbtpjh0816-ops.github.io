@@ -8,7 +8,7 @@
   var SZ = { L: { n: "대기업", c: "#1b3561" }, M: { n: "중견기업", c: "#2a8c7a" }, S: { n: "중소기업", c: "#e0942a" }, U: { n: "규모 미확인", c: "#a3abb8" } }, SZK = ["L", "M", "S", "U"];
   var SDN = { "서울특별시": "11", "부산광역시": "21", "대구광역시": "22", "인천광역시": "23", "광주광역시": "24", "대전광역시": "25", "울산광역시": "26", "세종특별자치시": "29", "경기도": "31", "강원특별자치도": "32", "충청북도": "33", "충청남도": "34", "전북특별자치도": "35", "전라남도": "36", "경상북도": "37", "경상남도": "38", "제주특별자치도": "39" };
   var WHY = { 1: "사업보고서에 소재지 기재", 2: "본사와 같은 시군구", 3: "생산품·사업 내용 대조" };
-  var S, H, FM = {}, ZM = {}, F = [], BY = {}, map, ov = [], LN = [], st = { z: "all", m: "all", ind: "", v: "auto", tu: "next" }, lsSort = { k: "cap", d: -1 };
+  var S, H, FM = {}, ZM = {}, F = [], A = [], AM = {}, LC = {}, MODE = "list", BY = {}, map, ov = [], LN = [], st = { z: "all", m: "all", ind: "", v: "auto", tu: "next" }, lsSort = { k: "cap", d: -1 };
 
   function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; var s = Math.abs(v).toFixed(d || 0).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 ? "-" : "") + s.join("."); }
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
@@ -20,7 +20,7 @@
   function shortAd(a) { return String(a || "").replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, x) { return (KW53.sido[SDN[x]] || x) + " "; }); }
   function xlBtn(host, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "xl"; b.innerHTML = "<b>X</b>엑셀"; b.title = "엑셀 파일로 내려받기"; b.style.marginLeft = "auto"; b.onclick = fn; $(host).appendChild(b); }
 
-  Promise.all([J("data/market/fac.json"), J("data/market/stocks.json"), J("data/market/hq.json").catch(function () { return { p: {} }; }), J("data/market/firm_size.json").catch(function () { return { s: {}, meta: {} }; }), window.KAKAO_SDK]).then(function (a) {
+  Promise.all([J("data/market/fac.json"), J("data/market/stocks.json"), J("data/market/hq.json").catch(function () { return { p: {} }; }), J("data/market/firm_size.json").catch(function () { return { s: {}, meta: {} }; }), window.KAKAO_SDK, J("data/market/fac_all.json").catch(function () { return { r: [], meta: {} }; })]).then(function (a) {
     FM = a[0].meta || {}; S = a[1]; H = a[2]; ZM = a[3] || { s: {}, meta: {} };
     var C = function (n) { return S.cols.indexOf(n); };
     S.rows.forEach(function (r) { BY[r[C("종목코드")]] = { code: r[C("종목코드")], name: r[C("종목명")], m: String(r[C("시장(0 유가증권·1 코스닥)")]), cap: r[C("시가총액(억 원)")] || 0, sido: String(r[C("본사 시도 코드")] || ""), sgg: r[C("본사 시군구")] || "", ind2: String(r[C("업종 코드(한국표준산업분류)")] || "").slice(0, 2) }; });
@@ -28,6 +28,10 @@
       var o = BY[f[0]]; if (!o) return; var sd = SDN[f[3]] || "";
       F.push({ code: o.code, name: o.name, m: o.m, cap: o.cap, ind2: o.ind2, z: (ZM.s || {})[o.code] || "U", lat: f[1], lng: f[2], sido: sd, sgg: sgg0(sd, f[4]), sgg1: f[4], dj: f[5], pr: f[6], ad: f[7], why: f[8], hs: o.sido, hg: o.sgg });
     });
+    AM = a[5].meta || {};
+    F.forEach(function (f) { var k = f.sido + "|" + f.sgg; LC[k] = (LC[k] || 0) + 1; });
+    (a[5].r || []).forEach(function (x) { var sd = SDN[x[0]] || ""; if (!sd || x[5] === null) return; var g = sd === "29" ? "" : x[1]; A.push({ sido: sd, sgg: g, nm: sd === "29" ? "세종" : x[1], n: x[2], w: x[2], corp: x[3], cx: x[4], lat: x[5], lng: x[6], dj: x[7] || [], pr: x[8] || [], lc: LC[sd + "|" + g] || 0 }); });
+    if (/[?&]o=all/.test(location.search)) MODE = "all";
     var ic = {}; F.forEach(function (f) { if (f.ind2) ic[f.ind2] = (ic[f.ind2] || 0) + 1; });
     $("ind").innerHTML = '<option value="">전체 업종</option>' + Object.keys(ic).sort(function (x, y) { return ic[y] - ic[x]; }).map(function (k) { return '<option value="' + k + '">' + (SHORT[k] || k) + " (" + ic[k] + ")</option>"; }).join("");
     $("ind").onchange = function () { st.ind = this.value; all(true); };
@@ -42,17 +46,36 @@
     map.addControl(new kakao.maps.MapTypeControl(), kakao.maps.ControlPosition.TOPRIGHT);
     kakao.maps.event.addListener(map, "idle", draw);
     seg("zSeg", "z"); seg("mSeg", "m"); seg("vSeg", "v"); seg("tSeg", "tu");
-    RegionFilter.mount("rf", F, function () { all(true); }, { unit: "공장", suf: "곳" });
-    if (window.hallZoom) hallZoom($("mH"), $("mapBox"), "상장사 공장 지도", function () { setTimeout(function () { map.relayout(); fit(); }, 60); });
+    Array.prototype.forEach.call($("oSeg").children, function (b) { b.onclick = function () { setMode(b.getAttribute("data-v")); }; });
+    RegionFilter.mount("rf", MODE === "all" ? A : F, function () { all(true); }, { unit: "공장", suf: "곳" });
+    setMode(MODE, true);
+    if (window.hallZoom) hallZoom($("mH"), $("mapBox"), "공장 지도", function () { setTimeout(function () { map.relayout(); fit(); }, 60); });
     xlBtn("tH", tXlsx); xlBtn("fH", fXlsx);
     legend(); all(true); foot();
   }
   function seg(id, key) { Array.prototype.forEach.call($(id).children, function (b) { b.onclick = function () { Array.prototype.forEach.call($(id).children, function (x) { x.classList.toggle("on", x === b); }); st[key] = b.getAttribute("data-v"); all(key !== "v" && key !== "tu"); }; }); }
+  function setMode(m, first) {
+    MODE = m;
+    Array.prototype.forEach.call($("oSeg").children, function (x) { x.classList.toggle("on", x.getAttribute("data-v") === m); });
+    var la = m === "all";
+    ["zW", "mW", "iW"].forEach(function (id) { $(id).style.display = la ? "none" : ""; });
+    $("vSeg").querySelector('[data-v="dot"]').style.display = la ? "none" : "";
+    if (la && st.v === "dot") { st.v = "auto"; Array.prototype.forEach.call($("vSeg").children, function (x) { x.classList.toggle("on", x.getAttribute("data-v") === "auto"); }); }
+    $("fCard").style.display = la ? "none" : "";
+    $("mT").textContent = la ? "전국 등록공장 분포" : "상장사 공장 위치";
+    $("mNote").innerHTML = la ? "전국 등록공장 전체(상장·비상장, 법인·개인)를 시도·시군구별로 센 것입니다. 원 크기는 공장 수이고, 원 안 숫자 아래 괄호는 그중 상장사 공장 수입니다. 원을 누르면 법인·산업단지 입주 비율과 주요 산업단지·생산품이 나옵니다." : "지도를 축소하면 시도·시군구별 묶음(원 크기는 공장 수, 원 안의 색은 기업 규모 구성), 확대하면 공장 하나하나(마름모)가 보입니다. 공장을 누르면 그 회사 본사와 다른 공장이 점선으로 이어집니다.";
+    $("info").innerHTML = '<p class="stat">지도에서 지역 원' + (la ? "" : "이나 공장") + "을 누르십시오.</p>";
+    LN.forEach(function (l) { l.setMap(null); }); LN = [];
+    if (!first) { RegionFilter.setRows(la ? A : F); all(true); }
+    legend(); foot();
+    try { history.replaceState(null, "", location.pathname + "?" + [RegionFilter.param(), la ? "o=all" : ""].filter(Boolean).join("&")); } catch (e) { }
+  }
+  function aRows() { return A.filter(function (o) { return RegionFilter.test(o); }); }
   function base() { return F.filter(function (f) { return (st.m === "all" || f.m === st.m) && (!st.ind || f.ind2 === st.ind); }); }
   function pts() { return base().filter(function (f) { return RegionFilter.test(f) && (st.z === "all" || f.z === st.z); }); }
   function all(refit) { if (refit) fit(); else draw(); table(); flist(); }
   function fit() {
-    if (!map) return; var L = pts();
+    if (!map) return; var L = MODE === "all" ? aRows() : pts();
     if (!L.length || (RegionFilter.level() === "all" && !st.ind)) { map.setCenter(new kakao.maps.LatLng(36.3, 127.8)); map.setLevel(13); draw(); return; }
     var b = new kakao.maps.LatLngBounds(); L.forEach(function (o) { b.extend(new kakao.maps.LatLng(o.lat, o.lng)); }); map.setBounds(b, 40, 40, 40, 40); draw();
   }
@@ -63,6 +86,7 @@
 
   function draw() {
     if (!map) return; clear();
+    if (MODE === "all") return drawAll();
     var L = pts(), lv = map.getLevel(), bd = map.getBounds();
     var mode = st.v === "sido" ? "sido" : st.v === "sgg" ? "sgg" : st.v === "dot" ? "dot" : lv >= 11 && RegionFilter.level() === "all" ? "sido" : lv >= (RegionFilter.level() === "sgg" ? 10 : 8) ? "sgg" : "dot";
     $("mSub").textContent = RegionFilter.label(true) + " · 공장 " + fmt(L.length) + "곳 · " + ({ dot: "개별 공장", sgg: "시군구별 묶음", sido: "시도별 묶음" })[mode] + " 보기";
@@ -125,7 +149,67 @@
     $("zIn").onclick = function (e) { e.preventDefault(); map.setLevel(mode === "sido" ? 9 : 7); map.panTo(new kakao.maps.LatLng(x.lat, x.lng)); };
     $("rIn").onclick = function (e) { e.preventDefault(); var sd = x.l[0].sido; if (mode === "sido") RegionFilter.set({ sido: sd }); else RegionFilter.set({ sido: sd, sgg: x.l[0].sgg }); };
   }
+  function grpAll(L, mode) {
+    var g = {};
+    L.forEach(function (o) { var k = mode === "sido" ? o.sido : o.sido + "|" + o.sgg, x = g[k] = g[k] || { k: k, l: [], n: 0, corp: 0, cx: 0, lc: 0, la: 0, ln: 0 }; x.l.push(o); x.n += o.n; x.corp += o.corp; x.cx += o.cx; x.lc += o.lc; x.la += o.lat * o.n; x.ln += o.lng * o.n; });
+    return Object.keys(g).map(function (k) { var x = g[k]; x.lat = x.la / x.n; x.lng = x.ln / x.n; x.nm = mode === "sido" ? KW53.sido[x.l[0].sido] : x.l[0].nm; x.full = mode === "sido" ? KW53.sido[x.l[0].sido] : KW53.sido[x.l[0].sido] + " " + x.l[0].nm; return x; });
+  }
+  function drawAll() {
+    var L = aRows(), lv = map.getLevel(), bd = map.getBounds(), tot = L.reduce(function (s, o) { return s + o.n; }, 0);
+    var mode = st.v === "sido" ? "sido" : st.v === "sgg" ? "sgg" : lv >= 11 && RegionFilter.level() === "all" ? "sido" : "sgg";
+    $("mSub").textContent = RegionFilter.label(true) + " · 등록공장 " + fmt(tot) + "곳 · " + (mode === "sido" ? "시도별" : "시군구별") + " 보기";
+    var G = grpAll(L, mode), mx = Math.max.apply(null, G.map(function (x) { return x.n; }).concat([1]));
+    G.sort(function (a, b) { return b.n - a.n; }).forEach(function (x, i) {
+      var r = (mode === "sido" ? 16 : 9) + (mode === "sido" ? 40 : 30) * Math.sqrt(x.n / mx), d = document.createElement("div");
+      d.className = "bub all" + (r < 23 ? " sm" : ""); d.style.width = d.style.height = (r * 2) + "px";
+      d.innerHTML = '<span class="t"><b>' + esc(x.nm) + "</b><small>" + fmt(x.n) + "곳" + (x.lc ? " (" + fmt(x.lc) + ")" : "") + "</small></span>";
+      d.title = x.full + " · 등록공장 " + fmt(x.n) + "곳 · 상장사 공장 " + fmt(x.lc) + "곳";
+      d.onclick = function () { areaAll(x, mode); };
+      var o = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(x.lat, x.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 300 - Math.min(i, 299) }); o.setMap(map); ov.push(o);
+    });
+    var V = grpAll(L.filter(function (o) { return bd.contain(new kakao.maps.LatLng(o.lat, o.lng)); }), "sgg").sort(function (a, b) { return b.n - a.n; });
+    $("lN").textContent = V.length + "개 시군구 · 공장 많은 순";
+    $("lst").innerHTML = V.length ? '<table><tr><th class="l">시군구</th><th>등록공장</th><th>상장사</th></tr>' + V.slice(0, 80).map(function (x, i) { return '<tr><td class="l"><a data-i="' + i + '">' + esc(x.full) + "</a></td><td>" + fmt(x.n) + "</td><td>" + (x.lc ? fmt(x.lc) : "-") + "</td></tr>"; }).join("") + "</table>" : '<p class="stat">화면 안에 시군구가 없습니다.</p>';
+    Array.prototype.forEach.call($("lst").querySelectorAll("a[data-i]"), function (a) { a.onclick = function () { areaAll(V[+a.getAttribute("data-i")], "sgg"); }; });
+  }
+  function areaAll(x, mode) {
+    var dj = {}, pr = {}; x.l.forEach(function (o) { o.dj.forEach(function (d) { dj[d[0]] = (dj[d[0]] || 0) + d[1]; }); o.pr.forEach(function (d) { pr[d[0]] = (pr[d[0]] || 0) + d[1]; }); });
+    var top = function (m, n) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, n).map(function (k) { return esc(k) + " " + fmt(m[k]); }).join(" · ") || "-"; };
+    $("info").innerHTML = '<div class="nm">' + esc(x.full) + "</div>" +
+      [["등록공장", fmt(x.n) + "곳"], ["법인 공장", fmt(x.corp) + "곳 · " + fmt(x.corp / x.n * 100, 1) + "%"], ["산업단지 입주", fmt(x.cx) + "곳 · " + fmt(x.cx / x.n * 100, 1) + "%"], ["개별입지", fmt(x.n - x.cx) + "곳"], ["상장사 공장", fmt(x.lc) + "곳 · " + fmt(x.lc / x.n * 100, 1) + "%"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
+      '<div class="r" style="display:block"><span>주요 산업단지' + (mode === "sido" ? "(시군구별 상위 합산)" : "") + '</span><div style="margin-top:4px;line-height:1.7">' + top(dj, 6) + "</div></div>" +
+      '<div class="r" style="display:block"><span>많이 등록된 생산품</span><div style="margin-top:4px;line-height:1.7">' + top(pr, 6) + "</div></div>" +
+      '<div class="go"><a class="p" href="#" id="zIn">확대해서 보기</a><a href="#" id="rIn">이 지역으로 범위 좁히기</a>' + (x.lc ? '<a href="#" id="lIn">상장사 공장 보기</a>' : "") + "</div>";
+    $("zIn").onclick = function (e) { e.preventDefault(); map.setLevel(mode === "sido" ? 10 : 8); map.panTo(new kakao.maps.LatLng(x.lat, x.lng)); };
+    $("rIn").onclick = function (e) { e.preventDefault(); var o = x.l[0]; if (mode === "sido") RegionFilter.set({ sido: o.sido }); else RegionFilter.set({ sido: o.sido, sgg: o.sgg }); };
+    if ($("lIn")) $("lIn").onclick = function (e) { e.preventDefault(); var o = x.l[0]; if (mode === "sido") RegionFilter.set({ sido: o.sido }); else RegionFilter.set({ sido: o.sido, sgg: o.sgg }); setMode("list"); };
+  }
+  function tAllRows() {
+    var g = {};
+    aRows().forEach(function (o) {
+      var k, nm;
+      if (st.tu === "sgg" || RegionFilter.level() === "sido" || RegionFilter.level() === "sgg") { k = o.sido + "|" + o.sgg; nm = KW53.sido[o.sido] + " " + o.nm; }
+      else { var c = RegionFilter.child(o); if (!c) return; k = c[0]; nm = c[1]; }
+      var x = g[k] = g[k] || { k: k, nm: nm, n: 0, corp: 0, cx: 0, lc: 0, dj: {} }; x.n += o.n; x.corp += o.corp; x.cx += o.cx; x.lc += o.lc; o.dj.forEach(function (d) { x.dj[d[0]] = (x.dj[d[0]] || 0) + d[1]; });
+    });
+    return Object.keys(g).map(function (k) { var x = g[k]; x.top = Object.keys(x.dj).sort(function (a, b) { return x.dj[b] - x.dj[a]; }).slice(0, 3).map(function (d) { return d + " " + fmt(x.dj[d]); }).join(", "); return x; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function tableAll() {
+    var T = tAllRows(), unit = st.tu === "sgg" || RegionFilter.level() === "sido" || RegionFilter.level() === "sgg" ? "시군구" : RegionFilter.childName();
+    var tot = T.reduce(function (s, x) { ["n", "corp", "cx", "lc"].forEach(function (k) { s[k] += x[k]; }); return s; }, { n: 0, corp: 0, cx: 0, lc: 0 });
+    $("tT").firstChild.nodeValue = RegionFilter.label(true) + " " + unit + "별 등록공장 ";
+    $("tSub").textContent = "상장·비상장 전체 · 행을 누르면 그 지역으로 좁혀집니다";
+    var row = function (x, isTot) { return "<tr" + (isTot ? ' class="tot"' : ' data-k="' + esc(x.k) + '"') + '><td class="l">' + (isTot ? "합계" : "<a>" + esc(x.nm) + "</a>") + "</td><td><b>" + fmt(x.n) + "</b></td><td>" + fmt(x.corp) + "</td><td>" + fmt(x.corp / x.n * 100, 1) + "%</td><td>" + fmt(x.cx) + "</td><td>" + fmt(x.cx / x.n * 100, 1) + "%</td><td>" + fmt(x.n - x.cx) + "</td><td>" + (x.lc ? fmt(x.lc) : "-") + "</td><td>" + fmt(x.lc / x.n * 100, 2) + '%</td><td class="l nm">' + (isTot ? "" : esc(x.top)) + "</td></tr>"; };
+    $("tBox").innerHTML = T.length ? '<table><tr><th class="l">' + unit + "</th><th>등록공장</th><th>법인</th><th>법인 비율</th><th>산업단지 입주</th><th>입주 비율</th><th>개별입지</th><th>상장사 공장</th><th>상장사 비중</th><th class=\"l\">주요 산업단지</th></tr>" + (tot.n ? row(tot, true) : "") + T.map(function (x) { return row(x); }).join("") + "</table>" : '<p class="stat">자료가 없습니다.</p>';
+    Array.prototype.forEach.call($("tBox").querySelectorAll("tr[data-k]"), function (tr) { tr.onclick = function () { var k = tr.getAttribute("data-k"); if (k.indexOf("|") > 0) { var a = k.split("|"); RegionFilter.set({ sido: a[0], sgg: a[1] }); } else RegionFilter.pick(k); window.scrollTo({ top: $("rf").getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }; });
+  }
+  function tAllXlsx() {
+    var T = tAllRows(), rows = [[RegionFilter.label(true) + " 지역별 등록공장 현황"], ["기준: " + (AM.base || "").replace(/-/g, ".") + " · 상장·비상장 전체"], [], ["지역", "등록공장", "법인", "법인 비율(%)", "산업단지 입주", "입주 비율(%)", "개별입지", "상장사 공장", "상장사 비중(%)", "주요 산업단지"]];
+    T.forEach(function (x) { rows.push([x.nm, x.n, x.corp, Math.round(x.corp / x.n * 1000) / 10, x.cx, Math.round(x.cx / x.n * 1000) / 10, x.n - x.cx, x.lc, Math.round(x.lc / x.n * 10000) / 100, x.top]); });
+    XLSX_LITE.download(fname("지역별_등록공장"), [{ name: "지역별 등록공장", head: 3, freeze: 4, widths: [22, 10, 9, 10, 11, 10, 9, 10, 11, 60], rows: rows }, { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["원자료", AM.src || ""], ["집계 방법", AM.method || ""], ["주소 미상", "공장주소로 시군구를 알 수 없는 " + fmt(AM.noaddr || 0) + "곳은 집계에서 뺌(전체 " + fmt(AM.n || 0) + "곳)"], ["상장사 공장", "이 사이트 상장사 공장 지도 기준(상장사 법인 명의 공장 가운데 사업보고서 등으로 확인한 공장)"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리"]] }]);
+  }
   function legend() {
+    if (MODE === "all") { $("lg").innerHTML = '<span><i class="sw" style="background:#1b3561"></i>등록공장(상장·비상장 전체)</span><span style="margin-left:10px">원 크기 = 공장 수 · 괄호 = 그중 상장사 공장</span>'; return; }
     $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#5d6778">규모 미확인 ' + fmt(n - m) + "개사는 아직 사업보고서가 없는 회사(신규 상장 등)입니다</span>" : ""; })();
   }
 
@@ -142,6 +226,7 @@
   }
   function topNames(l, n) { var by = {}; l.forEach(function (f) { var o = by[f.code] = by[f.code] || { nm: f.name, n: 0, cap: f.cap }; o.n++; }); return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || b.cap - a.cap; }).slice(0, n); }
   function table() {
+    if (MODE === "all") return tableAll();
     var T = tRows(), tot = T.reduce(function (s, o) { SZK.forEach(function (k) { s.c[k] += o.c[k]; }); s.n += o.n; s.l = s.l.concat(o.l); return s; }, { c: { L: 0, M: 0, S: 0, U: 0 }, n: 0, l: [] });
     var unit = st.tu === "sgg" || RegionFilter.level() === "sido" || RegionFilter.level() === "sgg" ? "시군구" : RegionFilter.childName();
     $("tT").firstChild.nodeValue = RegionFilter.label(true) + " " + unit + "별 공장 ";
@@ -166,6 +251,7 @@
   }
   var fLim = 300;
   function flist() {
+    if (MODE === "all") return;
     var L = fRows();
     $("fT").firstChild.nodeValue = RegionFilter.label(true) + " 공장 목록 ";
     $("fSub").textContent = fmt(L.length) + "곳 · " + fmt(firms(L)) + "개사 · 머리글을 누르면 정렬";
@@ -182,6 +268,7 @@
     return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["공장", "한국산업단지공단 「전국등록공장현황」(공공데이터포털, " + (FM.base || "") + " 기준) 공장주소·산업단지·생산품"], ["공장 선정", FM.method || ""], ["기업 규모", (ZM.meta && ZM.meta.method) || "사업보고서 회사의 개요 기준"], ["좌표", "카카오 지도 주소 검색"], ["종목", "금융위원회 「주식시세정보」(원자료 한국거래소) " + (S.meta && S.meta.date ? dt(S.meta.date) : "") + " 종가 기준 시가총액, 업종: 금융감독원 전자공시 기업개황"], ["한계", "상장사 법인 명의로 등록된 공장만 포함(자회사·협력사 명의 공장, 연구소·지사 제외). 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] };
   }
   function tXlsx() {
+    if (MODE === "all") return tAllXlsx();
     var T = tRows(), zs = SZK, rows = [[RegionFilter.label(true) + " 지역별 상장사 공장 현황"], ["조건: " + cond()], [], ["지역", "공장", "대기업", "중견기업", "중소기업", "규모 미확인", "대기업 비중(%)", "기업 수", "공장이 많은 기업"]];
     T.forEach(function (o) { var l = st.z === "all" ? o.l : o.l.filter(function (f) { return f.z === st.z; }); if (!l.length) return; var c = mix(l); rows.push([o.nm, l.length].concat(zs.map(function (k) { return c[k]; })).concat([Math.round(c.L / l.length * 1000) / 10, firms(l), topNames(l, 5).map(function (x) { return x.nm + " " + x.n; }).join(", ")])); });
     XLSX_LITE.download(fname("지역별_공장"), [{ name: "지역별 공장", head: 3, freeze: 4, widths: [22, 8, 8, 9, 9, 10, 12, 8, 60], rows: rows }, srcSheet()]);
@@ -192,6 +279,7 @@
     XLSX_LITE.download(fname("공장목록"), [{ name: "공장 목록", head: 3, freeze: 4, widths: [9, 18, 10, 8, 14, 8, 14, 22, 34, 44, 20, 8, 12, 12, 10, 10], rows: rows }, srcSheet()]);
   }
   function foot() {
+    if (MODE === "all") { $("foot").innerHTML = "등록공장: " + esc(AM.src || "") + ". " + esc(AM.method || "") + ". 공장주소로 시군구를 알 수 없는 " + fmt(AM.noaddr || 0) + "곳은 뺐습니다(전체 " + fmt(AM.n || 0) + "곳). 시군구 원의 위치는 시군구 대표 위치(카카오 지도)이며, 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함합니다."; return; }
     var zn = ZM.meta && ZM.meta.n ? ZM.meta.n : 0;
     $("foot").innerHTML = "공장: 한국산업단지공단 「전국등록공장현황」(" + (FM.base || "").replace(/-/g, ".") + " 기준) 공장주소·산업단지·생산품. 상장사 법인명과 등록공장 회사명이 같은 공장 가운데 그 회사 사업보고서(회사의 개요·사업의 내용)에 공장 소재 시군구가 나오거나 공장 도로명이 나오는 공장, 본사와 같은 시군구에 있는 공장, 대구·경북에서 생산품과 회사 사업 내용을 하나씩 대조해 채택한 공장만 넣었습니다(같은 이름의 다른 회사, 생산품이 '임대'뿐인 공장 제외). " +
       "기업 규모: " + ((ZM.meta && ZM.meta.method) || "금융감독원 전자공시 사업보고서 「회사의 개요」의 중소기업·중견기업 해당 여부") +  + ". 좌표: 카카오 지도 주소 검색. 지도: 카카오맵. 자회사·협력사 명의 공장과 연구소·지사는 포함하지 않습니다. 투자 권유가 아닌 학습·연구용 정보입니다.";
