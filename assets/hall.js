@@ -59,6 +59,17 @@
       c.appendChild(GB.DataSourceFooter({ source: SRC, period: ASOF || "화면 위 기준일", stale: !!GB.staleUsed }));
     });
   }
+  /* 자료가 오기 전 빈 표·지도 칸에 자리 표시(assets/gb-core.js GB.Skeleton) — 화면 코드가 내용을 채우면 저절로 사라지고, 늦어도 기준일이 표시되면 걷는다 */
+  function skeletons() {
+    if (!window.GB || !GB.Skeleton) return;
+    Array.prototype.forEach.call(document.querySelectorAll(".card [id]"), function (c) {
+      if (c.tagName !== "DIV" || c.children.length || c.textContent.trim() || c.offsetParent === null) return;
+      if (!/tbl|tab|table|map|list|grid|rank|chart|sect|heat|plot|cv|treemap|box/i.test(c.id) || /warn|msg|note|err|tip|drop|hits|sel|quick|chip/i.test(c.id)) return;
+      var isMap = /map/i.test(c.id), h = c.clientHeight;
+      GB.Skeleton(c, { variant: isMap ? "map" : "table", height: h > 60 ? h - 16 : isMap ? 420 : 180, replace: false });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", skeletons); else setTimeout(skeletons, 0);
   /* 첫 자료를 못 받았을 때: 머리띠 아래에 안내 + 다시 시도(assets/gb-core.js GB.ErrorFallback) */
   window.hallFail = function (e) {
     if (e) console.error(e);
@@ -69,7 +80,7 @@
     GB.ErrorFallback(box, { onRetry: function () { location.reload(); } });
   };
   if (window.GB && GB.on) GB.on("stale", function () { setTimeout(srcFeet, 0); });
-  window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; ASOF = String(t || "").split(" · ")[0]; srcFeet(); setTimeout(srcFeet, 2500); };
+  window.hallAsof = function (t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; ASOF = String(t || "").split(" · ")[0]; srcFeet(); setTimeout(srcFeet, 2500); setTimeout(function () { if (window.GB && GB.unskeleton) GB.unskeleton(); }, 4000); };
 
   /* 크게 보기: el을 화면 전체 창으로 옮겨 다시 그리고, 닫으면 제자리로 */
   window.hallZoom = function (btnHost, el, title, onChange) {

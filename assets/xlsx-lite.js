@@ -151,10 +151,16 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
     return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
+  var busyDl = false;
   function download(fname, sheets) {
-    var url = URL.createObjectURL(build(sheets)), a = document.createElement("a");
-    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    if (busyDl) return; // 연타 잠금(isExporting)
+    busyDl = true;
+    try {
+      var url = URL.createObjectURL(build(sheets)), a = document.createElement("a");
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      if (root.GB && root.GB.toast) root.GB.toast("3/3 다운로드 완료 · " + fname);
+    } finally { setTimeout(function () { busyDl = false; }, 800); }
   }
   var api = { build: build, download: download, crc32: crc32 };
   if (typeof module === "object" && module.exports) module.exports = api; else root.XLSX_LITE = api;

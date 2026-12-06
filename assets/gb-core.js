@@ -196,6 +196,75 @@
   /* 화면 자료용: 공표 자료가 하루 여러 번 바뀌므로 10분 안 다시 열 때만 저장분, 그 뒤엔 서버 먼저(실패하면 저장분) */
   GB.json = function (url, options) { return GB.fetchWithCache(url, options, { ttl: 10 * 60 * 1000, swr: false }).then(function (r) { return r.data; }); };
 
+  /* ══ 화면별 지연 로딩: <script type="text/gb-lazy" data-src="…" data-views="analysis explorer"> 를 그 화면을 열 때(또는 첫 화면 뒤 한가할 때) 문서 순서대로 불러온다 ══ */
+  var lazyDone = {}, lazyChain = Promise.resolve();
+  function lazyLoad(el) {
+    var src = el.getAttribute("data-src");
+    if (lazyDone[src]) return lazyDone[src];
+    lazyDone[src] = lazyChain = lazyChain.then(function () {
+      return new Promise(function (ok) {
+        var sc = doc.createElement("script"); sc.src = src; sc.async = false;
+        sc.onload = function () { ok(true); }; sc.onerror = function () { console.error("불러오지 못함:", src); ok(false); };
+        doc.body.appendChild(sc);
+      });
+    });
+    return lazyDone[src];
+  }
+  GB.need = function (view) {
+    if (!doc) return Promise.resolve();
+    var els = Array.prototype.slice.call(doc.querySelectorAll('script[type="text/gb-lazy"]'));
+    var want = els.filter(function (e) { return view === "*" || (" " + (e.getAttribute("data-views") || "") + " ").indexOf(" " + String(view).split("/")[0] + " ") >= 0; });
+    var pending = want.filter(function (e) { return !lazyDone[e.getAttribute("data-src")]; });
+    var sk = null, vw = view !== "*" && doc.getElementById(String(view).split("/")[0]);
+    if (pending.length && vw && !vw.hidden) { // 화면 모듈을 받는 동안 자리 표시
+      var at = vw.querySelector(".wrap") || vw; sk = GB.Skeleton(null, { variant: "chart", height: 260, label: "화면을 불러오는 중" });
+      at.insertBefore(sk, at.firstChild);
+    }
+    return Promise.all(want.map(lazyLoad)).then(function (r) { if (sk && sk.parentNode) sk.parentNode.removeChild(sk); return r; });
+  };
+  /* 첫 화면을 그린 뒤 한가할 때 나머지를 미리 불러 둔다(다른 메뉴로 옮길 때 기다리지 않게) */
+  GB.prefetchLazy = function () {
+    var go = function () { GB.need("*"); };
+    if (root.requestIdleCallback) root.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  };
+  if (root.addEventListener && doc) root.addEventListener("load", function () { setTimeout(GB.prefetchLazy, 1200); });
+
+  /* ══ 스켈레톤(자리 표시): 자료가 오기 전 같은 크기의 회색 판을 먼저 그려 화면 밀림(CLS)을 막는다 ══ */
+  var SK_H = { chart: 280, table: 220, map: 420, card: 120 };
+  GB.Skeleton = function (host, o) {
+    o = o || {}; GB.addCss("gb-core-css", CSS);
+    var v = o.variant || "card", box = doc.createElement("div");
+    box.className = "gb-skel gb-skel-" + v; box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", o.label || "불러오는 중");
+    box.style.width = o.width || "100%"; box.style.height = (o.height || SK_H[v] || 120) + (typeof (o.height || 0) === "number" || !o.height ? "px" : "");
+    if (v === "table") for (var i = 0; i < 6; i++) { var r = doc.createElement("i"); box.appendChild(r); }
+    if (host) { if (o.replace !== false) host.textContent = ""; host.appendChild(box); }
+    return box;
+  };
+  GB.unskeleton = function (host) { Array.prototype.forEach.call((host || doc).querySelectorAll(".gb-skel"), function (x) { x.parentNode && x.parentNode.removeChild(x); }); };
+
+  /* ══ 한글·엑셀 내려받기 잠금과 단계 표시: 1/3 데이터 집계 → 2/3 문서 조판 → 3/3 다운로드 완료 ══ */
+  GB.isExporting = false;
+  var expBtn = null, STAGES = ["", "1/3 데이터 집계 중...", "2/3 문서 조판 중...", "3/3 다운로드 완료"];
+  GB.exportStage = function (btn, k) {
+    var b = btn || expBtn; if (!b) return;
+    b.textContent = STAGES[k] || ""; b.setAttribute("aria-busy", k < 3 ? "true" : "false");
+  };
+  /* run(stage) 는 Promise 를 돌려준다. 이미 만드는 중이면 무시. 성공·실패 모두 finally 에서 단추를 되살린다 */
+  GB.exportRun = function (btn, run) {
+    if (btn ? btn.__gbExp : GB.isExporting) return Promise.resolve(null); // 같은 단추 연타는 무시
+    GB.isExporting = true; expBtn = btn;
+    var label = btn ? btn.innerHTML : "", ok = false;
+    if (btn) { btn.__gbExp = true; btn.disabled = true; }
+    GB.exportStage(btn, 1);
+    return Promise.resolve().then(function () { return run(function (k) { GB.exportStage(btn, k); }); })
+      .then(function (r) { ok = true; GB.exportStage(btn, 3); if (!btn) GB.toast(STAGES[3]); return r; })
+      .finally(function () {
+        GB.isExporting = false; expBtn = null;
+        var restore = function () { if (btn) { btn.innerHTML = label; btn.disabled = false; btn.__gbExp = false; btn.removeAttribute("aria-busy"); } };
+        if (ok) setTimeout(restore, 1200); else restore();
+      });
+  };
+
   /* ── 작은 알림 모음(이벤트) ── */
   var EV = {};
   GB.on = function (n, f) { (EV[n] = EV[n] || []).push(f); };
@@ -268,7 +337,11 @@
     ".gb-toast.on{opacity:1;transform:translate(-50%,0)}",
     ".gb-off{position:sticky;top:0;z-index:9998;background:#5b4512;color:#fff;text-align:center;font-size:13px;padding:7px 12px}",
     "button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}",
-    "@media print{.gb-legal{font-size:9pt;color:#333}.gb-toast,.gb-off{display:none}}"
+    "@keyframes gb-shimmer{0%{background-position:-480px 0}100%{background-position:480px 0}}",
+    ".gb-skel{display:block;border-radius:10px;background:#e9edf2 linear-gradient(90deg,#e9edf2 0,#f5f7fa 40%,#e9edf2 80%) no-repeat;background-size:960px 100%;animation:gb-shimmer 1.3s linear infinite;margin:8px 0;overflow:hidden}",
+    ".gb-skel-table{display:flex;flex-direction:column;justify-content:space-around;padding:10px}.gb-skel-table i{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.55)}",
+    "@media (prefers-reduced-motion:reduce){.gb-skel{animation:none}}",
+    "@media print{.gb-legal{font-size:9pt;color:#333}.gb-toast,.gb-off,.gb-skel{display:none}}"
   ];
   GB.addCss = function (id, rules) {
     if (!doc || doc.getElementById(id)) return;

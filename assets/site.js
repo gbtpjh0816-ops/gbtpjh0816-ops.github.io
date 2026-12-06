@@ -57,14 +57,18 @@
     } else if (!keepScroll) {
       window.scrollTo(0, 0);
     }
-    if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
-    if (c.view === 'indicators') { initCalcs(); if (window.GBI) window.GBI.show(c.param || ''); }
-    if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
-    if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
-    if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
-    if (c.view === 'rmarket' && window.GBM) window.GBM.show(c.param || '');
-    if (c.view === 'taxcalc' && window.GBTX) window.GBTX.show(c.param || '');
-    if (c.view === 'explorer' && window.GBEX) window.GBEX.show(c.param || '');
+    // 화면별 모듈은 그 화면을 열 때 불러온다(assets/gb-core.js GB.need). 불러오는 동안 같은 화면이면 그때 그린다
+    (window.GB && GB.need ? GB.need(c.view) : Promise.resolve()).then(function () {
+      var cc = current(); if (cc.view !== c.view || (cc.param || '') !== (c.param || '')) return;
+      if (c.view === 'analysis' && window.GBX) window.GBX.show(c.param || '');
+      if (c.view === 'indicators') { initCalcs(); if (window.GBI) window.GBI.show(c.param || ''); }
+      if (c.view === 'econ' && window.GBE) window.GBE.show(c.param || '');
+      if (c.view === 'realty' && window.GBT) window.GBT.show(c.param || '');
+      if (c.view === 'sanhak' && window.GBS) window.GBS.show(c.param || '');
+      if (c.view === 'rmarket' && window.GBM) window.GBM.show(c.param || '');
+      if (c.view === 'taxcalc' && window.GBTX) window.GBTX.show(c.param || '');
+      if (c.view === 'explorer' && window.GBEX) window.GBEX.show(c.param || '');
+    });
     if (c.view === 'sources') fillSources();
     freshNote(c.view);
   }

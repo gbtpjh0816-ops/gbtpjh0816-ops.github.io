@@ -23,7 +23,7 @@ with sync_playwright() as p:
         with ctx.expect_page(timeout=60000) as pi:
             pg.evaluate("Array.from(document.querySelectorAll('.ip-bar button')).find(function(b){return b.innerText.indexOf('의사결정자용')>=0}).click()")
         w = pi.value
-        w.wait_for_load_state()
+        w.wait_for_load_state("load")
         w.evaluate("window.print=function(){}")
         txt = w.evaluate("document.body.innerText")
         w.emulate_media(media="print")

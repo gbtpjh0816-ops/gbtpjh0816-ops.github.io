@@ -40,7 +40,12 @@ const maps = files.filter((f) => f.endsWith(".map"));
 if (maps.length) { fail++; console.error("소스맵이 배포 폴더에 있음:", maps.map(rel).join(", ")); }
 const sizes = js.map((f) => [rel(f), fs.statSync(f).size]).sort((a, b) => b[1] - a[1]);
 const total = sizes.reduce((s, x) => s + x[1], 0);
-const stats = { built: new Date().toISOString(), jsFiles: sizes.length, jsBytes: total, largest: sizes[0], top5: sizes.slice(0, 5), maps: maps.length, html: html.length };
+// 첫 화면(index.html)에서 바로 실행되는 JS(지연 로딩 자리표시 text/gb-lazy 제외)
+const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const eager = [...idx.matchAll(/<script(?![^>]*text\/gb-lazy)[^>]*\ssrc="([^"?]+)/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
+const initialJs = eager.reduce((s, u) => s + (fs.existsSync(path.join(ROOT, u)) ? fs.statSync(path.join(ROOT, u)).size : 0), 0);
+const lazyJs = [...idx.matchAll(/data-src="([^"?]+)/g)].reduce((s, m) => s + (fs.existsSync(path.join(ROOT, m[1])) ? fs.statSync(path.join(ROOT, m[1])).size : 0), 0);
+const stats = { built: new Date().toISOString(), indexInitialJs: initialJs, indexLazyJs: lazyJs, jsFiles: sizes.length, jsBytes: total, largest: sizes[0], top5: sizes.slice(0, 5), maps: maps.length, html: html.length };
 fs.writeFileSync(path.join(ROOT, "scripts", "build-stats.json"), JSON.stringify(stats, null, 1));
-console.log(`빌드 점검: JS ${sizes.length}개 ${(total / 1024).toFixed(0)}KB · 가장 큰 파일 ${sizes[0][0]} ${(sizes[0][1] / 1024).toFixed(0)}KB · 화면 ${html.length}개 · 소스맵 ${maps.length}개 · 오류 ${fail}건`);
+console.log(`첫 화면 JS ${(initialJs / 1024).toFixed(0)}KB(지연 ${(lazyJs / 1024).toFixed(0)}KB) · 빌드 점검: JS ${sizes.length}개 ${(total / 1024).toFixed(0)}KB · 가장 큰 파일 ${sizes[0][0]} ${(sizes[0][1] / 1024).toFixed(0)}KB · 화면 ${html.length}개 · 소스맵 ${maps.length}개 · 오류 ${fail}건`);
 process.exit(fail ? 1 : 0);

@@ -2509,7 +2509,11 @@
   function fileName(t) { return String(t || '자료').replace(/[\\/:*?"<>|]+/g, ' ').replace(/[\s·]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 90); }
   // XML 5종(& < > " ') 이스케이프와 쓸 수 없는 제어 문자 제거: assets/gb-core.js GB.escapeXml 과 같은 규칙
   function xesc(t) { return window.GB && GB.escapeXml ? GB.escapeXml(t) : String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
-  function busy(btn, p) { var t = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중…'; return p.then(function () { btn.textContent = t; btn.disabled = false; }, function (e) { btn.textContent = t; btn.disabled = false; alertNote(btn, e); }); }
+  // 내려받기 단추: 연타 잠금(isExporting)과 단계 표시(1/3 집계 → 2/3 조판 → 3/3 완료), 성공·실패 모두 finally 에서 단추를 되살린다(assets/gb-core.js)
+  function busy(btn, p) {
+    if (window.GB && GB.exportRun) return GB.exportRun(btn, function () { return p; }).catch(function (e) { alertNote(btn, e); });
+    var t = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중…'; return p.then(function () { btn.textContent = t; btn.disabled = false; }, function (e) { btn.textContent = t; btn.disabled = false; alertNote(btn, e); });
+  }
   function alertNote(btn, e) { var n = el('span', 'dl-err', ' 만들지 못했습니다(' + (e && e.message ? e.message : e) + ')'); btn.parentNode.insertBefore(n, btn.nextSibling); setTimeout(function () { n.remove(); }, 6000); }
 
   // 한글(HWPX): assets/report-template.hwpx(python-hwpx로 만든 글자·문단·표 모양)에 본문만 채운다
@@ -2584,6 +2588,7 @@
   // 보고서에 쓴 원자료 이름(겹치지 않게) — 내려받기 파일 끝 줄의 출처
   function repSrc(reps) { var seen = {}, out = []; (reps || []).forEach(function (rp) { (rp.src || []).forEach(function (t) { t = String(t).replace(/\s+\d{4}(~\d{4})?년.*$/, ''); if (!seen[t]) { seen[t] = 1; out.push(t); } }); }); return out.join(', '); }
   function hwpxBlob(blocks, src) {
+    if (window.GB && GB.exportStage) GB.exportStage(null, 2); // 2/3 문서 조판
     return Promise.all([zipLib(), fetch('assets/report-template.hwpx?v=3').then(function (r) { if (!r.ok) throw new Error('한글 서식 파일 ' + r.status); return r.arrayBuffer(); })]).then(function (a) {
       var JSZip = a[0];
       return JSZip.loadAsync(a[1]).then(function (z) {
@@ -2678,6 +2683,7 @@
   // 엑셀(XLSX): 시트 여러 개, 첫 줄 머리글 굵게·색, 숫자는 숫자 칸(천 단위 쉼표)
   function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   function xlsxBlob(sheets, src) {
+    if (window.GB && GB.exportStage) GB.exportStage(null, 2); // 2/3 문서 조판
     return zipLib().then(function (JSZip) {
       var z = new JSZip(), NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
       z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (window.GB ? GB.XLSX_CORE_CT : '') + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
@@ -3186,11 +3192,14 @@
     return h;
   }
   function briefOpen(reps, style, vf) {
-    var html = briefDoc(reps, style, vf), w = window.open('', '_blank');
-    if (!w) { saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), fileName(reps.map(function (x) { return ipName(x.o.r); }).join('_') + '_의사결정자용_요약') + '.html'); return; }
-    w.document.open(); w.document.write(html); w.document.close(); // verify-overhaul: 허용 — 사이트가 만든 인쇄용 요약(모든 값은 hx 로 이스케이프)을 새 빈 창에 쓴다
-    try { var pb = w.document.querySelector('.bar button'); if (pb) { pb.removeAttribute('onclick'); pb.addEventListener('click', function () { w.print(); }); } } catch (e) { /* 인쇄는 Ctrl+P 로도 된다 */ }
-    setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* 인쇄 단추로 다시 */ } }, 700);
+    // 새 창은 문서 쓰기(document.write) 대신 같은 출처의 임시 주소(blob:)로 연다 — 보안 정책(Trusted Types·인라인 실행 금지)을 그대로 지킨다
+    var html = briefDoc(reps, style, vf), blob = new Blob([html], { type: 'text/html;charset=utf-8' }), url = URL.createObjectURL(blob), w = window.open(url, '_blank');
+    if (!w) { URL.revokeObjectURL(url); saveBlob(blob, fileName(reps.map(function (x) { return ipName(x.o.r); }).join('_') + '_의사결정자용_요약') + '.html'); return; }
+    var wire = function () {
+      try { var pb = w.document.querySelector('.bar button'); if (pb && !pb.__gb) { pb.__gb = 1; pb.removeAttribute('onclick'); pb.addEventListener('click', function () { w.print(); }); } } catch (e) { /* 인쇄는 Ctrl+P 로도 된다 */ }
+    };
+    w.addEventListener('load', function () { wire(); setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* 인쇄 단추로 다시 */ } }, 700); });
+    setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
   }
   function smSheets(reps, style) {
     var B = smBlocks(reps, style), lines = B.filter(function (b) { return b.text && b.t !== 'table' && b.t !== 'fig'; }).map(function (b) { return b.text; });
