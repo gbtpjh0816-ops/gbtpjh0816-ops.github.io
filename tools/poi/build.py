@@ -24,6 +24,8 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import gzjson  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data/raw/place/poi"
@@ -1078,7 +1080,10 @@ def write(pts, stores, scnt, how, check):
     for k, v in blobs.items():
         p = OUT / k
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(v, encoding="utf-8")
+        if k == "index.json":
+            p.write_text(v, encoding="utf-8")
+        else:  # 분류별 파일은 gzip(…/x.json.gz) — 사이트 용량(1GB 한도) 절약, 화면에서 풀어 씀
+            gzjson.write(p, v)
     DL.mkdir(parents=True, exist_ok=True)
     for cat, (head, rows) in tables.items():
         with io.TextIOWrapper(gzip.GzipFile(DL / (cat + ".csv.gz"), "wb", compresslevel=9, mtime=0), encoding="utf-8", newline="") as f:
@@ -1154,7 +1159,7 @@ def run_check():
     """만든 파일 점검(작업 기록에 찍고 data/poi/check.json 으로)."""
     errs, warn = [], []
     idx = json.loads((OUT / "index.json").read_text(encoding="utf-8"))
-    files = [p for p in OUT.rglob("*.json") if p.name not in ("check.json",)]
+    files = [p for p in list(OUT.rglob("*.json")) + list(OUT.rglob("*.json.gz")) if p.name not in ("check.json", "verify.json")]
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file() and p.name != "check.json")
     big = max(files, key=lambda p: p.stat().st_size)
     if total > MAX_TOTAL:
@@ -1167,7 +1172,7 @@ def run_check():
     for p in files:
         if p.name == "index.json":
             continue
-        d = json.loads(p.read_text(encoding="utf-8"))
+        d = json.loads(gzjson.read_text(p))
         cat = p.parent.name
         c = {k: i for i, k in enumerate(d["cols"])}
         for r in d["rows"]:

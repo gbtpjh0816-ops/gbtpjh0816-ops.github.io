@@ -16,6 +16,8 @@ import sys
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import gzjson  # noqa: E402
 
 from playwright.sync_api import sync_playwright
 
@@ -228,7 +230,7 @@ def rt_file(code, t):
     k = (code, t)
     if k not in _RTF:
         try:
-            _RTF[k] = json.loads((RT / "sgg" / code / (t + ".json")).read_text(encoding="utf-8"))
+            _RTF[k] = json.loads(gzjson.read_text(RT / "sgg" / code / (t + ".json")))
         except (OSError, ValueError):
             _RTF[k] = None
     return _RTF[k]

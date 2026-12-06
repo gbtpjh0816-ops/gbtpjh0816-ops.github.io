@@ -79,8 +79,8 @@
   }
   function file(code, t) {
     var k = code + '/' + t;
-    if (!FILES[k]) FILES[k] = fetch('data/rtms/sgg/' + code + '/' + t + '.json?v=' + VER + '&b=' + encodeURIComponent((SUM && SUM.built) || ''), { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { GOT[k] = j; return j; }).catch(function (e) { delete FILES[k]; throw e; });
+    if (!FILES[k]) FILES[k] = fetch('data/rtms/sgg/' + code + '/' + t + '.json.gz?v=' + VER + '&b=' + encodeURIComponent((SUM && SUM.built) || ''), { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 풀기를 지원하지 않습니다'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(function (j) { GOT[k] = j; return j; }).catch(function (e) { delete FILES[k]; throw e; });
     return FILES[k];
   }
   var GOT = {}; // 받은 시군구 파일(코드/유형 → 자료)

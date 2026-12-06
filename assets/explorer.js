@@ -52,7 +52,8 @@
   /* ───── 자료 ───── */
   function getJ(p) {
     if (!FILE[p]) {
-      FILE[p] = fetch(p + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
+      var gz = /(^|\/)data\/rtms\/sgg\/.+\.json$/.test(p); // 시군구 실거래 파일은 압축본(.json.gz)
+      FILE[p] = fetch(p + (gz ? '.gz' : '') + '?v=' + VER, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); if (gz) { if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 풀기를 지원하지 않습니다'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); } return r.json(); });
       FILE[p].catch(function () { delete FILE[p]; });
     }
     return FILE[p];

@@ -32,6 +32,9 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gzjson  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 D = Path(os.environ.get("RTMS_DIR") or ROOT / "data" / "rtms")  # 시험할 때만 바꿈
 RAW = D / "raw"
@@ -118,6 +121,11 @@ def complete_month(asof):
         if nxt - timedelta(days=1) + timedelta(days=30) < asof:
             return t
     return ym_of(mi("%d%02d" % (y, m)) - 4)
+
+
+def dump_gz(p, obj):
+    """시군구 실거래 파일은 gzip으로(p 는 …/x.json, 실제 파일은 …/x.json.gz)"""
+    return gzjson.write(p, json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
 
 
 def dump(p, obj):
@@ -675,7 +683,7 @@ def write_geo(t, code, sites, cols, cut=None):
     """한 시군구×유형 지도 파일. cut = 이 연도(yyyy)부터만 둔다. 18MB가 넘으면 기간으로 나눈다(새 기간이 앞). 돌려주는 것: (파일 이름들, 크기, 연도별 바이트)."""
     d = GEO / t
     d.mkdir(parents=True, exist_ok=True)
-    for p in d.glob(code + ".*json"):
+    for p in list(d.glob(code + ".json*")) + list(d.glob(code + ".*.json*")):
         p.unlink()
     if cut:
         sites = [dict(s, d=[r for r in s["d"] if r[0] // 10000 >= cut]) for s in sites]
@@ -691,7 +699,7 @@ def write_geo(t, code, sites, cols, cut=None):
     years = sorted(yb, reverse=True)
     recent = [y for y in years if y >= RECENT_FROM]
     if len(s.encode("utf-8")) <= FILE_MAX and (len(s.encode("utf-8")) <= RECENT_SPLIT or len(recent) in (0, len(years))):
-        (d / (code + ".json")).write_text(s, encoding="utf-8")
+        gzjson.write(d / (code + ".json"), s)
         return [code + ".json"], len(s.encode("utf-8")), dict(yb)
     # 나누기: 큰 파일은 최근 2년(RECENT_FROM~)과 그 앞을 따로 두어 주간 갱신 때 앞 기간 파일이 바뀌지 않게 하고(저장소 이력 크기),
     # 그 안에서도 새 연도부터 쌓아 18MB 안에서 끊는다
@@ -713,7 +721,7 @@ def write_geo(t, code, sites, cols, cut=None):
         ss = [x for x in ss if x["d"]]
         nmf = "%s.%d.json" % (code, lo)
         txt = json.dumps({"t": t, "sgg": code, "cols": cols, "from": lo, "to": hi, "sites": ss}, ensure_ascii=False, separators=(",", ":"))
-        (d / nmf).write_text(txt, encoding="utf-8")
+        gzjson.write(d / nmf, txt)
         names.append(nmf)
         tot += len(txt.encode("utf-8"))
     return names, tot, dict(yb)
@@ -790,7 +798,7 @@ def main():
         cols = None
         # 받은 줄이 없으면 비운다
         if (RAW / t).exists():
-            for p in (D / "sgg").glob("*/%s.json" % t):
+            for p in list((D / "sgg").glob("*/%s.json" % t)) + list((D / "sgg").glob("*/%s.json.gz" % t)):
                 p.unlink()
             if GEO.exists() and (GEO / t).exists():
                 shutil.rmtree(GEO / t)
@@ -818,7 +826,7 @@ def main():
             nat_win.extend(wn)
             used += len(deals)
             for code, o in per.items():
-                dump(D / "sgg" / code / (t + ".json"), o)
+                dump_gz(D / "sgg" / code / (t + ".json"), o)
             # 지도
             if cols is None:
                 cols = geo_cols(t, sorted(info_all["fields"]))

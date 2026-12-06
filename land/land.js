@@ -163,15 +163,22 @@
 
   /* ───────── 5. 자료 불러오기 ───────── */
   var GEO_BASE = '../data/rtms/geo/';
+  // 지도·생활 인프라의 시군구 파일은 압축본(.json.gz, 사이트 용량 절약)을 받아 브라우저에서 푼다(목록 index.json 은 그대로)
+  function gzUrl(url) { return /\/data\/(rtms\/geo|poi)\/[^/]+\/[^/?]+\.json$/.test(url) ? url + '.gz' : url; }
+  function gunzipJSON(blob) {
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('이 브라우저는 압축 풀기를 지원하지 않습니다. 최신 크롬·엣지·사파리로 열어 주십시오.'));
+    return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  }
   function getJSON(url, onProgress) {
+    url = gzUrl(url); var gz = /\.gz$/.test(url);
     return fetch(url, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) { var e = new Error(url + ' ' + r.status); e.status = r.status; throw e; }
       var total = +r.headers.get('content-length') || 0;
-      if (!onProgress || !r.body || !r.body.getReader || !total) return r.json();
+      if (!onProgress || !r.body || !r.body.getReader || !total) return gz ? r.blob().then(gunzipJSON) : r.json();
       var rd = r.body.getReader(), got = 0, parts = [];
       return (function pump() {
         return rd.read().then(function (x) {
-          if (x.done) { var all = new Uint8Array(got), o = 0; parts.forEach(function (p) { all.set(p, o); o += p.length; }); return JSON.parse(new TextDecoder('utf-8').decode(all)); }
+          if (x.done) { if (gz) return gunzipJSON(new Blob(parts)); var all = new Uint8Array(got), o = 0; parts.forEach(function (p) { all.set(p, o); o += p.length; }); return JSON.parse(new TextDecoder('utf-8').decode(all)); }
           parts.push(x.value); got += x.value.length; onProgress(got / total); return pump();
         });
       })();

@@ -10,8 +10,11 @@ import csv
 import gzip
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import gzjson  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data/raw/place/poi"
@@ -65,7 +68,7 @@ def poi_rows(cat, sgg=None):
     p = OUT / cat / ("all.json" if ci["files"] == "all" else "%s.json" % sgg)
     if not p.exists():
         return []
-    d = json.loads(p.read_text(encoding="utf-8"))
+    d = json.loads(gzjson.read_text(p))
     c = {k: i for i, k in enumerate(d["cols"])}
     return [{"name": r[c["name"]], "lat": r[c["lat"]], "lng": r[c["lng"]], "sub": r[c["sub"]] if "sub" in c else "", "sgg": r[c["sgg"]] if "sgg" in c else sgg} for r in d["rows"]]
 
