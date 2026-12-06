@@ -856,6 +856,7 @@
     var prow = el('div', 'ia-regrow'); prow.appendChild(pick); intro.appendChild(prow);
     var pbox = el('div', 'ia-path'); host.appendChild(pbox); drawPath(pbox);
     host.appendChild(intro);
+    host.appendChild(filterBar());
     if (window.GBQ) GBQ.bar(prow, { key: 'ind', apply: function () { refreshCards(); if (openId) renderPanel(openId); }, describe: function () { return GBQ.full(st.reg); },
       target: function () { return (openId && $('#ia-panel', host)) || $('.ia-card', host); } });
     CATS.forEach(function (c) {
@@ -871,9 +872,46 @@
       sec.appendChild(grid);
       host.appendChild(sec);
     });
-    refreshCards();
+    refreshCards(); applyFilter();
     var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { if (openId) { place(openId); renderPanel(openId); } }, 220); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openId) toggle(openId, true); });
+  }
+  /* 지표 찾기: 이름·약어·질문·초성(예: ㅇㅈㄱㅅ → 입지계수) 검색과 분류 칩(전체·산업구조·성장성·집중도·거시·부동산) */
+  var FCH = [['all', '전체', null], ['struct', '산업구조', ['base', 'prod', 'io', 'eval']], ['grow', '성장성', ['grow']], ['conc', '집중도', ['spec']], ['macro', '거시·부동산', []]];
+  var fst = { q: '', c: 'all' };
+  function matchKo(q, t) { return window.GB && GB.matchKo ? GB.matchKo(q, t) : String(t).toLowerCase().indexOf(String(q).toLowerCase().replace(/\s+/g, '')) >= 0; }
+  function filterBar() {
+    var fb = el('div', 'ia-filter');
+    var si = el('input', 'ia-search'); si.type = 'search'; si.id = 'ia-search'; si.autocomplete = 'off';
+    si.placeholder = '지표 찾기: 이름·약어·초성(예: LQ, CAGR, ㅇㅈㄱㅅ)'; si.setAttribute('aria-label', '지표 검색(이름·약어·초성)');
+    var chips = el('div', 'ia-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', '지표 분류');
+    FCH.forEach(function (c) {
+      var b = el('button', 'ia-chip', c[1]); b.type = 'button'; b.setAttribute('data-c', c[0]); b.setAttribute('aria-pressed', c[0] === fst.c ? 'true' : 'false');
+      b.addEventListener('click', function () { fst.c = c[0]; $$('.ia-chip', fb).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); applyFilter(); });
+      chips.appendChild(b);
+    });
+    var cnt = el('span', 'ia-cnt'); cnt.setAttribute('aria-live', 'polite');
+    var macro = el('div', 'ia-macro'); macro.hidden = true;
+    macro.appendChild(el('p', null, '거시경제·부동산 지표는 아래 화면에서 계산·조회합니다.'));
+    [['#econ', '경제지표(한국은행): 경기·물가·금리·환율·수출입'], ['#rmarket', '부동산 경기지표: 가격지수·거래량·공급'], ['#taxcalc', '부동산 세금 계산기: 취득·양도·보유세'], ['#realty', '부동산 실거래: 매매·전월세']].forEach(function (x) {
+      var a = el('a', 'ia-mlink', x[1]); a.href = x[0]; macro.appendChild(a);
+    });
+    si.addEventListener('input', function () { fst.q = si.value; applyFilter(); });
+    si.addEventListener('keydown', function (e) { if (e.key === 'Escape') { si.value = ''; fst.q = ''; applyFilter(); } });
+    fb.appendChild(si); fb.appendChild(chips); fb.appendChild(cnt); fb.appendChild(macro);
+    return fb;
+  }
+  function applyFilter() {
+    var ch = FCH.filter(function (c) { return c[0] === fst.c; })[0], cats = ch[2], n = 0;
+    $$('.ia-card', host).forEach(function (b) {
+      var d = BY[b.getAttribute('data-id')];
+      var ok = (!cats || cats.indexOf(d.cat) >= 0) && matchKo(fst.q, d.name + ' ' + d.abbr + ' ' + d.q + ' ' + d.id);
+      b.hidden = !ok; if (ok) n++;
+      if (!ok && openId === d.id) toggle(d.id, true);
+    });
+    $$('.ia-cat', host).forEach(function (sec) { sec.hidden = !$$('.ia-card', sec).some(function (b) { return !b.hidden; }); });
+    var m = $('.ia-macro', host); if (m) m.hidden = fst.c !== 'macro';
+    var c = $('.ia-cnt', host); if (c) c.textContent = fst.c === 'macro' ? '' : (fst.q || fst.c !== 'all' ? '지표 ' + n + '개' : '지표 ' + n + '개 전체');
   }
   function drawPath(box) { // 지역 경로 줄(assets/site.js GBQ.path): 전국 › 5극3특 권역 › 기준 시도
     box = box || $('.ia-path', host); if (!box || !window.GBQ || !GBQ.path) return;

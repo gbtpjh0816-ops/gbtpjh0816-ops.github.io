@@ -10,7 +10,7 @@
   }).join("");
   s.insertAdjacentHTML("beforebegin",
     '<header class="hall-top"><div class="hall-in">' +
-    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span></div>' +
+    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button></div>' +
     "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
     '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
@@ -42,7 +42,7 @@
     function key(e) { if (e.key === "Escape" || (e.key === "Enter" && !(e.target.closest && e.target.closest("summary")))) close(); }
     ok.onclick = close; document.addEventListener("keydown", key);
   }
-  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
   if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
   /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */
@@ -56,6 +56,8 @@
       var own = c.querySelector(":scope > .gb-src");
       if (own) { own.parentNode.removeChild(own); }
       else if (/자료:|출처/.test(c.textContent)) return;
+      var ds = (c.textContent.match(/20\d\d\.\d\d\.\d\d/g) || []).filter(function (d) { return ASOF.indexOf(d) < 0; });
+      if (ds.length) return; // 카드에 다른 기준일(예: 한국은행 지수 날짜)이 따로 적혀 있으면 공통 기준일을 붙이지 않는다
       c.appendChild(GB.DataSourceFooter({ source: SRC, period: ASOF || "화면 위 기준일", stale: !!GB.staleUsed }));
     });
   }

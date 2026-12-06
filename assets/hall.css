@@ -135,3 +135,9 @@ th.ts.asc::after{content:"▲";color:#102347}
 .spk-l th[data-s]::after{content:"↕";margin-left:3px;font-size:10px;color:#9aa3b2}
 .spk-l th[data-s].desc::after{content:"▼";color:#102347}
 .spk-l th[data-s].asc::after{content:"▲";color:#102347}
+
+/* 빠른 이동 단추(머리띠, assets/gb-core.js GB.QuickNav) */
+.hall-qn{margin-left:auto;font:inherit;font-size:12.5px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.hall-qn:hover{background:rgba(255,255,255,.22)}
+.hall-qn kbd{font:inherit;font-size:11px;opacity:.85;margin-left:4px}
+@media (max-width:640px){.hall-qn kbd{display:none}}

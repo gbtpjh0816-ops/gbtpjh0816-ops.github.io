@@ -265,6 +265,67 @@
       });
   };
 
+  /* ══ 한글 검색(초성 포함): "ㅇㅈㄱㅅ"·"입지"·"lq" 모두 입지계수에 맞는다 ══ */
+  var CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  GB.choseong = function (t) { return String(t || "").replace(/[\uAC00-\uD7A3]/g, function (c) { return CHO.charAt(Math.floor((c.charCodeAt(0) - 0xAC00) / 588)); }); };
+  GB.matchKo = function (q, text) {
+    q = String(q || "").toLowerCase().replace(/\s+/g, ""); if (!q) return true;
+    var t = String(text || "").toLowerCase().replace(/\s+/g, "");
+    if (t.indexOf(q) >= 0) return true;
+    return /^[ㄱ-ㅎ]+$/.test(q) && GB.choseong(t).indexOf(q) >= 0;
+  };
+
+  /* ══ 빠른 이동(Ctrl+K · ⌘K · 검색 단추): 25종 지표와 핵심 메뉴를 키보드만으로 ══ */
+  var QN_ITEMS = [["홈", "/#home", "처음 화면", "메뉴"], ["스마트 분석 보고서", "/#analysis/smart", "지역·업종을 고르면 한글·엑셀 보고서", "메뉴"], ["지역산업 분석", "/#analysis", "전국·시도·시군구 산업 구조", "메뉴"], ["산업테마 분석", "/#analysis/theme", "테마별 산업 묶음", "메뉴"], ["경제지표(한국은행)", "/#econ", "물가·금리·환율·수출입·경기", "메뉴"], ["주요 경제지표 소개(25종)", "/#indicators", "입지계수·증가율 등 뜻과 계산법", "메뉴"], ["부동산 실거래", "/#realty", "아파트·연립 매매·전월세", "메뉴"], ["부동산 경기지표", "/#rmarket", "가격지수·거래량·공급", "메뉴"], ["부동산 세금 계산기", "/#taxcalc", "취득세·양도세·재산세·종부세", "메뉴"], ["산학연 협력", "/#sanhak", "대학·연구기관", "메뉴"], ["자료 탐색", "/#explorer", "통계표 직접 고르기", "메뉴"], ["부동산 지도", "/land/", "카카오맵 필지·실거래·생활시설", "메뉴"], ["입지·산업단지 정보", "/place/", "산업단지·입지 지도", "메뉴"], ["증시 한눈에", "/overview.html", "증시·상장기업 특별관", "메뉴"], ["오늘의 시황", "/market.html", "업종·지역 등락", "메뉴"], ["종목 순위", "/market.html#rank", "전 종목 순위", "메뉴"], ["시가총액 지도", "/map.html", "면적·색으로 보는 시장", "메뉴"], ["본사 위치 지도", "/hq-map.html", "상장기업 본사 위치", "메뉴"], ["공장 지도", "/fac-map.html", "상장사·전체 등록공장", "메뉴"], ["업종·지역 흐름", "/sector-region.html", "업종·지역 주가지수", "메뉴"], ["비교 차트", "/compare.html", "종목·지수 장단기 비교", "메뉴"], ["종목 정보", "/stock-lookup.html", "종목 하나 자세히", "메뉴"], ["기술적 분석", "/tech-analysis.html", "이론별 현황판", "메뉴"], ["재무·가치 분석", "/value-analysis.html", "재무제표·가치 지표", "메뉴"], ["투자 이론·대가", "/theory.html", "투자 이론 정리", "메뉴"], ["자료 출처", "/#sources", "기관·통계 목록", "메뉴"], ["사용 안내", "/#guide", "화면 쓰는 법", "메뉴"], ["개인정보처리방침", "/privacy/", "개인정보 처리", "메뉴"], ["산업분류 코드 (KSIC)", "/#indicators/ksic", "기초 용어", "지표"], ["통계마다 숫자가 다른 이유 (3가지)", "/#indicators/diff", "기초 용어", "지표"], ["비공개 값 (X)", "/#indicators/xcell", "기초 용어", "지표"], ["입지계수 (LQ)", "/#indicators/lq", "특화·집적", "지표"], ["전국 대비 점유율 (%)", "/#indicators/share", "특화·집적", "지표"], ["지역 집중도 (HHI)", "/#indicators/hhi", "특화·집적", "지표"], ["현시비교우위지수 (RCA)", "/#indicators/rca", "특화·집적", "지표"], ["산업다양성 지수 (H)", "/#indicators/entropy", "특화·집적", "지표"], ["크루그만 특화지수 (KSI)", "/#indicators/krugman", "특화·집적", "지표"], ["연평균 증가율 (CAGR)", "/#indicators/cagr", "성장성", "지표"], ["성장격차 (%p)", "/#indicators/gap", "성장성", "지표"], ["변이할당분석 (SS)", "/#indicators/shift", "성장성", "지표"], ["노동생산성 (₩/인)", "/#indicators/prod", "생산성·규모", "지표"], ["부가가치율 (VA%)", "/#indicators/varatio", "생산성·규모", "지표"], ["사업체당 종사자 (명/곳)", "/#indicators/size", "생산성·규모", "지표"], ["산업연관표와 투입계수 (A)", "/#indicators/iotable", "산업연관", "지표"], ["생산유발계수 ((I−A)⁻¹)", "/#indicators/outmult", "산업연관", "지표"], ["부가가치유발계수 (VA×)", "/#indicators/vamult", "산업연관", "지표"], ["취업·고용유발계수 (명/10억)", "/#indicators/empmult", "산업연관", "지표"], ["영향력계수와 감응도계수 (BL·FL)", "/#indicators/link", "산업연관", "지표"], ["지역산업연관표 쓸 때 유의점 (지역표)", "/#indicators/regio", "산업연관", "지표"], ["Z점수와 가중합산 (Z)", "/#indicators/z", "종합평가", "지표"], ["계층화 분석법 (AHP)", "/#indicators/ahp", "종합평가", "지표"], ["포트폴리오 매트릭스 (2×2)", "/#indicators/pf", "종합평가", "지표"], ["산업구조 유사도 (cos)", "/#indicators/cos", "종합평가", "지표"]];
+  GB.QuickNav = (function () {
+    var box = null, inp = null, list = null, hits = [], at = 0, back = null;
+    function href(u) { return u.charAt(0) === "/" ? u : u; }
+    function render() {
+      var q = inp.value, qq = String(q).toLowerCase().replace(/\s+/g, "");
+      var rank = function (x) { var n = x[0].toLowerCase().replace(/\s+/g, ""); return !qq ? 0 : n.indexOf(qq) === 0 ? 0 : n.indexOf(qq) > 0 ? 1 : GB.matchKo(q, x[0]) ? 2 : 3; }; // 이름 앞부분 일치 → 이름 안 → 초성 → 설명
+      hits = QN_ITEMS.map(function (x, i) { return [x, i]; }).filter(function (p) { var x = p[0]; return GB.matchKo(q, x[0] + " " + x[2] + " " + x[3]) || GB.matchKo(q, x[1]); })
+        .sort(function (a, b) { return rank(a[0]) - rank(b[0]) || a[1] - b[1]; }).map(function (p) { return p[0]; }).slice(0, 40);
+      at = Math.min(at, Math.max(0, hits.length - 1)); list.textContent = "";
+      hits.forEach(function (x, i) {
+        var li = doc.createElement("li"); li.id = "gb-qn-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === at ? "true" : "false");
+        var a = doc.createElement("a"); a.href = href(x[1]); a.tabIndex = -1;
+        var k = doc.createElement("span"); k.className = "k"; k.textContent = x[3];
+        var b = doc.createElement("b"); b.textContent = x[0];
+        var sm = doc.createElement("small"); sm.textContent = x[2];
+        a.appendChild(k); a.appendChild(b); a.appendChild(sm); li.appendChild(a); list.appendChild(li);
+        a.addEventListener("click", function () { close(); });
+      });
+      if (!hits.length) { var e = doc.createElement("li"); e.className = "none"; e.textContent = "맞는 메뉴·지표가 없습니다."; list.appendChild(e); }
+      inp.setAttribute("aria-activedescendant", hits.length ? "gb-qn-" + at : "");
+      var cur = doc.getElementById("gb-qn-" + at); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+    }
+    function build() {
+      GB.addCss("gb-core-css", CSS);
+      box = doc.createElement("div"); box.className = "gb-qn"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "빠른 이동");
+      var pan = doc.createElement("div"); pan.className = "gb-qn-p";
+      inp = doc.createElement("input"); inp.type = "search"; inp.placeholder = "메뉴·지표 이름이나 초성(예: ㅇㅈㄱㅅ, LQ, CAGR)"; inp.setAttribute("aria-label", "빠른 이동 검색");
+      inp.setAttribute("role", "combobox"); inp.setAttribute("aria-controls", "gb-qn-list"); inp.setAttribute("aria-expanded", "true"); inp.autocomplete = "off";
+      list = doc.createElement("ul"); list.id = "gb-qn-list"; list.setAttribute("role", "listbox");
+      var tip = doc.createElement("p"); tip.className = "gb-qn-tip"; tip.textContent = "↑↓ 고르기 · Enter 이동 · Esc 닫기 · Ctrl+K(⌘K)로 언제든 열기";
+      pan.appendChild(inp); pan.appendChild(list); pan.appendChild(tip); box.appendChild(pan); doc.body.appendChild(box);
+      box.addEventListener("click", function (e) { if (e.target === box) close(); });
+      inp.addEventListener("input", function () { at = 0; render(); });
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown") { e.preventDefault(); at = Math.min(hits.length - 1, at + 1); render(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, at - 1); render(); }
+        else if (e.key === "Enter") { e.preventDefault(); var x = hits[at]; if (x) { close(); root.location.href = href(x[1]); } }
+        else if (e.key === "Escape") { e.preventDefault(); close(); }
+        else if (e.key === "Tab") { e.preventDefault(); }
+      });
+    }
+    function open() { if (!doc || !doc.body) return; back = doc.activeElement; if (!box) build(); box.hidden = false; box.classList.add("on"); inp.value = ""; at = 0; render(); inp.focus(); }
+    function close() { if (!box) return; box.hidden = true; box.classList.remove("on"); if (back && back.focus) try { back.focus(); } catch (e) { /* 무시 */ } }
+    if (doc) doc.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); if (box && !box.hidden) close(); else open(); }
+    });
+    return { open: open, close: close, items: QN_ITEMS };
+  })();
+
   /* ── 작은 알림 모음(이벤트) ── */
   var EV = {};
   GB.on = function (n, f) { (EV[n] = EV[n] || []).push(f); };
@@ -337,6 +398,14 @@
     ".gb-toast.on{opacity:1;transform:translate(-50%,0)}",
     ".gb-off{position:sticky;top:0;z-index:9998;background:#5b4512;color:#fff;text-align:center;font-size:13px;padding:7px 12px}",
     "button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}",
+    ".gb-qn{position:fixed;inset:0;z-index:10000;background:rgba(15,22,34,.45);display:flex;align-items:flex-start;justify-content:center;padding:10vh 12px 12px}.gb-qn[hidden]{display:none}",
+    ".gb-qn-p{width:min(640px,100%);background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;max-height:76vh;color:#1c2433}",
+    ".gb-qn-p input{font:inherit;font-size:16px;padding:15px 18px;border:0;border-bottom:1px solid #dfe3ea;outline:none;width:100%;box-sizing:border-box;background:#fff;color:#1c2433}",
+    ".gb-qn-p ul{list-style:none;margin:0;padding:6px;overflow:auto}.gb-qn-p li a{display:flex;gap:10px;align-items:baseline;padding:9px 12px;border-radius:9px;color:inherit;text-decoration:none}",
+    ".gb-qn-p li[aria-selected=true] a{background:#e8eef8}.gb-qn-p li a:hover{background:#f1f4f9}.gb-qn-p .k{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#1b3561;background:#e3e9f3;border-radius:6px;padding:1px 6px}",
+    ".gb-qn-p b{font-weight:700}.gb-qn-p small{color:#4b5565;font-size:12.5px;margin-left:auto;text-align:right}.gb-qn-p li.none{padding:14px;color:#4b5565}",
+    ".gb-qn-tip{margin:0;padding:8px 14px;font-size:12px;color:#4b5565;border-top:1px solid #eef1f5;background:#fafbfc}",
+    "@media (max-width:600px){.gb-qn{padding:0}.gb-qn-p{max-height:100vh;height:100%;border-radius:0}.gb-qn-p small{display:none}}",
     "@keyframes gb-shimmer{0%{background-position:-480px 0}100%{background-position:480px 0}}",
     ".gb-skel{display:block;border-radius:10px;background:#e9edf2 linear-gradient(90deg,#e9edf2 0,#f5f7fa 40%,#e9edf2 80%) no-repeat;background-size:960px 100%;animation:gb-shimmer 1.3s linear infinite;margin:8px 0;overflow:hidden}",
     ".gb-skel-table{display:flex;flex-direction:column;justify-content:space-around;padding:10px}.gb-skel-table i{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.55)}",

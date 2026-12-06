@@ -3055,3 +3055,34 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .chip-panel p { margin: 0 0 6px; }
 .chip-panel .cp-t { font-weight: 700; color: var(--accent); }
 .chip-panel .cp-h { margin: 10px 0 6px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+
+/* 목적별 빠른 시작(메인 맨 위): 데스크톱 4열 · 태블릿 2열 · 휴대폰 1열 */
+.gb-qs { padding-block: 34px 6px; }
+.gb-qs-h { font-size: 1.02rem; margin: 0 0 12px; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.gb-qs-h small { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.gb-qs-h kbd { font: inherit; font-size: 0.74rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+.gb-qs-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gb-qs-c { display: grid; grid-template-columns: 38px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.gb-qs-c:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(16, 35, 71, .08); transform: translateY(-1px); }
+.gb-qs-c .ic { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.gb-qs-c .ic svg { width: 20px; height: 20px; }
+.gb-qs-c b { font-size: 0.98rem; line-height: 1.3; }
+.gb-qs-c > span:not(.ic) { font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+.gb-qs-smart { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+@media (max-width: 1279px) { .gb-qs-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .gb-qs-g { grid-template-columns: minmax(0, 1fr); } .gb-qs { padding-block: 14px 0; } .gb-qs-kb { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gb-qs-c { transition: none; } .gb-qs-c:hover { transform: none; } }
+
+/* 주요 경제지표: 찾기·분류 칩 */
+.ia-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 14px 0 4px; }
+.ia-search { flex: 1 1 280px; min-width: 0; font: inherit; font-size: 0.95rem; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.ia-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ia-chip { font: inherit; font-size: 0.86rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ia-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ia-cnt { font-size: 0.84rem; color: var(--muted); }
+.ia-macro { flex-basis: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.ia-macro p { margin: 0 8px 0 0; flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
+.ia-mlink { display: inline-block; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 0.88rem; }
+.ia-mlink:hover { border-color: var(--accent); }
+.ia-card[hidden], .ia-cat[hidden] { display: none !important; }
+@media (max-width: 767px) { .ia-search { flex-basis: 100%; } }
