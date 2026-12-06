@@ -358,6 +358,26 @@
   };
   if (doc) doc.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-copylink]"); if (b) { e.preventDefault(); GB.copyLink(); } });
 
+  /* ══ 검색엔진·공유 미리보기 정보: 화면을 옮길 때 제목·설명·og·twitter·canonical 을 맞춘다(태그가 없으면 만든다) ══ */
+  GB.SITE_ORIGIN = "https://gbstatistics.kr";
+  function metaTag(attr, key, val) {
+    var m = doc.head.querySelector("meta[" + attr + '="' + key + '"]');
+    if (!m) { m = doc.createElement("meta"); m.setAttribute(attr, key); doc.head.appendChild(m); }
+    m.setAttribute("content", val);
+  }
+  GB.setPageMeta = function (o) {
+    if (!doc || !doc.head || !o) return;
+    var t = String(o.title || doc.title || "").slice(0, 120), d = String(o.description || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (t) { doc.title = t; metaTag("property", "og:title", t); metaTag("name", "twitter:title", t); }
+    if (d) { metaTag("name", "description", d); metaTag("property", "og:description", d); metaTag("name", "twitter:description", d); }
+    metaTag("name", "twitter:card", "summary_large_image");
+    if (o.canonicalPath != null) {
+      var href = GB.SITE_ORIGIN + (String(o.canonicalPath).charAt(0) === "/" ? "" : "/") + String(o.canonicalPath).replace(/[^\w\-./]/g, "");
+      var l = doc.head.querySelector('link[rel="canonical"]'); if (!l) { l = doc.createElement("link"); l.rel = "canonical"; doc.head.appendChild(l); }
+      l.href = href; metaTag("property", "og:url", href);
+    }
+  };
+
   /* ── 작은 알림 모음(이벤트) ── */
   var EV = {};
   GB.on = function (n, f) { (EV[n] = EV[n] || []).push(f); };
@@ -481,6 +501,9 @@
 
   function boot() {
     netBanner();
+    // 화면 모듈이 제목을 따로 바꿔도 공유 미리보기 제목(og·twitter)이 따라가게
+    var te = doc.querySelector("title");
+    if (te && root.MutationObserver) new MutationObserver(function () { if (doc.head.querySelector('meta[property="og:title"]')) { metaTag("property", "og:title", doc.title); metaTag("name", "twitter:title", doc.title); } }).observe(te, { childList: true, characterData: true, subtree: true });
     var ft = doc.querySelector("body > footer:not(.gb-legal)");
     GB.LegalFooter(ft ? (ft.querySelector(".wrap") || ft) : null);
   }

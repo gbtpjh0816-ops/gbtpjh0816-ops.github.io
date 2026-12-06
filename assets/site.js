@@ -48,6 +48,10 @@
       var link = $('.nav a[href="#' + c.view + '"]');
       var lb = link && link.querySelector('b');
       document.title = c.view === 'home' || !link ? SITE : (lb ? lb.textContent : link.textContent) + ' · ' + SITE;
+      if (window.GB && GB.setPageMeta) { // 화면별 설명: 그 화면 머리 설명 → 메뉴 설명 → 사이트 설명(해시 화면은 검색엔진에 한 주소라 canonical 은 첫 화면)
+        var vh = document.querySelector('#' + c.view + ' .sec-head p'), ls = link && link.querySelector('span');
+        GB.setPageMeta({ title: document.title, description: (vh && vh.textContent) || (ls && ls.textContent && (lb ? lb.textContent + ': ' : '') + ls.textContent) || (document.querySelector('meta[name="description"]') || {}).content, canonicalPath: '/' });
+      }
       shown = c.view;
     }
     var keepScroll = (c.view === 'analysis' || c.view === 'indicators' || c.view === 'econ' || c.view === 'realty' || c.view === 'rmarket' || c.view === 'sanhak' || c.view === 'taxcalc' || c.view === 'explorer') && !!c.param && !changed;
