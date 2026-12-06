@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>해외 증시 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+.panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
+.panel h2 small{font-weight:normal;color:#666;font-size:12px;margin-left:6px}
+.note{font-size:12px;color:#666}
+.intro{font-size:14px;line-height:1.75;margin:0}
+.guide{font-size:13px;margin:8px 0 0}.guide summary{cursor:pointer;font-weight:bold;color:#1d3557}
+.guide ul{margin:6px 0 0 18px;padding:0;line-height:1.75}
+.scroll{overflow-x:auto}
+table.wt{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.wt th,table.wt td{border-bottom:1px solid #e3e6ea;padding:5px 7px;text-align:right;white-space:nowrap}
+table.wt th{background:#eceef1;color:#1d3557;text-align:center;font-size:12px;cursor:default}
+table.wt th[data-k]{cursor:pointer}
+table.wt td.l,table.wt th.l{text-align:left}
+table.wt tr.rw{cursor:pointer}table.wt tr.rw:hover{background:#f6f7f9}table.wt tr.on{background:#e9edf3}
+small.cd,small.rk{color:#777;font-size:11px}
+.up{color:#c0392b}.dn{color:#1f5fa8}
+.pb{position:relative;height:8px;background:linear-gradient(90deg,#d9e2ee,#eceef1,#f1d9d6);min-width:90px}
+.pb i{position:absolute;top:-3px;width:3px;height:14px;margin-left:-1.5px;background:#1d3557}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.chips button{font:inherit;font-size:13px;padding:4px 12px;border:1px solid #9aa0aa;background:#fff;color:#1d3557;cursor:pointer;border-radius:14px}
+.chips button.on{background:#1d3557;color:#fff;border-color:#1d3557;font-weight:bold}
+svg{width:100%;height:auto;display:block}
+.lg{font-size:12px;color:#333;margin:4px 0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.res{font-size:13px;color:#1d3557;font-weight:bold;margin:4px 0 0}
+.sel input{width:100%;max-width:420px;padding:7px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
+.foot{font-size:12px;color:#555;line-height:1.7}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261206a9">
+</head>
+<body>
+<script src="assets/gb-core.js?v=20261206a9"></script>
+<script src="assets/hall.js?v=20261206a9" data-page="world" data-title="해외 증시" data-desc="미국·일본·중국·홍콩·유럽 등 세계 주요 지수와 거래소별 시가총액 상위 종목의 일별 시세를 한곳에서 견줘 봅니다. 관리자 연구용 자료입니다."></script>
+<div class="wrap hall-wrap">
+
+<div class="panel">
+<h2>이 화면은<small id="asof"></small></h2>
+<p class="intro">세계 주요 증시의 <b>대표 지수</b>와 나라별 <b>시가총액 상위 종목</b>의 흐름을 봅니다. 지수는 그 나라(또는 업종) 주식 전체의 평균적인 움직임을 하나의 숫자로 나타낸 것이고, 종목은 개별 회사의 주가입니다.</p>
+<details class="guide"><summary>처음 보시는 분께 — 표 읽는 법</summary><ul>
+<li><b>하루·1개월·올해·1년·3년·5년</b>: 그 기간 전 종가 대비 지금 종가가 몇 % 변했는지입니다. ‘올해’는 지난해 마지막 거래일 대비입니다. 빨강은 오름, 파랑은 내림입니다.</li>
+<li><b>1년 가격대 위치</b>: 지난 1년 최저 종가(왼쪽 끝)와 최고 종가(오른쪽 끝) 사이에서 지금 값이 어디쯤인지 남색 바늘로 보여 줍니다.</li>
+<li><b>그래프</b>는 고른 기간의 첫날을 모두 100으로 맞춰, 출발점이 다른 지수끼리도 같은 눈금으로 누가 더 올랐는지 견줄 수 있게 했습니다. 120이면 그 기간 20% 오른 것입니다.</li>
+<li>종목 값은 그 나라 통화(달러·엔 등) 그대로이며, 액면분할 등을 반영한 수정주가입니다.</li></ul></details>
+</div>
+
+<div class="panel">
+<h2>세계 주요 지수<small>제목 왼쪽 네모를 누르면 아래 그래프에 넣고 뺍니다 · 1년 수익률 높은 순</small></h2>
+<div class="scroll" id="idxT"><p class="note">불러오는 중…</p></div>
+</div>
+
+<div class="panel">
+<h2>지수 비교 그래프<small>고른 기간 첫날 = 100</small></h2>
+<div class="chips" id="pI"><button data-v="1y">1년</button><button data-v="3y">3년</button><button data-v="5y">5년</button><button data-v="10y">10년</button><button data-v="all">전체</button></div>
+<div class="lg" id="idxLg"></div>
+<svg id="idxC" viewBox="0 0 960 300" role="img" aria-label="지수 비교 그래프"></svg>
+<p class="res" id="idxRes"></p>
+</div>
+
+<div class="panel">
+<h2>나라별 시가총액 상위 종목<small>줄을 누르면 아래에 주가 그래프가 나옵니다 · 제목을 누르면 순서가 바뀝니다</small></h2>
+<div class="chips" id="grp"></div>
+<div class="sel"><input id="q" placeholder="종목 이름(한글·영문) 또는 기호로 찾기 (예: 애플, NVDA, 도요타)" autocomplete="off"></div>
+<p class="note" id="stkN"></p>
+<div class="scroll" id="stkT"></div>
+</div>
+
+<div class="panel" id="stkBox" hidden>
+<h2 id="stkH"></h2>
+<p class="note" id="stkInfo"></p>
+<div class="chips" id="pS"><button data-v="1y">1년</button><button data-v="3y">3년</button><button data-v="5y">5년</button><button data-v="all">전체</button></div>
+<svg id="stkC" viewBox="0 0 960 300" role="img" aria-label="종목 주가 그래프"></svg>
+<svg id="volC" viewBox="0 0 960 90" role="img" aria-label="거래량 막대"></svg>
+<p class="res" id="stkRes"></p>
+</div>
+
+<div class="panel foot">
+<b>자료와 계산</b><br>
+· 지수는 2000년부터, 종목은 2018년부터의 일별 시가·고가·저가·종가·거래량입니다. 종목은 거래소별 시가총액 상위(미국 1,000, 일본·홍콩 각 150, 중국 상해·심천·베트남 각 100)만 모으며, 석 달마다 다시 고릅니다.<br>
+· 휴장일은 나라마다 달라 같은 날짜에 값이 없는 지수가 있습니다. 그래프는 고른 지수가 모두 자료를 가진 첫날부터 그립니다.<br>
+· 이 화면은 증권사 고객용 자료를 관리자 개인 연구에만 쓰며, 투자를 권유하지 않습니다.<br>
+<b>출처</b> <span id="srcLine">한국투자증권 오픈API(KIS Developers)</span>
+</div>
+</div>
+<script src="assets/world-page.js?v=20261206a9"></script>
+</body>
+</html>

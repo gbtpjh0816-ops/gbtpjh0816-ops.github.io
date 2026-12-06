@@ -11,6 +11,7 @@
   python scripts/fetch_world_kis.py daily        최근분 덧붙이기
 """
 import gzip
+import re
 import io
 import json
 import os
@@ -137,6 +138,11 @@ def universe(api):
     return uni
 
 
+def safe(code):
+    """파일 이름: 영문·숫자·_·- 만(‘#’ 은 주소에서 조각 표시로 읽혀 화면이 못 받는다)"""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", code)
+
+
 def load(p):
     return json.loads(gzip.decompress(p.read_bytes())) if p.exists() else None
 
@@ -191,6 +197,10 @@ def main():
     meta_p = OUT / "meta.json"
     meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
     t0 = time.time()
+    for old in list((OUT / "idx").glob("*.json.gz")) + list((OUT / "stk").glob("*/*.json.gz")):  # 예전 이름(‘#’ 등) → 새 이름
+        new = old.with_name(safe(old.name[:-8]) + ".json.gz")
+        if new != old and not new.exists():
+            old.rename(new)
     # 지수
     idx = [list(x) for x in IDX]
     known = {c for c, _ in idx}
@@ -202,7 +212,7 @@ def main():
     for code, name in idx:
         if (time.time() - t0) / 60 > MINUTES:
             break
-        p = OUT / "idx" / (code.replace(".", "_").replace("/", "_") + ".json.gz")
+        p = OUT / "idx" / (safe(code) + ".json.gz")
         if mode == "daily":
             rows = index_rows(api, code, (datetime.now(KST) - timedelta(days=20)).strftime("%Y%m%d"), today)
         elif code in done_i:
@@ -224,7 +234,7 @@ def main():
         if (time.time() - t0) / 60 > MINUTES:
             break
         key2 = u["ex"] + ":" + u["sym"]
-        p = OUT / "stk" / u["ex"] / (u["sym"].replace("/", "_").replace(".", "_") + ".json.gz")
+        p = OUT / "stk" / u["ex"] / (safe(u["sym"]) + ".json.gz")
         if mode == "daily":
             rows = stock_rows(api, u["ex"], u["sym"], (datetime.now(KST) - timedelta(days=20)).strftime("%Y%m%d"), today)
         elif key2 in done_s:

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수급·공매도 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+.panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
+.panel h2 small{font-weight:normal;color:#666;font-size:12px;margin-left:6px}
+.note{font-size:12px;color:#666}
+.intro{font-size:14px;line-height:1.75;margin:0}
+.guide{font-size:13px;margin:8px 0 0}.guide summary{cursor:pointer;font-weight:bold;color:#1d3557}
+.guide ul{margin:6px 0 0 18px;padding:0;line-height:1.75}
+.scroll{overflow-x:auto}
+table.wt{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.wt th,table.wt td{border-bottom:1px solid #e3e6ea;padding:5px 7px;text-align:right;white-space:nowrap}
+table.wt th{background:#eceef1;color:#1d3557;text-align:center;font-size:12px;cursor:default}
+table.wt th[data-k]{cursor:pointer}
+table.wt td.l,table.wt th.l{text-align:left}
+table.wt tr.rw{cursor:pointer}table.wt tr.rw:hover{background:#f6f7f9}table.wt tr.on{background:#e9edf3}
+small.cd,small.rk{color:#777;font-size:11px}
+.up{color:#c0392b}.dn{color:#1f5fa8}
+.pb{position:relative;height:8px;background:linear-gradient(90deg,#d9e2ee,#eceef1,#f1d9d6);min-width:90px}
+.pb i{position:absolute;top:-3px;width:3px;height:14px;margin-left:-1.5px;background:#1d3557}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.chips button{font:inherit;font-size:13px;padding:4px 12px;border:1px solid #9aa0aa;background:#fff;color:#1d3557;cursor:pointer;border-radius:14px}
+.chips button.on{background:#1d3557;color:#fff;border-color:#1d3557;font-weight:bold}
+svg{width:100%;height:auto;display:block}
+.lg{font-size:12px;color:#333;margin:4px 0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.res{font-size:13px;color:#1d3557;font-weight:bold;margin:4px 0 0}
+.sel input{width:100%;max-width:420px;padding:7px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
+.foot{font-size:12px;color:#555;line-height:1.7}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+.two h3{font-size:13.5px;color:#1d3557;margin:0 0 6px}
+.sb{position:relative;height:16px;background:#eceef1;min-width:130px}.sb i{position:absolute;left:0;top:0;bottom:0;background:#8d96a3}.sb b{position:absolute;left:6px;top:0;font-size:11.5px;line-height:16px;color:#102347}
+#hits a{display:inline-block;margin:4px 12px 0 0;color:#1d3557;cursor:pointer;text-decoration:underline;font-size:14px}
+.lab{font-size:12.5px;color:#444;margin:8px 0 2px;font-weight:bold}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261206a9">
+</head>
+<body>
+<script src="assets/gb-core.js?v=20261206a9"></script>
+<script src="assets/hall.js?v=20261206a9" data-page="flowinv" data-title="수급·공매도" data-desc="코스피·코스닥 종목을 외국인·기관·개인 중 누가 사고팔았는지, 공매도가 얼마나 몰렸는지 날마다 봅니다. 관리자 연구용 자료입니다."></script>
+<div class="wrap hall-wrap">
+
+<div class="panel">
+<h2>이 화면은<small id="asof"></small></h2>
+<p class="intro">주식은 누군가 팔아야 살 수 있습니다. 이 화면은 거래소가 매일 집계하는 <b>투자자별 매매</b>로, 그날 <b>외국인·기관·개인</b> 가운데 누가 더 많이 사고(순매수) 누가 더 많이 팔았는지(순매도)를 보여 줍니다. 함께 <b>공매도</b>(빌린 주식을 먼저 파는 거래)가 거래에서 차지한 비중도 봅니다.</p>
+<details class="guide"><summary>처음 보시는 분께 — 용어 풀이</summary><ul>
+<li><b>순매수</b> = 산 금액 − 판 금액. +면 그 투자자가 사들인 쪽, −(순매도)면 내다 판 쪽입니다. 외국인·기관·개인의 순매수를 모두 더하면 거의 0이 됩니다(누군가 산 만큼 누군가 팔았으므로).</li>
+<li><b>기관</b>: 증권사(금융투자), 자산운용사(투자신탁), 연기금(국민연금 등), 은행·보험사, 사모펀드를 합친 것입니다. <b>외국인</b>은 외국에 사는 개인·기관입니다.</li>
+<li><b>거래대금 중 비중</b>: 순매수 금액이 같은 기간 그 종목 전체 거래대금의 몇 %인지. 규모가 다른 종목끼리 견줄 때 씁니다.</li>
+<li><b>공매도 비중</b>: 그날 거래대금 중 공매도로 판 금액의 비율입니다. 주가가 내릴 것으로 보는 쪽의 거래가 얼마나 되는지 가늠하는 데 쓰지만, 차익거래·헤지 등 다른 이유의 공매도도 섞여 있습니다. 2023년 11월~2025년 3월은 공매도가 금지되어 자료가 없습니다.</li>
+<li>‘누가 샀다’는 사실이 앞으로 오르거나 내린다는 뜻은 아닙니다.</li></ul></details>
+</div>
+
+<div class="panel">
+<h2>누가 무엇을 사고팔았나<small id="rankN"></small></h2>
+<div class="chips" id="who"><button data-v="frgn">외국인</button><button data-v="orgn">기관</button><button data-v="prsn">개인</button></div>
+<div class="chips" id="per"><button data-v="5">최근 5거래일(약 1주)</button><button data-v="20">최근 20거래일(약 1개월)</button><button data-v="60">최근 60거래일(약 3개월)</button></div>
+<div class="chips" id="mk"><button data-v="all">코스피·코스닥</button><button data-v="0">코스피</button><button data-v="1">코스닥</button></div>
+<div class="two scroll" id="rankT"><p class="note">불러오는 중…</p></div>
+<p class="note">종목 이름을 누르면 아래에 그 종목의 날짜별 흐름이 나옵니다. 금액 단위는 억 원입니다.</p>
+</div>
+
+<div class="panel">
+<h2>공매도가 많이 몰린 종목<small>최근 20거래일 평균 공매도 비중 높은 순 · 20거래일 거래대금 200억 원 이상</small></h2>
+<div class="scroll" id="ssT"></div>
+</div>
+
+<div class="panel sel">
+<h2>종목 찾기</h2>
+<input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off"><div id="hits"></div>
+</div>
+
+<div class="panel" id="stBox" hidden>
+<h2 id="stH"></h2>
+<p class="note" id="stInfo"></p>
+<div class="chips" id="pc"><button data-v="3m">3개월</button><button data-v="6m">6개월</button><button data-v="1y">1년</button><button data-v="all">전체</button></div>
+<p class="lab">누적 순매수(억 원) — 고른 기간 첫날부터 날마다 더해 간 값</p>
+<div class="lg"><span><i style="background:#1d3557"></i>외국인</span><span><i style="background:#b07a2a"></i>기관</span><span><i style="background:#8d96a3"></i>개인</span></div>
+<svg id="cumC" viewBox="0 0 960 280" role="img" aria-label="투자자별 누적 순매수"></svg>
+<p class="res" id="cumRes"></p>
+<p class="note">선이 오른쪽 위로 올라가면 그 기간 그 투자자가 꾸준히 사들인 것, 내려가면 꾸준히 판 것입니다.</p>
+<p class="lab">날짜별 공매도 비중(거래대금 중 공매도 %)</p>
+<svg id="ssC" viewBox="0 0 960 120" role="img" aria-label="공매도 비중 막대"></svg>
+<p class="lab">최근 20거래일</p>
+<div class="scroll" id="dayT"></div>
+</div>
+
+<div class="panel foot">
+<b>자료와 계산</b><br>
+· 투자자별 매매는 종목별 투자자매매동향(일별), 공매도는 국내주식 공매도 일별추이로, 모두 한국거래소가 집계한 값을 증권사 오픈API로 받습니다. 순매수 금액은 백만 원 단위로 받아 억 원으로 바꿔 표시합니다.<br>
+· 공매도는 그날 체결된 공매도 거래이며 쌓여 있는 공매도 잔고가 아닙니다. 잔고는 한국거래소 정보데이터시스템에서 2거래일 뒤 공시됩니다.<br>
+· 이 화면은 증권사 고객용 자료를 관리자 개인 연구에만 쓰며, 투자를 권유하지 않습니다.<br>
+<b>출처</b> 한국투자증권 오픈API(KIS Developers), 원자료 한국거래소
+</div>
+</div>
+<script src="assets/investor-page.js?v=20261206a9"></script>
+</body>
+</html>

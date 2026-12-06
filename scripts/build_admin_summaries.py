@@ -4,6 +4,7 @@
 원자료: scripts/fetch_world_kis.py, scripts/fetch_kis.py 가 받은 파일. 없는 묶음은 건너뛴다.
 """
 import gzip
+import re
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -67,13 +68,17 @@ def world():
     meta = json.loads(mp.read_text(encoding="utf-8"))
     idx, stk = [], []
     for code, name in meta.get("idx", []):
-        p = W / "idx" / (code.replace(".", "_").replace("/", "_") + ".json.gz")
-        if p.exists():
+        p = W / "idx" / (re.sub(r"[^A-Za-z0-9_-]", "_", code) + ".json.gz")
+        if not p.exists():
+            p = W / "idx" / (code.replace(".", "_").replace("/", "_") + ".json.gz")
+        if p.exists() and "#" not in p.name:
             s = series_summary(json.loads(gzip.decompress(p.read_bytes())))
             if s:
                 idx.append({"code": code, "name": name, "f": p.relative_to(M).as_posix(), **s})
     for u in meta.get("uni", []):
-        p = W / "stk" / u["ex"] / (u["sym"].replace("/", "_").replace(".", "_") + ".json.gz")
+        p = W / "stk" / u["ex"] / (re.sub(r"[^A-Za-z0-9_-]", "_", u["sym"]) + ".json.gz")
+        if not p.exists():  # 아직 옛 이름으로 남은 파일
+            p = W / "stk" / u["ex"] / (u["sym"].replace("/", "_").replace(".", "_") + ".json.gz")
         if p.exists():
             s = series_summary(json.loads(gzip.decompress(p.read_bytes())))
             if s:
