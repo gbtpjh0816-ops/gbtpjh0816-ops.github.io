@@ -69,6 +69,7 @@ SIDO_SHORT = {"11": "서울", "26": "부산", "27": "대구", "28": "인천", "2
 SIDO_ORDER = ["11", "26", "27", "28", "29", "30", "31", "36", "41", "51", "42", "43", "44", "52", "45", "12", "46", "47", "48", "50"]
 BANDS = [("~60", 0, 60), ("60~85", 60, 85), ("85~102", 85, 102), ("102~135", 102, 135), ("135~", 135, 1e9)]  # 전용면적(㎡) 초과~이하
 BAND_TYPES = ("apt", "apt_silv", "offi")
+RENT_BAND_TYPES = ("apt_rent",)  # 전월세 면적대(재테크 점검 임대수익률·전세가율, scripts/build_invest.py). 실거래 화면 면적대 칸(band)과 구조가 달라 bandr 로 따로 둠
 UQ = 4  # ㎡당 중위값 소수 자리(만 원 넷째 자리 = 1원). 화면(0~1자리)이 다시 반올림하므로 넉넉히 담는다
 
 
@@ -481,6 +482,9 @@ def build_group(t, deals, codes, frame):
                 xs = [x for x in ds if x["area"] is not None and lo < x["area"] <= hi]
                 bb[lab] = {"y": yearly(xs), "l": pooled(xs, win), "q": pooled(xs, prev)}
             o["band"] = bb
+        if t in RENT_BAND_TYPES:  # [전세 건수, 전세 보증금 중위, 전세 ㎡당 중위, 월세 건수, 월세 보증금 중위, 월세 중위], 최근 12개월(l)·앞 12개월(q)
+            o["bandr"] = {lab: {"l": pooled(xs, win), "q": pooled(xs, prev)} for lab, lo, hi in BANDS
+                          for xs in [[x for x in ds if x["area"] is not None and lo < x["area"] <= hi]]}
         cats = {"land": [("jimok", "지목"), ("use", "용도지역")], "nrg": [("buse", "건물 용도"), ("use", "용도지역")],
                 "indu": [("buse", "건물 용도"), ("use", "용도지역")], "sh": [("htype", "주택 유형")], "rh": [("htype", "주택 유형")],
                 "sh_rent": [("htype", "주택 유형")], "rh_rent": [("htype", "주택 유형")], "apt_silv": [("own", "분양권·입주권")]}.get(t, [])
