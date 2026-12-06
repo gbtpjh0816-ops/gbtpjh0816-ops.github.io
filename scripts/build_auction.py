@@ -62,6 +62,11 @@ def rdict(p):
         return list(csv.DictReader(f))
 
 
+def pos(v):
+    """0보다 큰 수만(면적·금액·비율이 0이거나 음수면 원자료 입력 누락·오류라 비움 → 화면에 '-')."""
+    v = num(v)
+    return v if v is not None and v > 0 else None
+
 def num(v):
     s = str(v if v is not None else "").replace(",", "").strip()
     if s in ("", "-", "null", "None"):
@@ -392,12 +397,12 @@ def items_build(asof):
         d = dtl.get(no, {})
         w = wins.get(no)
         lowst = num(r.get("lowstBidPrcIndctCont"))
-        apsl = num(r.get("apslEvlAmt"))
+        apsl = pos(r.get("apslEvlAmt"))
         name = r.get("onbidCltrNm", "").strip()
         if PERSON_HINT.search(name):
             name = ""
         la, ba = num(r.get("landSqms")), num(r.get("bldSqms"))
-        la, ba = (la or None), (ba or None)
+        la, ba = (la if la and la > 0 else None), (ba if ba and ba > 0 else None)  # 0·음수 면적은 원자료 입력 오류라 '-'로
         bidm = " · ".join(x for x in (r.get("bidDivNm", "").strip(), r.get("cptnMthodNm", "").strip(), r.get("bidMthodNm", "").strip()) if x and x not in ("-", "None"))
         evc = r.get("evcRsbyTrgtCont", "").strip()
         flags = " · ".join(x for x, on in (("지분 물건", yes(r.get("alcYn"))), ("일괄 입찰", yes(r.get("batcBidYn"))), ("수의계약 가능", yes(r.get("pvctTrgtYn")))) if on)
@@ -524,8 +529,8 @@ def results_build():
                     from_name = r.get("onbidCltrNm", "")
                     sdn, sgn = addr2(from_name)
                     wins.append([(r.get("cltrOpbdDt") or "")[:8], sdn, sgn, "" if PERSON_HINT.search(from_name) else from_name, PRPT.get(r.get("prptDivCd", ""), r.get("prptDivNm", "")),
-                                 r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), num(r.get("landSqms")), num(r.get("bldSqms")), num(r.get("apslEvlAmt")),
-                                 num(r.get("lowstBidPrcIndctCont")), num(r.get("scfbAmt")), num(r.get("apslPrcCtrsScfbPrcRto")), num(r.get("lowstBidCtrsScfbPrcRto")),
+                                 r.get("cltrUsgMclsCtgrNm", ""), r.get("cltrUsgSclsCtgrNm", ""), pos(r.get("landSqms")), pos(r.get("bldSqms")), pos(r.get("apslEvlAmt")),
+                                 pos(r.get("lowstBidPrcIndctCont")), pos(r.get("scfbAmt")), pos(r.get("apslPrcCtrsScfbPrcRto")), pos(r.get("lowstBidCtrsScfbPrcRto")),
                                  num(r.get("vldBddrNope")), r.get("pbctNsq", ""), r.get("cltrMngNo", "")])
         wins.sort(key=lambda x: (x[0], x[16]), reverse=True)
     wj = {"cols": ["개찰일", "시도", "시군구", "물건명", "재산 유형", "용도 중분류", "용도 소분류", "토지 면적(㎡)", "건물 면적(㎡)", "감정가(원)", "최저입찰가(원)", "낙찰가(원)",
@@ -611,7 +616,7 @@ def gov_build():
                 sgg5 = s2
                 bjd = (s2 + bjd[5:]) if bjd else (cmap.bjd(s2, dong) if emd else "")
             la, ba = num(r.get("landSqms")), num(r.get("bldSqms"))
-            la, ba = (la or None), (ba or None)
+            la, ba = (la if la and la > 0 else None), (ba if ba and ba > 0 else None)  # 0·음수 면적은 원자료 입력 오류라 '-'로
             use = (r.get("cltrUsgSclsCtgrNm") or r.get("clandCont") or r.get("cltrUsgMclsCtgrNm") or "").strip()
             stc = (r.get("_stat") or r.get("mngStatCd") or "").strip()
             items.append({"kind": "정부재산", "prpt": kind, "use": use, "usgM": (r.get("cltrUsgMclsCtgrNm") or "").strip(), "jimok": (r.get("clandCont") or "").strip(),

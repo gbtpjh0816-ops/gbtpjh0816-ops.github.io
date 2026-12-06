@@ -37,7 +37,7 @@ MAX_FILE = 12 * 1024 * 1024
 MAX_TOTAL = 150 * 1024 * 1024
 MAX_FILES = 5000
 ALL_LIMIT = 1_600_000          # 전국 한 파일(all.json)로 둘 수 있는 크기. 넘으면 시군구별 파일
-KR = (33.0, 38.75, 124.5, 132.0)  # 위도·경도 범위(독도·마라도 포함)
+KR = (33.0, 38.62, 124.5, 132.0)  # 위도·경도 범위(독도·마라도·고성 명파리 포함)
 PORTAL = "https://www.data.go.kr/data/%s/%s.do"
 
 
@@ -89,14 +89,19 @@ def num(x):
         return None
 
 
+def in_kr(a, b):
+    """위도 a·경도 b 가 우리나라 범위(KR)인지."""
+    return KR[0] <= a <= KR[1] and KR[2] <= b <= KR[3]
+
+
 def latlng(a, b):
     """두 값 → (위도, 경도). 뒤바뀐 경우도 바로잡고, 우리나라 밖이면 None."""
     a, b = num(a), num(b)
     if a is None or b is None:
         return None
-    if KR[0] <= a <= KR[1] and KR[2] <= b <= KR[3]:
+    if in_kr(a, b):
         return round(a, 5), round(b, 5)
-    if KR[0] <= b <= KR[1] and KR[2] <= a <= KR[3]:
+    if in_kr(b, a):
         return round(b, 5), round(a, 5)
     return None
 

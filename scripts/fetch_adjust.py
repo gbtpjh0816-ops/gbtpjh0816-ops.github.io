@@ -26,7 +26,7 @@ TOL = 0.0005  # 조정 비율이 1에서 0.05% 넘게 벗어날 때만(호가 �
 
 def rows_of(code, t1):
     key = fm.urllib.parse.quote(fm.urllib.parse.unquote(fm.DG_KEY), safe="")
-    out, page, size = [], 1, 1000
+    out, page, size = [], 1, 2000
     while True:
         url = fm.FSC + "?serviceKey=%s&resultType=json&numOfRows=%d&pageNo=%d&likeSrtnCd=%s&beginBasDt=%s&endBasDt=%s" % (key, size, page, code, T0, t1)
         d = json.loads(fm.http(url, tries=4))
