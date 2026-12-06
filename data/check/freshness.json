@@ -1,7 +1,7 @@
 {
- "checked_at": "2026-12-05T10:24+09:00",
+ "checked_at": "2026-12-06T10:10+09:00",
  "stale": [
-  "사이트 용량 938MB(한도 1GB의 85% 넘음)"
+  "사이트 용량 985MB(한도 1GB의 85% 넘음)"
  ],
  "items": [
   {
@@ -13,9 +13,9 @@
     "land"
    ],
    "data": "data/rtms/manifest.json",
-   "data_at": "2026-12-04T18:35+09:00",
-   "ok_at": "2026-12-05T04:51+09:00",
-   "last_run": "2026-12-05T09:43+09:00",
+   "data_at": "2026-12-05T18:02+09:00",
+   "ok_at": "2026-12-06T05:30+09:00",
+   "last_run": "2026-12-06T09:27+09:00",
    "last_conclusion": "cancelled",
    "stale": false
   },
@@ -28,9 +28,9 @@
     "land"
    ],
    "data": "data/rtms/auction.json",
-   "data_at": "2026-12-05T09:30+09:00",
-   "ok_at": "2026-12-05T09:31+09:00",
-   "last_run": "2026-12-05T09:31+09:00",
+   "data_at": "2026-12-06T08:34+09:00",
+   "ok_at": "2026-12-06T08:34+09:00",
+   "last_run": "2026-12-06T08:34+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -43,9 +43,9 @@
     "land"
    ],
    "data": "data/rtms/bunyang.json",
-   "data_at": "2026-12-05T08:06+09:00",
-   "ok_at": "2026-12-05T08:06+09:00",
-   "last_run": "2026-12-05T08:06+09:00",
+   "data_at": "2026-12-06T07:58+09:00",
+   "ok_at": "2026-12-06T07:58+09:00",
+   "last_run": "2026-12-06T07:58+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -57,9 +57,9 @@
     "econ"
    ],
    "data": "data/market/daily.json",
-   "data_at": "2026-12-05T01:54+09:00",
-   "ok_at": "2026-12-05T01:55+09:00",
-   "last_run": "2026-12-05T01:55+09:00",
+   "data_at": "2026-12-05T10:27+09:00",
+   "ok_at": "2026-12-05T10:27+09:00",
+   "last_run": "2026-12-05T10:27+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -103,8 +103,8 @@
     "explorer"
    ],
    "data": "data/region/index.json",
-   "data_at": "2026-12-02T08:58+09:00",
-   "ok_at": "2026-12-02T08:58+09:00",
+   "data_at": "2026-12-06T06:13+09:00",
+   "ok_at": "2026-12-06T06:13+09:00",
    "last_run": "2026-12-02T08:58+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -118,8 +118,8 @@
    ],
    "data": "data/nps",
    "data_at": "2026-11-28T18:11+09:00",
-   "ok_at": "2026-11-29T23:04+09:00",
-   "last_run": "2026-11-29T23:04+09:00",
+   "ok_at": "2026-12-06T06:13+09:00",
+   "last_run": "2026-12-06T06:13+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -169,7 +169,7 @@
   }
  ],
  "size": {
-  "mb": 937.9,
+  "mb": 985.1,
   "limit_mb": 1024,
   "warn_mb": 870,
   "over": true
@@ -178,7 +178,7 @@
   {
    "name": "브이월드 인증키(개발키, gbstatistics.kr·pages.dev)",
    "until": "2027-06-01",
-   "days_left": 177,
+   "days_left": 176,
    "how": "브이월드 누리집 → 인증키 관리에서 6개월 연장(3번까지) 또는 운영키 전환 신청",
    "soon": false
   }
