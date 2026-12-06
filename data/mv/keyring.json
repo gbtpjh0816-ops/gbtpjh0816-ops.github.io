@@ -16,6 +16,8 @@
   "kis",
   "ohlcv",
   "krx",
-  "world"
+  "world",
+  "dartfin",
+  "deepfin.json"
  ]
 }
