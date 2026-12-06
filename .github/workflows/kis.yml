@@ -1,0 +1,64 @@
+name: 투자자 매매·공매도 받기(관리자 전용)
+
+# 한국투자증권 오픈API로 종목별 외국인·기관·개인 매매와 공매도 일별 자료를 받는다(scripts/fetch_kis.py).
+# 저장소 비밀값 KIS_APP_KEY·KIS_APP_SECRET 이 있어야 돌고, 받은 자료는 관리자 금고 암호문(data/mv)으로만 올린다.
+# 평일 밤(공매도 당일 자료가 22시 뒤 확정) 최근분을 덧붙이고, backfill 은 지난 자료를 다 받을 때까지 스스로 이어 돈다.
+on:
+  schedule:
+    - cron: "41 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily(최근분) · backfill(지난 자료 이어 받기) · probe(한 종목 시험)"
+        required: false
+        default: "probe"
+      code:
+        description: "probe 때 종목코드"
+        required: false
+        default: "005930"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: kis
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography requests && python3 scripts/vault.py open
+      - name: 받기
+        id: get
+        env:
+          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+          KIS_MINUTES: "85"
+        run: |
+          python3 -u scripts/fetch_kis.py "${{ inputs.mode || 'daily' }}" "${{ inputs.code }}" | tee /tmp/kis.log
+          echo "left=$(grep -o 'BACKFILL_LEFT=[0-9]*' /tmp/kis.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - name: 관리자 금고 잠그기
+        if: ${{ (inputs.mode || 'daily') != 'probe' }}
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python3 scripts/vault.py lock
+      - name: 올리기
+        if: ${{ (inputs.mode || 'daily') != 'probe' }}
+        run: bash scripts/push_data.sh "투자자 매매·공매도(관리자 전용) $(date -u +%Y-%m-%d)" data/mv .gitignore data/market
+      - name: 지난 자료가 남았으면 이어서
+        if: ${{ inputs.mode == 'backfill' && steps.get.outputs.left != '' && steps.get.outputs.left != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run kis.yml -f mode=backfill

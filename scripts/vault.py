@@ -27,8 +27,8 @@ V = ROOT / "data" / "mv"
 SALT = b"gbstatistics.kr/vault/v1"
 ITER = 600000
 CHECK = b"gbstatistics-vault-ok"
-# 관리자 전용(공개 저장소에 원문을 두지 않는 것): 종목 시세표, 일별 종가, 거래일별 전 종목 종가, 시세로 산출한 업종·권역 지수, 기준가 조정
-PRIVATE = ["stocks.json", "groups.json", "adj.json", "grp", "hist", "day"]
+# 관리자 전용(공개 저장소에 원문을 두지 않는 것): 종목 시세표, 일별 종가, 거래일별 전 종목 종가, 시세로 산출한 업종·권역 지수, 기준가 조정, 증권사 API 투자자 매매·공매도
+PRIVATE = ["stocks.json", "groups.json", "adj.json", "grp", "hist", "day", "kis"]
 
 
 def is_private(rel):
