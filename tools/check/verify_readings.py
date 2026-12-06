@@ -932,6 +932,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.add_init_script("try{sessionStorage.setItem('gbs.siteNotice','1')}catch(e){}")  # 사이트 운영 안내 창이 클릭을 막지 않게
         errs_js = []
         pg.on("pageerror", lambda e: errs_js.append(str(e)))
 
