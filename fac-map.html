@@ -56,6 +56,10 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 .bub{position:absolute;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;border:2px solid rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer}
 .bub:hover{box-shadow:0 0 0 3px #102347}
 .bub.all{background:rgba(27,53,97,.80)}
+.bub.cx{border-width:1.5px}.bub.nl .t{display:none}.bub.nl:hover .t{display:flex}
+#qIn{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #cfd6e2;border-radius:8px}
+.qb{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;margin-left:4px;border:1px solid #1b3561;background:#1b3561;color:#fff;border-radius:8px;cursor:pointer}
+#qX{background:#fff;color:#1b3561}
 .bub .t{display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap;background:rgba(16,35,71,.62);border-radius:7px;padding:2px 6px}
 .bub .t b{font-size:12.5px;font-weight:800}.bub .t small{font-size:10.5px;font-weight:700}
 .bub.sm .t{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;color:#172033;background:rgba(255,255,255,.88);border:1px solid #cfd6e2;padding:1px 5px}
@@ -88,10 +92,15 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <div id="rf" style="margin:0 0 12px"></div>
 <div class="card"><div class="ctl">
 <span><label>보기</label><span class="seg" id="oSeg"><button data-v="list" class="on">상장사 공장</button><button data-v="all">전체 등록공장</button></span></span>
+<span><label>지도 단위</label><span class="seg" id="vSeg"><button data-v="auto" class="on">확대에 맞춤</button><button data-v="sido">시도별</button><button data-v="sgg">시군구별</button><button data-v="cx">산업단지별</button><button data-v="dot">공장 하나씩</button></span></span>
+</div><div class="ctl" style="margin-top:8px">
+<span><label>입지</label><select id="tSel"><option value="">전체(산업단지+개별입지)</option><option value="cx">산업단지 입주 전체</option><option value="1">국가산업단지</option><option value="2">일반산업단지</option><option value="3">농공단지</option><option value="4">도시첨단산업단지</option><option value="5">기타 단지(특구·자유무역지역 등)</option><option value="0">개별입지</option></select></span>
+<span><label>생산품</label><input id="qIn" type="search" placeholder="예: 자동차부품, 이차전지" style="width:200px"><button type="button" id="qGo" class="qb">찾기</button><button type="button" id="qX" class="qb" style="display:none">지우기</button></span>
+<span id="cW" style="display:none"><label>사업자</label><span class="seg" id="cSeg"><button data-v="" class="on">전체</button><button data-v="1">법인</button><button data-v="0">개인</button></span></span>
 <span id="zW"><label>기업 규모</label><span class="seg" id="zSeg"><button data-v="all" class="on">전체</button><button data-v="L">대기업</button><button data-v="M">중견기업</button><button data-v="S">중소기업</button></span></span>
-<span><label>지도</label><span class="seg" id="vSeg"><button data-v="auto" class="on">확대에 맞춤</button><button data-v="sido">시도별</button><button data-v="sgg">시군구별</button><button data-v="dot">공장 하나씩</button></span></span>
 <span id="mW"><label>시장</label><span class="seg" id="mSeg"><button data-v="all" class="on">전체</button><button data-v="0">코스피</button><button data-v="1">코스닥</button></span></span>
 <span id="iW"><label>업종</label><select id="ind"><option value="">전체 업종</option></select></span>
+<span id="hW"><label>본사</label><select id="hSel"><option value="">전체</option><option value="in">공장과 같은 시도(지역 기업)</option><option value="out">공장과 다른 시도(외지 기업)</option></select></span>
 </div></div>
 <div class="lay">
 <div class="card" id="mapCard"><h2 id="mH"><span id="mT">상장사 공장 위치</span><small id="mSub"></small></h2>
@@ -104,7 +113,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <div class="card"><h2>지금 화면 안 공장<small id="lN"></small></h2><div class="lst" id="lst"></div></div>
 </div>
 </div>
-<div class="card"><h2 id="tH"><span id="tT">지역별 공장 <small id="tSub"></small></span><span class="seg" id="tSeg" style="margin-left:8px"><button data-v="next" class="on">다음 단계</button><button data-v="sgg">시군구 전체</button></span></h2>
+<div class="card"><h2 id="tH"><span id="tT">지역별 공장 <small id="tSub"></small></span><span class="seg" id="tSeg" style="margin-left:8px"><button data-v="next" class="on">다음 단계</button><button data-v="sgg">시군구 전체</button><button data-v="cx">산업단지</button></span></h2>
 <div class="tb" id="tBox" style="max-height:62vh"></div></div>
 <div class="card" id="fCard"><h2 id="fH"><span id="fT">공장 목록 <small id="fSub"></small></span></h2>
 <div class="tb" id="fBox"></div></div>
@@ -114,6 +123,6 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 <script src="assets/regfilter.js?v=20261206b1"></script>
 <script src="assets/xlsx-lite.js?v=20261205r3"></script>
 <script src="place/kakao-sdk.js?v=1"></script>
-<script src="assets/fac-map.js?v=20261206b1"></script>
+<script src="assets/fac-map.js?v=20261206c1"></script>
 </body>
 </html>
