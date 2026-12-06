@@ -28,7 +28,7 @@ SALT = b"gbstatistics.kr/vault/v1"
 ITER = 600000
 CHECK = b"gbstatistics-vault-ok"
 # 관리자 전용(공개 저장소에 원문을 두지 않는 것): 종목 시세표, 일별 종가, 거래일별 전 종목 종가, 시세로 산출한 업종·권역 지수, 기준가 조정, 증권사 API 투자자 매매·공매도
-PRIVATE = ["stocks.json", "groups.json", "adj.json", "diag.json", "grp", "hist", "day", "kis"]
+PRIVATE = ["stocks.json", "groups.json", "adj.json", "diag.json", "grp", "hist", "day", "kis", "ohlcv"]
 
 
 def is_private(rel):
@@ -140,9 +140,10 @@ def do_lock():
     gi = ROOT / ".gitignore"
     lines = gi.read_text(encoding="utf-8").splitlines() if gi.exists() else []
     want = [IGN_HEAD] + ["data/market/" + p + ("/" if not p.endswith(".json") else "") for p in PRIVATE]
-    if IGN_HEAD not in lines:
-        gi.write_text("\n".join(lines + [""] + want) + "\n", encoding="utf-8")
-        print(".gitignore 에 관리자 원문 경로를 올림")
+    miss = [w for w in want if w not in lines]
+    if miss:  # 관리자 전용 경로가 새로 늘면 빠진 줄만 덧붙인다
+        gi.write_text("\n".join(lines + ([""] if IGN_HEAD in miss else []) + miss) + "\n", encoding="utf-8")
+        print(".gitignore 에 관리자 원문 경로를 올림: " + ", ".join(m for m in miss if m != IGN_HEAD))
     # 이미 저장소에 올라가 있던 원문은 추적에서 뺀다(파일은 작업 폴더에 남는다)
     tracked = subprocess.run(["git", "ls-files", "-z", "--"] + ["data/market/" + p for p in PRIVATE], cwd=ROOT, capture_output=True, text=True).stdout.split("\0")
     tracked = [t for t in tracked if t]

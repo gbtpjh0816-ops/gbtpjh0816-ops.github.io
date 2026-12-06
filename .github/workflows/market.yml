@@ -61,6 +61,13 @@ jobs:
         if: ${{ inputs.mode != 'probe' }}
         continue-on-error: true
         run: python3 scripts/build_day_snapshots.py
+      - name: 전 종목 일별 시가·고가·저가·거래량(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OHLCV_MINUTES: "20"
+        run: python3 -u scripts/fetch_ohlcv.py daily
       - name: 종목 정밀 진단 자료(관리자 전용)
         if: ${{ inputs.mode != 'probe' }}
         continue-on-error: true

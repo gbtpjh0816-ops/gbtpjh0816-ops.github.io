@@ -1,9 +1,9 @@
 {
- "built": "2026-12-06T08:28:35.942Z",
- "indexInitialJs": 530235,
+ "built": "2026-12-06T08:52:53.904Z",
+ "indexInitialJs": 530241,
  "indexLazyJs": 1850631,
  "jsFiles": 54,
- "jsBytes": 3478743,
+ "jsBytes": 3478749,
  "largest": [
   "assets/explore.js",
   752901
