@@ -1,9 +1,9 @@
 {
- "checked_at": "2026-12-06 08:13",
- "seed": 20261206,
+ "checked_at": "2026-12-07 08:04",
+ "seed": 20261207,
  "combos": 12000,
- "computed": 5860,
- "not_computable": 6140,
+ "computed": 5735,
+ "not_computable": 6265,
  "fail": 0,
  "cmp": 1200,
  "cmp_ok": 1200,
