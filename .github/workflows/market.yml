@@ -79,6 +79,10 @@ jobs:
         if: ${{ inputs.mode != 'probe' }}
         continue-on-error: true
         run: python3 scripts/build_diag.py
+      - name: 심층 재무·대가 기준 점수(그날 시가총액 반영, 관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_deepfin.py && python3 scripts/build_guru.py
       - name: 크게 줄어든 자료는 지난 파일로
         if: ${{ inputs.mode != 'probe' }}
         run: python -u scripts/guard_raw.py data/market

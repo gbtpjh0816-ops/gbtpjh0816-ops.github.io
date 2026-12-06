@@ -32,6 +32,8 @@ jobs:
           python3 scripts/vault.py open
           python3 scripts/build_diag.py || true
           python3 scripts/build_admin_summaries.py || true
+          python3 scripts/build_deepfin.py || true
+          python3 scripts/build_guru.py || true
           python3 scripts/vault.py lock
           python3 scripts/vault.py check
       - name: 올리기

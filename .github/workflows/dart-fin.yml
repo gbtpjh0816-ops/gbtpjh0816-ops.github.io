@@ -2,7 +2,7 @@ name: 상장기업 상세 재무제표 받기(관리자 심층 재무)
 
 # 금융감독원 Open DART 「단일회사 전체 재무제표」로 사업보고서 재무상태표·손익계산서·현금흐름표 계정을 받는다(scripts/fetch_dart_fin.py).
 # 회사 하나씩 차례로 부르고(동시 호출 없음), 하루 호출 상한을 넘기지 않는다. 시간이 다 되면 이어 돌고, 하루 상한에 닿으면 다음 날 새벽 예약 실행이 잇는다.
-# 받은 자료는 관리자 금고 암호문으로만 올리고, 심층 재무 지표(scripts/build_deepfin.py)를 다시 계산한다.
+# 받은 자료는 관리자 금고 암호문으로만 올리고, 심층 재무 지표(scripts/build_deepfin.py)와 대가 기준 점수(scripts/build_guru.py)를 다시 계산한다.
 on:
   schedule:
     - cron: "23 18 * * *"
@@ -51,7 +51,9 @@ jobs:
       - name: 심층 재무 지표 계산
         if: ${{ (inputs.mode || 'backfill') != 'probe' }}
         continue-on-error: true
-        run: python3 scripts/build_deepfin.py
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: python3 scripts/build_deepfin.py && python3 scripts/build_guru.py
       - name: 관리자 금고 잠그기
         if: ${{ (inputs.mode || 'backfill') != 'probe' }}
         env:

@@ -1,9 +1,9 @@
 {
- "built": "2026-12-06T09:33:26.325Z",
- "indexInitialJs": 530251,
+ "built": "2026-12-06T11:27:35.646Z",
+ "indexInitialJs": 530297,
  "indexLazyJs": 1850631,
- "jsFiles": 54,
- "jsBytes": 3490724,
+ "jsFiles": 58,
+ "jsBytes": 3581807,
  "largest": [
   "assets/explore.js",
   752901
@@ -31,5 +31,5 @@
   ]
  ],
  "maps": 0,
- "html": 18
+ "html": 22
 }
