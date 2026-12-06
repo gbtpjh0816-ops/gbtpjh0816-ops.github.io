@@ -68,8 +68,8 @@ ACC = [
     ("cff", "CF", ["ifrs-full_CashFlowsFromUsedInFinancingActivities"], r"^재무활동.*현금흐름$"),
     ("capex", "CF", ["ifrs-full_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "ifrs-full_PurchaseOfPropertyPlantAndEquipment"], r"^유형자산의\s*취득$"),
     ("capexi", "CF", ["ifrs-full_PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities", "ifrs-full_PurchaseOfIntangibleAssets"], r"^무형자산의\s*취득$"),
-    ("dep", "CF", ["ifrs-full_AdjustmentsForDepreciationExpense", "ifrs-full_DepreciationExpense"], r"^감가상각비$"),
-    ("amort", "CF", ["ifrs-full_AdjustmentsForAmortisationExpense", "ifrs-full_AmortisationExpense"], r"^무형자산상각비$"),
+    ("dep", "CF", ["ifrs-full_AdjustmentsForDepreciationExpense", "ifrs-full_DepreciationExpense", "ifrs-full_AdjustmentsForDepreciationAndAmortisationExpense", "ifrs-full_DepreciationAndAmortisationExpense"], r"^(유형자산)?감가상각비|^감가상각비와|^사용권자산(감가)?상각비"),
+    ("amort", "CF", ["ifrs-full_AdjustmentsForAmortisationExpense", "ifrs-full_AmortisationExpense"], r"^무형자산(상각비|상각)$"),
     ("intpaid", "CF", ["ifrs-full_InterestPaidClassifiedAsOperatingActivities", "ifrs-full_InterestPaidClassifiedAsFinancingActivities"], r"^이자(의)?\s*지급"),
     ("divpaid", "CF", ["ifrs-full_DividendsPaidClassifiedAsFinancingActivities", "ifrs-full_DividendsPaid"], r"^배당금(의)?\s*지급"),
 ]
