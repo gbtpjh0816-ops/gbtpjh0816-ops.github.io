@@ -61,6 +61,10 @@ jobs:
         if: ${{ inputs.mode != 'probe' }}
         continue-on-error: true
         run: python3 scripts/build_day_snapshots.py
+      - name: 종목 정밀 진단 자료(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_diag.py
       - name: 크게 줄어든 자료는 지난 파일로
         if: ${{ inputs.mode != 'probe' }}
         run: python -u scripts/guard_raw.py data/market

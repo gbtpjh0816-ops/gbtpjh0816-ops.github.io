@@ -67,5 +67,6 @@ jobs:
           python -u scripts/fetch_market.py
           python3 scripts/build_group_indices.py
           python3 scripts/build_day_snapshots.py
+          python3 scripts/build_diag.py || true
           python3 scripts/vault.py lock
           bash scripts/push_data.sh "수정주가 반영 다시 계산 $(date -u +%Y-%m-%d)" data/market data/mv .gitignore

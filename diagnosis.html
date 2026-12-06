@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종목 진단서 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;background:#f4f5f7;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+.panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
+.panel h2 small{font-weight:normal;color:#666;font-size:12px;margin-left:6px}
+.sel input{width:100%;padding:8px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
+#hits{margin-top:6px;font-size:14px}
+#hits a{display:inline-block;margin:2px 10px 2px 0;color:#1d3557;cursor:pointer;text-decoration:underline}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:8px}
+.head .nm{font-size:20px;font-weight:bold;color:#1d3557}
+.note{font-size:12px;color:#666}
+.warn{background:#f1f2f4;border-left:3px solid #1d3557;padding:8px 10px;font-size:13px;margin:8px 0}
+.two{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border:1px solid #d5d8de;padding:5px 7px;text-align:right;vertical-align:middle}
+th{background:#eceef1;color:#1d3557;text-align:center}
+td.l,th.l{text-align:left}
+tr.grp td{background:#f6f7f9;color:#1d3557;font-weight:bold;text-align:left}
+.scroll{overflow-x:auto}
+.bar{position:relative;height:14px;background:#eceef1;min-width:90px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#1d3557}
+.bar.g i{background:#8d96a3}
+.bar b{position:absolute;right:4px;top:-1px;font-size:11px;color:#222;font-weight:normal}
+.bar.lt b{color:#fff;left:4px;right:auto}
+.up{color:#c0392b}.dn{color:#1f5fa8}
+svg{width:100%;height:auto;display:block}
+.lg{font-size:12px;color:#444;margin:4px 0 0}
+.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
+.src{font-size:12px;color:#555;margin-top:8px}
+.foot{font-size:12px;color:#555;line-height:1.7}
+.links a{font-size:13px;color:#1d3557;margin-right:14px}
+.ax td:first-child{white-space:nowrap}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/hall.css?v=20261206a3">
+</head>
+<body>
+<script src="assets/gb-core.js?v=20261206a3"></script>
+<script src="assets/hall.js?v=20261206a3" data-page="diag" data-title="종목 진단서" data-desc="한 종목의 수익성·성장성·재무 안정성·가치·주가 흐름·주가 위험을 전 종목·같은 업종 안의 위치(백분위)로 한 장에 정리합니다. 판정이 아니라 위치를 보여 주는 관리자 연구용 자료입니다."></script>
+<div class="wrap hall-wrap">
+<div class="panel sel">
+<h2>종목 선택</h2>
+<input id="q" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off">
+<div id="hits"></div><div id="msg" class="note"></div>
+<div id="spk"></div>
+</div>
+
+<div id="out" style="display:none">
+<div class="panel">
+<div class="head"><div><span class="nm" id="nm"></span> <span class="note" id="meta"></span></div><div class="note" id="px"></div></div>
+<div id="warn"></div>
+<div class="links" id="links" style="margin-top:6px"></div>
+</div>
+
+<div class="panel"><h2>여섯 갈래 위치<small>0~100, 클수록 그 갈래에서 좋은 쪽</small></h2>
+<div class="two">
+<div><svg id="radar" viewBox="0 0 360 330" role="img" aria-label="여섯 갈래 백분위 방사형 그림"></svg>
+<div class="lg"><i style="background:#1d3557"></i>전체 시장 안의 위치<i style="background:#8d96a3"></i>같은 업종 안의 위치</div></div>
+<div class="scroll"><table class="ax" id="axes"></table>
+<p class="src">갈래 점수는 그 갈래에 속한 지표 백분위의 단순 평균입니다(지표의 절반 이상이 있을 때만). 시장 민감도(베타)는 좋고 나쁨이 없어 점수에 넣지 않았습니다.</p></div>
+</div>
+</div>
+
+<div class="panel"><h2>지표별 값과 위치<small id="base"></small></h2>
+<div class="scroll" id="tbl"></div>
+</div>
+
+<div class="panel"><h2 id="cH">최근 1년 주가와 시장 지수<small>수정주가, 1년 전=100</small></h2>
+<svg id="chart" viewBox="0 0 960 300"></svg>
+<div class="lg"><i style="background:#1d3557"></i><span id="lgS">종목</span><i style="background:#8d96a3"></i><span id="lgM">시장 지수</span><i style="background:#c9ced6;height:8px"></i>고점 대비 하락폭(아래 칸)</div>
+</div>
+</div>
+
+<div class="panel foot">
+<b>지표 정의</b><br>
+· 재무 지표는 최근 사업연도 요약재무제표(연결 우선)로 계산합니다. ROE = 당기순이익 ÷ 기초·기말 평균 자본총계, 영업이익률 = 영업이익 ÷ 매출액, 부채비율 = 부채총계 ÷ 자본총계, 자기자본비율 = 자본총계 ÷ 자산총계, 연평균 증가율은 3년 전과 최근 연도가 모두 양수일 때만 계산합니다.<br>
+· 가치 지표는 현재 시가총액(같은 법인의 보통주·우선주 합계)과 최근 사업연도 재무 수치로 계산하며, 비교가 쉽도록 PER·PBR·PSR의 역수(이익수익률·순자산수익률·매출수익률)로 순위를 매깁니다. 배당수익률 = 기준일 전 1년 주당 현금배당 합계 ÷ 종가.<br>
+· 주가 지표는 2020년 1월 2일부터의 거래일 종가를 한국거래소 기준가 조정 비율로 수정한 값입니다. 기간 수익률은 시세표와 같은 달력 기준(그날 이전 마지막 종가 대비), 변동성 = 최근 1년 일간 로그수익률 표준편차 × √250, 최대 낙폭 = 최근 1년 안에서 직전 고점 대비 가장 크게 떨어진 비율, 베타 = 최근 1년 일간 수익률의 시장 지수(코스피 종목은 코스피, 코스닥 종목은 코스닥) 대비 회귀 기울기입니다.<br>
+· 백분위는 전 종목(또는 같은 산업분류 중분류 종목, 5종목 이상일 때) 중 그 값보다 나쁜 종목의 비율로, 부채비율·변동성처럼 낮을수록 좋은 지표는 뒤집어 계산합니다. 금융업(산업분류 64~66)은 매출·부채비율 계열 지표를 비교에서 뺍니다.<br>
+· 이 진단서는 각 지표가 어디쯤인지 보여 주는 연구용 자료이며, 매수·매도 판단이나 적정 주가를 제시하지 않습니다.<br>
+<b>출처</b> <span id="srcLine">금융위원회 「주식시세정보」(원자료 한국거래소), 「기업 재무정보」(원자료 금융감독원 전자공시시스템), 「주식배당정보」(원자료 한국예탁결제원), 한국은행 경제통계시스템 「주식시장(일)」</span>
+</div>
+</div>
+<script src="assets/kw53.js?v=20261205r1"></script>
+<script src="assets/stock-picker.js?v=20261206a3"></script>
+<script src="assets/smart-find.js?v=20261206a3"></script>
+<script src="assets/adj.js?v=20261206a3"></script>
+<script src="assets/diag-page.js?v=20261206a3"></script>
+</body>
+</html>
