@@ -20,3 +20,13 @@ keys/
 # 작업용(올리지 않음)
 .claude/
 __pycache__/
+
+# 관리자 금고 원문(scripts/vault.py): 공개 저장소에는 data/mv 의 암호문만 올린다
+data/market/stocks.json
+data/market/groups.json
+data/market/adj.json
+data/market/diag.json
+data/market/grp/
+data/market/hist/
+data/market/day/
+data/market/kis/

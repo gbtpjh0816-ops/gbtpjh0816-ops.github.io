@@ -1,0 +1,18 @@
+{
+ "v": 1,
+ "iter": 600000,
+ "salt": "gbstatistics.kr/vault/v1",
+ "kdf": "PBKDF2-SHA256",
+ "cipher": "AES-256-GCM",
+ "check": "8h96CoXkQ2F1tqhJrQt5D7qON79PC9zDjQSQWsx6lZokaDYsFeaHlocDIVJ7k0Kytw==",
+ "files": [
+  "stocks.json",
+  "groups.json",
+  "adj.json",
+  "diag.json",
+  "grp",
+  "hist",
+  "day",
+  "kis"
+ ]
+}
