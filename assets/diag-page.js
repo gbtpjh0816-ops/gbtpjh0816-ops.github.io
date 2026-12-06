@@ -6,6 +6,25 @@
   var NS = "http://www.w3.org/2000/svg";
   var SIDO = { "11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기", "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주" };
   var DG = null, ST = null, IX = null, BY = {}, HC = {};
+  /* 초보자용 풀이 */
+  var AXD = {
+    "수익성": "주주의 돈과 매출로 얼마나 벌고 있나(ROE·영업이익률)",
+    "성장성": "매출과 이익이 몇 년 사이 얼마나 늘었나",
+    "재무 안정성": "빚 부담이 적고 이익이 꾸준한가",
+    "가치": "이익·자산·매출·배당에 비해 주가가 싼 편인가",
+    "주가 흐름": "최근 3개월~1년 주가가 얼마나 올랐나",
+    "주가 위험": "주가가 얼마나 덜 출렁이고 덜 떨어졌나"
+  };
+  var MD = {
+    roe: "주주의 돈 100원으로 1년에 번 이익", opm: "매출 100원 중 본업으로 남긴 이익", roe3: "최근 3년 ROE의 평균(한 해만 좋은지 확인)",
+    sale3: "3년 전보다 매출이 해마다 평균 몇 %씩 늘었나", op3: "3년 전보다 영업이익이 해마다 평균 몇 %씩 늘었나", saleG: "바로 전 해보다 매출이 몇 % 늘었나",
+    debt: "빚이 자기 돈(자본)의 몇 %인가", eqr: "전체 자산 중 자기 돈의 비중", loss5: "최근 5년 중 적자였던 해의 수", opv: "영업이익률이 해마다 얼마나 들쭉날쭉했나",
+    ey: "주가 100원어치가 1년에 버는 이익(PER을 뒤집은 값, 높을수록 싼 편)", by: "주가 100원어치에 해당하는 장부상 순자산(PBR을 뒤집은 값)", sy: "주가 100원어치에 해당하는 1년 매출(PSR을 뒤집은 값)", dy: "지금 값에 사면 1년에 받는 현금배당 비율",
+    r3m: "3개월 전보다 주가가 몇 % 변했나", r6m: "6개월 전보다 주가가 몇 % 변했나", r1y: "1년 전보다 주가가 몇 % 변했나", ma120: "지금 주가가 최근 120거래일(약 6개월) 평균보다 몇 % 위·아래인가",
+    vol: "하루하루 등락의 크기를 1년 기준으로 바꾼 값(클수록 많이 출렁임)", mdd: "최근 1년 안에서 고점 대비 가장 크게 떨어졌던 폭", beta: "시장 지수가 1% 움직일 때 이 종목이 평균 몇 % 움직였나(1보다 크면 시장보다 크게 움직임)"
+  };
+  function grade(p) { return p === null || p === undefined ? "" : p >= 80 ? "매우 좋은 편" : p >= 60 ? "좋은 편" : p >= 40 ? "보통" : p >= 20 ? "낮은 편" : "매우 낮은 편"; }
+  function rankTxt(p) { return p >= 50 ? "상위 " + fmt(Math.max(1, 100 - p)) + "%" : "하위 " + fmt(Math.max(1, p)) + "%"; }
   function esc(t) { return window.GB && GB.escapeHtml ? GB.escapeHtml(t) : String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function J(u) { return window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
   function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; return Number(v).toLocaleString("ko-KR", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
@@ -139,14 +158,23 @@
       $("warn").innerHTML = '<div class="warn">' + w.map(esc).join("<br>") + "</div>";
       $("links").innerHTML = '<a href="stock-lookup.html?code=' + o.code + '">종목 정보 →</a><a href="tech-analysis.html?code=' + o.code + '">기술적 분석 →</a><a href="value-analysis.html?code=' + o.code + '">재무·가치 분석 →</a>';
       radar(d.am, d.ai, DG.meta.axes);
-      $("axes").innerHTML = "<tr><th class='l'>갈래</th><th>전체 시장</th><th>같은 업종</th></tr>" + DG.meta.axes.map(function (a, i) {
-        return "<tr><td class='l'>" + esc(a) + "</td><td>" + bar(d.am[i]) + "</td><td>" + bar(d.ai[i], true) + "</td></tr>";
+      $("axes").innerHTML = "<tr><th class='l'>갈래(무엇을 보나)</th><th>전체 시장 안 위치</th><th>같은 업종 안 위치</th></tr>" + DG.meta.axes.map(function (a, i) {
+        return "<tr><td class='l'><b>" + esc(a) + "</b><br><small class='ad'>" + esc(AXD[a] || "") + "</small></td><td>" + bar(d.am[i]) + "<small class='gd'>" + grade(d.am[i]) + "</small></td><td>" + bar(d.ai[i], true) + "<small class='gd'>" + grade(d.ai[i]) + "</small></td></tr>";
       }).join("");
+      /* 한눈에 요약: 가장 두드러진 갈래와 가장 약한 갈래 */
+      var ax = DG.meta.axes.map(function (a, i) { return [a, d.am[i]]; }).filter(function (x) { return x[1] !== null; });
+      if (ax.length) {
+        var hi = ax.slice().sort(function (a, b) { return b[1] - a[1]; }), good = hi.filter(function (x) { return x[1] >= 60; }), weak = hi.filter(function (x) { return x[1] < 40; }).reverse();
+        $("sum").innerHTML = "<b>" + esc(o.name) + "</b>을(를) 전체 상장사 " + fmt(DG.meta.n) + "곳과 견주면, " +
+          (good.length ? "<span class='sg'>" + good.slice(0, 2).map(function (x) { return esc(x[0]) + "(" + rankTxt(x[1]) + ")"; }).join("·") + "</span>" + (good.length > 2 ? " 등" : "") + "이 두드러지고" : "뚜렷하게 앞서는 갈래는 없고") + ", " +
+          (weak.length ? "<span class='sw'>" + weak.slice(0, 2).map(function (x) { return esc(x[0]) + "(" + rankTxt(x[1]) + ")"; }).join("·") + "</span>" + (weak.length > 2 ? " 등" : "") + "은 낮은 편입니다." : "크게 처지는 갈래도 없습니다.") +
+          " <small>상위 10%는 100곳 중 앞에서 10번째 안쪽이라는 뜻입니다.</small>";
+      }
       $("base").textContent = "주가 " + dt(DG.meta.date) + " · 재무 " + (v.fy ? v.fy + "년" : "-") + " · 업종 " + indName;
       var h = "<table><tr><th class='l'>지표</th><th>값</th><th>업종 중앙값</th><th>전체 시장 백분위</th><th>같은 업종 백분위</th></tr>", cur = "";
       M.forEach(function (mt, i) {
         if (mt[2] !== cur) { cur = mt[2]; h += "<tr class='grp'><td colspan='5'>" + esc(cur) + "</td></tr>"; }
-        h += "<tr><td class='l'>" + esc(mt[1]) + (mt[3] === false ? " <span class='note'>(낮을수록 좋음)</span>" : mt[3] === null ? " <span class='note'>(위치만)</span>" : "") + "</td><td>" + show1(mt[0], v[mt[0]]) + "</td><td>" + show1(mt[0], med[mt[0]]) + "</td><td>" + bar(d.pm[i]) + "</td><td>" + bar(d.pi[i], true) + "</td></tr>";
+        h += "<tr><td class='l'><b>" + esc(mt[1]) + "</b>" + (mt[3] === false ? " <span class='note'>(낮을수록 좋음)</span>" : mt[3] === null ? " <span class='note'>(좋고 나쁨 없이 위치만)</span>" : "") + "<br><small class='ad'>" + esc(MD[mt[0]] || "") + "</small></td><td><b>" + show1(mt[0], v[mt[0]]) + "</b></td><td>" + show1(mt[0], med[mt[0]]) + "</td><td>" + bar(d.pm[i]) + (mt[3] === null ? "" : "<small class='gd'>" + grade(d.pm[i]) + "</small>") + "</td><td>" + bar(d.pi[i], true) + "</td></tr>";
       });
       h += "<tr class='grp'><td colspan='5'>참고 값</td></tr>";
       [["PER(배)", v.per, med.per, 1], ["PBR(배)", v.pbr, med.pbr, 2], ["PSR(배)", v.psr, med.psr, 2], ["주당 현금배당(최근 1년, 원)", v.dps, null, 0], ["1개월 수익률(%)", v.r1m, med.r1m, 1], ["20일 평균 대비(%)", v.ma20, null, 1], ["60일 평균 대비(%)", v.ma60, null, 1], ["RSI(14일)", v.rsi, null, 1], ["52주 가격 위치(최저 0 ~ 최고 100)", v.pos52, null, 0], ["2020년 이후 최대 낙폭(%)", v.mddAll, null, 1], ["시장 지수와의 상관계수(1년)", v.corr, null, 2]].forEach(function (r) {

@@ -28,6 +28,23 @@ h1{font-size:22px;color:#1d3557;margin:8px 0 4px}
 .kv{border:1px solid #d5d8de;padding:8px 10px;font-size:13px}
 .kv b{display:block;color:#1d3557;font-size:12px}
 .kv span{font-size:16px;font-weight:bold}
+.vp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}
+.vp span{color:#444;font-weight:bold;margin-right:4px}
+.vp button{font:inherit;font-size:13px;padding:4px 12px;border:1px solid #9aa0aa;background:#fff;color:#1d3557;cursor:pointer;border-radius:14px}
+.vp button.on{background:#1d3557;color:#fff;border-color:#1d3557;font-weight:bold}
+.vp em{font-style:normal;color:#666;font-size:12px}
+.kg{margin:12px 0 4px}
+.kg h3{font-size:14px;color:#1d3557;margin:0 0 6px;padding-left:8px;border-left:4px solid #1d3557}
+.kg h3 small{font-weight:normal;color:#666;font-size:12px;margin-left:8px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.kc{border:1px solid #d5d8de;background:#fff;padding:10px 12px}
+.kc .kt{font-size:12.5px;color:#1d3557;font-weight:bold}
+.kc .kn{font-size:20px;font-weight:bold;color:#111;margin:2px 0}
+.kc .km{font-size:12px;color:#444;background:#f3f4f6;padding:3px 6px;margin:4px 0}
+.kc .km .hi{color:#1d3557;font-weight:bold}.kc .km .lo{color:#555;font-weight:bold}
+.kc .kd{font-size:12.5px;color:#222;margin:6px 0 2px;line-height:1.55}
+.kc .kh{font-size:12px;color:#555;margin:2px 0 0;line-height:1.55}
+.kc .kh b{color:#1d3557;margin-right:5px}
 table{border-collapse:collapse;width:100%;font-size:12.5px}
 th,td{border:1px solid #d5d8de;padding:5px 7px;text-align:right}
 th{background:#eceef1;color:#1d3557;text-align:center}
@@ -44,11 +61,11 @@ svg{width:100%;height:auto;display:block}
 a.back{font-size:13px;color:#1d3557;margin-right:12px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261206a7">
+<link rel="stylesheet" href="assets/hall.css?v=20261206a8">
 </head>
 <body>
-<script src="assets/gb-core.js?v=20261206a7"></script>
-<script src="assets/hall.js?v=20261206a7" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
+<script src="assets/gb-core.js?v=20261206a8"></script>
+<script src="assets/hall.js?v=20261206a8" data-page="value" data-title="재무·가치 분석" data-desc="상장기업의 공시 재무제표로 수익성·안정성·성장성을 계산하고, 벤저민 그레이엄·피터 린치·워런 버핏이 저서와 주주서한에서 제시한 기준과 나란히 보여 줍니다. 종합 점수나 매수·매도 판단은 제시하지 않습니다."></script>
 <div class="wrap hall-wrap">
 <div class="panel sel">
 <h2>종목 선택</h2>
@@ -61,7 +78,7 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 <div class="panel">
 <div class="head"><div><span class="nm" id="nm"></span> <span class="note" id="meta"></span></div><div class="note" id="px"></div></div>
 <div id="warn"></div>
-<div class="grid" id="kpi" style="margin-top:10px"></div>
+<div id="kpi" style="margin-top:10px"></div>
 </div>
 
 <div class="panel"><h2 id="fH" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">재무 추이<small id="kindNote"></small></h2>
@@ -115,6 +132,6 @@ a.back{font-size:13px;color:#1d3557;margin-right:12px}
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/stock-picker.js?v=20261205p2"></script>
 <script src="assets/smart-find.js?v=20261206q1"></script>
-<script src="assets/value-page.js?v=20261206a7"></script>
+<script src="assets/value-page.js?v=20261206a8"></script>
 </body>
 </html>
