@@ -661,7 +661,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .spk circle { fill: var(--accent); }
 .spk.stock polyline, .spk.amt polyline { stroke: var(--ochre-hi); }
 .spk.stock circle, .spk.amt circle { fill: var(--ochre-hi); }
-.rmc-f { display: flex; justify-content: flex-end; padding-top: 4px; font-size: 0.8rem; }
+.rmc-f { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; padding-top: 4px; font-size: 0.8rem; }
 .rmc-f a { text-decoration: none; }
 .rmc .src { margin-top: 4px; }
 .llp { margin: -4px 0 10px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, #C99A5B 14%, var(--surface)); border: 1px solid color-mix(in srgb, #C99A5B 40%, var(--line)); font-size: 0.76rem; color: var(--muted); }

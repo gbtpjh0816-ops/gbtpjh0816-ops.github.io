@@ -14,6 +14,7 @@ import gzip
 import json
 import math
 import statistics
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime
 from pathlib import Path
 
@@ -52,7 +53,11 @@ def ym(m):
 
 
 def r(v, d=2):
-    return None if v is None or (isinstance(v, float) and not math.isfinite(v)) else round(v, d)
+    """반올림(사사오입). 파이썬 round 는 짝수 쪽으로 반올림해 화면·검증 도구와 0.01씩 어긋날 수 있어 십진수로 올림"""
+    if v is None or (isinstance(v, float) and not math.isfinite(v)):
+        return None
+    q = Decimal(repr(float(v))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    return float(q) if d else int(q)
 
 
 def series(o, key):
@@ -189,6 +194,7 @@ def main():
     SU_LAST = max((ym(max(series(SU["unsold"], k) or {0: 0})) for k in (SU.get("unsold") or {}).get("r", {})), default=None) if SU.get("unsold") else None
     out = {}
     vols = []
+    SER = {}
     for g in S["sgg"]:
         code, name, sido, sd = g["code"], g["name"], g["sido"], g["sd"]
         A = J("rtms/sgg/%s/apt.json.gz" % code)
@@ -262,6 +268,12 @@ def main():
                 o["idx"] = {"key": ck, "kind": kind, "note": (cn + " · " if cn else "") + "지수가 10년이 안 돼 추세·변동성은 계산하지 않음"}
         o["cyc"] = cyc
         o["jeon"] = jph
+        chosen = o["idx"] or {}
+        if chosen.get("kind") == "idx":
+            ser_s = splice(series(P.get("sale_apt"), chosen["key"]), series(P.get("sale_apt_old"), chosen["key"]))
+            ser_j = splice(series(P.get("jeon_apt"), chosen["key"]), series(P.get("jeon_apt_old"), chosen["key"]))
+        else:
+            ser_s, ser_j = rt_series(A), None
         if cyc and cyc["vol"] is not None and o["idx"] and o["idx"]["kind"] == "idx":
             vols.append(cyc["vol"])  # 변동성 구간은 같은 종류(가격지수) 지역끼리만 나눔
         # ── ① 공급: 미분양(시군구), 인허가·착공(시도, 월별 누계 → 달마다)
@@ -290,6 +302,13 @@ def main():
             sup["permit"] = monthly("permit")
             sup["start"] = monthly("start")
         o["sup"] = sup
+        # 화면 그래프용 최근 120개월(가격·전세 계열, 미분양): data/rtms/invest/<코드>.json
+        ends = [max(x) for x in (ser_s, us) if x]
+        if ends:
+            E = max(ends)
+            ms = list(range(E - 119, E + 1))
+            SER[code] = {"t0": ym(ms[0]), "kind": chosen.get("kind") or "rt", "sale": [r(ser_s.get(m), 3) if ser_s else None for m in ms],
+                         "jeon": [r(ser_j.get(m), 3) if ser_j else None for m in ms], "u": [us.get(m) if us else None for m in ms]}
         # ── ⑤ 공매 낙찰가율(주거용 건물, 감정가 대비)
         mine = [x[2] for x in wrows if x[0] == sido and (x[1] == nz(name) or x[1] == nz(kname))]
         sdall = [x[2] for x in wrows if x[0] == sido]
@@ -332,6 +351,13 @@ def main():
                     "auc": "한국자산관리공사 「차세대 온비드 물건 입찰결과목록 조회서비스」(공공데이터포털 15157252)", "pop": "행정안전부 「주민등록인구현황」(국가통계포털)",
                     "job": "고용노동부 「사업체노동실태현황」 종사자, 국민연금공단 「가입 사업장 내역」, 한국산업단지공단 등록공장"},
             "note": "분석 도구이며 투자 권유가 아닙니다. 판정 기준은 이 사이트가 정한 참고 기준입니다."}
+    od = D / "rtms/invest"
+    od.mkdir(parents=True, exist_ok=True)
+    for code, v in SER.items():
+        (od / (code + ".json")).write_text(json.dumps(v, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for f in od.glob("*.json"):
+        if f.stem not in SER:
+            f.unlink()
     (D / "rtms/invest.json").write_text(json.dumps({"meta": meta, "s": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cnt = {}
     for o in out.values():

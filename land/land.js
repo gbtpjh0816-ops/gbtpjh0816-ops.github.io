@@ -1265,7 +1265,9 @@
       var sc = x.set.src || {}; srcs[(sc.org || '') + ' 「' + (sc.stat || x.set.nm) + '」'] = 1;
     });
     card.appendChild(rows);
-    var ft = el('div', 'rmc-f'), a = el('a', 'lnk', '부동산 경기지표에서 자세히 →'); a.href = '../#rmarket'; ft.appendChild(a); card.appendChild(ft);
+    var ft = el('div', 'rmc-f'), a = el('a', 'lnk', '부동산 경기지표에서 자세히 →'); a.href = '../#rmarket'; ft.appendChild(a);
+    if (st.reg && st.reg.length === 5) { var iv = el('a', 'lnk', '이 지역 재테크 점검 →'); iv.href = '../#realty/invest/s=' + st.reg; ft.appendChild(iv); } // 7개 관점 점검판(assets/invest.js)
+    card.appendChild(ft);
     card.appendChild(el('p', 'src', '자료: ' + Object.keys(srcs).join(', ') + '(국가통계포털) · 작은 선은 최근 3년(지가변동률은 2년) 흐름'));
     body.appendChild(card);
   }

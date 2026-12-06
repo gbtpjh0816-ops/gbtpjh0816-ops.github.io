@@ -47,7 +47,7 @@ jobs:
         if: ${{ inputs.check != '1' }}
         run: |
           mkdir -p /tmp/keep
-          cp data/raw/place/nps_closed.csv.gz data/raw/place/nps_decline.csv.gz data/raw/place/log_nps_closed.json data/rtms/invest.json /tmp/keep/
+          cp data/raw/place/nps_closed.csv.gz data/raw/place/nps_decline.csv.gz data/raw/place/log_nps_closed.json data/rtms/invest.json data/rtms/invest /tmp/keep/
           git fetch -q origin main
           git reset -q --hard origin/main
           rm -rf data/nps && cp -r /tmp/nps_new data/nps

@@ -9,7 +9,7 @@
   var VER = '20261129i1';
   var SUM = null, loading = null, root = null, cur = null, FILES = {};
   var st = { sgg: '47113', scope: 'sd', range: 0, y0: null, y1: null, u: '', sub: { apt: 'apt', rent: 'apt_rent', house: 'rh', land: 'land', etc: 'offi' }, dong: {}, cmp: {}, cat: {}, q: '', more: 100 };
-  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)'], ['bunyang', '분양·임대 공고']];
+  var TABS = [['apt', '아파트 매매'], ['rent', '전월세'], ['house', '연립·단독 주택'], ['land', '토지'], ['etc', '오피스텔·상업·공장'], ['auction', '공매(온비드)'], ['bunyang', '분양·임대 공고'], ['invest', '재테크 점검']];
   var SUBS = {
     apt: [['apt', '아파트 매매'], ['apt_silv', '분양권 전매']],
     rent: [['apt_rent', '아파트'], ['rh_rent', '연립다세대'], ['sh_rent', '단독/다가구'], ['offi_rent', '오피스텔']],
@@ -868,6 +868,12 @@
       root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
       root.textContent = ''; root.appendChild(tabsNav(param)); var ab = el('div', 'ec-body'); root.appendChild(ab);
       if (window.GBA) GBA.show(ab, KIT); else ab.appendChild(el('p', 'note', '공매 자료를 불러오는 중입니다.')); // auction.js 가 늦게 읽히면 그쪽에서 다시 그림
+      return;
+    }
+    if (param === 'invest') { // 재테크 점검(7개 관점 신호·근거 숫자): assets/invest.js
+      root.removeAttribute('data-type'); root.removeAttribute('data-sgg');
+      root.textContent = ''; root.appendChild(tabsNav(param)); var ib = el('div', 'ec-body'); root.appendChild(ib);
+      if (window.GBIV) GBIV.show(ib, KIT); else ib.appendChild(el('p', 'note iv-pend', '재테크 점검을 불러오는 중입니다.')); // invest.js 가 늦게 읽히면 그쪽에서 다시 그림
       return;
     }
     if (param === 'bunyang') { // 분양·임대 공고(청약홈·LH): assets/bunyang.js
