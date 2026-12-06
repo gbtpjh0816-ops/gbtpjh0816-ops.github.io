@@ -1516,6 +1516,7 @@
     if (Q) { // 주소의 r=(시도) → 지역, 없으면(메뉴에서 들어옴) 마지막으로 고른 시도
       var hq = Q.hq(raw), g = Q.reg.get(), want = hq.r ? Q.short(hq.r) : (g && g !== '00' ? Q.short(g) : '');
       if (want && KK().indexOf(want) >= 0) { st.reg = want; Q.reg.set(want); }
+      if (hq.g === 'reg' && param === 'venture') st.vg = 'reg'; // 지역 한 장에서 들어오면 그 시도 시군구 전체(assets/explore.js onePage)
       if (!regInit && /^[QHY]$/.test(Q.u0())) st.u = SCRT.u = Q.u0(); // 주소에 적힌 단위(공유 링크·자동 검증)
       regInit = true;
     }
