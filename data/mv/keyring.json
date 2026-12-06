@@ -13,6 +13,7 @@
   "grp",
   "hist",
   "day",
-  "kis"
+  "kis",
+  "ohlcv"
  ]
 }
