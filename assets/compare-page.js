@@ -227,7 +227,7 @@
     });
     labs.sort(function (a, b) { return a.y - b.y; }); for (var k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < FS + 2) labs[k].y = labs[k - 1].y + FS + 2;
     labs.forEach(function (l) { var mx = MB ? 11 : 16; el(svg, "text", { x: VW - m.r + 6, y: l.y + 4, "font-size": FS - 1, "font-weight": 700, fill: l.c }, l.t.length > mx ? l.t.slice(0, mx - 1) + "…" : l.t); });
-    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + (o.it.k !== "s" ? ";opacity:.75" : "") + '"></i>' + o.it.n + "</span>"; }).join("") + (skip ? '<span style="color:#9aa3b2">· ' + skip + "개는 이 지표가 없어 뺐습니다</span>" : "");
+    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + (o.it.k !== "s" ? ";opacity:.75" : "") + '"></i>' + o.it.n + "</span>"; }).join("") + (skip ? '<span style="color:#5d6778">· ' + skip + "개는 이 지표가 없어 뺐습니다</span>" : "");
     var vl = el(svg, "line", { y1: m.t, y2: VH - m.b, stroke: "#102347", "stroke-width": 1, opacity: 0 }), box = $("box"), tip = $("tip");
     box.onpointermove = function (e) {
       var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW; if (x < m.l || x > VW - m.r) { tip.hidden = true; vl.setAttribute("opacity", 0); return; }
@@ -262,7 +262,7 @@
         r.appendChild(document.createElementNS(SV, "title")).textContent = it.n + " " + y + "년 " + sg(v, 1) + "%";
         if (bw > 22 || list.length <= 3) el(svg, "text", { x: x + bw / 2, y: v >= 0 ? y1 - 4 : y1 + FS, "text-anchor": "middle", "font-size": FS - 3, fill: "#334155" }, sg(v, 0)); });
     });
-    $("lgd").innerHTML = list.map(function (it) { return '<span><i style="background:' + it.c + '"></i>' + it.n + "</span>"; }).join("") + '<span style="color:#6b7587">· 연도 수익률 = 전해 마지막 거래일 종가 대비 그해 마지막 거래일 종가(2020년*은 1월 2일 종가 기준, 상장 첫해는 첫 거래일 종가 기준, 올해는 최근 거래일까지)</span>';
+    $("lgd").innerHTML = list.map(function (it) { return '<span><i style="background:' + it.c + '"></i>' + it.n + "</span>"; }).join("") + '<span style="color:#5d6778">· 연도 수익률 = 전해 마지막 거래일 종가 대비 그해 마지막 거래일 종가(2020년*은 1월 2일 종가 기준, 상장 첫해는 첫 거래일 종가 기준, 올해는 최근 거래일까지)</span>';
     $("box").onpointermove = null; $("tip").hidden = true; events();
   }
   function monthTable() {
@@ -296,7 +296,7 @@
       var l = o.p[o.p.length - 1]; labs.push({ y: Y(l[1]), t: o.it.n + " " + (unit === "eok" ? eok(l[1]) : fmt(l[1], 1) + "%"), c: o.it.c }); });
     labs.sort(function (a, b) { return a.y - b.y; }); for (var k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < FS + 2) labs[k].y = labs[k - 1].y + FS + 2;
     labs.forEach(function (l) { var mx = MB ? 11 : 16; el(svg, "text", { x: VW - m.r + 6, y: l.y + 4, "font-size": FS - 1, "font-weight": 700, fill: l.c }, l.t.length > mx ? l.t.slice(0, mx - 1) + "…" : l.t); });
-    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + '"></i>' + o.it.n + "</span>"; }).join("") + '<span style="color:#6b7587">· ' + FM[key][0] + " · 사업연도 · 연결 재무제표 우선(없으면 별도)</span>";
+    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + '"></i>' + o.it.n + "</span>"; }).join("") + '<span style="color:#5d6778">· ' + FM[key][0] + " · 사업연도 · 연결 재무제표 우선(없으면 별도)</span>";
   }
   function statTable() {
     if (st.v === "fin") { $("sSub").textContent = ""; }
@@ -305,7 +305,7 @@
     $("sSub").textContent = dt(rows[0].s.d0) + " 종가 → " + dt(rows[0].s.d1) + " 종가 · 비교 기준: " + ({ auto: "종목 소속 시장 지수", kospi: "코스피", kosdaq: "코스닥", first: "첫 번째 대상" })[st.b];
     var h = '<table class="st"><tr><th class="l">대상</th><th>시작 값</th><th>끝 값</th><th>기간 수익률</th><th>연환산 수익률</th><th>연환산 변동성</th><th>최대 낙폭</th><th class="l">최대 낙폭 구간</th><th>기준 대비 초과</th><th>베타</th><th>상관계수</th></tr>';
     rows.forEach(function (x) { var s = x.s, it = x.it, i0 = idxLE(it.d, s.d0), i1 = idxLE(it.d, s.d1);
-      h += '<tr><td class="l"><i style="background:' + it.c + '"></i><b>' + it.n + "</b> <small style=\"color:#6b7587\">" + it.sub + "</small></td><td>" + fmt(it.v[i0], it.v[i0] < 100 ? 2 : 0) + "</td><td>" + fmt(it.v[i1], it.v[i1] < 100 ? 2 : 0) + '</td><td class="' + cls(s.r) + '"><b>' + sg(s.r, 2) + '%</b></td><td class="' + cls(s.cagr) + '">' + (s.cagr === null ? "1년 미만" : sg(s.cagr, 2) + "%") + "</td><td>" + (s.vol === null ? "-" : fmt(s.vol, 1) + "%") + '</td><td class="dn">' + fmt(s.mdd, 1) + '%</td><td class="l" style="font-size:12px;color:#5d6778">' + (s.mdd < 0 ? dt(s.pk) + " → " + dt(s.mddD) : "-") + '</td><td class="' + cls(s.ex) + '">' + (s.ex === null ? "-" : sg(s.ex, 2) + "%p") + "</td><td>" + (s.beta === null ? "-" : fmt(s.beta, 2)) + "</td><td>" + (s.corr === null ? "-" : fmt(s.corr, 2)) + "</td></tr>"; });
+      h += '<tr><td class="l"><i style="background:' + it.c + '"></i><b>' + it.n + "</b> <small style=\"color:#5d6778\">" + it.sub + "</small></td><td>" + fmt(it.v[i0], it.v[i0] < 100 ? 2 : 0) + "</td><td>" + fmt(it.v[i1], it.v[i1] < 100 ? 2 : 0) + '</td><td class="' + cls(s.r) + '"><b>' + sg(s.r, 2) + '%</b></td><td class="' + cls(s.cagr) + '">' + (s.cagr === null ? "1년 미만" : sg(s.cagr, 2) + "%") + "</td><td>" + (s.vol === null ? "-" : fmt(s.vol, 1) + "%") + '</td><td class="dn">' + fmt(s.mdd, 1) + '%</td><td class="l" style="font-size:12px;color:#5d6778">' + (s.mdd < 0 ? dt(s.pk) + " → " + dt(s.mddD) : "-") + '</td><td class="' + cls(s.ex) + '">' + (s.ex === null ? "-" : sg(s.ex, 2) + "%p") + "</td><td>" + (s.beta === null ? "-" : fmt(s.beta, 2)) + "</td><td>" + (s.corr === null ? "-" : fmt(s.corr, 2)) + "</td></tr>"; });
     $("stats").innerHTML = h + "</table>";
   }
   function method() {

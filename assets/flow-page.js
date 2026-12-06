@@ -4,7 +4,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var SIDO = { "11": "서울", "21": "부산", "22": "대구", "23": "인천", "24": "광주", "25": "대전", "26": "울산", "29": "세종", "31": "경기", "32": "강원", "33": "충북", "34": "충남", "35": "전북", "36": "전남", "37": "경북", "38": "경남", "39": "제주" };
   var SHORT = { "10": "식료품", "11": "음료", "12": "담배", "13": "섬유", "14": "의복", "15": "가죽·신발", "16": "목재", "17": "종이", "18": "인쇄", "19": "석유정제", "20": "화학", "21": "의약품", "22": "고무·플라스틱", "23": "비금속광물", "24": "1차 금속", "25": "금속가공", "26": "전자부품·통신장비", "27": "의료·정밀기기", "28": "전기장비", "29": "기계", "30": "자동차", "31": "기타 운송장비", "32": "가구", "33": "기타 제품", "35": "전기·가스", "41": "종합건설", "42": "전문건설", "45": "자동차 판매", "46": "도매", "47": "소매", "49": "육상운송", "50": "수상운송", "51": "항공운송", "52": "창고·운송서비스", "55": "숙박", "56": "음식점", "58": "출판·소프트웨어", "59": "영상·방송제작", "60": "방송", "61": "통신", "62": "IT서비스", "63": "정보서비스", "64": "금융", "65": "보험", "66": "금융서비스", "68": "부동산", "69": "임대", "70": "연구개발", "71": "전문서비스", "72": "엔지니어링", "73": "기타 과학기술", "74": "사업시설관리", "75": "사업지원", "85": "교육", "86": "보건", "90": "창작·예술", "91": "스포츠·오락", "96": "기타 개인서비스" };
-  var PAL = ["#102347", "#d0312d", "#2a9d8f", "#e07b00", "#7b4fa3", "#1f5fbf", "#b58a2a", "#5d6778"];
+  var PAL = ["#102347", "#c0261f", "#1f7a6f", "#b35f00", "#6a3f92", "#1f5fbf", "#8a6a1c", "#5d6778"];
   var G0, RG = null, MAN = null, NM2 = {}, MAPC = {}, regKind = "kw", G, S, MAP, W = [], N = 0, mkt = "all", per = 52, sel = [], wkI = 0, regSel = [], regPer = 52, xMode = "share", timer = 0;
   var yrSt = { k: "cap", d: -1 }, regSt = { k: "cap", d: -1 };
 
@@ -15,7 +15,17 @@
   function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
   function nm(k) { return SHORT[k] || (S && S.ind[k]) || k; }
   function gid(k, m) { return "ind-" + (m || mkt) + "-" + k; }
-  function heat(v, lim) { if (v === null || v === undefined || !isFinite(v)) return "background:#f6f7f9;color:#9aa3b2"; var a = Math.min(1, Math.abs(v) / lim), al = (0.1 + 0.8 * a).toFixed(2); return "background:rgba(" + (v >= 0 ? "208,49,45," : "31,95,191,") + al + ");color:" + (a > 0.55 ? "#fff" : "#1b2333"); }
+  function heat(v, lim) { return heatCss(v, lim); }
+  function navyCss(s) { /* 남색 농도: 연한 칸은 진한 글씨, 진한 칸은 흰 글씨(명도 대비 4.5:1 이상) */
+    return s < 0.5 ? "background:rgba(16,35,71," + (0.05 + 0.7 * s).toFixed(2) + ");color:#1b2333" : "background:rgba(16,35,71," + (0.72 + 0.46 * (s - 0.5)).toFixed(2) + ");color:#fff";
+  }
+  function heatCss(v, lim) { /* 연한 칸은 진한 글씨, 진한 칸은 흰 글씨(글자·배경 명도 대비 4.5:1 이상) */
+    if (v === null || v === undefined || !isFinite(v)) return "background:#f6f7f9;color:#5d6778";
+    var a = Math.min(1, Math.abs(v) / lim), up = v >= 0;
+    if (a < 0.6) return "background:rgba(" + (up ? "208,49,45," : "31,95,191,") + (0.06 + 0.53 * a).toFixed(2) + ");color:#1b2333";
+    var t = (a - 0.6) / 0.4, A = up ? [196, 58, 54] : [47, 99, 184], B = up ? [158, 29, 26] : [24, 64, 140];
+    return "background:rgb(" + A.map(function (x, i) { return Math.round(x + (B[i] - x) * t); }).join(",") + ");color:#fff";
+  }
   var SV = "http://www.w3.org/2000/svg";
   function el(p, n, a, t) { var e = document.createElementNS(SV, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; p.appendChild(e); return e; }
   function nice(lo, hi, n) { var r = hi - lo || 1, st = Math.pow(10, Math.floor(Math.log10(r / n))), e = r / n / st; st *= e >= 5 ? 5 : e >= 2 ? 2 : 1; var a = []; for (var v = Math.ceil(lo / st) * st; v <= hi; v += st) a.push(v); return a; }
@@ -139,7 +149,7 @@
     rrg();
   }
   function quad(r, m) { return r >= 100 ? (m >= 100 ? "선도" : "약화") : (m >= 100 ? "개선" : "부진"); }
-  var QC = { "선도": "#d0312d", "약화": "#b58a2a", "부진": "#1f5fbf", "개선": "#2a9d8f" };
+  var QC = { "선도": "#c0261f", "약화": "#8a6a1c", "부진": "#1f5fbf", "개선": "#1f7a6f" };
   function rrg() {
     var svg = $("rrg"), VW = 620, VH = 560, m = { l: 48, r: 14, t: 14, b: 40 }; svg.innerHTML = "";
     var dev = 2;
@@ -369,9 +379,9 @@
       h += "<tr" + (s === "37" || s === "22" || s === "dg" ? ' style="font-weight:800"' : "") + '><td class="l">' + rowName(s) + "</td><td><span>" + eok(M.rowT[s]) + "</span></td>";
       M.cols.forEach(function (k) {
         var v = M.cell[s + "#" + k] || 0, share = v / M.rowT[s] * 100, lq = v ? (v / M.rowT[s]) / (M.colT[k] / M.tot) : 0, st, tx;
-        if (xMode === "share") { st = v ? "background:rgba(16,35,71," + (0.06 + 0.8 * Math.min(1, share / 60)).toFixed(2) + ");color:" + (share > 30 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? fmt(share, 1) + "%" : "-"; }
+        if (xMode === "share") { st = v ? navyCss(Math.min(1, share / 60)) : "color:#8a93a3"; tx = v ? fmt(share, 1) + "%" : "-"; }
         else if (xMode === "lq") { var a = lq ? Math.min(1, Math.abs(Math.log(lq)) / Math.log(8)) : 0; st = v ? "background:rgba(" + (lq >= 1 ? "208,49,45," : "31,95,191,") + (0.08 + 0.75 * a).toFixed(2) + ");color:" + (a > 0.6 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? fmt(lq, 2) : "-"; }
-        else { st = v ? "background:rgba(16,35,71," + (0.06 + 0.8 * Math.min(1, Math.sqrt(v / big))).toFixed(2) + ");color:" + (v > big * 0.3 ? "#fff" : "#1b2333") : "color:#c3c8d0"; tx = v ? eok(v) : "-"; }
+        else { st = v ? navyCss(Math.min(1, Math.sqrt(v / big))) : "color:#8a93a3"; tx = v ? eok(v) : "-"; }
         h += '<td><span style="' + st + '">' + tx + "</span></td>";
       });
       h += "</tr>";

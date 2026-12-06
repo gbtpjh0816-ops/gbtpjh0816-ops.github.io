@@ -62,7 +62,7 @@
       ".sf-d a{display:flex;justify-content:space-between;gap:10px;padding:8px 13px;border-bottom:1px solid #eef1f6;color:#172033;text-decoration:none;cursor:pointer;font-size:14px;align-items:baseline}" +
       ".sf-d a:hover,.sf-d a.act{background:#eef3fb}.sf-d a small{color:#5d6778;font-size:12px}.sf-d a .r{text-align:right;white-space:nowrap;font-size:12.5px}.sf-d mark{background:#ffe9a8;color:inherit;padding:0 1px;border-radius:2px}" +
       ".sf-d a.g b{color:#102347}.sf-d a.g .r{color:#1b3561;font-weight:700}.sf-d .up{color:#c8291f}.sf-d .dn{color:#1f5fbf}.sf-d .e{padding:12px 13px;color:#5d6778;font-size:13px}" +
-      ".sf-hint{margin:6px 0 0;font-size:12px;color:#6b7587}.sf-hint b{color:#1b3561}.sf-d .chips{display:flex;flex-wrap:wrap;gap:6px;padding:9px 13px}.sf-d .chips a{display:inline-block;padding:4px 10px;border:1px solid #d6deeb;border-radius:999px;font-size:12.5px;font-weight:700;color:#1b3561;background:#f4f7fb}";
+      ".sf-hint{margin:6px 0 0;font-size:12px;color:#5d6778}.sf-hint b{color:#1b3561}.sf-d .chips{display:flex;flex-wrap:wrap;gap:6px;padding:9px 13px}.sf-d .chips a{display:inline-block;padding:4px 10px;border:1px solid #d6deeb;border-radius:999px;font-size:12.5px;font-weight:700;color:#1b3561;background:#f4f7fb}";
     document.head.appendChild(s);
   }
   function attach(id, opt) {
