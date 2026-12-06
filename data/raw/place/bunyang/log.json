@@ -1,6 +1,6 @@
 {
- "run": "2026-12-06T07:25:40+09:00",
- "finished": "2026-12-06T07:58:03+09:00",
+ "run": "2026-12-07T07:27:15+09:00",
+ "finished": "2026-12-07T08:04:58+09:00",
  "days": 400,
  "files": {
   "ch_apt": 412,
@@ -22,20 +22,20 @@
   "ch_opt_mdl": 904,
   "ch_opt_cmpet": 898,
   "lh_list": 3401,
-  "lh_dtl": 6932,
-  "lh_spl": 3935
+  "lh_dtl": 6918,
+  "lh_spl": 3932
  },
  "calls": {
   "ApplyhomeInfoDetailSvc": 13,
   "ApplyhomeInfoCmpetRtSvc": 25,
   "lhLeaseNoticeInfo1": 8,
-  "lhLeaseNoticeDtlInfo1": 1734,
-  "lhLeaseNoticeSplInfo1": 651
+  "lhLeaseNoticeDtlInfo1": 1721,
+  "lhLeaseNoticeSplInfo1": 650
  },
  "detail": {
   "ch": {
    "getAPTLttotPblancDetail": {
-    "since": "2025-11-01",
+    "since": "2025-11-02",
     "rows": 412,
     "match": 412,
     "total": 2971,
@@ -78,7 +78,7 @@
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancDetail": {
-    "since": "2025-11-01",
+    "since": "2025-11-02",
     "rows": 120,
     "match": 120,
     "total": 640,
@@ -103,7 +103,7 @@
     "single_calls": 0
    },
    "getRemndrLttotPblancDetail": {
-    "since": "2025-11-01",
+    "since": "2025-11-02",
     "rows": 433,
     "match": 433,
     "total": 1776,
@@ -137,7 +137,7 @@
     "single_calls": 0
    },
    "getPblPvtRentLttotPblancDetail": {
-    "since": "20251101",
+    "since": "20251102",
     "rows": 59,
     "match": 59,
     "total": 195,
@@ -162,7 +162,7 @@
     "single_calls": 0
    },
    "getOPTLttotPblancDetail": {
-    "since": "20251101",
+    "since": "20251102",
     "rows": 301,
     "match": 301,
     "total": 719,
@@ -233,10 +233,10 @@
      ]
     ]
    },
-   "candidates": 1734,
-   "live": 651,
-   "dtl_rows": 6932,
-   "spl_rows": 3935,
+   "candidates": 1721,
+   "live": 650,
+   "dtl_rows": 6918,
+   "spl_rows": 3932,
    "errors": [],
    "n_err": 0
   }
