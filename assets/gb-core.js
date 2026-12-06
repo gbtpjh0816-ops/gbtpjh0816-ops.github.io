@@ -56,6 +56,15 @@
     }
   }
 
+  /* ── 공공 API 프록시(workers/api-proxy.js) 토글 ──
+   * <meta name="gb-api-proxy" content="https://…workers.dev"> 가 있으면 GB.apiUrl 이 프록시 주소를, 없으면 directUrl(지금 방식)을 돌려준다.
+   * 이 사이트의 통계는 서버 쪽 자동 갱신(GitHub Actions)이 미리 받아 두므로, 브라우저가 인증키로 기관 API 를 직접 부르는 곳은 없다. */
+  GB.apiProxy = (function () { try { var m = doc && doc.querySelector('meta[name="gb-api-proxy"]'); var v = m ? String(m.getAttribute("content") || "").trim() : ""; return /^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(v) ? v.replace(/\/$/, "") : ""; } catch (e) { return ""; } })();
+  GB.apiUrl = function (service, pathAndQuery, directUrl) {
+    if (GB.apiProxy && /^(ecos|kosis|datagokr|dart)$/.test(service)) return GB.apiProxy + "/" + service + "/" + String(pathAndQuery || "").replace(/^\/+/, "");
+    return directUrl || null;
+  };
+
   /* ── 날짜 ── */
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   GB.stamp = function (d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); };
