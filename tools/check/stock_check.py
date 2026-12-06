@@ -53,7 +53,19 @@ for yd in sorted((M / "hist").iterdir()):
                 if v is not None:
                     d[t] = v
 A = json.loads((M / "adj.json").read_text(encoding="utf-8")) if (M / "adj.json").exists() else {"e": {}}
-EV = {c: sorted((x[0], float(x[1])) for x in v) for c, v in A.get("e", {}).items()}
+def _tick(p):  # 한국거래소 호가 단위(2023년 개편)
+    for lim, t in ((2000, 1), (5000, 5), (20000, 10), (50000, 50), (200000, 100), (500000, 500)):
+        if p < lim:
+            return t
+    return 1000
+
+
+# 기준가가 전 거래일 종가와 호가 한 단위 넘게 다를 때만 실제 조정(그 이하는 공표 값 반올림 차이)
+EV = {}
+for c, v in A.get("e", {}).items():
+    ev = sorted((x[0], float(x[1])) for x in v if len(x) < 4 or abs(x[3] - x[2]) > _tick(x[2]))
+    if ev:
+        EV[c] = ev
 
 
 def adjusted(c):

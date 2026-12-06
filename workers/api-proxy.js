@@ -12,6 +12,7 @@
 const ALLOWED_ORIGINS = [
   /^https:\/\/gbstatistics\.kr$/,
   /^https:\/\/www\.gbstatistics\.kr$/,
+  /^https:\/\/gbstatistics\.pages\.dev$/,          // Cloudflare Pages 미러
   /^http:\/\/localhost:(5173|3000|8765)$/,
   /^http:\/\/127\.0\.0\.1:\d{2,5}$/,
 ];

@@ -638,7 +638,7 @@ def run_site(qs, fn, batch=150):
     res = []
     with sync_playwright() as p:
         br = p.chromium.launch()
-        ctx = br.new_context(service_workers="block")
+        ctx = br.new_context(service_workers="block", bypass_csp=True)  # 시험 도구의 대기 함수(문자열 실행)가 화면 보안 정책에 막히지 않게
         ctx.route("**/*goatcounter*", lambda r: r.abort())
         pg = ctx.new_page()
         pg.goto(BASE + "?combo=1#home", wait_until="load")

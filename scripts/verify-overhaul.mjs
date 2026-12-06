@@ -118,6 +118,12 @@ if (STAGE >= 9) {
   has("package-lock.json") ? ok("package-lock.json") : bad("package-lock.json 없음(npm ci 불가)");
 }
 
+// 10) 최종 보고서(TASK-10)
+if (STAGE >= 10) {
+  if (!has("OVERHAUL_REPORT.md")) bad("OVERHAUL_REPORT.md 없음");
+  else { const r = read("OVERHAUL_REPORT.md"); ["## 1. Before vs After", "## 2. TASK-00 ~ TASK-10", "## 3. 보안·공급망", "## 4. 해시 라우팅", "## 5. Cloudflare Workers", "## 6. 관리자 콘솔"].forEach((k) => r.includes(k) ? ok("보고서 " + k.slice(3, 12)) : bad("보고서 절 없음: " + k)); }
+}
+
 console.log(`검증 단계 ${STAGE}: 통과 ${oks.length} · 실패 ${errs.length}`);
 errs.forEach((e) => console.log("  ✗ " + e));
 if (process.argv.includes("-v")) oks.forEach((e) => console.log("  ✓ " + e));
