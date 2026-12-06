@@ -43,6 +43,10 @@ jobs:
         run: |
           python3 -u scripts/fetch_world_kis.py "${{ inputs.mode || 'daily' }}" | tee /tmp/kis.log
           echo "left=$(grep -o 'WORLD_LEFT=[0-9]*' /tmp/kis.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - name: 관리자 화면용 요약
+        if: ${{ (inputs.mode || 'daily') != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_admin_summaries.py
       - name: 관리자 금고 잠그기
         if: ${{ (inputs.mode || 'daily') != 'probe' }}
         env:

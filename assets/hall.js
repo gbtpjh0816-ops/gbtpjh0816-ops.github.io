@@ -5,7 +5,7 @@
     ["tech", "기술적 분석", "tech-analysis.html"], ["value", "재무·가치 분석", "value-analysis.html"], ["theory", "투자 이론·대가", "theory.html"]];
   function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   /* 관리자 전용 화면(한국거래소 시세 사용: 공공누리 제4유형·제3자 재배포 금지) — 로그인해야 보이고, 메뉴에도 로그인했을 때만 나온다 */
-  var ADMIN = { home: 1, market: 1, rank: 1, map: 1, hqmap: 1, flow: 1, compare: 1, stock: 1, diag: 1, tech: 1, value: 1 };
+  var ADMIN = { home: 1, market: 1, rank: 1, map: 1, hqmap: 1, facmap: 1, flow: 1, compare: 1, stock: 1, diag: 1, tech: 1, value: 1, theory: 1 }; // 상장기업 분석 특별관 전체가 관리자 전용
   var UNLOCKED = !!(window.GB && GB.vault && GB.vault.unlocked());
   if (ADMIN[page] && window.GB && GB.adminGate) GB.adminGate();
   var nav = items.filter(function (it) { return UNLOCKED || !ADMIN[it[0]]; }).map(function (it) {

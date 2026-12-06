@@ -44,6 +44,26 @@
 .tile .tc{font-size:12px;color:#5d6778;margin-top:6px;line-height:1.5;min-height:36px}
 .tile .tl{display:inline-block;margin-top:6px;font-size:12px;color:#1b3561;font-weight:700;text-decoration:none}
 .tile .tl:hover{text-decoration:underline}
+.tile{display:flex;flex-direction:column;justify-content:flex-start}
+.tile .tl{margin-top:auto;padding-top:6px}
+.tgb i,.tgb i b{font-style:normal}
+.tile .tq{font-size:14px;font-weight:800;color:#102347;line-height:1.35}
+.tile .tn{font-size:11.5px;margin-top:2px}
+.tile .tp{font-size:12.5px;color:#3b4557;margin-top:8px;line-height:1.55}
+.tg{margin:10px 0 2px}
+.tgb{position:relative;height:10px;border-radius:5px}
+.tgb i{position:absolute;top:-5px;width:3px;height:20px;margin-left:-1.5px;background:#102347;border-radius:2px}
+.tgb i b{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:800;color:#102347;white-space:nowrap;background:#fff;padding:0 3px}
+.tg{padding-top:16px}
+.tgl{display:flex;justify-content:space-between;font-size:10.5px;color:#5d6778;margin-top:4px}
+.tch{display:flex;flex-direction:column;gap:4px;margin:10px 0 2px}
+.tch span{font-size:12.5px;font-weight:700;padding:4px 8px;border-radius:6px;background:#eceef1;color:#2b3445}
+.tch span i{font-style:normal;font-weight:normal;color:#5d6778;margin-right:6px}
+.tch span.c1{background:#fbe3e1;color:#a8261f}.tch span.c-1{background:#e1eaf8;color:#1a4e9e}
+.bsum{font-size:14px;margin:0 0 12px;padding:10px 12px;background:#f4f6f9;border-left:4px solid #102347;line-height:1.6}
+.bsum .up{color:#c0281f;font-weight:700}.bsum .dn{color:#1a56b0;font-weight:700}
+.guide{font-size:13px;margin:0 0 12px}.guide summary{cursor:pointer;font-weight:700;color:#102347}
+.guide ol{margin:8px 0 0 18px;padding:0;line-height:1.7}
 .legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5d6778;margin-top:8px}.legend2 b{display:inline-block;width:14px;height:6px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .scrub{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
 .scrub input{flex:1;accent-color:#102347;height:28px}
@@ -67,6 +87,22 @@ svg{width:100%;height:auto;display:block}
 .dbox ul{margin:0;padding-left:18px}
 .dbox.key{background:linear-gradient(180deg,#f3f6fb,#fff);border-color:#b9c7de}
 .dbox .more{font-size:13px;font-weight:700;color:#1b3561}
+.dbox .ezq{background:#fff;border:1px dashed #b9c7de;border-radius:8px;padding:8px 10px;font-weight:600;color:#102347}
+.dbox .ezq b,.terms>b,.d5x b:first-child{display:block;font-size:11.5px;color:#5d6778;font-weight:700;margin-bottom:2px}
+.terms{margin-top:10px;padding-top:8px;border-top:1px dashed #d5dbe5}
+.terms p{font-size:12.5px!important;line-height:1.6!important;margin:3px 0!important;color:#3b4557!important}
+.terms p i{font-style:normal;font-weight:700;color:#102347;margin-right:6px}
+.hz{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+.hz button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid #c5cdd9;border-radius:16px;background:#fff;color:#273247;cursor:pointer}
+.hz button.on{background:#102347;border-color:#102347;color:#fff;font-weight:700}
+.d5x{font-size:13.5px;line-height:1.7;background:#f4f6f9;border-radius:8px;padding:8px 12px;margin:0 0 8px}
+.d5x b.up{color:#c0281f}.d5x b.dn{color:#1a56b0}
+table.st small.sd{color:#5d6778;font-weight:normal;font-size:12px}
+table.st small.few{color:#a85a00;font-size:11.5px}
+.upb{position:relative;height:16px;background:#e9ecf1;border-radius:3px;min-width:110px}
+.upb i{position:absolute;left:0;top:0;bottom:0;background:#8d96a3;border-radius:3px}
+.upb b{position:absolute;left:6px;top:0;font-size:11.5px;line-height:16px;color:#102347}
+.upb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px dashed #102347}
 table.st{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
 #d5{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:640px){table.st{font-size:12.5px}table.st th,table.st td{padding:6px 5px}}
@@ -79,11 +115,11 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 .foot{font-size:12px;color:#4b5563;line-height:1.75}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261206a6">
+<link rel="stylesheet" href="assets/hall.css?v=20261206a7">
 </head>
 <body>
-<script src="assets/gb-core.js?v=20261206a6"></script>
-<script src="assets/hall.js?v=20261206a6" data-page="tech" data-title="기술적 분석" data-desc="이론별 현황판으로 지금 상태를 한눈에 보고, 칸을 누르면 그 이론의 원리와 이 시점 그래프의 뜻, 같은 날 시장과의 비교, 과거 같은 신호 이후의 흐름을 펼쳐 봅니다. 그래프에서 시점을 옮기면 모든 판독이 그날 기준으로 함께 바뀝니다."></script>
+<script src="assets/gb-core.js?v=20261206a7"></script>
+<script src="assets/hall.js?v=20261206a7" data-page="tech" data-title="기술적 분석" data-desc="이론별 현황판으로 지금 상태를 한눈에 보고, 칸을 누르면 그 이론의 원리와 이 시점 그래프의 뜻, 같은 날 시장과의 비교, 과거 같은 신호 이후의 흐름을 펼쳐 봅니다. 그래프에서 시점을 옮기면 모든 판독이 그날 기준으로 함께 바뀝니다."></script>
 <div class="hall-wrap">
 
 <div class="panel">
@@ -102,7 +138,14 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 </div>
 
 <div class="panel">
-<h2>이론별 현황판<small>칸을 누르면 아래 상세 해석과 그래프 표시가 바뀝니다 · ‘원리’를 누르면 이론 설명으로 갑니다</small></h2>
+<h2>이론별 현황판<small>여섯 가지 관점으로 지금 상태를 쉬운 말로 풀었습니다 · 칸을 누르면 아래에 자세한 해석과 그래프가 나옵니다</small></h2>
+<details class="guide"><summary>처음 보시는 분께 — 이 판을 읽는 법</summary><ol>
+<li><b>칸 맨 위 굵은 글씨</b>는 그 칸이 답하는 질문입니다(예: 큰 흐름, 1년 가격대 안의 위치).</li>
+<li><b>가운데 큰 글씨</b>가 지금 상태를 한마디로 말한 것이고, 그 아래 <b>막대</b>는 왼쪽일수록 내림·낮음, 오른쪽일수록 오름·높음입니다. 남색 바늘이 지금 위치입니다.</li>
+<li><b>색</b>: 빨강 띠는 오름·강한 쪽, 파랑 띠는 내림·약한 쪽, 회색은 중간입니다. 색은 상태의 방향일 뿐 좋고 나쁨이나 사고팔 때를 뜻하지 않습니다.</li>
+<li><b>작은 회색 글씨</b>(다우 이론, RSI 등)는 전문가들이 쓰는 원래 이름입니다. ‘원리 →’를 누르면 그 이론을 처음부터 설명합니다.</li>
+<li>아래 그래프의 막대를 옮기면 그날 기준으로 여섯 칸이 모두 다시 계산됩니다.</li></ol></details>
+<div class="bsum" id="boardSum"></div>
 <div class="board" id="board"></div>
 <div class="legend2"><span><b style="background:#d0312d"></b>오름·강세 쪽 상태</span><span><b style="background:#1f5fbf"></b>내림·약세 쪽 상태</span><span><b style="background:#9aa3b2"></b>중립·판단 보류</span><span>색은 상태의 방향일 뿐 매수·매도 판단이 아닙니다.</span></div>
 </div>
@@ -126,13 +169,15 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 <div class="panel">
 <h2 id="dTitle">상세 해석</h2>
 <div class="detail">
-<div class="dbox"><h3><span>1</span>이 이론은</h3><p id="d1"></p><a class="more" id="d1a" href="theory.html">원리 자세히 보기 →</a></div>
-<div class="dbox"><h3><span>2</span>이 시점 그래프가 뜻하는 것</h3><ul id="d2"></ul></div>
-<div class="dbox"><h3><span>3</span>같은 날 시장</h3><ul id="d3"></ul></div>
-<div class="dbox key"><h3><span>4</span>종합</h3><ul id="d4"></ul></div>
+<div class="dbox"><h3><span>1</span>이 이론은 무엇을 보나</h3><p class="ezq" id="d1q"></p><p id="d1"></p><a class="more" id="d1a" href="theory.html">원리 자세히 보기 →</a></div>
+<div class="dbox"><h3><span>2</span>지금 이 종목은</h3><ul id="d2"></ul><div class="terms" id="d2t"></div></div>
+<div class="dbox"><h3><span>3</span>같은 날 시장 전체는</h3><ul id="d3"></ul></div>
+<div class="dbox key"><h3><span>4</span>종목과 시장을 함께 보면</h3><ul id="d4"></ul></div>
 </div>
-<div class="dbox" style="margin-top:12px"><h3><span>5</span>과거 같은 신호 이후 20거래일</h3><div id="d5"></div>
-<p class="note">고른 시점 이전에 나온 신호 가운데 20거래일 뒤 결과가 확정된 것만 셉니다. 과거 통계이며 앞으로의 움직임을 보장하지 않습니다.</p></div>
+<div class="dbox" style="margin-top:12px"><h3><span>5</span><em id="d5h" style="font-style:normal">과거에 같은 신호가 나온 뒤</em></h3>
+<div class="hz" id="hz" role="group" aria-label="볼 기간"></div>
+<p class="d5x" id="d5x"></p><div id="d5"></div>
+<p class="note">· <b>평균 변화</b>: 신호가 나온 날 종가 대비 정해진 거래일 뒤 종가의 변화율을 모두 더해 횟수로 나눈 값입니다. 한두 번의 큰 움직임에 끌려갈 수 있어 <b>중앙값</b>(작은 값부터 줄 세웠을 때 한가운데 값)을 함께 봅니다.<br>· <b>오른 경우의 비율</b>: 정해진 기간 뒤 신호가 나온 날보다 값이 높았던 경우의 비율(50%면 반반)입니다.<br>· 고른 시점 이전에 나왔고 기간이 다 지나 결과가 확정된 신호만 셉니다. 과거 통계일 뿐 앞으로의 움직임을 보장하지 않습니다.</p></div>
 <details class="all"><summary>이 시점의 모든 지표 값</summary><div class="grid" id="tbl"></div></details>
 </div>
 </div>
@@ -149,12 +194,12 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 </div>
 </div>
 <script src="assets/ta-core.js?v=20261205s5"></script>
-<script src="assets/ta-lens.js?v=20261205s5"></script>
+<script src="assets/ta-lens.js?v=20261206a7"></script>
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/stock-picker.js?v=20261205p2"></script>
-<script src="assets/adj.js?v=20261206a6"></script>
-<script src="assets/ta-page.js?v=20261206a6"></script>
+<script src="assets/adj.js?v=20261206a7"></script>
+<script src="assets/ta-page.js?v=20261206a7"></script>
 <script src="assets/smart-find.js?v=20261206q1"></script>
-<script src="assets/picker-init.js?v=20261206a6"></script>
+<script src="assets/picker-init.js?v=20261206a7"></script>
 </body>
 </html>

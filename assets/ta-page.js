@@ -63,9 +63,22 @@
     R.tone = r20.d > 0 && (!r60 || r60.d > 0) ? 1 : r20.d < 0 && (!r60 || r60.d < 0) ? -1 : 0;
     R.state = R.tone > 0 ? "시장보다 강함" : R.tone < 0 ? "시장보다 약함" : "강약 엇갈림";
     R.val = "20일 차이 " + T.sfmt(r20.d, 1) + "%p";
+    R.easy = R.tone > 0 ? "시장보다 더 오름" : R.tone < 0 ? "시장보다 덜 오름" : "시장과 비슷하거나 엇갈림";
+    R.plain = "최근 20거래일 이 " + (cur.isIndex ? "지수" : "종목") + "은 " + T.sfmt(r20.s, 1) + "%, 시장(" + MK.name + ")은 " + T.sfmt(r20.m, 1) + "%로 차이는 " + T.sfmt(r20.d, 1) + "%p입니다" + (r60 ? "(60거래일 차이 " + T.sfmt(r60.d, 1) + "%p)." : ".");
+    R.gauge = { min: -20, max: 20, v: r20.d, txt: T.sfmt(r20.d, 1) + "%p", zones: [[-20, 0, -1], [0, 20, 1]], lab: ["덜 오름", "같음", "더 오름"] };
     return R;
   }
 
+  /* 칸 안 눈금 막대: 왼쪽(내림·낮음)~오른쪽(오름·높음), 바늘이 지금 위치 */
+  function gauge(R) {
+    if (R.chips) return '<div class="tch">' + R.chips.map(function (c) { return '<span class="c' + c[2] + '"><i>' + c[0] + "</i>" + c[1] + "</span>"; }).join("") + "</div>";
+    var G = R.gauge; if (!G || G.v === null || G.v === undefined || !isFinite(G.v)) return "";
+    var W = G.max - G.min, at = function (v) { return Math.max(0, Math.min(100, (v - G.min) / W * 100)); };
+    var bg = G.zones.map(function (z) { var col = z[2] > 0 ? "#f3c9c6" : z[2] < 0 ? "#c9d8f1" : "#e3e6eb"; return col + " " + at(z[0]).toFixed(1) + "% " + at(z[1]).toFixed(1) + "%"; }).join(",");
+    return '<div class="tg"><div class="tgb" style="background:linear-gradient(90deg,' + bg + ')"><i style="left:' + at(G.v).toFixed(1) + '%"><b>' + G.txt + '</b></i></div><div class="tgl"><span>' + G.lab[0] + "</span><span>" + G.lab[1] + "</span><span>" + G.lab[2] + "</span></div></div>";
+  }
+
+  var HZ = 20; // 과거 신호 이후 볼 기간(거래일)
   function update() {
     var B = upto(pos), M = mkAt(pos), dec = cur.dec, L = B.L, mkNm = MK.name;
     var r20 = LZ.rel(B, M, 20), r60 = LZ.rel(B, M, 60);
@@ -80,28 +93,43 @@
     /* 현황판 */
     $("board").innerHTML = LENSES.map(function (l) {
       var I = LZ.INFO[l], R = reads[l];
-      return '<button class="tile t' + (R.tone || 0) + (l === lens ? " on" : "") + '" data-l="' + l + '"><div class="tn">' + I.name + " <i>· " + I.sub + '</i></div><div class="ts">' + R.state + '</div><div class="tv">' + (R.val || "") + '</div><div class="tc">' + I.core + '</div><a class="tl" href="' + I.anchor + '">원리 →</a></button>';
+      return '<button class="tile t' + (R.tone || 0) + (l === lens ? " on" : "") + '" data-l="' + l + '"><div class="tq">' + I.ez + '</div><div class="tn">' + I.name + " <i>· " + R.state + '</i></div><div class="ts">' + (R.easy || R.state) + "</div>" + gauge(R) + '<div class="tp">' + (R.plain || "") + '</div><a class="tl" href="' + I.anchor + '">원리 →</a></button>'; // verify-xss: 확인(코드 안 상수·숫자로 만든 문장)
     }).join("");
+    var cnt = [0, 0, 0]; LENSES.forEach(function (l) { cnt[(reads[l].tone || 0) + 1]++; });
+    $("boardSum").innerHTML = '<b>한 줄 요약</b> 여섯 관점 중 <span class="up">오름 쪽 ' + cnt[2] + '개</span> · <span class="dn">내림 쪽 ' + cnt[0] + "개</span> · 중간 " + cnt[1] + "개 → " + (cnt[2] >= 4 ? "전반적으로 오름 쪽 흐름" : cnt[0] >= 4 ? "전반적으로 내림 쪽 흐름" : "관점마다 엇갈리는 흐름") + '입니다. <span class="note">(지금 상태를 설명할 뿐, 사거나 팔라는 뜻이 아닙니다)</span>';
     Array.prototype.forEach.call($("board").children, function (b) { b.onclick = function (e) { if (e.target.tagName === "A") return; lens = b.getAttribute("data-l"); update(); }; });
     /* 상세 */
     var I = LZ.INFO[lens], R = reads[lens];
     $("dTitle").innerHTML = "상세 해석 · " + I.name + " <small>" + T.dfmt(B.dates[L]) + " 기준</small>"; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     $("d1").textContent = I.what; $("d1a").href = I.anchor;
+    $("d1q").innerHTML = "<b>이 칸이 답하는 질문</b>" + I.q;
+    $("d2t").innerHTML = "<b>용어 풀이</b>" + (LZ.TERMS[lens] || []).map(function (t) { return "<p><i>" + t[0] + "</i>" + t[1] + "</p>"; }).join(""); // verify-xss: 확인(코드 안 상수)
     var meLines, baseLens = lens === "rel" ? "dow" : lens;
     if (lens === "rel") meLines = r20 ? [cur.name + "의 최근 20거래일 수익률 " + T.sfmt(r20.s, 1) + "%, 60거래일 " + (r60 ? T.sfmt(r60.s, 1) + "%" : "-") + "."].concat(LZ.read(B, "dow", dec).lines.slice(0, 1)) : ["비교할 시장 자료가 없음."];
     else meLines = R.lines;
+    if (R.plain) meLines = ["쉽게 말하면: " + R.plain].concat(meLines);
     $("d2").innerHTML = li(meLines);
     var d3 = [], MR = null;
     if (M) {
       MR = LZ.read(M, baseLens, 2);
+      if (MR.easy) d3.push("쉽게 말하면: 같은 날 시장 전체(" + mkNm + ")는 ‘" + MR.easy + "’ 상태였습니다.");
       d3.push(mkNm + " " + T.fmt(M.last, 2) + " (" + T.dfmt(M.dates[M.L]) + ", 전일 대비 " + T.sfmt(M.chgPct, 2) + "%)");
       MR.lines.forEach(function (t) { d3.push(t); });
     } else d3.push("같은 날짜의 " + mkNm + " 자료가 없음.");
     $("d3").innerHTML = li(d3);
     var syn = M ? LZ.synth(baseLens, lens === "rel" ? LZ.read(B, "dow", dec) : R, MR, mkNm, cur.isIndex, r20, r60) : [];
     $("d4").innerHTML = li(syn.length ? syn : ["시장 자료가 없어 종합하지 않음."]);
-    var st = LZ.fwdStats(A, events(lens), 20, pos);
-    $("d5").innerHTML = st.length ? '<table class="st"><tr><th class="l">신호</th><th>횟수</th><th>평균</th><th>중앙값</th><th>오른 비율</th></tr>' + st.map(function (s) { return '<tr><td class="l">' + s.lab + "</td><td>" + s.n + '</td><td class="' + cls(s.mean) + '">' + T.sfmt(s.mean, 2) + '%</td><td class="' + cls(s.med) + '">' + T.sfmt(s.med, 2) + "%</td><td>" + T.fmt(s.up, 0) + "%</td></tr>"; }).join("") + "</table>" : '<p class="note">고른 시점 이전에 결과가 확정된 신호가 없습니다.</p>'; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
+    var st = LZ.fwdStats(A, events(lens), HZ, pos), hzNm = HZ + "거래일(" + { 5: "약 1주", 20: "약 1개월", 60: "약 3개월", 120: "약 6개월" }[HZ] + ")";
+    $("d5h").textContent = "과거에 같은 신호가 나온 뒤 " + hzNm + " 동안 어떻게 됐나";
+    $("hz").innerHTML = [5, 20, 60, 120].map(function (h) { return '<button data-h="' + h + '"' + (h === HZ ? ' class="on"' : "") + ">" + h + "거래일 뒤</button>"; }).join("");
+    Array.prototype.forEach.call($("hz").children, function (b) { b.onclick = function () { HZ = +b.getAttribute("data-h"); update(); }; });
+    if (st.length) {
+      var ex = st.slice().sort(function (a, b) { return b.n - a.n; })[0];
+      $("d5x").innerHTML = "<b>읽는 법</b> 예를 들어 ‘" + ex.lab + "’ 신호는 이 " + (cur.isIndex ? "지수" : "종목") + "에서 지금까지 <b>" + ex.n + "번</b> 나왔습니다. 그날로부터 " + hzNm + " 뒤 값을 보면 평균 <b class=\"" + cls(ex.mean) + "\">" + T.sfmt(ex.mean, 2) + "%</b> 변했고, " + ex.n + "번 중 <b>" + T.fmt(ex.up, 0) + "%</b>가 올라 있었습니다.";
+      $("d5").innerHTML = '<table class="st"><tr><th class="l">신호(그날 무슨 일이 있었나)</th><th>나온 횟수</th><th>' + HZ + '거래일 뒤<br>평균 변화</th><th>중앙값<br><small>(한가운데 값)</small></th><th class="l">오른 경우의 비율</th></tr>' + st.map(function (s) {
+        return '<tr><td class="l"><b>' + s.lab + '</b><br><small class="sd">' + (LZ.SIGDESC[s.t] || "") + "</small></td><td>" + s.n + "번" + (s.n < 5 ? '<br><small class="few">횟수가 적어 참고만</small>' : "") + '</td><td class="' + cls(s.mean) + '">' + T.sfmt(s.mean, 2) + '%</td><td class="' + cls(s.med) + '">' + T.sfmt(s.med, 2) + '%</td><td class="l"><div class="upb"><i style="width:' + T.fmt(s.up, 0) + '%"></i><b>' + T.fmt(s.up, 0) + "%</b></div></td></tr>";
+      }).join("") + "</table>";
+    } else { $("d5x").innerHTML = ""; $("d5").innerHTML = '<p class="note">고른 시점 이전에 ' + hzNm + ' 뒤 결과까지 확인된 신호가 없습니다.</p>'; } // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var F = function (v) { return T.fmt(v, dec); }, rows = [["종가", F(B.last)], ["20일 이동평균", F(B.ma20[L])], ["60일 이동평균", F(B.ma60[L])], ["120일 이동평균", F(B.ma120[L])], ["200일 이동평균", F(B.ma200[L])], ["RSI(14)", T.fmt(B.rsi[L], 1)], ["MACD", T.fmt(B.macd[L], dec ? 2 : 1)], ["시그널", T.fmt(B.sig[L], dec ? 2 : 1)], ["볼린저 상단", F(B.bbU[L])], ["볼린저 하단", F(B.bbL[L])], ["%b", T.fmt(B.pctB, 2)], ["밴드폭(%)", T.fmt(B.bw, 1)], ["변동성 20일(연환산, %)", T.fmt(B.vol20, 1)], ["52주 최고", F(B.wk.hi)], ["52주 최저", F(B.wk.lo)], ["고점 대비(%)", T.sfmt(B.wk.dd, 2)]];
     ["1주", "1개월", "3개월", "6개월", "1년", "올해"].forEach(function (k) { rows.push([k + " 수익률", B.ret[k] === null ? "-" : T.sfmt(B.ret[k], 2) + "%"]); });
     $("tbl").innerHTML = rows.map(function (r) { return '<div class="kv"><b>' + r[0] + "</b>" + r[1] + "</div>"; }).join("");
