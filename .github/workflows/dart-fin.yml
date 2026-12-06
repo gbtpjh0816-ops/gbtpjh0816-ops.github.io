@@ -1,0 +1,68 @@
+name: 상장기업 상세 재무제표 받기(관리자 심층 재무)
+
+# 금융감독원 Open DART 「단일회사 전체 재무제표」로 사업보고서 재무상태표·손익계산서·현금흐름표 계정을 받는다(scripts/fetch_dart_fin.py).
+# 회사 하나씩 차례로 부르고(동시 호출 없음), 하루 호출 상한을 넘기지 않는다. 시간이 다 되면 이어 돌고, 하루 상한에 닿으면 다음 날 새벽 예약 실행이 잇는다.
+# 받은 자료는 관리자 금고 암호문으로만 올리고, 심층 재무 지표(scripts/build_deepfin.py)를 다시 계산한다.
+on:
+  schedule:
+    - cron: "23 18 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "backfill(이어 받기) · probe(계정 확인)"
+        required: false
+        default: "backfill"
+      codes:
+        description: "probe 때 종목코드(띄어 적기)"
+        required: false
+        default: "005930 013310"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dart-fin
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
+      - name: 받기
+        id: get
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DARTFIN_MINUTES: "85"
+        run: |
+          python3 -u scripts/fetch_dart_fin.py ${{ inputs.mode || 'backfill' }} ${{ inputs.codes }} | tee /tmp/d.log
+          echo "left=$(grep -o 'DARTFIN_LEFT=[0-9]*' /tmp/d.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          echo "stop=$(grep -o 'DARTFIN_STOP=[a-z]*' /tmp/d.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - name: 심층 재무 지표 계산
+        if: ${{ (inputs.mode || 'backfill') != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_deepfin.py
+      - name: 관리자 금고 잠그기
+        if: ${{ (inputs.mode || 'backfill') != 'probe' }}
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python3 scripts/vault.py lock
+      - name: 올리기
+        if: ${{ (inputs.mode || 'backfill') != 'probe' }}
+        run: bash scripts/push_data.sh "상장기업 상세 재무(관리자 전용) $(date -u +%Y-%m-%d)" data/mv .gitignore data/market
+      - name: 시간이 다 돼 멈췄으면 이어서
+        if: ${{ steps.get.outputs.stop == 'time' && steps.get.outputs.left != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run dart-fin.yml -f mode=backfill

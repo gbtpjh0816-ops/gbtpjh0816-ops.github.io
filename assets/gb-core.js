@@ -160,7 +160,7 @@
   }
   /* ══ 관리자 금고: 주식시세로 만든 파일(data/market/stocks.json·groups.json·adj.json·grp/·hist/·day/)은 공개 저장소에 암호문(data/mv/…enc)만 있다.
    * 로그인 때 "아이디\n비밀번호"로 PBKDF2-SHA256(600,000회) 열쇠를 만들어 keyring.json 확인값을 풀어 보고, 맞으면 이 기기에 열쇠를 둔다(scripts/vault.py 와 같은 규칙). ══ */
-  var VK = "gb.vk", VPRIV = /(?:^|\/)data\/market\/((?:stocks\.json|groups\.json|adj\.json|diag\.json)|(?:grp|hist|day|kis|ohlcv|krx|world)\/[^?#]+)/;
+  var VK = "gb.vk", VPRIV = /(?:^|\/)data\/market\/((?:stocks\.json|groups\.json|adj\.json|diag\.json|deepfin\.json)|(?:grp|hist|day|kis|ohlcv|krx|world|dartfin)\/[^?#]+)/;
   var vkey = null;
   function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64e(u) { var s = ""; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
