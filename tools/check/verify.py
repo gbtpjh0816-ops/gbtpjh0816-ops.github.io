@@ -449,8 +449,19 @@ def check(run):
             sub = [x for x in texts(run, 'ss') if '지역할당효과가' in x]
             if sub:
                 t = sub[0]
-                if (c_ > 0 and '양(+)' not in t) or (c_ < 0 and '음(−)' not in t) or (c_ == 0 and '0으로' not in t):
+                if (c_ > 0 and '양(+)' not in t) or (c_ < 0 and '음(−)' not in t) or (c_ == 0 and '0인 것은' not in t and '0이라는 것은' not in t):
                     flag('판단 불일치: 지역할당효과 부호 설명', run, t[:80])
+                # 증감률 대소 표현: 지역(앞)·기준(뒤) 표시값으로 높았·낮았·같았 판단, 0명인데 값이 다르면 '1명에 못 미치' 설명이 있어야 함
+                mc = re.search(r'증감률\(.+? ([+−]?[\d.,]+)%\)이 .+?\(([+−]?[\d.,]+)%\)(보다 높았|보다 낮았|[과와] 같았)', t)
+                if mc:
+                    ra, rb, w = num(mc.group(1)), num(mc.group(2)), mc.group(3)
+                    exp = '보다 높았' if ra > rb else '보다 낮았' if ra < rb else '같았'
+                    if not w.endswith(exp):
+                        flag('판단 불일치: 지역할당 증감률 대소', run, mc.group(0))
+                    if c_ > 0 and ra <= rb or c_ < 0 and ra >= rb:
+                        flag('판단 불일치: 지역할당 부호와 증감률 대소', run, mc.group(0))
+                    if c_ == 0 and ra != rb and '1명에 못 미치' not in t:
+                        flag('판단 불일치: 0명인데 증감률 다름(설명 없음)', run, t[:80])
                 mg = re.search(r'에서 ([+−]?[\d.,]+)% 변할 때 .+? ([+−]?[\d.,]+)% 변해 (더 빠르게 늘었고|.+? 달리 늘었고|덜 줄었고|더 많이 줄었고|덜 늘었고|.+? 달리 줄었고|같은 비율로)', t)
                 if mg:
                     gg, rr = num(mg.group(1)), num(mg.group(2)); w = mg.group(3)

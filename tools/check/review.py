@@ -44,8 +44,10 @@ stat['runs'] = len(runs); stat['with_report'] = len(ok_runs)
 for r in runs:
     if r.get('err'):
         add('E0 계산 오류', r, r['err'][:160])
+    elif not r.get('secs') and not (r.get('o') or {}).get('fail'):
+        add('E1 보고서 없음(실패)', r, '결과 없음(화면은 「상위 업종 통계가 공표되지 않아 보고서를 만들 수 없습니다」 안내)')
     elif not r.get('secs'):
-        add('E1 보고서 없음(실패)', r, (r.get('o') or {}).get('fail') if r.get('o') else '결과 없음')
+        add('E2 공표값 없음 안내(정상)', r, r['o']['fail'])
 for r in ok_runs:
     o = r['o'] or {}
     paras = [it for s in r['secs'] for it in s['list']]
@@ -98,7 +100,7 @@ for r in ok_runs:
     # 8) 기간을 바꿨는데 설명이 없는 경우
     yq = r.get('yq') or {}
     if (yq.get('y0') and o.get('Y0') and yq['y0'] != o['Y0']) or (yq.get('y1') and o.get('Y1') and yq['y1'] != o['Y1']):
-        if not any('년' in w and ('바꿨' in w or '없어' in w or '대신' in w or '공표' in w) for w in (r.get('warn') or [])):
+        if not any('년' in w and ('바꿨' in w or '없어' in w or '대신' in w or '공표' in w or '부터라' in w or '까지라' in w) for w in (r.get('warn') or [])):
             add('T 요청 기간 변경 설명 없음', r, f"요청 {yq} → {o.get('Y0')}~{o.get('Y1')}, warn={r.get('warn')}")
     # 9) 옛 기관명
     if re.search(r'(?<!옛 )통계청', allt):
