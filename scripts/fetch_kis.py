@@ -31,13 +31,13 @@ MINUTES = float(os.environ.get("KIS_MINUTES", "80"))
 SSTS_FROM = os.environ.get("KIS_SSTS_FROM", "20250331")
 INV_FROM = os.environ.get("KIS_INV_FROM", "20200102")
 
-# 종목별 투자자매매동향(일별) FHPTJ04160001 — 순매수 수량(주)·순매수 대금(원 단위는 첫 시험에서 확인해 meta 에 적는다)
+# 종목별 투자자매매동향(일별) FHPTJ04160001 — 순매수 수량(주)·순매수 대금(백만 원, 2026.12.4 삼성전자로 수량×평균가와 대조해 확인). 한 쪽에 30거래일
 INV = [("frgn_ntby_qty", "외국인 순매수 수량"), ("orgn_ntby_qty", "기관계 순매수 수량"), ("prsn_ntby_qty", "개인 순매수 수량"),
        ("scrt_ntby_qty", "금융투자 순매수 수량"), ("ivtr_ntby_qty", "투자신탁 순매수 수량"), ("pe_fund_ntby_vol", "사모펀드 순매수 수량"),
        ("bank_ntby_qty", "은행 순매수 수량"), ("insu_ntby_qty", "보험 순매수 수량"), ("fund_ntby_qty", "연기금 등 순매수 수량"),
        ("etc_corp_ntby_vol", "기타법인 순매수 수량"),
-       ("frgn_ntby_tr_pbmn", "외국인 순매수 대금"), ("orgn_ntby_tr_pbmn", "기관계 순매수 대금"), ("prsn_ntby_tr_pbmn", "개인 순매수 대금"),
-       ("acml_vol", "거래량"), ("acml_tr_pbmn", "거래대금")]
+       ("frgn_ntby_tr_pbmn", "외국인 순매수 대금(백만 원)"), ("orgn_ntby_tr_pbmn", "기관계 순매수 대금(백만 원)"), ("prsn_ntby_tr_pbmn", "개인 순매수 대금(백만 원)"),
+       ("acml_vol", "거래량"), ("acml_tr_pbmn", "거래대금(원)")]
 # 국내주식 공매도 일별추이 FHPST04830000 — 그날 체결된 공매도(잔고 아님)
 SSTS = [("ssts_cntg_qty", "공매도 체결 수량"), ("ssts_vol_rlim", "공매도 거래량 비중(%)"), ("ssts_tr_pbmn", "공매도 거래대금"),
         ("ssts_tr_pbmn_rlim", "공매도 거래대금 비중(%)"), ("acml_vol", "거래량"), ("acml_tr_pbmn", "거래대금"), ("avrg_prc", "공매도 평균가격")]
@@ -201,7 +201,7 @@ def main():
                 print("시간 예산 끝 — 다음 실행에서 이어 받음")
                 break
             if c not in done_i:
-                inv.put(c, api.investor(c, today, INV_FROM, 40))
+                inv.put(c, api.investor(c, today, INV_FROM, 70))
                 done_i.add(c)
             if c not in done_s:
                 cur = datetime.strptime(SSTS_FROM, "%Y%m%d")

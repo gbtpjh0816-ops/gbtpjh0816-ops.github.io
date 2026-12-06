@@ -32,9 +32,7 @@ STK_FROM = os.environ.get("WORLD_STK_FROM", "20180101")
 IDX_FROM = os.environ.get("WORLD_IDX_FROM", "20000101")
 TOP = [("US", ["NAS", "NYS", "AMS"], 1000), ("TSE", ["TSE"], 150), ("HKS", ["HKS"], 150), ("SHS", ["SHS"], 100), ("SZS", ["SZS"], 100), ("HSX", ["HSX"], 100)]
 # 해외 대표 지수(한국투자증권 해외지수 코드). 마스터 파일(frgn_code.mst)에서 더 찾은 지수는 아래에 덧붙는다.
-IDX = [(".DJI", "다우존스 산업평균"), ("COMP", "나스닥 종합"), ("SPX", "S&P 500"), ("NDX", "나스닥 100"), ("SOX", "필라델피아 반도체"), ("VIX", "변동성(VIX)"),
-       ("N225", "닛케이 225"), ("HSI", "항셍"), ("HSCE", "항셍 중국기업(H)"), ("SHANG", "상해종합"), ("SZCOMP", "심천종합"), ("TWII", "대만 가권"),
-       ("SX5E", "유로 스톡스 50"), ("DAX", "독일 DAX"), ("CAC", "프랑스 CAC 40"), ("FTSE", "영국 FTSE 100"), ("VNINDEX", "베트남 VN"), ("SENSEX", "인도 센섹스")]
+IDX = [(".DJI", "다우존스 산업평균"), ("COMP", "나스닥 종합"), ("SPX", "S&P 500"), ("NDX", "나스닥 100"), ("SOX", "필라델피아 반도체"), ("VIX", "변동성(VIX)")]
 SCOL = ["시가", "고가", "저가", "종가", "거래량"]
 
 
@@ -118,7 +116,7 @@ def universe(api):
         for ex in exs:
             keyb, cont = "", ""
             for _ in range(15):  # 쪽마다 수십 종목, 많아야 수백 종목이면 충분
-                b, nxt = api.get("/uapi/overseas-stock/v1/ranking/market-cap", "HHDFS76350100", {"EXCD": ex, "VOL_RANG": "0", "KEYB": keyb, "AUTH": ""}, cont)
+                b, nxt = api.get("/uapi/overseas-stock/v1/ranking/market-cap", "HHDFS76350100", {"EXCD": ex, "CURR_GB": "0", "VOL_RANG": "0", "KEYB": keyb, "AUTH": ""}, cont)
                 out = (b or {}).get("output2") or []
                 for o in out:
                     cand.append({"ex": ex, "sym": o.get("symb"), "name": o.get("name"), "en": o.get("ename"), "cap": f(o.get("tomv")) or 0, "grp": grp})
@@ -174,14 +172,19 @@ def main():
         r = stock_rows(api, "NAS", "AAPL", (datetime.now(KST) - timedelta(days=40)).strftime("%Y%m%d"), today)
         ds = sorted(r)
         print("애플:", len(ds), "일", ds[:1], ds[-1:], r[ds[-1]] if ds else "")
-        b, _n = api.get("/uapi/overseas-stock/v1/ranking/market-cap", "HHDFS76350100", {"EXCD": "NAS", "VOL_RANG": "0", "KEYB": "", "AUTH": ""})
+        b, _n = api.get("/uapi/overseas-stock/v1/ranking/market-cap", "HHDFS76350100", {"EXCD": "NAS", "CURR_GB": "0", "VOL_RANG": "0", "KEYB": "", "AUTH": ""})
         out = (b or {}).get("output2") or []
-        print("나스닥 시가총액순위 한 쪽:", len(out), "종목", [(o.get("symb"), o.get("name")) for o in out[:5]], "다음쪽 키:", bool((b or {}).get("output1")))
+        print("나스닥 시가총액순위 한 쪽:", len(out), "종목", [(o.get("symb"), o.get("name"), o.get("tomv")) for o in out[:5]], "output1:", {k: v for k, v in ((b or {}).get("output1") or {}).items()} if isinstance((b or {}).get("output1"), dict) else (b or {}).get("output1"))
+        for ix in [".DJI", "COMP", "SPX", "NDX", "SOX", "VIX"]:
+            rr = index_rows(api, ix, (datetime.now(KST) - timedelta(days=10)).strftime("%Y%m%d"), today)
+            print("  지수", ix, len(rr), "일")
         mi = master_indices()
         kinds = {}
         for k, *_ in mi:
             kinds[k] = kinds.get(k, 0) + 1
-        print("지수 마스터:", len(mi), "줄, 구분별", kinds, "예:", mi[:6])
+        print("지수 마스터:", len(mi), "줄, 구분별", kinds)
+        print("  W:", [(x[1], x[3]) for x in mi if x[0] == "W"])
+        print("  Q 예:", [(x[1], x[3]) for x in mi if x[0] == "Q"][:15])
         return
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -192,7 +195,7 @@ def main():
     idx = [list(x) for x in IDX]
     known = {c for c, _ in idx}
     for k, sym, en, ko in master_indices():
-        if k == "N" and sym and sym not in known:
+        if k == "W" and sym and sym not in known:  # W = 세계 주요 지수(마스터 구분)
             idx.append([sym, ko or en])
             known.add(sym)
     done_i = set(meta.get("idx_done", []))
