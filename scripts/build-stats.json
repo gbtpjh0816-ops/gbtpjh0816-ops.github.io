@@ -1,17 +1,17 @@
 {
- "built": "2026-12-06T11:27:35.646Z",
- "indexInitialJs": 530297,
- "indexLazyJs": 1850631,
+ "built": "2026-12-06T13:35:30.080Z",
+ "indexInitialJs": 533687,
+ "indexLazyJs": 1864015,
  "jsFiles": 58,
- "jsBytes": 3581807,
+ "jsBytes": 3598581,
  "largest": [
   "assets/explore.js",
-  752901
+  766129
  ],
  "top5": [
   [
    "assets/explore.js",
-   752901
+   766129
   ],
   [
    "land/land.js",
@@ -27,7 +27,7 @@
   ],
   [
    "assets/sanhak.js",
-   182162
+   182318
   ]
  ],
  "maps": 0,

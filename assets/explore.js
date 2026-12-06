@@ -833,6 +833,7 @@
       body.appendChild(chips);
     }
     tiles(body, r);
+    if (!ghost) onePage(body, r);
     spanBar(body, ghost);
     if (!ghost) markTabs(r);
     mapCard(body, r);
@@ -916,6 +917,146 @@
     });
     if (XQ) { var kw = el('div', 'rx-kwrap'); kw.appendChild(box); body.appendChild(kw); XQ(kw, 'rx-stats'); } // 핵심 지표 묶음도 조건 띠
     else body.appendChild(box);
+  }
+
+  /* ───── 지역 한 장: 상장사·아파트 실거래·인구·산학연·생활 인프라를 한눈에, 누르면 같은 지역이 선택된 상세 화면으로 ─────
+     지역 코드: data/region/sggmap.json(scripts/build_sggmap.py, 통계 시군구 ↔ 법정동 5자리). 숫자는 각 상세 화면이 읽는 같은 파일에서 그대로 가져온다:
+     상장사 data/region/r(전자공시)·data/market/fac.json(공장), 실거래 data/rtms/summary.json(부동산 실거래 화면의 '최근 12개월'),
+     인구 data/pop/pop.json(인구·지역소멸 화면), 산학연 data/sanhak/sanhak.json(산학연 벤처기업), 생활 인프라 data/poi/index.json(부동산 지도 시설).
+     시세·매매 등 관리자 금고 자료는 쓰지 않는다. 검증: tools/check/onepage_check.js */
+  var ONE = null;
+  function oneJ(u) { var p = window.GB && GB.json ? GB.json(u) : fetch(u).then(function (x) { if (!x.ok) throw new Error(u); return x.json(); }); return p.catch(function () { return null; }); }
+  function oneLoad() {
+    if (!ONE) ONE = Promise.all([get('sggmap.json').catch(function () { return null; }), oneJ('data/market/fac.json'), oneJ('data/rtms/summary.json'), pLoad().catch(function () { return null; }), oneJ('data/sanhak/sanhak.json'), oneJ('data/poi/index.json')])
+      .then(function (a) { var o = { map: a[0], fac: a[1], rt: a[2], pop: a[3], sh: a[4], poi: a[5] }; if (!o.map) ONE = null; return o; });
+    return ONE;
+  }
+  var ONE_T = { firm: '상장사 본사·공장', apt: '아파트 실거래', pop: '인구·지역소멸', inno: '산학연(벤처기업)', life: '생활 인프라' };
+  function oneYm(t) { return t ? t.slice(0, 4) + '.' + t.slice(4, 6) : '–'; }
+  function oneNz(s) { return String(s || '').replace(/\s+/g, ''); }
+  function oneLawd(D, r) { // 이 지역의 법정동 5자리 목록과 관계(1 같음·sum 구 합산·part 개편으로 일부만 겹침)
+    if (!D.map) return null;
+    if (r.level === 2 && D.map.k[r.id]) return D.map.k[r.id];
+    if (r.id === '29' && D.map.sd['29']) return { l: D.map.sd['29'].l, rel: '1', n: D.map.sd['29'].n };
+    return null;
+  }
+  function oneIn(D, r, kc) { // 통계 시군구(또는 세종 '29')가 이 지역 안인가
+    if (!kc) return false;
+    if (r.level === 0) return true;
+    var sd = kc.length === 2 ? kc : (D.map.k[kc] || {}).sd;
+    if (r.level === 2) return kc === r.id;
+    if (isGroup(r)) return r.members.indexOf(sd) >= 0;
+    return sd === r.id;
+  }
+  function oneBack(a, r, what) { // 다른 화면으로 갈 때 '한 장으로 돌아가기' 단추가 뜨게(assets/gb-core.js GB.oneBack)
+    a.addEventListener('click', function () { if (window.GB && GB.oneBack) GB.oneBack.set({ back: 'index.html#analysis/' + r.id, label: fullName(r) + ' 지역 한 장', to: a.getAttribute('href'), what: what }); });
+  }
+  function onePage(body, r) {
+    var sec = el('section', 'rx-one'); sec.id = 'rx-one'; sec.setAttribute('aria-label', '지역 한 장'); sec.setAttribute('data-rid', r.id);
+    var hd = el('div', 'rx-one-h');
+    hd.appendChild(el('h4', null, '지역 한 장'));
+    hd.appendChild(el('p', 'sub', '칸을 누르면 ' + J(fullName(r), '이', '가') + ' 선택된 상세 화면(상장사는 이 화면의 기업 목록)으로 갑니다.'));
+    sec.appendChild(hd);
+    var g = el('div', 'rx-one-g'); sec.appendChild(g);
+    var C = {};
+    ['firm', 'apt', 'pop', 'inno', 'life'].forEach(function (k) {
+      var c = el('a', 'ro-c ro-wait'); c.setAttribute('data-k', k); c.href = '#rx-one';
+      c.appendChild(el('span', 'l', ONE_T[k])); c.appendChild(el('span', 'v', '불러오는 중')); g.appendChild(c); C[k] = c;
+    });
+    body.appendChild(sec);
+    oneLoad().then(function (D) {
+      if (st.rid !== r.id || !document.body.contains(sec)) return;
+      [['firm', oneFirm], ['apt', oneApt], ['pop', onePop], ['inno', oneInno], ['life', oneLife]].forEach(function (x) {
+        var o; try { o = x[1](D, r); } catch (e) { o = null; }
+        oneSet(C[x[0]], o || { none: '자료를 불러오지 못했습니다' }, r, x[0]);
+      });
+      oneRules(sec, D);
+    });
+  }
+  function oneRules(sec, D) { // 지역 코드 연결 기준과 연결 못 한 건수(숨기지 않음)
+    if (!D.map) return;
+    var M = D.map.meta, rel = M.rel || {}, miss = 0;
+    if (D.fac) D.fac.f.forEach(function (x) { if (!D.map.nm[oneNz(x[3]) + '|' + oneNz(x[4])]) miss++; });
+    var dt = el('details', 'rx-one-rule'), sm = el('summary', null, '지역 코드 연결 기준 · 연결 못 한 건수');
+    dt.appendChild(sm);
+    dt.appendChild(el('p', null, '통계 시군구 코드(국가데이터처) ' + fmt(M.n) + '곳을 법정동 코드(실거래·생활 인프라)와 이었습니다: 이름이 같은 곳 ' + fmt(rel['1'] || 0) + ' · 구가 있는 시(구별 값을 더함) ' + fmt(rel.sum || 0) + ' · 행정구역 개편으로 일부만 겹치는 곳 ' + fmt(rel.part || 0) + '. 연결 못 한 법정동 ' + fmt(D.map.un.lawd.length) + '건 · 통계 시군구 ' + fmt(D.map.un.kosis.length) + '건 · 상장사 공장 ' + fmt(miss) + '건.'));
+    var ul = el('ul'); M.rules.forEach(function (x) { ul.appendChild(el('li', null, x[1] + ' ↔ ' + x[2] + ': ' + x[3])); }); dt.appendChild(ul);
+    dt.appendChild(el('p', 'src', '자료: ' + M.src + ' · 대응표 ' + M.built + ' (data/region/sggmap.json)'));
+    sec.appendChild(dt);
+  }
+  function oneSet(c, o, r, k) {
+    c.className = 'ro-c' + (o.none ? ' ro-none' : '');
+    var l = el('span', 'l', ONE_T[k]); c.textContent = ''; c.appendChild(l);
+    var v = el('span', 'v'); if (o.none) v.textContent = '※'; else { v.appendChild(document.createTextNode(o.v)); if (o.u) v.appendChild(el('small', null, o.u)); } c.appendChild(v);
+    (o.d || []).forEach(function (t) { c.appendChild(el('span', 'd', t)); });
+    if (o.none) c.appendChild(el('span', 'd', '※ ' + o.none));
+    if (o.note) c.appendChild(el('span', 'n', '※ ' + o.note));
+    if (o.s) c.appendChild(el('span', 's', o.s));
+    if (o.go) c.appendChild(el('span', 'go', '→ ' + o.go));
+    if (o.raw) c.setAttribute('data-v', JSON.stringify(o.raw));
+    c.href = o.href || '#rx-one';
+    if (o.anchor) c.addEventListener('click', function (e) { var t = document.getElementById(o.anchor); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    else if (o.href) oneBack(c, r, ONE_T[k]);
+  }
+  function oneFirm(D, r) {
+    var R0 = FILES[r.id] || {}, hq = r.level === 0 ? Object.keys(R0.listed_by_sido || {}).reduce(function (a, k) { return a + R0.listed_by_sido[k]; }, 0) : (R0.listed || []).length;
+    var n = 0, co = {};
+    if (D.fac && D.map) D.fac.f.forEach(function (x) { var kc = D.map.nm[oneNz(x[3]) + '|' + oneNz(x[4])]; if (oneIn(D, r, kc)) { n++; co[x[0]] = 1; } });
+    var nc = Object.keys(co).length;
+    return { v: fmt(hq), u: '곳 본사', d: [D.fac ? '검증된 공장 ' + fmt(n) + '곳(' + fmt(nc) + '개사)' : '공장 자료 없음'],
+      s: '본사: 전자공시 상장기업 개황 · 공장: 한국산업단지공단 등록공장(' + (D.fac ? D.fac.meta.base.replace(/-/g, '.') : '–') + ')을 사업보고서로 확인', go: '기업 목록', anchor: firstFirm || 'rx-listed', raw: { hq: hq, fac: n, firms: nc } };
+  }
+  function oneApt(D, r) {
+    var m = oneLawd(D, r), T = D.rt && D.rt.cmp && D.rt.cmp.apt;
+    if (!T) return { none: '실거래 자료를 불러오지 못했습니다' };
+    if (!m) return { none: '시군구 단위 자료라 시군구를 고르면 보입니다', href: '#realty/apt' + (r.level === 1 && !isGroup(r) ? '/r=' + r.id : ''), go: '부동산 실거래', s: '국토교통부 아파트 매매 실거래가' };
+    var nm = function (c) { var x = D.rt.sgg.filter(function (s) { return s.code === c; })[0]; return x ? x.name : c; };
+    var rows = m.l.map(function (c) { return [c, T.rows[c]]; }), win = oneYm(T.win[0]) + '~' + oneYm(T.win[1]);
+    var pc = function (a, b) { return a != null && b ? (a / b - 1) * 100 : null; };
+    var s = '국토교통부 아파트 매매 실거래가 · 최근 12개월(' + win + ')', o = { s: s, href: '#realty/apt/s=' + m.l[0], go: '부동산 실거래', raw: { win: T.win, rows: rows.map(function (x) { return [x[0], x[1] ? x[1].l : null, x[1] ? x[1].q : null]; }) } };
+    if (m.rel === '1') {
+      var q = rows[0][1]; if (!q || !q.l[0]) return Object.assign(o, { none: '최근 12개월 아파트 매매 신고가 없습니다' });
+      var dn = pc(q.l[0], q.q[0]), du = pc(q.l[2], q.q[2]);
+      return Object.assign(o, { v: fmt(q.l[0]), u: '건', d: ['앞 12개월보다 ' + (dn == null ? '–' : signed(dn, 1) + '%'), '㎡당 중위 ' + fmt(q.l[2], 0) + '만 원' + (du == null ? '' : '(' + signed(du, 1) + '%)')] });
+    }
+    var tot = 0, ok = rows.filter(function (x) { return x[1]; });
+    ok.forEach(function (x) { tot += x[1].l[0]; });
+    var per = ok.map(function (x) { return nm(x[0]).replace(/^.+시/, '').trim() + ' ' + fmt(x[1].l[2], 0); }).join(' · ') + '만 원';
+    if (m.rel === 'sum') return Object.assign(o, { v: fmt(tot), u: '건', d: ['구별 합계(' + ok.map(function (x) { return nm(x[0]).replace(/^.+시/, '').trim(); }).join('·') + ')', '㎡당 중위 ' + per], note: '중위 가격은 더할 수 없어 구별로 표시' });
+    return Object.assign(o, { v: '새 구 기준', u: '', d: ok.map(function (x) { return nm(x[0]) + ' ' + fmt(x[1].l[0]) + '건 · ㎡당 ' + fmt(x[1].l[2], 0) + '만 원'; }), note: m.note });
+  }
+  function onePop(D, r) {
+    if (!D.pop) return { none: '인구 자료를 불러오지 못했습니다' };
+    var o = D.pop.r[r.id], Y = D.pop.meta.years;
+    if (!o) return { none: '권역 합계는 인구 화면에서 시도별로 봅니다', href: '#analysis/pop', go: '인구·지역소멸', s: '행정안전부 주민등록인구' };
+    var last = o.pop[o.pop.length - 1];
+    return { v: fmt(last), u: '명', d: ['5년 ' + psg(o.g5) + '%' + (o.net5 != null && r.level ? ' · 5년 순이동 ' + psg(o.net5, 0) + '명' : ''), o.grade ? '소멸위험지수 ' + fmt(o.idx, 2) + ' · ' + pGrade(o) : ''].filter(Boolean),
+      s: Y[Y.length - 1] + '년 말 주민등록인구 · 행정안전부 · 소멸위험지수 국가데이터처 자료로 계산', href: '#analysis/pop/' + r.id, go: '인구·지역소멸', raw: { pop: last, g5: o.g5, net5: o.net5, idx: o.idx, grade: o.grade } };
+  }
+  function oneInno(D, r) {
+    if (!D.sh) return { none: '산학연 자료를 불러오지 못했습니다' };
+    var V = D.sh.venture, I = D.sh.innobiz, src = D.sh.meta.src, sd = r.level === 2 ? r.parent : r.level === 1 && !isGroup(r) ? r.id : null;
+    var dt = function (k) { return (src[k] && src[k].date || '').replace(/-/g, '.'); };
+    var href = '#sanhak/venture' + (sd ? '/r=' + sd + (r.level === 2 ? '/g=reg' : '') : '');
+    if (r.level === 2) {
+      var x = V.sgg.filter(function (y) { return y[0] === r.id; })[0], n = x ? x[3] : 0;
+      return { v: fmt(n), u: '곳', d: ['벤처기업(법인, 주소 공개분)'], note: x ? '' : '주소가 공개된 법인 벤처기업이 없습니다', s: '중소벤처기업부 벤처기업명단(' + dt('venture') + ')', href: href, go: '산학연 벤처기업', raw: { venture: n } };
+    }
+    var keys = r.level === 0 ? Object.keys(V.by) : (isGroup(r) ? r.members : [r.id]).map(function (c) { return BY[c].short; });
+    var vn = 0, inn = 0; keys.forEach(function (k) { vn += (V.by[k] || {}).n || 0; inn += (I.by[k] || {}).n || 0; });
+    return { v: fmt(vn), u: '곳', d: ['벤처기업(전체)', '혁신형 중소기업 ' + fmt(inn) + '곳'], s: '중소벤처기업부 벤처기업명단(' + dt('venture') + ')·혁신형 중소기업 현황(' + dt('innobiz') + ')', href: href, go: '산학연 벤처기업', raw: { venture: vn, innobiz: inn } };
+  }
+  var LIFE = [['hosp', '병·의원'], ['pharm', '약국'], ['school', '초·중·고'], ['park', '공원'], ['rail', '철도역'], ['subway', '지하철·도시철도역']];
+  function oneLife(D, r) {
+    var m = oneLawd(D, r);
+    if (!D.poi) return { none: '생활 인프라 자료를 불러오지 못했습니다' };
+    if (!m) return { none: '시군구 단위 자료라 시군구를 고르면 보입니다', href: 'land/', go: '부동산 지도', s: '공공데이터포털 표준데이터' };
+    var P = D.poi.sgg, sum = {}, part = m.rel === 'part';
+    LIFE.forEach(function (k) { sum[k[0]] = 0; m.l.forEach(function (c) { sum[k[0]] += (P[c] || {})[k[0]] || 0; }); });
+    var line = function (o) { return LIFE.slice(1).map(function (k) { return k[1] + ' ' + fmt(o[k[0]] || 0); }).join(' · '); };
+    var o = { s: '공공데이터포털 표준데이터 · 분류별 기준일은 부동산 지도 ⓘ', href: 'land/#apt/' + m.l[0], go: '부동산 지도 시설', raw: { codes: m.l, sum: sum } };
+    if (part) return Object.assign(o, { v: '새 구 기준', u: '', d: m.l.map(function (c) { var q = P[c] || {}; return String(q.n || c).replace(/^\S+\s/, '') + ' 병·의원 ' + fmt(q.hosp || 0) + ' · 초·중·고 ' + fmt(q.school || 0); }), note: m.note });
+    return Object.assign(o, { v: fmt(sum.hosp), u: '병·의원', d: [line(sum)], note: m.rel === 'sum' ? '구별 자료를 더한 값' : '' });
   }
 
   function dsSwitch(c, keepId) {

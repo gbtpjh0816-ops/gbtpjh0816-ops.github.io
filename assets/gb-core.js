@@ -421,6 +421,44 @@
     return { open: open, close: close, items: QN_ITEMS };
   })();
 
+  /* ══ '한 장으로 돌아가기': 지역·업종·기업 한 장에서 상세 화면으로 간 뒤, 그 화면 왼쪽 아래에 되돌아가는 단추를 띄운다.
+     한 장이 GB.oneBack.set({back, label, to, what}) 으로 이 창(sessionStorage)에 적고, 상세 화면 주소가 to 와 같은 화면일 때만 보인다(3시간 지나면 지움) ══ */
+  GB.oneBack = (function () {
+    var KEY = "gb.oneback", chip = null;
+    function read() { try { var o = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return o && Date.now() - o.t < 3 * 3600e3 ? o : null; } catch (e) { return null; } }
+    function abs(u) { try { return new URL(u, root.location.href); } catch (e) { return null; } }
+    function head(h) { h = String(h || "").replace(/^#/, ""); var p = h.split("/"); return p[0] === "analysis" && p[1] === "pop" ? "analysis/pop" : p[0]; } // 같은 화면인지는 해시 첫 조각으로
+    function same(o) {
+      var t = abs(o.to), here = root.location; if (!t) return false;
+      var p1 = t.pathname.replace(/index\.html$/, ""), p2 = here.pathname.replace(/index\.html$/, "");
+      if (p1 !== p2) return false;
+      if (p2 !== "/") return true; // 부동산 지도 등 별도 화면은 같은 화면이면 됨(지도 주소는 계속 바뀜)
+      return !t.hash || head(t.hash) === head(here.hash);
+    }
+    function hide() { if (chip) { chip.remove(); chip = null; } }
+    function show() {
+      var o = read(); if (!o || !doc || !doc.body) { hide(); return; }
+      var b = abs(o.back);
+      if (b && b.pathname.replace(/index\.html$/, "") === root.location.pathname.replace(/index\.html$/, "") && b.hash === root.location.hash) { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* 무시 */ } hide(); return; } // 돌아왔으면 지움
+      if (!same(o)) { hide(); return; }
+      if (!chip) {
+        chip = doc.createElement("a"); chip.className = "gb-oneback";
+        var s = chip.style; s.position = "fixed"; s.left = "14px"; s.bottom = "calc(14px + env(safe-area-inset-bottom, 0px))"; s.zIndex = "70"; s.display = "inline-flex"; s.alignItems = "center"; s.gap = "6px";
+        s.padding = "9px 14px"; s.borderRadius = "22px"; s.background = "#1b3561"; s.color = "#fff"; s.fontSize = "13px"; s.fontWeight = "600"; s.lineHeight = "1.3"; s.fontFamily = "inherit"; s.textDecoration = "none"; s.boxShadow = "0 4px 14px rgba(0,0,0,.25)"; s.maxWidth = "calc(100vw - 28px)";
+        chip.addEventListener("click", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* 무시 */ } });
+        doc.body.appendChild(chip);
+      }
+      chip.textContent = "← " + o.label + "으로";
+      chip.href = o.back;
+      chip.title = (o.what ? o.what + " 상세에서 " : "") + o.label + "으로 돌아갑니다";
+    }
+    if (doc) { if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", show); else setTimeout(show, 0); root.addEventListener("hashchange", function () { setTimeout(show, 0); }); }
+    return {
+      set: function (o) { try { var b = abs(o.back); root.sessionStorage.setItem(KEY, JSON.stringify({ back: b ? b.pathname + b.hash : o.back, label: String(o.label || "한 장"), to: (abs(o.to) || {}).href || o.to, what: o.what || "", t: Date.now() })); } catch (e) { /* 저장소가 없으면 단추 없이 */ } setTimeout(show, 50); },
+      show: show, read: read
+    };
+  })();
+
   /* ══ 분석 상태를 주소(쿼리)와 맞추기: 해시(#…) 경로는 그대로 두고 ?키=값 만 바꾼다 ══ */
   GB.urlState = {
     get: function (k) { try { return new URL(root.location.href).searchParams.get(k); } catch (e) { return null; } },
