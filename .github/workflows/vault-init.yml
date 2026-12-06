@@ -1,0 +1,35 @@
+name: 관리자 금고 처음 잠그기
+
+# 주식시세로 만든 관리자 전용 파일(data/market 의 stocks·groups·adj·grp·hist·day)을 암호문(data/mv)으로 바꾸고
+# 원문은 공개 저장소에서 뺀다(scripts/vault.py lock). 저장소 비밀값 ADMIN_ID·ADMIN_PASSWORD 를 먼저 등록해야 한다.
+# 이후에는 market·adjust 자동 갱신이 매번 같은 방법으로 잠근다. 다시 돌려도 바뀐 것이 없으면 아무것도 올리지 않는다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 잠그기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$ADMIN_ID" ] || [ -z "$ADMIN_PASSWORD" ]; then echo "ADMIN_ID·ADMIN_PASSWORD 비밀값을 먼저 등록하세요"; exit 1; fi
+          pip install -q cryptography
+          python3 scripts/vault.py lock
+          python3 scripts/vault.py check
+      - name: 올리기
+        run: bash scripts/push_data.sh "관리자 전용 시세 자료 암호화 $(date -u +%Y-%m-%d)" data/market data/mv .gitignore

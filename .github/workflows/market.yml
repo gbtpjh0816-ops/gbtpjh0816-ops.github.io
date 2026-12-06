@@ -40,6 +40,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 관리자 금고 열기(시세 원문이 필요한 계산용, 저장소에는 올리지 않음)
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
       - name: 증시·환율·금리·종목 시세 받기
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
@@ -59,6 +64,12 @@ jobs:
       - name: 크게 줄어든 자료는 지난 파일로
         if: ${{ inputs.mode != 'probe' }}
         run: python -u scripts/guard_raw.py data/market
+      - name: 관리자 금고 잠그기(시세 원문은 암호문으로만 올림)
+        if: ${{ inputs.mode != 'probe' }}
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py lock
       - name: 받은 자료 저장
         if: ${{ inputs.mode != 'probe' }}
-        run: bash scripts/push_data.sh "증시·환율·금리 갱신 $(date -u +%Y-%m-%d)" data/market
+        run: bash scripts/push_data.sh "증시·환율·금리 갱신 $(date -u +%Y-%m-%d)" data/market data/mv .gitignore

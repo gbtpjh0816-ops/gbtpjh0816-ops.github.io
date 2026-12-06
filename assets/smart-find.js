@@ -16,7 +16,8 @@
   var DATA = null;
   function load() {
     if (DATA) return DATA;
-    DATA = fetch("data/market/stocks.json").then(function (r) { return r.json(); }).then(function (S) {
+    var ADM = window.GB && GB.vault && GB.vault.unlocked(); // 관리자: 시세 포함 목록(금고), 일반: 시세 없는 상장기업 목록
+    DATA = (ADM && GB.json ? GB.json("data/market/stocks.json") : fetch("data/market/companies.json").then(function (r) { return r.json(); })).then(function (S) {
       var C = function (n) { return S.cols.indexOf(n); };
       var rows = S.rows.map(function (r) { var o = { code: r[C("종목코드")], name: r[C("종목명")], m: String(r[C("시장(0 유가증권·1 코스닥)")]), close: r[C("종가(원)")], rate: r[C("등락률(%)")], cap: r[C("시가총액(억 원)")] || 0, sido: String(r[C("본사 시도 코드")] || ""), sgg: r[C("본사 시군구")] || "", ind: String(r[C("업종 코드(한국표준산업분류)")] || "") }; o.ind2 = o.ind.slice(0, 2); o.n = norm(o.name); o.c = cho(o.n); return o; });
       return { rows: rows, ind: S.ind || {}, by: rows.reduce(function (m, o) { m[o.code] = o; return m; }, {}) };
@@ -93,7 +94,7 @@
         var r = find(D, q);
         if (r.ind.length) h += '<div class="h">업종</div>' + r.ind.map(function (k) { var n = D.rows.filter(function (o) { return o.ind2 === k; }).length; items.push({ g: { f: function (o) { return o.ind2 === k; }, nm: { f: { m: "", ind: k }, label: SHORT[k] } } }); return '<a class="g" data-i="' + (items.length - 1) + '"><span><b>' + esc(SHORT[k] || k) + "</b> <small>" + esc(D.ind[k] || "") + " · " + n + '개 기업</small></span><span class="r">' + (opt.multi ? "보통주 상위 " + Math.min(n, opt.groupN || 6) + "개 넣기" : "목록 펼치기") + "</span></a>"; }).join("");
         if (r.reg.length) h += '<div class="h">본사 지역</div>' + r.reg.map(function (g) { var n = D.rows.filter(g.f).length; items.push({ g: { f: g.f, nm: { f: g.t === "kw" ? { m: "", kw: g.k } : g.t === "sido" ? { m: "", sido: g.k } : { m: "", sgg: g.k }, label: g.nm } } }); return '<a class="g" data-i="' + (items.length - 1) + '"><span><b>' + esc(g.nm) + "</b> <small>본사 상장기업 " + n + '개</small></span><span class="r">' + (opt.multi ? "보통주 상위 " + Math.min(n, opt.groupN || 6) + "개 넣기" : "목록 펼치기") + "</span></a>"; }).join("");
-        if (r.st.length) h += '<div class="h">종목</div>' + r.st.map(function (o) { items.push({ c: o.code }); return '<a data-i="' + (items.length - 1) + '"><span><b>' + hl(o.name, q) + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + " · " + (SHORT[o.ind2] || "") + " · " + (SIDO[o.sido] || "") + " " + esc(o.sgg) + '</small></span><span class="r">' + fmt(o.close) + '원 <span class="' + (o.rate > 0 ? "up" : o.rate < 0 ? "dn" : "") + '">' + (o.rate > 0 ? "+" : "") + fmt(o.rate, 2) + "%</span><br><small>" + eok(o.cap) + "</small></span></a>"; }).join("");
+        if (r.st.length) h += '<div class="h">종목</div>' + r.st.map(function (o) { items.push({ c: o.code }); return '<a data-i="' + (items.length - 1) + '"><span><b>' + hl(o.name, q) + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + " · " + (SHORT[o.ind2] || "") + " · " + (SIDO[o.sido] || "") + " " + esc(o.sgg) + '</small></span>' + (o.close != null ? '<span class="r">' + fmt(o.close) + '원 <span class="' + (o.rate > 0 ? "up" : o.rate < 0 ? "dn" : "") + '">' + (o.rate > 0 ? "+" : "") + fmt(o.rate, 2) + "%</span><br><small>" + eok(o.cap) + "</small></span>" : "") + "</a>"; }).join(""); // 시세 칸은 관리자 목록에만 있다
         if (!h) h = '<div class="e">찾는 종목이 없습니다. 초성(예: ㅅㅅㅈㅈ)이나 종목코드로도 찾아보십시오.</div>';
       }
       d.innerHTML = h; d.hidden = false;

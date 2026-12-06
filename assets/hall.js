@@ -4,10 +4,14 @@
   var items = [["home", "한눈에", "overview.html"], ["market", "오늘의 시황", "market.html"], ["rank", "종목 순위", "market.html#rank"], ["map", "시가총액 지도", "map.html"], ["hqmap", "본사 위치 지도", "hq-map.html"], ["facmap", "공장 지도", "fac-map.html"], ["flow", "업종·지역 흐름", "sector-region.html"], ["stock", "종목 정보", "stock-lookup.html"], ["compare", "비교 차트", "compare.html"],
     ["tech", "기술적 분석", "tech-analysis.html"], ["value", "재무·가치 분석", "value-analysis.html"], ["theory", "투자 이론·대가", "theory.html"]];
   function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var nav = items.map(function (it) {
+  /* 관리자 전용 화면(한국거래소 시세 사용: 공공누리 제4유형·제3자 재배포 금지) — 로그인해야 보이고, 메뉴에도 로그인했을 때만 나온다 */
+  var ADMIN = { home: 1, market: 1, rank: 1, map: 1, hqmap: 1, flow: 1, compare: 1, stock: 1, tech: 1, value: 1 };
+  var UNLOCKED = !!(window.GB && GB.vault && GB.vault.unlocked());
+  if (ADMIN[page] && window.GB && GB.adminGate) GB.adminGate();
+  var nav = items.filter(function (it) { return UNLOCKED || !ADMIN[it[0]]; }).map(function (it) {
     var on = it[0] === page || (page === "market" && it[0] === "rank" && false);
-    return '<a href="' + it[2] + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + it[1] + "</a>";
-  }).join("");
+    return '<a href="' + it[2] + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + it[1] + (ADMIN[it[0]] ? '<i class="hall-adm" title="관리자 전용">관리자</i>' : "") + "</a>";
+  }).join("") + (UNLOCKED ? '<button type="button" class="hall-auth" data-adm="out">로그아웃</button>' : '<button type="button" class="hall-auth" data-adm="in">관리자 로그인</button>');
   s.insertAdjacentHTML("beforebegin",
     '<header class="hall-top"><div class="hall-in">' +
     '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button><button type="button" class="hall-qn hall-copy" data-copylink aria-label="현재 분석 링크 복사">현재 분석 링크 복사</button></div>' +
@@ -43,7 +47,7 @@
     function key(e) { if (e.key === "Escape" || (e.key === "Enter" && !(e.target.closest && e.target.closest("summary")))) close(); }
     ok.onclick = close; document.addEventListener("keydown", key);
   }
-  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
+  document.addEventListener("click", function (e) { var ad = e.target.closest && e.target.closest(".hall-auth"); if (ad && window.GB) { if (ad.getAttribute("data-adm") === "out") GB.adminLogout(); else GB.adminLogin(); return; } if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
   if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
   /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */

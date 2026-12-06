@@ -145,6 +145,7 @@
   /* 네트워크: 10초 제한, 429·5xx·연결 오류면 1초·2초 쉬고 두 번 더(404 등은 바로 실패) */
   function netText(url, options, cfg) {
     var tries = 0, max = cfg.retries == null ? 2 : cfg.retries;
+    if (GB.vault && GB.vault.rel(url)) return GB.vault.open(url, options); // 관리자 전용 자료(암호문)
     function once() {
       var ac = typeof AbortController !== "undefined" ? new AbortController() : null, to = ac ? setTimeout(function () { ac.abort(); }, cfg.timeout || 10000) : null;
       var o = {}; for (var x in (options || {})) o[x] = options[x]; if (ac) o.signal = ac.signal;
@@ -157,6 +158,99 @@
     function go() { return once().catch(function (e) { if (e.retry && tries < max) { var ms = 1000 * Math.pow(2, tries++); return wait(ms).then(go); } throw e; }); }
     return go();
   }
+  /* ══ 관리자 금고: 주식시세로 만든 파일(data/market/stocks.json·groups.json·adj.json·grp/·hist/·day/)은 공개 저장소에 암호문(data/mv/…enc)만 있다.
+   * 로그인 때 "아이디\n비밀번호"로 PBKDF2-SHA256(600,000회) 열쇠를 만들어 keyring.json 확인값을 풀어 보고, 맞으면 이 기기에 열쇠를 둔다(scripts/vault.py 와 같은 규칙). ══ */
+  var VK = "gb.vk", VPRIV = /(?:^|\/)data\/market\/((?:stocks\.json|groups\.json|adj\.json)|(?:grp|hist|day)\/[^?#]+)/;
+  var vkey = null;
+  function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function b64e(u) { var s = ""; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function vstore() { try { return root.sessionStorage.getItem(VK) || root.localStorage.getItem(VK); } catch (e) { return null; } }
+  GB.vault = {
+    rel: function (url) { var m = VPRIV.exec(String(url).split("?")[0]); return m ? m[1] : null; },
+    unlocked: function () { return !!vstore(); },
+    key: function () {
+      if (vkey) return vkey;
+      var raw = vstore(); if (!raw || !root.crypto || !crypto.subtle) return Promise.resolve(null);
+      vkey = crypto.subtle.importKey("raw", b64d(raw), "AES-GCM", false, ["decrypt"]);
+      return vkey;
+    },
+    /* 로그인: 맞으면 true. keep 이면 이 기기에 계속(브라우저 저장소), 아니면 이 탭을 닫을 때까지 */
+    login: function (id, pw, keep) {
+      var enc = new TextEncoder();
+      return fetch(GB.vault.base + "data/mv/keyring.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("관리자 자료가 아직 준비되지 않았습니다."); return r.json(); }).then(function (kr) {
+        return crypto.subtle.importKey("raw", enc.encode(String(id) + "\n" + String(pw)), "PBKDF2", false, ["deriveBits"]).then(function (base) {
+          return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(kr.salt), iterations: kr.iter }, base, 256);
+        }).then(function (bits) {
+          return crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["decrypt"]).then(function (k) {
+            var blob = b64d(kr.check);
+            return crypto.subtle.decrypt({ name: "AES-GCM", iv: blob.slice(0, 12), additionalData: enc.encode("keyring") }, k, blob.slice(12)).then(function () {
+              try { (keep ? root.localStorage : root.sessionStorage).setItem(VK, b64e(bits)); } catch (e) { /* 저장 막힘: 이 화면에서만 */ }
+              vkey = Promise.resolve(k); return true;
+            }, function () { return false; });
+          });
+        });
+      });
+    },
+    logout: function () {
+      try { root.sessionStorage.removeItem(VK); root.localStorage.removeItem(VK); } catch (e) { /* 무시 */ }
+      vkey = null; mem.clear();
+    },
+    /* 암호문을 받아 풀어 글자로(원래 .gz 면 압축까지 푼다) */
+    open: function (url, options) {
+      var rel = GB.vault.rel(url);
+      return GB.vault.key().then(function (k) {
+        if (!k) return new Promise(function () { /* 잠김: 로그인 전에는 기다리기만 한다 */ });
+        var u = GB.vault.base + "data/mv/" + rel + ".enc";
+        return fetch(u, options).then(function (r) { if (!r.ok) { var e = new Error(u + " " + r.status); e.status = r.status; e.retry = r.status >= 500; throw e; } return r.arrayBuffer(); })
+          .then(function (buf) { var b = new Uint8Array(buf); return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(rel) }, k, b.slice(12)); })
+          .then(function (plain) { return /\.gz$/.test(rel) ? gunzipText(plain) : new TextDecoder().decode(plain); });
+      });
+    }
+  };
+  /* 관리자 로그인 창(아이디·비밀번호). 성공하면 onOk(기본: 새로 고침) */
+  GB.adminLogin = function (onOk, opt) {
+    opt = opt || {}; GB.addCss("gb-core-css", CSS);
+    var old = doc.querySelector(".gb-adm"); if (old) old.parentNode.removeChild(old);
+    var ov = doc.createElement("div"); ov.className = "gb-adm" + (opt.gate ? " gate" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "gb-adm-t");
+    var f = doc.createElement("form"); f.className = "gb-adm-f"; f.setAttribute("autocomplete", "on");
+    var h = doc.createElement("h2"); h.id = "gb-adm-t"; h.textContent = opt.title || "관리자 로그인";
+    var p = doc.createElement("p"); p.className = "gb-adm-d"; p.textContent = opt.desc || "이 화면은 한국거래소 시세 자료(재배포 금지)를 쓰는 관리자 전용 분석입니다. 관리자 아이디와 비밀번호로 들어갑니다.";
+    function field(lab, type, name, ac) { var l = doc.createElement("label"); var sp = doc.createElement("span"); sp.textContent = lab; var i = doc.createElement("input"); i.type = type; i.name = name; i.required = true; i.autocomplete = ac; i.spellcheck = false; l.appendChild(sp); l.appendChild(i); f.appendChild(l); return i; }
+    f.appendChild(h); f.appendChild(p);
+    var iid = field("아이디", "text", "username", "username"), ipw = field("비밀번호", "password", "password", "current-password");
+    var kl = doc.createElement("label"); kl.className = "gb-adm-k"; var kc = doc.createElement("input"); kc.type = "checkbox"; var ks = doc.createElement("span"); ks.textContent = "이 기기에서 로그인 유지(개인 기기에서만)"; kl.appendChild(kc); kl.appendChild(ks); f.appendChild(kl);
+    var msg = doc.createElement("p"); msg.className = "gb-adm-m"; msg.setAttribute("role", "alert"); f.appendChild(msg);
+    var bar = doc.createElement("div"); bar.className = "gb-adm-b";
+    var go = doc.createElement("button"); go.type = "submit"; go.textContent = "로그인"; bar.appendChild(go);
+    if (!opt.gate) { var cx = doc.createElement("button"); cx.type = "button"; cx.className = "ghost"; cx.textContent = "닫기"; cx.addEventListener("click", function () { ov.parentNode.removeChild(ov); }); bar.appendChild(cx); }
+    else { var hm = doc.createElement("a"); hm.href = GB.vault.base + "index.html"; hm.className = "gb-adm-home"; hm.textContent = "첫 화면으로"; bar.appendChild(hm); }
+    f.appendChild(bar); ov.appendChild(f); doc.body.appendChild(ov);
+    var fails = 0;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); if (go.disabled) return;
+      go.disabled = true; go.textContent = "확인 중…"; msg.textContent = "";
+      GB.vault.login(iid.value.trim(), ipw.value, kc.checked).then(function (ok) {
+        if (ok) { msg.textContent = "로그인했습니다."; ipw.value = ""; (onOk || function () { root.location.reload(); })(); return; }
+        fails++; ipw.value = "";
+        msg.textContent = "아이디 또는 비밀번호가 맞지 않습니다." + (fails >= 3 ? " 잠시 뒤 다시 시도하세요." : "");
+        setTimeout(function () { go.disabled = false; go.textContent = "로그인"; ipw.focus(); }, Math.min(30000, 800 * Math.pow(2, fails)));
+      }, function (er) { msg.textContent = (er && er.message) || "로그인하지 못했습니다."; go.disabled = false; go.textContent = "로그인"; });
+    });
+    setTimeout(function () { iid.focus(); }, 30);
+    return ov;
+  };
+  /* 관리자 전용 화면: 잠겨 있으면 화면 내용을 가리고 로그인 창을 띄운다 */
+  GB.adminGate = function () {
+    if (GB.vault.unlocked()) return true;
+    var go = function () { doc.documentElement.classList.add("gb-locked"); GB.adminLogin(null, { gate: true }); };
+    if (doc.body) go(); else doc.addEventListener("DOMContentLoaded", go);
+    return false;
+  };
+  GB.adminLogout = function () { GB.vault.logout(); GB.toast("로그아웃했습니다."); setTimeout(function () { root.location.reload(); }, 500); };
+
+  /* 사이트 맨 위 주소(하위 폴더 화면에서도 같은 자리를 가리키게) */
+  GB.vault.base = (function () { try { var s = doc && doc.currentScript && doc.currentScript.src; return s ? s.replace(/assets\/gb-core\.js.*$/, "") : ""; } catch (e) { return ""; } })();
+
   GB.staleUsed = false;
   /**
    * fetchWithCache(url, options, config) → Promise<{ data, isStale, fromCache, savedAt }>
@@ -165,6 +259,7 @@
    */
   GB.fetchWithCache = function (url, options, config) {
     var cfg = config || {}, ttl = cfg.ttl == null ? 86400000 : cfg.ttl, swr = cfg.swr !== false, parse = cfg.parse || "json";
+    if (GB.vault && GB.vault.rel(url)) { cfg = { ttl: 0, swr: false, parse: parse, store: false, timeout: cfg.timeout, retries: cfg.retries }; ttl = 0; swr = false; } // 관리자 자료: 기기에 저장하지 않는다
     var abs = String(url); try { abs = new URL(url, root.location && root.location.href).href; } catch (e) { /* 그대로 */ }
     var key = CK + abs + "|" + parse;
     if (inflight.has(key)) return inflight.get(key);
@@ -176,7 +271,7 @@
         return { data: data, isStale: false, fromCache: false, savedAt: Date.now() };
       });
     }
-    var p = cacheGet(key).catch(function () { return null; }).then(function (e) {
+    var p = (cfg.store === false ? Promise.resolve(null) : cacheGet(key).catch(function () { return null; })).then(function (e) {
       var age = e ? Date.now() - e.t : Infinity;
       if (e && age < ttl) return { data: conv(e.v), isStale: false, fromCache: true, savedAt: e.t };
       if (e && swr) { // 만료 자료를 바로 보여 주고 뒤에서 새로 받아 둔다
@@ -458,6 +553,15 @@
     ".gb-qn-p b{font-weight:700}.gb-qn-p small{color:#4b5565;font-size:12.5px;margin-left:auto;text-align:right}.gb-qn-p li.none{padding:14px;color:#4b5565}",
     ".gb-qn-tip{margin:0;padding:8px 14px;font-size:12px;color:#4b5565;border-top:1px solid #eef1f5;background:#fafbfc}",
     "@media (max-width:600px){.gb-qn{padding:0}.gb-qn-p{max-height:100vh;height:100%;border-radius:0}.gb-qn-p small{display:none}}",
+    "html:not(.gb-admin) [data-admin]{display:none!important}",
+    ".gb-adm{position:fixed;inset:0;z-index:10001;background:rgba(15,22,34,.55);display:flex;align-items:center;justify-content:center;padding:16px}",
+    ".gb-adm.gate{background:#eef1f6}html.gb-locked body > *:not(.gb-adm):not(.gb-toast){visibility:hidden}",
+    ".gb-adm-f{width:min(400px,100%);background:#fff;color:#1c2433;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:24px 24px 20px;display:flex;flex-direction:column;gap:12px}",
+    ".gb-adm-f h2{margin:0;font-size:20px;color:#1b3561}.gb-adm-d{margin:0;font-size:13px;line-height:1.6;color:#4b5565}",
+    ".gb-adm-f label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#2b3442}.gb-adm-f input[type=text],.gb-adm-f input[type=password]{font:inherit;font-size:15px;font-weight:400;padding:10px 12px;border:1px solid #c9d0db;border-radius:9px}",
+    ".gb-adm-f .gb-adm-k{flex-direction:row;align-items:center;gap:8px;font-weight:400;color:#4b5565}.gb-adm-m{margin:0;min-height:1.2em;font-size:13px;color:#b42318}",
+    ".gb-adm-b{display:flex;gap:8px;align-items:center}.gb-adm-b button{font:inherit;font-size:14px;padding:9px 18px;border-radius:9px;border:1px solid #1b3561;background:#1b3561;color:#fff;cursor:pointer}.gb-adm-b button.ghost{background:#fff;color:#1b3561}.gb-adm-b button:disabled{opacity:.6;cursor:wait}",
+    ".gb-adm-home{margin-left:auto;font-size:13px;color:#1b3561}",
     "@keyframes gb-shimmer{0%{background-position:-480px 0}100%{background-position:480px 0}}",
     ".gb-skel{display:block;border-radius:10px;background:#e9edf2 linear-gradient(90deg,#e9edf2 0,#f5f7fa 40%,#e9edf2 80%) no-repeat;background-size:960px 100%;animation:gb-shimmer 1.3s linear infinite;margin:8px 0;overflow:hidden}",
     ".gb-skel-table{display:flex;flex-direction:column;justify-content:space-around;padding:10px}.gb-skel-table i{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.55)}",
@@ -501,6 +605,12 @@
 
   function boot() {
     netBanner();
+    // 관리자 표시: 로그인했으면 <html class="gb-admin">, 아니면 data-admin 붙은 메뉴·링크를 숨긴다(모두 관리자 링크인 묶음도 함께)
+    var adm = GB.vault && GB.vault.unlocked();
+    doc.documentElement.classList.toggle("gb-admin", !!adm);
+    Array.prototype.forEach.call(doc.querySelectorAll(".nav-col, .ms-grid, .ms-sec + .ms-grid"), function (c) { var a = c.querySelectorAll("a"); if (a.length && c.querySelectorAll("a[data-admin]").length === a.length) c.setAttribute("data-admin", ""); });
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-adm-login]"), function (a) { a.textContent = adm ? "관리자 로그아웃" : "관리자 로그인"; });
+    doc.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-adm-login]"); if (!a) return; e.preventDefault(); if (GB.vault.unlocked()) GB.adminLogout(); else GB.adminLogin(); });
     // 화면 모듈이 제목을 따로 바꿔도 공유 미리보기 제목(og·twitter)이 따라가게
     var te = doc.querySelector("title");
     if (te && root.MutationObserver) new MutationObserver(function () { if (doc.head.querySelector('meta[property="og:title"]')) { metaTag("property", "og:title", doc.title); metaTag("name", "twitter:title", doc.title); } }).observe(te, { childList: true, characterData: true, subtree: true });

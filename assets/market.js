@@ -55,6 +55,7 @@
   function loadLong() { if (DL) return Promise.resolve(DL); if (!pL) pL = getJ('data/market/daily_long.json').then(function (d) { DL = d; return d; }, function (e) { pL = null; throw e; }); return pL; }
   function loadStocks() { // 종목 시세 파일이 있다고 적혀 있을 때만(daily.json meta.stocks) 읽는다
     if (SK) return Promise.resolve(SK);
+    if (!(window.GB && GB.vault && GB.vault.unlocked())) return Promise.resolve(null); // 종목 시세는 관리자 전용(한국거래소 원자료·재배포 금지)
     if (!pS) pS = loadDaily().then(function (d) { return d.meta && d.meta.stocks ? getJ('data/market/stocks.json').then(function (x) { SK = prep(x); return SK; }) : null; }).catch(function () { pS = null; return null; });
     return pS;
   }

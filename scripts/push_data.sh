@@ -18,7 +18,7 @@ for i in 1 2 3 4 5; do
   git fetch -q origin main
   git reset -q --hard origin/main
   [ -d "$keep/files" ] && cp -r "$keep/files/." .
-  while read -r f; do [ -n "$f" ] && git rm -q --ignore-unmatch -- "$f"; done < "$keep/gone"
+  [ -s "$keep/gone" ] && xargs -d '\n' -r git rm -q --ignore-unmatch -- < "$keep/gone"
   addall "$@"
   if git diff --cached --quiet; then echo "main 에 이미 같은 자료가 있음"; exit 0; fi
   git commit -q -m "$msg"

@@ -502,7 +502,19 @@ def build_stocks(day, rows, target=None):
             "hist_done": HIST_DONE if HIST_DONE is not None else bool(old.get("hist_done")), "nshard": NSHARD,
             "note": "수익률과 최근 1년 최고·최저는 수정주가(한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율을 과거 종가에 곱한 값)로 계산한다. 수익률은 기준일 이전 마지막 거래일 종가와 비교한다. 본사 소재지·업종은 전자공시 상장기업 개황(우선주는 보통주의 개황)을 따른다."}
     dump(OUT / "stocks.json", {"meta": meta, "cols": cols, "ind": dict(sorted(used.items())), "rows": out})
+    write_companies(meta, cols, used, out)
     return len(out)
+
+
+def write_companies(meta, cols, used, rows):
+    """공개용 상장기업 목록(시세 없이 종목코드·이름·시장·본사·업종만) → data/market/companies.json.
+    시세(가격·거래량·시가총액·수익률)는 한국거래소 원자료(공공누리 제4유형, 제3자 재배포 금지)라 관리자 금고(scripts/vault.py)에만 둔다."""
+    keep = ["종목코드", "종목명", "시장(0 유가증권·1 코스닥)", "본사 시도 코드", "본사 시군구", "업종 코드(한국표준산업분류)"]
+    ix = [cols.index(k) for k in keep]
+    body = {"meta": {"date": meta["date"], "n": len(rows), "src": "상장 종목 목록: " + SRC_FSC + " 종목 식별 정보(시세 제외) · 본사 소재지·업종: " + SRC_DART,
+                     "note": "시세·시가총액·수익률은 관리자 전용(공개하지 않음)"},
+            "cols": keep, "ind": dict(sorted(used.items())), "rows": [[r[i] for i in ix] for r in sorted(rows, key=lambda r: r[0])]}
+    dump(OUT / "companies.json", body)
 
 
 def note_adjust(day, rows):

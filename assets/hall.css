@@ -143,3 +143,8 @@ th.ts.asc::after{content:"▲";color:#102347}
 @media (max-width:640px){.hall-qn kbd{display:none}}
 .hall-brand .hall-qn:first-of-type{margin-left:auto}
 @media (max-width:640px){.hall-copy{font-size:0;padding:3px 9px}.hall-copy::before{content:"링크 복사";font-size:12px}}
+
+/* 관리자 전용 메뉴 표시·로그인 단추 */
+.hall-adm{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 5px;border-radius:5px;background:#e8c35a;color:#2b2105;vertical-align:2px}
+.hall-auth{flex:0 0 auto;align-self:center;margin-left:6px;font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+.hall-auth:hover{background:rgba(255,255,255,.15)}

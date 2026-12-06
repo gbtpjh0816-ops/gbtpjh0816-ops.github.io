@@ -19,6 +19,14 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기(시세 원문이 필요한 계산용, 저장소에는 올리지 않음)
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
       - name: 사업보고서 원문 확인
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}

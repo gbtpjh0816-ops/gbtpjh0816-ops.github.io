@@ -26,13 +26,15 @@
   function cxShort(n) { return String(n).replace(/(국가|일반|지방|도시첨단)?산업단지$/, "").replace(/농공단지$/, "농공") || n; }
   function xlBtn(host, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "xl"; b.innerHTML = "<b>X</b>엑셀"; b.title = "엑셀 파일로 내려받기"; b.style.marginLeft = "auto"; b.onclick = fn; $(host).appendChild(b); } // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
 
-  Promise.all([J("data/market/fac.json"), J("data/market/stocks.json"), J("data/market/hq.json").catch(function () { return { p: {} }; }), J("data/market/firm_size.json").catch(function () { return { s: {}, meta: {} }; }), window.KAKAO_SDK, J("data/market/fac_all.json").catch(function () { return { r: [], meta: {} }; })]).then(function (a) {
+  var PX = !!(window.GB && GB.vault && GB.vault.unlocked()); // 관리자면 시세(시가총액) 순, 아니면 기업 규모(대·중견·중소) 순
+  Promise.all([J("data/market/fac.json"), J(PX ? "data/market/stocks.json" : "data/market/companies.json"), J("data/market/hq.json").catch(function () { return { p: {} }; }), J("data/market/firm_size.json").catch(function () { return { s: {}, meta: {} }; }), window.KAKAO_SDK, J("data/market/fac_all.json").catch(function () { return { r: [], meta: {} }; })]).then(function (a) {
     FM = a[0].meta || {}; S = a[1]; H = a[2]; ZM = a[3] || { s: {}, meta: {} };
     var C = function (n) { return S.cols.indexOf(n); };
     S.rows.forEach(function (r) { BY[r[C("종목코드")]] = { code: r[C("종목코드")], name: r[C("종목명")], m: String(r[C("시장(0 유가증권·1 코스닥)")]), cap: r[C("시가총액(억 원)")] || 0, sido: String(r[C("본사 시도 코드")] || ""), sgg: r[C("본사 시군구")] || "", ind2: String(r[C("업종 코드(한국표준산업분류)")] || "").slice(0, 2) }; });
     (a[0].f || []).forEach(function (f) {
       var o = BY[f[0]]; if (!o) return; var sd = SDN[f[3]] || "";
-      F.push({ code: o.code, name: o.name, m: o.m, cap: o.cap, ind2: o.ind2, z: (ZM.s || {})[o.code] || "U", lat: f[1], lng: f[2], sido: sd, sgg: sgg0(sd, f[4]), sgg1: f[4], dj: f[5], pr: f[6], ad: f[7], why: f[8], hs: o.sido, hg: o.sgg });
+      var zz = (ZM.s || {})[o.code] || "U";
+      F.push({ code: o.code, name: o.name, m: o.m, cap: PX ? o.cap : ({ L: 3, M: 2, S: 1 }[zz] || 0), ind2: o.ind2, z: zz, lat: f[1], lng: f[2], sido: sd, sgg: sgg0(sd, f[4]), sgg1: f[4], dj: f[5], pr: f[6], ad: f[7], why: f[8], hs: o.sido, hg: o.sgg });
     });
     AM = a[5].meta || {};
     F.forEach(function (f) { var k = f.sido + "|" + f.sgg; LC[k] = (LC[k] || 0) + 1; });
@@ -168,7 +170,7 @@
     }
   }
   function side(L) {
-    $("lN").textContent = fmt(L.length) + "곳 · 시가총액 큰 기업 순";
+    $("lN").textContent = fmt(L.length) + "곳 · " + (PX ? "시가총액 큰 기업 순" : "대기업·중견기업·중소기업 순");
     var A = L.slice().sort(function (a, b) { return b.cap - a.cap || (a.ad < b.ad ? -1 : 1); }).slice(0, 80);
     $("lst").innerHTML = A.length ? "<table><tr><th class=\"l\">기업 · 공장 소재지</th><th>규모</th></tr>" + A.map(function (f, i) { return '<tr><td class="l"><a data-i="' + i + '">' + esc(f.name) + '</a><br><small style="color:#5d6778">' + esc(KW53.sido[f.sido] + " " + (f.sgg1 || "")) + (f.dj ? " · " + esc(f.dj) : "") + '</small></td><td><span class="zt" style="background:' + SZ[f.z].c + '">' + SZ[f.z].n.replace("규모 ", "") + "</span></td></tr>"; }).join("") + "</table>" : '<p class="stat">화면 안에 공장이 없습니다.</p>';
     Array.prototype.forEach.call($("lst").querySelectorAll("a[data-i]"), function (a) { a.onclick = function () { var f = A[+a.getAttribute("data-i")]; map.setLevel(Math.min(map.getLevel(), 5)); map.panTo(new kakao.maps.LatLng(f.lat, f.lng)); pickF(f); }; });
@@ -417,7 +419,7 @@
   }
   function fname(t) { return (RegionFilter.label(false) + "_" + t + "_" + (FM.base || "").replace(/-/g, "") + ".xlsx").replace(/[ ›·\/]+/g, "_"); }
   function srcSheet() {
-    return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["공장", "한국산업단지공단 「전국등록공장현황」(공공데이터포털, " + (FM.base || "") + " 기준) 공장주소·산업단지·생산품"], ["공장 선정", FM.method || ""], ["기업 규모", (ZM.meta && ZM.meta.method) || "사업보고서 회사의 개요 기준"], ["좌표", "카카오 지도 주소 검색"], ["종목", "금융위원회 「주식시세정보」(원자료 한국거래소) " + (S.meta && S.meta.date ? dt(S.meta.date) : "") + " 종가 기준 시가총액, 업종: 금융감독원 전자공시 기업개황"], ["한계", "상장사 법인 명의로 등록된 공장만 포함(자회사·협력사 명의 공장, 연구소·지사 제외). 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] };
+    return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["공장", "한국산업단지공단 「전국등록공장현황」(공공데이터포털, " + (FM.base || "") + " 기준) 공장주소·산업단지·생산품"], ["공장 선정", FM.method || ""], ["기업 규모", (ZM.meta && ZM.meta.method) || "사업보고서 회사의 개요 기준"], ["좌표", "카카오 지도 주소 검색"], ["종목", PX ? "금융위원회 「주식시세정보」(원자료 한국거래소) " + (S.meta && S.meta.date ? dt(S.meta.date) : "") + " 종가 기준 시가총액(관리자 전용), 업종: 금융감독원 전자공시 기업개황" : "상장 종목 목록(종목코드·이름·시장), 업종·본사: 금융감독원 전자공시 기업개황"], ["한계", "상장사 법인 명의로 등록된 공장만 포함(자회사·협력사 명의 공장, 연구소·지사 제외). 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] };
   }
   function tXlsx() {
     if (st.tu === "cx") return cxXlsx();

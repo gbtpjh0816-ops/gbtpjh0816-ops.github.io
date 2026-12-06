@@ -86,7 +86,7 @@
   }
   /* 기간 성과: 기간 조회와 같은 기준(시작일 직전 거래일 종가 → 끝날 종가) */
   function periods() {
-    var sc = document.createElement("script"); sc.src = "assets/period.js?v=20261206v3h"; sc.onload = go; document.body.appendChild(sc);
+    var sc = document.createElement("script"); sc.src = "assets/period.js?v=20261206a1"; sc.onload = go; document.body.appendChild(sc);
     function go() {
       var last = S.meta.date, P = Period.presets(last).filter(function (p) { return ["1주", "1개월", "3개월", "6개월", "올해", "1년", "3년", "2020년 이후"].indexOf(p[0]) >= 0; });
       Period.load().then(function () {

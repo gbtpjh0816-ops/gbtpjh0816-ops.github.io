@@ -31,26 +31,41 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 관리자 금고 열기(시세 원문이 필요한 계산용, 저장소에는 올리지 않음)
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
       - name: 기준가 조정 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           ADJ_MINUTES: "95"
         run: python -u scripts/fetch_adjust.py "${{ inputs.mode }}" "${{ inputs.codes }}"
+      - name: 관리자 금고 잠그기(시세 원문은 암호문으로만 올림)
+        if: inputs.mode == 'full'
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py lock
       - name: 올리기
         if: inputs.mode == 'full'
-        run: bash scripts/push_data.sh "수정주가 기준가 조정 $(date -u +%Y-%m-%d)" data/market/adj.json
+        run: bash scripts/push_data.sh "수정주가 기준가 조정 $(date -u +%Y-%m-%d)" data/market/adj.json data/mv .gitignore
       - name: 남았으면 이어서, 다 받았으면 수정주가로 다시 계산
         if: inputs.mode == 'full'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           MODE: restock
         run: |
           left=$(python3 -c "import json,sys;sys.path.insert(0,'scripts');import fetch_adjust as f;o=json.load(open('data/market/adj.json'));print(len([c for c in f.codes_in_hist() if c not in o['done']]))")
           echo "남은 종목 $left"
           if [ "$left" -gt 0 ]; then gh workflow run adjust.yml -f mode=full; exit 0; fi
           git pull -q --rebase --autostash origin main || true
+          python3 scripts/vault.py open
           python -u scripts/fetch_market.py
           python3 scripts/build_group_indices.py
           python3 scripts/build_day_snapshots.py
-          bash scripts/push_data.sh "수정주가 반영 다시 계산 $(date -u +%Y-%m-%d)" data/market
+          python3 scripts/vault.py lock
+          bash scripts/push_data.sh "수정주가 반영 다시 계산 $(date -u +%Y-%m-%d)" data/market data/mv .gitignore

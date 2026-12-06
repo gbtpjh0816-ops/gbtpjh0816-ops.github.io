@@ -5,7 +5,7 @@
  * jump: 수정주가로도 하루 ±30%를 넘는 변동이 남은 종목(조정 정보가 빠졌을 수 있어 수익률을 비운다). */
 (function (root) {
   "use strict";
-  var base = "data/market/day/", C = null, V = "20261206v3h";
+  var base = "data/market/day/", C = null, V = "20261206a1";
   function J(u) { return (window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); })); }
   function load() {
     if (C) return Promise.resolve(C);
