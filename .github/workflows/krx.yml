@@ -1,0 +1,54 @@
+name: 지수·ETF·ETN·ELW 일별 전체 받기(관리자 전용)
+
+# 금융위원회 지수시세정보·증권상품시세정보로 2020년부터 거래일마다 주가·채권·파생 지수와 ETF·ETN·ELW 를 받는다(scripts/fetch_krx_more.py).
+# 관리자 금고로 암호화해 올리고, 남은 거래일이 있으면 스스로 이어 돈다. 평일 갱신은 market.yml 이 daily 로 덧붙인다.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "backfill(빠진 거래일 채우기) · daily(최근 10거래일)"
+        required: false
+        default: "backfill"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: krx
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
+      - name: 받기
+        id: get
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KRX_MINUTES: "85"
+        run: |
+          python3 -u scripts/fetch_krx_more.py "${{ inputs.mode || 'backfill' }}" | tee /tmp/k.log
+          echo "left=$(grep -o 'KRX_LEFT=[0-9]*' /tmp/k.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - name: 관리자 금고 잠그기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python3 scripts/vault.py lock
+      - name: 올리기
+        run: bash scripts/push_data.sh "지수·증권상품 일별(관리자 전용) $(date -u +%Y-%m-%d)" data/mv .gitignore
+      - name: 남았으면 이어서
+        if: ${{ steps.get.outputs.left != '' && steps.get.outputs.left != '0' && (inputs.mode || 'backfill') == 'backfill' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run krx.yml -f mode=backfill

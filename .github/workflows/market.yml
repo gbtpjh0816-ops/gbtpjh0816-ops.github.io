@@ -68,6 +68,13 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           OHLCV_MINUTES: "20"
         run: python3 -u scripts/fetch_ohlcv.py daily
+      - name: 지수·ETF·ETN·ELW 일별(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KRX_MINUTES: "15"
+        run: python3 -u scripts/fetch_krx_more.py daily
       - name: 종목 정밀 진단 자료(관리자 전용)
         if: ${{ inputs.mode != 'probe' }}
         continue-on-error: true
