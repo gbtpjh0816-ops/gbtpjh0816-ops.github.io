@@ -195,7 +195,7 @@ def main():
     check = {"from": D[i0], "to": D[i1], "days": len(r1), "corr": round(corr, 5), "te_annual_pct": round(te, 3),
              "cum_mine_pct": round(cum_m, 2), "cum_kospi_pct": round(cum_k, 2)}
     res = {"meta": {"date": D[-1], "from": D[0], "weeks": [D[i] for i in wi], "years": years, "check": check,
-                    "method": "현재 상장주식수 × 종가의 연쇄 가중 지수(2020년 첫 거래일 = 100), 하루 ±30% 초과 변동 종목은 그날 제외",
+                    "method": "현재 상장주식수 × 수정주가(한국거래소 기준가 조정 반영)의 연쇄 가중 지수(2020년 첫 거래일 = 100), 수정주가로도 하루 ±30% 초과 변동 종목은 그날 제외",
                     "src": "금융위원회 「주식시세정보」(원자료 한국거래소), 업종·본사: 금융감독원 전자공시시스템 상장기업 개황"},
            "g": out}
     # ── 지역(5극3특 권역·시도·시군구)별 파일: 그 지역 본사 상장기업만으로 같은 방식 지수 ──
