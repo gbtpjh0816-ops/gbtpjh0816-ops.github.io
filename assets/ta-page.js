@@ -79,6 +79,14 @@
   }
 
   var HZ = 20; // 과거 신호 이후 볼 기간(거래일)
+  /* 엑셀로 받기: 그래프에 쓴 지표의 일별 값(고른 시점까지 최근 2년) */
+  window.HALL_EXTRA = window.HALL_EXTRA || {};
+  window.HALL_EXTRA.ta = function () {
+    if (!A || !cur) return null;
+    var e = pos, b = Math.max(0, e - 499), r2 = function (v) { return v === null || v === undefined || !isFinite(v) ? "" : Math.round(v * 100) / 100; }, rows = [["날짜", "종가", "20일 평균", "60일 평균", "120일 평균", "200일 평균", "RSI(14)", "MACD", "시그널", "볼린저 상단", "볼린저 하단"]];
+    for (var i = b; i <= e; i++) { var t = A.dates[i]; rows.push([t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6), r2(A.close[i]), r2(A.ma20[i]), r2(A.ma60[i]), r2(A.ma120[i]), r2(A.ma200[i]), r2(A.rsi[i]), r2(A.macd[i]), r2(A.sig[i]), r2(A.bbU[i]), r2(A.bbL[i])]); }
+    return { name: "지표 일별 값", title: cur.name + " 기술적 지표 일별 값(최근 최대 500거래일)", rows: rows, opt: { chart: false } };
+  };
   function update() {
     var B = upto(pos), M = mkAt(pos), dec = cur.dec, L = B.L, mkNm = MK.name;
     var r20 = LZ.rel(B, M, 20), r60 = LZ.rel(B, M, 60);

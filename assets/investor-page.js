@@ -70,6 +70,13 @@
         ["prsn", "orgn", "frgn"].forEach(function (w) { var p = ""; ser[w].forEach(function (v, i) { p += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }); el(svg, "path", { d: p, fill: "none", stroke: WC[w], "stroke-width": w === "frgn" ? 2.4 : 1.8 }); });
         $("cumRes").innerHTML = "고른 기간 동안 " + ["frgn", "orgn", "prsn"].map(function (w) { var v = ser[w][ser[w].length - 1]; return '<span style="color:' + WC[w] + '">' + WN[w] + " " + (v > 0 ? "+" : "") + fmt(v, 0) + "억 원 " + (v >= 0 ? "순매수" : "순매도") + "</span>"; }).join(" · ");
       } else { el(svg, "text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#666" }, "이 종목의 투자자 매매 자료가 아직 없습니다."); $("cumRes").textContent = ""; }
+      window.HALL_EXTRA = window.HALL_EXTRA || {};
+      window.HALL_EXTRA.inv = function () {
+        return { name: (CUR.name || code) + " 투자자별 일별", title: (CUR.name || code) + " 투자자별 순매수·공매도(일별)", rows: [["날짜", "외국인 순매수(억 원)", "기관 순매수(억 원)", "개인 순매수(억 원)", "외국인 누적(억 원)", "기관 누적(억 원)", "개인 누적(억 원)", "공매도 거래대금 비중(%)"]].concat(T2.map(function (t, i) {
+          var g = function (w) { var v = d[t][ci[IC[w]]]; return v == null ? "" : Math.round(v) / 100; }, sv = s2[t] && si["공매도 거래대금 비중(%)"] !== undefined ? s2[t][si["공매도 거래대금 비중(%)"]] : "";
+          return [t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6), g("frgn"), g("orgn"), g("prsn"), Math.round(ser.frgn[i] * 100) / 100, Math.round(ser.orgn[i] * 100) / 100, Math.round(ser.prsn[i] * 100) / 100, sv == null ? "" : sv];
+        })), opt: { chart: false } };
+      };
       /* 공매도 비중 막대 */
       var s3 = $("ssC"); clear(s3);
       var SD = Object.keys(s2).sort().filter(function (t) { return !T2.length || t >= T2[0]; }), kk = si["공매도 거래대금 비중(%)"];

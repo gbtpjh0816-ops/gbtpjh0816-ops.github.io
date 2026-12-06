@@ -115,6 +115,8 @@
       var IM = {}; if (ix) ix.t.forEach(function (t, k) { IM[t] = ix.v[k]; });
       var ib = null, I = T.map(function (t) { var v = IM[t]; if (v == null) return null; if (ib === null) ib = v; return v / ib * 100; });
       var dd = [], pk = 0; V.forEach(function (v) { pk = Math.max(pk, v); dd.push((v / pk - 1) * 100); });
+      window.HALL_EXTRA = window.HALL_EXTRA || {};
+      window.HALL_EXTRA.diagChart = function () { return { name: "1년 주가와 지수", title: o.name + " 최근 1년 수정주가와 시장 지수(1년 전=100)", rows: [["날짜", o.name + " 수정주가(원)", o.name + "(1년 전=100)", (o.m === "1" ? "코스닥" : "코스피") + "(1년 전=100)", "고점 대비(%)"]].concat(T.map(function (t, i) { return [t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6), Math.round(V[i] * 100) / 100, Math.round(S[i] * 100) / 100, I[i] === null ? "" : Math.round(I[i] * 100) / 100, Math.round(dd[i] * 100) / 100]; })), opt: { chart: false } }; };
       var W = 960, H = 300, m = { l: 52, r: 16, t: 12, b: 26 }, h1 = 190, h2 = H - m.t - m.b - h1 - 14;
       var all = S.concat(I.filter(function (v) { return v !== null; })), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
       var pad = (hi - lo) * 0.06 || 5; lo -= pad; hi += pad;

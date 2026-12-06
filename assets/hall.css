@@ -148,3 +148,6 @@ th.ts.asc::after{content:"▲";color:#102347}
 .hall-adm{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 5px;border-radius:5px;background:#e8c35a;color:#2b2105;vertical-align:2px}
 .hall-auth{flex:0 0 auto;align-self:center;margin-left:6px;font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
 .hall-auth:hover{background:rgba(255,255,255,.15)}
+.hall-qn.hall-xl{background:#fff;color:#102347;font-weight:700;border-color:#fff}
+.hall-qn.hall-xl:hover{background:#e9eef6}
+.hall-qn.hall-xl:disabled{opacity:.7;cursor:wait}

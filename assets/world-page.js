@@ -70,6 +70,12 @@
       var day = L.length ? L[0].last : "", from = back(day, PI);
       var ser = all.map(function (a, j) { var t = [], v = []; a.d.forEach(function (d, i) { if (d >= from && a.v[i]) { t.push(d); v.push(a.v[i][3]); } }); return { t: t, v: v, c: COL[j % COL.length] }; });
       lines($("idxC"), ser, { empty: "표에서 지수를 골라 주세요." });
+      window.HALL_EXTRA = window.HALL_EXTRA || {};
+      window.HALL_EXTRA.idx = function () {
+        var dset = {}; ser.forEach(function (x) { x.t.forEach(function (t) { dset[t] = 1; }); });
+        var D = Object.keys(dset).sort(), maps = ser.map(function (x) { var m = {}; x.t.forEach(function (t, i) { m[t] = x.v[i]; }); return m; });
+        return { name: "지수 비교 그래프 자료", title: "지수 종가(고른 기간)", rows: [["날짜"].concat(L.map(function (o) { return o.name + " 종가"; }))].concat(D.map(function (t) { return [t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6)].concat(maps.map(function (m) { return m[t] == null ? "" : m[t]; })); })), opt: { chart: false } };
+      };
       var res = ser.map(function (s, j) { var a = s.v.filter(function (x) { return x != null; }); return a.length > 1 ? L[j].name + " " + sg((a[a.length - 1] / a[0] - 1) * 100) + "%" : ""; }).filter(Boolean);
       $("idxRes").textContent = res.length ? "고른 기간 수익률: " + res.join(" · ") : "";
     });
@@ -99,6 +105,8 @@
       var from = back(CUR.last, PS), t = [], v = [], vol = [];
       a.d.forEach(function (d, i) { if (d >= from && a.v[i]) { t.push(d); v.push(a.v[i][3]); vol.push(a.v[i][4]); } });
       var G = lines($("stkC"), [{ t: t, v: v, c: "#1d3557" }], { raw: true, h: 300 });
+      window.HALL_EXTRA = window.HALL_EXTRA || {};
+      window.HALL_EXTRA.stk = function () { return { name: (CUR.name || CUR.sym) + " 일별", title: (CUR.name || CUR.sym) + " (" + CUR.sym + ") 일별 수정주가·거래량", rows: [["날짜", "종가(" + CCY[CUR.grp] + ")", "거래량(주)"]].concat(t.map(function (d, i) { return [d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6), v[i], vol[i]]; })), opt: { chart: false } }; };
       var s2 = $("volC"); while (s2.firstChild) s2.removeChild(s2.firstChild);
       if (!G) return;
       var mx = Math.max.apply(null, vol.filter(function (x) { return x; }).concat([1])), H2 = 90, bw = Math.max(1, (G.W - G.m.l - G.m.r) / t.length - 0.5);
