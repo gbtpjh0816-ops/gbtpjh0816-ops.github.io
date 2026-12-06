@@ -117,7 +117,7 @@ def detail(src, geo, base):
                     break
                 t.append(w)
             nm, ad = "", " ".join(t)
-        P.append((key[0], [gi[key], d, corp, re.sub(r"\s+", " ", pr)[:40]], [nm, ad]))
+        P.append((key[0], [gi[key], d, corp, re.sub(r"\s+", " ", pr).strip()[:40].rstrip(" ,")], [nm, ad.strip()]))
     P.sort(key=lambda x: (list(FULL.values()).index(x[0]), x[1][0]))
     out = ROOT / "data/market/fac_all"; out.mkdir(parents=True, exist_ok=True)
     for sd in FULL.values():

@@ -86,7 +86,7 @@ def prod(p):
         x = x.strip(" .-")
         if x and x not in xs:
             xs.append(x)
-    return ", ".join(xs)[:70]
+    return ", ".join(xs)[:70].rstrip(" ,")
 
 
 def load():
