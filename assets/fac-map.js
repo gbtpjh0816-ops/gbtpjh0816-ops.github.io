@@ -14,7 +14,7 @@
   function eok(v) { if (v === null || !isFinite(v)) return "-"; return Math.abs(v) >= 10000 ? fmt(v / 10000, 1) + "조" : fmt(v) + "억"; }
   function dt(s) { return s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8); }
   function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function J(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); if (/\.gz$/.test(u)) { if (typeof DecompressionStream === "undefined") throw new Error("이 브라우저는 압축 풀기를 지원하지 않습니다"); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); } return r.json(); }); }
   function dartUrl(c) { return "https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&option=corp&textCrpNm=" + c; }
   function sgg0(sd, s) { return sd === "29" ? "" : String(s || "").replace(/^(.+?[시군])(.+[구])$/, "$1"); }
   function shortAd(a) { return String(a || "").replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, x) { return (KW53.sido[SDN[x]] || x) + " "; }); }
@@ -89,7 +89,7 @@
   function loadP() {
     if (loadP.busy) return; loadP.busy = 1;
     $("mSub").textContent = "전국 등록공장 22만 곳 자료를 불러오는 중입니다…";
-    J("data/market/fac_all_p.json").then(function (d) {
+    J("data/market/fac_all_p.json.gz").then(function (d) {
       P = d; PM = d.meta || {};
       var cur = "", i;
       for (i = 0; i < d.r.length; i++) { var sd = d.g[d.r[i][0]][0]; if (sd !== cur) { if (PO[cur]) PO[cur].e = i; PO[sd] = { s: i, e: d.r.length }; cur = sd; } }
@@ -329,7 +329,7 @@
     var go = function () { var D = DET[stt.sido], o = PO[full], T = qT(), out = []; if (!o) return cb([]);
       for (var i = o.s; i < o.e; i++) { var r = P.r[i]; if (!pOk(r, T)) continue; var gg = P.g[r[0]], sgo = SG[gg[0] + " " + gg[1]]; if (!sgo || !RegionFilter.test(sgo)) continue; var dd = D[i - o.s] || ["", ""]; out.push({ nm: dd[0], ad: dd[1], dj: r[1] >= 0 ? P.d[r[1]][0] : "", t: r[1] >= 0 ? P.d[r[1]][2] : 0, pr: r[3], corp: r[2], sg: sgo.nm }); }
       cb(out); };
-    if (DET[stt.sido]) go(); else { $("fSub").textContent = (sdn || "") + " 공장 목록을 불러오는 중…"; J("data/market/fac_all/" + stt.sido + ".json").then(function (d) { DET[stt.sido] = d.r; go(); }).catch(function () { cb([]); }); }
+    if (DET[stt.sido]) go(); else { $("fSub").textContent = (sdn || "") + " 공장 목록을 불러오는 중…"; J("data/market/fac_all/" + stt.sido + ".json.gz").then(function (d) { DET[stt.sido] = d.r; go(); }).catch(function () { cb([]); }); }
   }
   function flistAll() {
     $("fT").firstChild.nodeValue = RegionFilter.label(true) + " 등록공장 목록 ";

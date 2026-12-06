@@ -83,6 +83,13 @@ def ctype(dj):
     return 5
 
 
+def gzw(path, obj):
+    """사이트 용량(1GB 한도)을 아끼려고 gzip으로 저장 — 화면에서 DecompressionStream으로 푼다"""
+    import gzip
+    with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as f:
+        f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
 def detail(src, geo, base):
     """공장 단위 자료: fac_all_p.json(시군구·단지·법인·생산품, 전국 한 파일), fac_all/<시도>.json(회사명·주소), 단지 좌표용 목록"""
     G, gi, D, di, P = [], {}, [], {}, []
@@ -116,7 +123,7 @@ def detail(src, geo, base):
     for sd in FULL.values():
         rr = [x[2] for x in P if x[0] == sd]
         code = SDC[sd]
-        (out / (code + ".json")).write_text(json.dumps({"sido": sd, "r": rr}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        gzw(out / (code + ".json.gz"), {"sido": sd, "r": rr})
     cg = json.loads((ROOT / "data/market/fac_cx_geo.json").read_text(encoding="utf-8")).get("g", {}) if (ROOT / "data/market/fac_cx_geo.json").exists() else {}
     Dx = []
     for i, d in enumerate(D):
@@ -126,7 +133,7 @@ def detail(src, geo, base):
     meta = {"base": base, "n": len(P), "src": "한국산업단지공단 「전국등록공장현황」 등록공장현황자료(공공데이터포털 15105482, " + base.replace("-", ".") + " 기준)",
             "types": ["개별입지", "국가산업단지", "일반산업단지", "농공단지", "도시첨단산업단지", "기타 단지(연구개발특구·자유무역지역 등)"],
             "cols": {"g": ["시도", "시군구"], "d": ["단지명", "시군구 번호", "입지 유형", "공장 수", "위도", "경도"], "r": ["시군구 번호", "단지 번호(-1 개별입지)", "법인(1)", "생산품"]}}
-    (ROOT / "data/market/fac_all_p.json").write_text(json.dumps({"meta": meta, "g": G, "d": Dx, "r": [x[1] for x in P]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    gzw(ROOT / "data/market/fac_all_p.json.gz", {"meta": meta, "g": G, "d": Dx, "r": [x[1] for x in P]})
     todo = [[d[0], G[d[1]][0], G[d[1]][1], cnt[i], samp[i]] for i, d in enumerate(D) if (d[0] + "|" + G[d[1]][0] + " " + G[d[1]][1]) not in cg]
     (ROOT / "data/market/fac_cx_todo.json").write_text(json.dumps({"n": len(todo), "a": todo}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("공장 단위", len(P), "시군구", len(G), "단지", len(D), "단지 좌표 필요", len(todo))
