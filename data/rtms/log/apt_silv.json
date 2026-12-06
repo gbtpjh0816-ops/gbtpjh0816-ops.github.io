@@ -2,23 +2,23 @@
  "type": "apt_silv",
  "name": "아파트 분양권전매",
  "mode": "full",
- "run": "2026-12-05T06:30:50.512794+09:00",
+ "run": "2026-12-06T06:27:59.389000+09:00",
  "first": "200706",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 7526,
- "pairs_done": 7518,
- "rows_new": 332335,
+ "calls": 7314,
+ "pairs_done": 7313,
+ "rows_new": 158106,
  "errors": [],
  "stopped": "시간 한도(320분)",
- "pairs_todo": 25851,
+ "pairs_todo": 18333,
  "pairs_all": 60430,
  "kept_old": [],
  "coverage": {
-  "done": 42097,
+  "done": 49410,
   "all": 60430,
   "complete": false
  },
- "finished": "2026-12-05T11:50:51.465057+09:00"
+ "finished": "2026-12-06T11:48:36.449252+09:00"
 }
