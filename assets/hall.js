@@ -15,6 +15,13 @@
     '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
   document.body.classList.add("hall");
+  /* 메뉴가 한 줄에 다 안 들어가면 오른쪽을 흐리게 하고, 지금 메뉴가 보이게 가로로 옮겨 둔다 */
+  (function () {
+    var nv = document.querySelector(".hall-nav"); if (!nv) return;
+    function chk() { var o = nv.scrollWidth > nv.clientWidth + 2; nv.classList.toggle("ovf", o); nv.classList.toggle("end", o && nv.scrollLeft + nv.clientWidth >= nv.scrollWidth - 4); }
+    var on = nv.querySelector("a.on"); if (on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2);
+    chk(); nv.addEventListener("scroll", chk, { passive: true }); window.addEventListener("resize", chk);
+  })();
   /* 처음 열 때(브라우저 세션마다 한 번) 이용 안내창 */
   function notice(force) {
     var seen = false; try { seen = sessionStorage.getItem("gbs.notice") === "1"; } catch (e) {}
