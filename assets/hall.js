@@ -12,7 +12,7 @@
     '<header class="hall-top"><div class="hall-in">' +
     '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span></div>' +
     "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
-    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span>이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><button type="button" class="hall-notice-more">자세히</button></p>' +
+    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
   document.body.classList.add("hall");
   /* 처음 열 때(브라우저 세션마다 한 번) 이용 안내창 */
@@ -20,17 +20,19 @@
     var seen = false; try { seen = sessionStorage.getItem("gbs.notice") === "1"; } catch (e) {}
     if (seen && !force) return;
     var ov = document.createElement("div"); ov.className = "hn-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "hn-t");
-    ov.innerHTML = '<div class="hn-box"><p class="hn-k">증시·상장기업 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아니며<br>개인 학습·연구용입니다</h2>' +
-      '<ul><li>이 특별관의 수치·그래프·해설은 금융위원회·한국은행·금융감독원 등의 공공데이터로 계산한 정보입니다.</li>' +
-      '<li>특정 종목이나 상품의 매수·매도·보유를 권하지 않으며, 대가들의 기준과 견주어 보여 줄 뿐 종합 판정을 하지 않습니다.</li>' +
-      '<li>투자 판단과 그 결과에 대한 책임은 투자자 본인에게 있습니다.</li>' +
-      '<li>사이트는 운영자 박종혁의 전공 분야(경제금융학, 지역개발 및 부동산학) 연구 주제를 다루며, 졸업 후 이어 가는 연구 활동의 연장선에서 공개 데이터베이스를 활용한 연구로 운영합니다. 비영리이며 운영비는 개발자가 자부담하고, 모든 정보는 공개정보를 바탕으로 제작했습니다.</li>' +
-      '<li>자료는 거래일 종가로 하루 한 번 갱신되며 실시간 시세가 아닙니다. 중요한 결정 전에는 원자료와 공시(DART)를 확인하십시오.</li></ul>' +
-      '<button type="button" class="hn-ok">확인했습니다</button></div>';
+    ov.innerHTML = '<div class="hn-box"><div class="hn-body"><p class="hn-k">증시·상장기업 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아닌 <br>학습·연구용 정보입니다</h2>' +
+      '<ul><li>금융위원회·한국은행·금융감독원 등의 <b>공공데이터로 계산한 정보</b>입니다.</li>' +
+      '<li>특정 종목의 <b>매수·매도·보유를 권하지 않으며</b>, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</li>' +
+      '<li>거래일 종가로 하루 한 번 갱신하며 <b>실시간 시세가 아닙니다</b>.</li></ul>' +
+      '<details class="hn-more"><summary>운영 안내 더 보기</summary><ul>' +
+      '<li>투자 대가들의 기준과 견주어 보여 줄 뿐 종합 판정을 하지 않습니다.</li>' +
+      '<li>운영자 박종혁의 전공 분야(경제금융학, 지역개발 및 부동산학) 연구의 연장선에서 공개 데이터베이스를 활용해 운영합니다. 비영리이며 운영비는 개발자가 자부담하고, 모든 정보는 공개정보를 바탕으로 제작했습니다.</li>' +
+      '<li>중요한 결정 전에는 원자료와 공시(DART)를 확인하십시오.</li></ul></details></div>' +
+      '<div class="hn-foot"><button type="button" class="hn-ok">확인했습니다</button></div></div>';
     document.body.appendChild(ov); document.body.classList.add("hz-open");
     var ok = ov.querySelector(".hn-ok"); ok.focus();
     function close() { ov.remove(); document.body.classList.remove("hz-open"); try { sessionStorage.setItem("gbs.notice", "1"); } catch (e) {} document.removeEventListener("keydown", key); }
-    function key(e) { if (e.key === "Escape" || e.key === "Enter") close(); }
+    function key(e) { if (e.key === "Escape" || (e.key === "Enter" && !(e.target.closest && e.target.closest("summary")))) close(); }
     ok.onclick = close; document.addEventListener("keydown", key);
   }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); });

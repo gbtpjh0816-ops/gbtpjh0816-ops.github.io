@@ -61,6 +61,7 @@
     var go = function () { fx.q = $("qIn").value.trim(); $("qX").style.display = fx.q ? "" : "none"; refilter(); };
     $("qGo").onclick = go; $("qIn").onkeydown = function (e) { if (e.key === "Enter") go(); };
     $("qX").onclick = function () { $("qIn").value = ""; go(); };
+    $("fTog").onclick = function () { var o = $("fCtl").classList.toggle("open"); this.lastChild.nodeValue = o ? " ▴" : " ▾"; };
     RegionFilter.mount("rf", MODE === "all" ? A : F, function () { all(true); }, { unit: "공장", suf: "곳" });
     setMode(MODE, true);
     if (window.hallZoom) hallZoom($("mH"), $("mapBox"), "공장 지도", function () { setTimeout(function () { map.relayout(); fit(); }, 60); });
@@ -113,6 +114,7 @@
     Object.keys(g).forEach(function (gi) { var gg = P.g[gi], o = SG[gg[0] + " " + gg[1]], x = g[gi]; if (!o) return;
       A.push({ sido: o.sido, sgg: o.sgg, nm: o.nm, n: x.n, w: x.n, corp: x.corp, cx: x.cx, lat: o.lat, lng: o.lng, dj: top(x.dj, function (k) { return P.d[k][0]; }, 6), djx: x.dj, pr: top(x.pr, function (k) { return k; }, 6), lc: lc[o.sido + "|" + o.sgg] || 0 }); });
   }
+  function togN() { var n = (fx.t ? 1 : 0) + (fx.q ? 1 : 0) + (fx.c ? 1 : 0) + (fx.h ? 1 : 0) + (MODE === "list" ? (st.z !== "all" ? 1 : 0) + (st.m !== "all" ? 1 : 0) + (st.ind ? 1 : 0) : 0); $("fTogN").textContent = n ? "(" + n + "개 적용)" : ""; }
   function refilter() {
     if (MODE === "all") { if (!P) return; rebuildA(); RegionFilter.setRows(A); }
     else RegionFilter.setRows(base());
@@ -121,7 +123,7 @@
   function aRows() { return A.filter(function (o) { return RegionFilter.test(o); }); }
   function base() { var T = qT(); return F.filter(function (f) { return (st.m === "all" || f.m === st.m) && (!st.ind || f.ind2 === st.ind) && tOk(f.t) && qOk(f.pr, T) && (!fx.h || (fx.h === "in" ? f.hs === f.sido : f.hs !== f.sido)); }); }
   function pts() { return base().filter(function (f) { return RegionFilter.test(f) && (st.z === "all" || f.z === st.z); }); }
-  function all(refit) { if (refit) fit(); else draw(); table(); flist(); }
+  function all(refit) { if (refit) fit(); else draw(); table(); flist(); togN(); }
   function fit() {
     if (!map) return; var L = MODE === "all" ? aRows() : pts();
     if (!L.length || (RegionFilter.level() === "all" && !st.ind && !fx.q && !fx.t)) { map.setCenter(new kakao.maps.LatLng(36.3, 127.8)); map.setLevel(13); draw(); return; }
