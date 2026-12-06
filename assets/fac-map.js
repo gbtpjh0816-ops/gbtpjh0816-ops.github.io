@@ -126,7 +126,7 @@
     $("rIn").onclick = function (e) { e.preventDefault(); var sd = x.l[0].sido; if (mode === "sido") RegionFilter.set({ sido: sd }); else RegionFilter.set({ sido: sd, sgg: x.l[0].sgg }); };
   }
   function legend() {
-    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#8a5a00">기업 규모는 사업보고서를 차례로 확인하는 중입니다(' + fmt(m) + " / " + fmt(n) + "개사)</span>" : ""; })();
+    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#5d6778">규모 미확인 ' + fmt(n - m) + "개사는 아직 사업보고서가 없는 회사(신규 상장 등)입니다</span>" : ""; })();
   }
 
   /* 지역별 표: 지금 범위의 다음 단계(전국→권역, 권역→시도, 시도→시군구) 또는 시군구 */
