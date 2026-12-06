@@ -40,7 +40,7 @@ body{margin:0;background:var(--h-bg)!important;color:var(--h-ink);font-family:"I
 .theory-box .tb .src{font-size:12px;color:var(--h-sub);border-top:1px dashed #d6deeb;padding-top:6px;margin-top:8px}
 .formula{font-family:"IBM Plex Mono",ui-monospace,monospace;background:#f1f4f9;border-radius:6px;padding:6px 10px;display:inline-block;font-size:12.5px;color:#1b2a45;margin:2px 0}
 .hall-foot{max-width:1180px;margin:0 auto;padding:6px 18px 40px;font-size:12px;color:var(--h-sub);line-height:1.75}
-@media(max-width:640px){.hall-top h1{font-size:22px}.hall-desc{font-size:12.5px;line-height:1.55}.hall-nav{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.hall-nav a{padding:9px 11px;font-size:13px}.hall-wrap{padding:12px}.hall-wrap select{max-width:100%}}
+@media(max-width:640px){.hall-top h1{font-size:22px}.hall-desc{font-size:12.5px;line-height:1.55}.hall-nav{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.hall-nav a{padding:9px 11px;font-size:13px}.hall-wrap{padding:12px}.hall-wrap select{max-width:100%}.hall-wrap .ctl>*{min-width:0;max-width:100%}.hall-wrap .seg{flex-wrap:wrap;max-width:100%}.hall-wrap .dts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}.hall-wrap input[type=date]{max-width:138px}}
 /* 크게 보기 */
 .hz-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid #1b3561;background:#fff;color:#1b3561;border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-left:auto}
 .hz-btn:hover{background:#eaf0f8}

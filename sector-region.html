@@ -34,7 +34,8 @@ svg{width:100%;height:auto;display:block}
 .g2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}.g2>*{min-width:0}
 @media(max-width:960px){.g2{grid-template-columns:1fr}}
 .play{display:flex;align-items:center;gap:8px;margin-top:8px}
-.play input{flex:1;accent-color:#102347}
+.play input{flex:1;min-width:0;accent-color:#102347}
+.play b{white-space:nowrap;font-size:12.5px}
 .play button{border:1px solid #1b3561;background:#fff;color:#1b3561;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .play b{font-size:14px;color:#102347;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
 .tip{position:absolute;background:rgba(16,35,71,.93);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.55;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:5}
@@ -61,7 +62,7 @@ th.sk{cursor:pointer;user-select:none}th.sk::after{content:" ⇅";color:#9aa3b2;
 .foot{font-size:12px;color:#4b5563;line-height:1.75}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/hall.css?v=20261206m1">
+<link rel="stylesheet" href="assets/hall.css?v=20261206m2">
 </head>
 <body>
 <script src="assets/hall.js?v=20261206m1" data-page="flow" data-title="업종·지역 흐름" data-desc="2020년부터 전 종목의 일별 종가로 이 사이트가 직접 산출한 업종별·본사 지역별 주가지수입니다. 업종의 상대 순환, 연도별 성과, 시도별 지도와 지역의 산업 구성을 한 화면에서 봅니다."></script>
