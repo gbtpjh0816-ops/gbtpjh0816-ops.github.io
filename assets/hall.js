@@ -171,7 +171,7 @@
   }
   function needXlsx() {
     if (window.XLSX_LITE) return Promise.resolve();
-    return new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = (window.GB && GB.vault && GB.vault.base || "") + "assets/xlsx-lite.js?v=20261206b4"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    return new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = (window.GB && GB.vault && GB.vault.base || "") + "assets/xlsx-lite.js?v=20261206c1"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-hallxl]"); if (!b) return;
