@@ -1,0 +1,19 @@
+name: 시세 오픈API 접근 확인
+
+# 금융위원회 시세 오픈API(주식·지수·ETF·ETN·ELW 등) 활용신청 여부와 자료 범위를 확인한다(scripts/probe_fsc.py). 받은 자료는 저장하지 않는다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 확인
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 -u scripts/probe_fsc.py
