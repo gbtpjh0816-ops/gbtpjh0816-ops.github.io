@@ -1,0 +1,41 @@
+// 프로덕션 점검 빌드(번들러 없는 정적 사이트): 저장소 맨 위가 곧 배포 폴더다.
+//  1) 배포되는 자바스크립트 전부 문법 검사(node --check)  2) 화면(html)이 부르는 파일이 실제로 있는지
+//  3) 소스맵(.map) 0개  4) 용량 기준선(전체 JS·가장 큰 파일)을 scripts/build-stats.json 에 기록
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const SKIP = new Set([".git", "node_modules", "data", "tools", "android", "scripts", ".github"]);
+const files = [];
+(function walk(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (SKIP.has(e.name) && d === ROOT) continue;
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else files.push(p);
+  }
+})(ROOT);
+const rel = (p) => path.relative(ROOT, p);
+let fail = 0;
+const js = files.filter((f) => f.endsWith(".js") || f.endsWith(".mjs"));
+for (const f of js.concat(fs.readdirSync(path.join(ROOT, "workers")).filter((x) => x.endsWith(".js")).map((x) => path.join(ROOT, "workers", x)))) {
+  try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); } catch (e) { fail++; console.error("문법 오류:", rel(f), String(e.stderr).split("\n").slice(0, 4).join(" ")); }
+}
+const html = files.filter((f) => f.endsWith(".html"));
+for (const f of html) {
+  const t = fs.readFileSync(f, "utf8");
+  for (const m of t.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"#?]+)(?:\?[^"]*)?"/g)) {
+    const u = m[1];
+    if (/^(https?:|data:|mailto:|\/\/)/.test(u)) continue;
+    const p = u.startsWith("/") ? path.join(ROOT, u) : path.join(path.dirname(f), u);
+    if (!fs.existsSync(p)) { fail++; console.error("없는 파일:", rel(f), "→", u); }
+  }
+}
+const maps = files.filter((f) => f.endsWith(".map"));
+if (maps.length) { fail++; console.error("소스맵이 배포 폴더에 있음:", maps.map(rel).join(", ")); }
+const sizes = js.map((f) => [rel(f), fs.statSync(f).size]).sort((a, b) => b[1] - a[1]);
+const total = sizes.reduce((s, x) => s + x[1], 0);
+const stats = { built: new Date().toISOString(), jsFiles: sizes.length, jsBytes: total, largest: sizes[0], top5: sizes.slice(0, 5), maps: maps.length, html: html.length };
+fs.writeFileSync(path.join(ROOT, "scripts", "build-stats.json"), JSON.stringify(stats, null, 1));
+console.log(`빌드 점검: JS ${sizes.length}개 ${(total / 1024).toFixed(0)}KB · 가장 큰 파일 ${sizes[0][0]} ${(sizes[0][1] / 1024).toFixed(0)}KB · 화면 ${html.length}개 · 소스맵 ${maps.length}개 · 오류 ${fail}건`);
+process.exit(fail ? 1 : 0);
