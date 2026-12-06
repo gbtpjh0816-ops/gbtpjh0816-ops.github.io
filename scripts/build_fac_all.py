@@ -68,6 +68,75 @@ def region(addr):
     return OLD.get((sd, g), (sd, g))
 
 
+def ctype(dj):
+    """단지명으로 입지 유형: 1 국가 2 일반 3 농공 4 도시첨단 5 기타 단지 0 개별입지"""
+    if not dj:
+        return 0
+    if "국가" in dj:
+        return 1
+    if "농공" in dj:
+        return 3
+    if "도시첨단" in dj:
+        return 4
+    if "일반산업" in dj or "지방산업" in dj or "일반산단" in dj:
+        return 2
+    return 5
+
+
+def detail(src, geo, base):
+    """공장 단위 자료: fac_all_p.json(시군구·단지·법인·생산품, 전국 한 파일), fac_all/<시도>.json(회사명·주소), 단지 좌표용 목록"""
+    G, gi, D, di, P = [], {}, [], {}, []
+    per = collections.defaultdict(list); samp = collections.defaultdict(list); cnt = collections.Counter()
+    for nm, dj, pr, ad in rows(src):
+        rg = region(ad)
+        if not rg:
+            continue
+        key = (FULL[rg[0]], rg[1])
+        if key not in gi:
+            gi[key] = len(G); G.append(list(key))
+        d = -1
+        if dj:
+            dk = (dj, key[0], key[1])
+            if dk not in di:
+                di[dk] = len(D); D.append([dj, gi[key], ctype(dj)])
+            d = di[dk]; cnt[d] += 1
+            if len(samp[d]) < 4 and ad:
+                samp[d].append(ad)
+        corp = 1 if CORP.search(nm) else 0
+        if not corp:  # 개인사업자: 회사명은 싣지 않고 주소는 도로·읍면동까지만
+            t = []
+            for w in ad.split():
+                if re.search(r"\d", w):
+                    break
+                t.append(w)
+            nm, ad = "", " ".join(t)
+        P.append((key[0], [gi[key], d, corp, re.sub(r"\s+", " ", pr)[:40]], [nm, ad]))
+    P.sort(key=lambda x: (list(FULL.values()).index(x[0]), x[1][0]))
+    out = ROOT / "data/market/fac_all"; out.mkdir(parents=True, exist_ok=True)
+    for sd in FULL.values():
+        rr = [x[2] for x in P if x[0] == sd]
+        code = SDC[sd]
+        (out / (code + ".json")).write_text(json.dumps({"sido": sd, "r": rr}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cg = json.loads((ROOT / "data/market/fac_cx_geo.json").read_text(encoding="utf-8")).get("g", {}) if (ROOT / "data/market/fac_cx_geo.json").exists() else {}
+    Dx = []
+    for i, d in enumerate(D):
+        k = d[0] + "|" + G[d[1]][0] + " " + G[d[1]][1]
+        c = cg.get(k) or [None, None]
+        Dx.append([d[0], d[1], d[2], cnt[i], c[0], c[1]])
+    meta = {"base": base, "n": len(P), "src": "한국산업단지공단 「전국등록공장현황」 등록공장현황자료(공공데이터포털 15105482, " + base.replace("-", ".") + " 기준)",
+            "types": ["개별입지", "국가산업단지", "일반산업단지", "농공단지", "도시첨단산업단지", "기타 단지(연구개발특구·자유무역지역 등)"],
+            "cols": {"g": ["시도", "시군구"], "d": ["단지명", "시군구 번호", "입지 유형", "공장 수", "위도", "경도"], "r": ["시군구 번호", "단지 번호(-1 개별입지)", "법인(1)", "생산품"]}}
+    (ROOT / "data/market/fac_all_p.json").write_text(json.dumps({"meta": meta, "g": G, "d": Dx, "r": [x[1] for x in P]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    todo = [[d[0], G[d[1]][0], G[d[1]][1], cnt[i], samp[i]] for i, d in enumerate(D) if (d[0] + "|" + G[d[1]][0] + " " + G[d[1]][1]) not in cg]
+    (ROOT / "data/market/fac_cx_todo.json").write_text(json.dumps({"n": len(todo), "a": todo}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("공장 단위", len(P), "시군구", len(G), "단지", len(D), "단지 좌표 필요", len(todo))
+
+
+SDC = {"서울특별시": "11", "부산광역시": "21", "대구광역시": "22", "인천광역시": "23", "광주광역시": "24", "대전광역시": "25", "울산광역시": "26",
+       "세종특별자치시": "29", "경기도": "31", "강원특별자치도": "32", "충청북도": "33", "충청남도": "34", "전북특별자치도": "35", "전라남도": "36",
+       "경상북도": "37", "경상남도": "38", "제주특별자치도": "39"}
+
+
 def main():
     src = sys.argv[1]
     base = sys.argv[2] if len(sys.argv) > 2 else "2025-12-31"
@@ -103,6 +172,7 @@ def main():
     (ROOT / "data/market/fac_all.json").write_text(json.dumps({"meta": meta, "r": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (ROOT / "data/market/fac_all_todo.json").write_text(json.dumps({"n": len(need), "a": need}, ensure_ascii=False), encoding="utf-8")
     print("전체", tot, "주소로 지역 확인", tot - bad, "시군구", len(out), "좌표 필요", len(need))
+    detail(src, geo, base)
 
 
 if __name__ == "__main__":
