@@ -140,7 +140,7 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 · 어느 시점을 고르든 그 날짜까지의 자료만으로 지표와 판독을 다시 계산합니다(그 뒤의 자료를 쓰지 않음). 지표 계산은 별도 도구(pandas)로 독립 계산한 값과 일치함을 확인했습니다.<br>
 · 다우 이론의 주추세는 ‘종가가 200일선 위이고 200일선이 20거래일 전보다 높으면 상승, 반대면 하락, 그 밖은 전환 구간’으로, 2차 추세는 60일선, 소추세는 5·20일선으로 나타냈습니다. 이 수치 규칙과 다이버전스·스퀴즈의 판정 기간은 이 사이트가 이론을 옮겨 정한 것입니다.<br>
 · 시장 비교는 종목이 속한 시장의 지수(유가증권시장 → 코스피, 코스닥시장 → 코스닥)를, 지수를 볼 때는 다른 쪽 지수를 같은 날짜 기준으로 씁니다.<br>
-· 종목 종가는 액면분할·병합 등을 조정하지 않은 값입니다. 하루 변동이 ±30%를 넘는 구간은 미조정으로 보고 마지막 해당일 이후 자료만 씁니다.<br>
+· 종목 종가는 수정주가입니다(한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율을 그 전 종가에 곱함). 수정주가로도 하루 변동이 ±30%를 넘는 구간이 있으면 마지막 해당일 이후 자료만 씁니다.<br>
 <b>출처</b> 지수: 한국은행 경제통계시스템(ECOS) 「주식시장(일)」 / 종목: 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)<br>
 본 자료는 정보 제공용이며 투자 권유가 아닙니다.
 </div>
@@ -149,7 +149,8 @@ details.all{margin-top:12px}details.all summary{cursor:pointer;font-weight:700;c
 <script src="assets/ta-lens.js?v=20261205s5"></script>
 <script src="assets/kw53.js?v=20261205r1"></script>
 <script src="assets/stock-picker.js?v=20261205p2"></script>
-<script src="assets/ta-page.js?v=20261205k1"></script>
+<script src="assets/adj.js?v=20261206a1"></script>
+<script src="assets/ta-page.js?v=20261206a1"></script>
 <script src="assets/smart-find.js?v=20261206q1"></script>
 <script>StockPicker.mount("spk",{onPick:function(c){if(window.__pick)window.__pick(c);}});SmartFind.attach("q",{onPick:function(c){if(window.__pick)window.__pick(c);}});</script>
 </body>

@@ -86,7 +86,7 @@
   }
   /* 기간 성과: 기간 조회와 같은 기준(시작일 직전 거래일 종가 → 끝날 종가) */
   function periods() {
-    var sc = document.createElement("script"); sc.src = "assets/period.js?v=20261205s9"; sc.onload = go; document.body.appendChild(sc);
+    var sc = document.createElement("script"); sc.src = "assets/period.js?v=20261206a1"; sc.onload = go; document.body.appendChild(sc);
     function go() {
       var last = S.meta.date, P = Period.presets(last).filter(function (p) { return ["1주", "1개월", "3개월", "6개월", "올해", "1년", "3년", "2020년 이후"].indexOf(p[0]) >= 0; });
       Period.load().then(function () {
@@ -95,7 +95,7 @@
         var lim = { "1주": 6, "1개월": 12, "3개월": 25, "6개월": 35, "올해": 50, "1년": 50, "3년": 80, "2020년 이후": 120 };
         var line = function (lab, key) { return '<tr><td class="l"><b>' + lab + "</b></td>" + rows.map(function (r) { return '<td><span class="h" style="' + heat(r[key], lim[r.p]) + '">' + sg(r[key], 1) + "%</span></td>"; }).join("") + "</tr>"; };
         $("per").innerHTML = '<table class="t"><tr><th class="l">구분</th>' + rows.map(function (r) { return '<th title="' + dt(r.sp.b) + " 종가 → " + dt(r.sp.e) + ' 종가">' + r.p + "</th>"; }).join("") + "</tr>" + line("코스피", "kp") + line("코스닥", "kq") + line("유가증권 전 종목", "a0") + line("코스닥 전 종목", "a1") + line("전체 상장 종목", "all") + "</table>" +
-          '<p class="note">' + dt(S.meta.date) + " 종가까지. 전 종목 행은 현재 시가총액으로 가중했으며 기간 중 하루 ±30%를 넘게 움직인 종목(액면분할·병합 미조정 등)은 뺐습니다. 지수와의 차이는 산출 방식(지수는 당시 시가총액 기준) 차이입니다.</p>";
+          '<p class="note">' + dt(S.meta.date) + " 종가까지. 전 종목 행은 현재 시가총액으로 가중했으며 수익률은 수정주가(액면분할·병합, 무상증자, 감자 등 기준가 조정 반영)로 계산했고, 그래도 하루 ±30%를 넘게 움직인 종목은 뺐습니다. 지수와의 차이는 산출 방식(지수는 당시 시가총액 기준) 차이입니다.</p>";
       }).catch(function (e) { $("per").innerHTML = '<p class="note">기간 성과를 계산하지 못했습니다.</p>'; console.error(e); });
     }
   }

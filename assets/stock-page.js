@@ -11,7 +11,7 @@
     var y = +last.slice(0, 4), m = +last.slice(4, 6), d = +last.slice(6, 8), iso = function (t) { return t.toISOString().slice(0, 10).replace(/-/g, ""); };
     if (lab === "1주") return iso(new Date(Date.UTC(y, m - 1, d) - 6 * 864e5));
     if (lab === "올해") return y + "0101";
-    var k = { "1개월": 1, "3개월": 3, "6개월": 6, "1년": 12, "3년": 36 }[lab]; return k ? iso(new Date(Date.UTC(y, m - 1 - k, d + 1))) : "20200101";
+    var k = { "1개월": 1, "3개월": 3, "6개월": 6, "1년": 12, "3년": 36 }[lab]; return k ? iso(new Date(Date.UTC(y, m - 1 - k, Math.min(d, new Date(Date.UTC(y, m - k, 0)).getUTCDate()) + 1))) : "20200101"; // 그달에 없는 날(31일 등)은 그달 말일
   }
   function baseBefore(dates, start) { var lo = 0, hi = dates.length - 1, r = 0; while (lo <= hi) { var md = (lo + hi) >> 1; if (dates[md] < start) { r = md; lo = md + 1; } else hi = md - 1; } return r; }
   function rangeI0(n) { return range === "전체" ? 0 : baseBefore(H.d, calStart(H.d[n - 1], range)); }
@@ -71,13 +71,16 @@
     $("ixName").textContent = IX.name; $("ixName2").textContent = IX.name;
     rets(o);
     var sh = ("0" + shard(code)).slice(-2);
-    Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {
+    Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); }).concat([Adj.load()])).then(function (parts) {
       if (cur !== o) return;
       var d = [], c = [];
-      parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) if (j.s[code][i] !== null) { d.push(j.d[i]); c.push(j.s[code][i]); } });
+      parts.slice(0, YEARS.length).forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) if (j.s[code][i] !== null) { d.push(j.d[i]); c.push(j.s[code][i]); } });
+      c = Adj.series(code, d, c); // 수정주가
       CR = null; H = { d: d, c: c, m20: sma(c, 20), m60: sma(c, 60), map: d.map(function (x) { return idxAt(IX.d, x); }) };
       var jumps = []; for (var i = 1; i < c.length; i++) if (Math.abs(c[i] / c[i - 1] - 1) > 0.305) jumps.push(d[i]);
-      $("warn").innerHTML = jumps.length ? '<div class="warn">' + jumps.map(dt).join(", ") + " 하루 변동이 ±30%를 넘습니다. 액면분할·병합 등을 조정하지 않은 값일 수 있어 그 전후 가격과 수익률을 직접 비교할 때 주의하십시오.</div>" : "";
+      var ev = Adj.list(code, d[0], d[d.length - 1]);
+      $("warn").innerHTML = (ev.length ? '<div class="note" style="margin-top:8px">수정주가로 그렸습니다. 기준가 조정일: ' + ev.map(function (x) { return dt(x[0]) + "(×" + fmt(x[1], x[1] < 1 ? 4 : 2) + ")"; }).join(", ") + " — 그 전 종가에 조정 비율을 곱했습니다.</div>" : "") +
+        (jumps.length ? '<div class="warn">' + jumps.map(dt).join(", ") + " 수정주가로도 하루 변동이 ±30%를 넘습니다. 기준가 조정 정보가 빠졌을 수 있어 그 전후 가격과 수익률을 직접 비교할 때 주의하십시오.</div>" : "");
       buildRange(); draw();
     });
   }

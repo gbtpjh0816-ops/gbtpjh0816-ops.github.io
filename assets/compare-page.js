@@ -62,18 +62,20 @@
     if (list.filter(function (x) { return x.k === "s"; }).length >= MAXS) { alert("종목은 " + MAXS + "개까지 비교할 수 있습니다."); return Promise.resolve(); }
     var o = BY[code], sh = ("0" + shard(code)).slice(-2), item = { id: "s:" + code, k: "s", code: code, n: o.name, sub: (o.m === "0" ? "코스피" : "코스닥"), c: color(), fq: "d", loading: true };
     list.push(item); chips();
-    return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {
+    return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); }).concat([Adj.load()])).then(function (parts) {
       var d = [], v = [];
-      parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { var x = j.s[code][i]; if (x !== null && x > 0) { d.push(j.d[i]); v.push(x); } } });
+      parts.slice(0, YEARS.length).forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { var x = j.s[code][i]; if (x !== null && x > 0) { d.push(j.d[i]); v.push(x); } } });
       item.d = d; item.raw = v; item.loading = false; adjust(item); chips(); if (!quiet) draw();
     });
   }
-  /* 하루 ±30.5%를 넘는 변동(가격제한폭 밖) = 액면분할·병합 등으로 보고 그 이전 가격을 이어 붙임 */
+  /* 수정주가(켬): 한국거래소 기준가 조정(액면분할·병합·무상증자·감자 등) 비율을 그 전 종가에 곱함(assets/adj.js).
+     ev: [날짜, 비율, "a"(기준가 조정) | "j"(조정 뒤에도 ±30.5% 넘는 하루 변동)] */
   function adjust(it) {
-    var v = it.raw.slice(), ev = [];
-    if (adj) for (var i = v.length - 1; i > 0; i--) { var r = it.raw[i] / it.raw[i - 1]; if (Math.abs(r - 1) > JUMP) ev.push([it.d[i], r]); }
-    if (adj && ev.length) { var f = 1; for (var j = it.raw.length - 1; j >= 0; j--) { v[j] = it.raw[j] * f; if (j > 0) { var rr = it.raw[j] / it.raw[j - 1]; if (Math.abs(rr - 1) > JUMP) f *= rr; } } }
-    it.v = v; it.ev = ev.reverse();
+    var v = adj ? Adj.series(it.code, it.d, it.raw) : it.raw.slice(), ev = [];
+    Adj.list(it.code, it.d[0], it.d[it.d.length - 1]).forEach(function (e) { ev.push([e[0], e[1], "a"]); });
+    for (var i = 1; i < v.length; i++) { var r = v[i] / v[i - 1]; if (Math.abs(r - 1) > JUMP) ev.push([it.d[i], r, "j"]); }
+    ev.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    it.v = v; it.ev = ev;
   }
   function addIndex(k, quiet) {
     var id = "i:" + k; if (list.some(function (x) { return x.id === id; })) return Promise.resolve();
@@ -95,7 +97,7 @@
       if (o.ind2) h += "<button data-q='ind'>" + (SHORT[o.ind2] || o.ind2) + " 업종 지수</button>";
       if (kw) { h += "<button data-q='kw'>" + KW53.short(kw) + " 지수</button><button data-q='sido'>" + KW53.sido[o.sido] + " 지수</button>"; if (MAN["sgg." + o.sido + "." + o.sgg]) h += "<button data-q='sgg'>" + KW53.sido[o.sido] + " " + o.sgg + " 지수</button>"; }
       h += "<button data-q='peer'>같은 업종 상위 4개</button>" + (kw ? "<button data-q='rpeer'>같은 " + KW53.short(kw) + " 상위 4개</button>" : "");
-      h += "<span style='margin-left:8px'>분할·병합 추정 보정</span><button data-q='adj' style='" + (adj ? "background:#102347;color:#fff" : "") + "'>" + (adj ? "켬" : "끔") + "</button>";
+      h += "<span style='margin-left:8px'>수정주가</span><button data-q='adj' style='" + (adj ? "background:#102347;color:#fff" : "") + "'>" + (adj ? "켬" : "끔") + "</button>";
     }
     $("quick").innerHTML = h;
     Array.prototype.forEach.call($("quick").querySelectorAll("button"), function (b) {
@@ -242,8 +244,9 @@
   }
   function vtxt(y) { return st.v === "cap" ? eok(y) + " 원" : st.v === "price" ? fmt(y, y < 100 ? 2 : 0) : st.v === "idx" ? fmt(y, 1) : st.v === "vol" ? fmt(y, 1) + "%" : sg(y, 1) + (st.v === "ex" ? "%p" : "%"); }
   function events() {
-    var ev = []; list.forEach(function (it) { (it.ev || []).forEach(function (e) { if (e[0] > st.s && e[0] <= st.e) ev.push(it.n + " " + dt(e[0]) + " 하루 " + sg((e[1] - 1) * 100, 1) + "%"); }); });
-    $("evs").innerHTML = ev.length ? '<div class="ev">' + (adj ? "분할·병합 추정 보정: " : "보정 끔 — 아래 날짜의 급변이 그대로 반영됨: ") + ev.join(" · ") + " (가격제한폭 ±30%를 넘는 하루 변동은 액면분할·병합·감자 또는 거래정지 후 재개로 보고, 보정 시 그 앞 가격을 같은 비율로 이어 붙임)</div>" : "";
+    var ev = [], ej = []; list.forEach(function (it) { (it.ev || []).forEach(function (e) { if (e[0] > st.s && e[0] <= st.e) (e[2] === "a" ? ev : ej).push(it.n + " " + dt(e[0]) + (e[2] === "a" ? " ×" + fmt(e[1], e[1] < 1 ? 4 : 2) : " 하루 " + sg((e[1] - 1) * 100, 1) + "%")); }); });
+    $("evs").innerHTML = (ev.length ? '<div class="ev">' + (adj ? "수정주가 반영(한국거래소 기준가 조정 비율을 그 전 종가에 곱함): " : "수정주가 끔 — 아래 기준가 조정일 전후가 그대로 이어져 꺾임이 생김: ") + ev.join(" · ") + "</div>" : "") +
+      (ej.length ? '<div class="ev">하루 ±30%를 넘는 변동(가격제한폭 밖, 기준가 조정 정보가 없는 날): ' + ej.join(" · ") + "</div>" : "");
   }
   function calYear(it, y) { var b = idxLE(it.d, (y - 1) + "1231"), e = idxLE(it.d, y + "1231"); if (e < 0 || e <= Math.max(b, 0)) return null; if (b < 0) b = 0; if (it.d[b].slice(0, 4) > String(y)) return null; return (it.v[e] / it.v[b] - 1) * 100; }
   function yearBars() {
@@ -335,7 +338,7 @@
     var sr = [["성과 요약"], [dt(st.s) + "~" + dt(st.e)], [], ["대상", "구분", "시작 날짜", "끝 날짜", "시작 값", "끝 값", "기간 수익률(%)", "연환산 수익률(%)", "연환산 변동성(%)", "최대 낙폭(%)", "비교 기준", "기준 대비 초과(%p)", "베타", "상관계수"]];
     list.forEach(function (it) { var s = stats(it); if (!s) return; var i0 = idxLE(it.d, s.d0), i1 = idxLE(it.d, s.d1); sr.push([it.n, it.sub, iso(s.d0), iso(s.d1), it.v[i0], it.v[i1], s.r, s.cagr === null ? "" : s.cagr, s.vol === null ? "" : s.vol, s.mdd, s.b ? s.b.n : "", s.ex === null ? "" : s.ex, s.beta === null ? "" : s.beta, s.corr === null ? "" : s.corr]); });
     sheets.push({ name: "성과 요약", head: 3, freeze: 4, widths: [18, 12, 12, 12, 12, 12, 13, 13, 13, 11, 10, 13, 8, 9], rows: sr });
-    sheets.push({ name: "출처·방법", head: 0, viz: false, widths: [16, 110], rows: [["항목", "내용"], ["출처", "금융위원회 「주식시세정보」(공공데이터포털 오픈API, 원자료 한국거래소) — 공공누리 제4유형(출처표시·상업적 이용금지·변경금지)"], ["지수", "코스피·코스닥: 한국은행 경제통계시스템(ECOS). 업종·본사 지역 지수: 이 사이트가 현재 상장주식수 × 종가로 연쇄 산출한 주간 지수"], ["보정", adj ? "하루 ±30.5%를 넘는 변동은 액면분할·병합 등으로 보고 그 앞 가격을 같은 비율로 이어 붙였음(원자료 값 자체는 바꾸지 않고 계산에만 사용)" : "보정 없이 원자료 종가 그대로 계산"], ["계산", "기간 수익률 = 끝 종가 ÷ 시작일 직전 거래일 종가 − 1. 변동성 = 로그 수익률 표준편차 × √252(주간은 √52). 베타·상관계수 = 같은 주기의 비교 기준 수익률 기준"], ["권역", KW53.src], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 정보 제공용이며 투자 권유가 아님"]] });
+    sheets.push({ name: "출처·방법", head: 0, viz: false, widths: [16, 110], rows: [["항목", "내용"], ["출처", "금융위원회 「주식시세정보」(공공데이터포털 오픈API, 원자료 한국거래소) — 공공누리 제4유형(출처표시·상업적 이용금지·변경금지)"], ["지수", "코스피·코스닥: 한국은행 경제통계시스템(ECOS). 업종·본사 지역 지수: 이 사이트가 현재 상장주식수 × 수정주가로 연쇄 산출한 주간 지수"], ["수정주가", adj ? "한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율(조정 기준가 ÷ 전 거래일 종가)을 그 전 종가에 곱해 계산(원자료 종가는 바꾸지 않음)" : "조정 없이 원자료 종가 그대로 계산"], ["계산", "기간 수익률 = 끝 종가 ÷ 시작일 직전 거래일 종가 − 1. 변동성 = 로그 수익률 표준편차 × √252(주간은 √52). 베타·상관계수 = 같은 주기의 비교 기준 수익률 기준"], ["권역", KW53.src], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 정보 제공용이며 투자 권유가 아님"]] });
     XLSX_LITE.download("비교차트_" + list.filter(function (x) { return x.k === "s"; }).slice(0, 3).map(function (x) { return x.n.replace(/[^가-힣A-Za-z0-9]/g, ""); }).join("_") + "_" + st.s + "_" + st.e + ".xlsx", sheets);
   }
   var rz = 0; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 160); });

@@ -39,11 +39,18 @@ jobs:
       - name: 올리기
         if: inputs.mode == 'full'
         run: bash scripts/push_data.sh "수정주가 기준가 조정 $(date -u +%Y-%m-%d)" data/market/adj.json
-      - name: 남았으면 이어서
+      - name: 남았으면 이어서, 다 받았으면 수정주가로 다시 계산
         if: inputs.mode == 'full'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          MODE: restock
         run: |
           left=$(python3 -c "import json,sys;sys.path.insert(0,'scripts');import fetch_adjust as f;o=json.load(open('data/market/adj.json'));print(len([c for c in f.codes_in_hist() if c not in o['done']]))")
           echo "남은 종목 $left"
-          if [ "$left" -gt 0 ]; then gh workflow run adjust.yml -f mode=full; fi
+          if [ "$left" -gt 0 ]; then gh workflow run adjust.yml -f mode=full; exit 0; fi
+          git pull -q --rebase --autostash origin main || true
+          python -u scripts/fetch_market.py
+          python3 scripts/build_group_indices.py
+          python3 scripts/build_day_snapshots.py
+          bash scripts/push_data.sh "수정주가 반영 다시 계산 $(date -u +%Y-%m-%d)" data/market

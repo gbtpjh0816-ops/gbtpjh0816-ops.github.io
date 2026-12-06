@@ -26,7 +26,7 @@
     if (!A.ma20) { $("out").style.display = "none"; $("msg").textContent = "자료가 21거래일에 못 미쳐 기술적 지표를 계산하지 않습니다."; return; }
     $("out").style.display = "block";
     $("nm").textContent = cur.name; $("meta").innerHTML = cur.meta + (cur.code ? ' · <a href="stock-lookup.html?code=' + cur.code + '">종목 정보</a> · <a href="value-analysis.html?code=' + cur.code + '">재무</a> · <a href="' + dartUrl(cur.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a>' : "");
-    $("warn").innerHTML = A.warn ? '<div class="warn">' + T.dfmt(A.warn.date) + " 종가가 전일 대비 " + T.sfmt(A.warn.ratio * 100, 1) + "% 변동해 액면분할·병합 등 미조정 가능성이 있어, 이 날짜부터의 자료(" + A.n + "거래일)만 씁니다.</div>" : "";
+    $("warn").innerHTML = A.warn ? '<div class="warn">' + T.dfmt(A.warn.date) + " 종가가 전일 대비 " + T.sfmt(A.warn.ratio * 100, 1) + "% 변동해(수정주가 기준) 기준가 조정 정보가 빠졌을 수 있어, 이 날짜부터의 자료(" + A.n + "거래일)만 씁니다.</div>" : "";
     $("mkName").textContent = MK.name;
     var s = $("slider"); s.min = 20; s.max = A.L; s.value = pos;
     buildRange(); update();
@@ -44,9 +44,10 @@
       var st = r[0], ci = st.cols.indexOf("종목코드"), ni = st.cols.indexOf("종목명"), mi = st.cols.indexOf("시장(0 유가증권·1 코스닥)"), row = null;
       for (var i = 0; i < st.rows.length; i++) if (st.rows[i][ci] === code) { row = st.rows[i]; break; }
       var sh = ("0" + shard(code)).slice(-2), kq = row && Number(row[mi]) === 1;
-      return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); })).then(function (parts) {
+      return Promise.all(YEARS.map(function (y) { return J("data/market/hist/" + y + "/" + sh + ".json").catch(function () { return null; }); }).concat([Adj.load()])).then(function (parts) {
         var d = [], c = [];
-        parts.forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { d.push(j.d[i]); c.push(j.s[code][i]); } });
+        parts.slice(0, YEARS.length).forEach(function (j) { if (!j || !j.s[code]) return; for (var i = 0; i < j.d.length; i++) { d.push(j.d[i]); c.push(j.s[code][i]); } });
+        c = Adj.series(code, d, c); // 수정주가(기준가 조정 반영)
         setTarget(T.analyze(d, c, { jump: true }), { code: code, name: row ? row[ni] : code, meta: code + " · " + (kq ? "코스닥시장" : "유가증권시장") + regTxt(st, row) + " · 금융위원회 「주식시세정보」", dec: 0, isIndex: false }, kq ? "kosdaq" : "kospi", kq ? "코스닥" : "코스피");
       });
     }).catch(function () { $("msg").textContent = "자료를 불러오지 못했습니다."; });
@@ -180,7 +181,7 @@
     var y = +last.slice(0, 4), m = +last.slice(4, 6), d = +last.slice(6, 8), iso = function (t) { return t.toISOString().slice(0, 10).replace(/-/g, ""); };
     if (lab === "1주") return iso(new Date(Date.UTC(y, m - 1, d) - 6 * 864e5));
     if (lab === "올해") return y + "0101";
-    var k = { "1개월": 1, "3개월": 3, "6개월": 6, "1년": 12, "3년": 36 }[lab]; return k ? iso(new Date(Date.UTC(y, m - 1 - k, d + 1))) : "20200101";
+    var k = { "1개월": 1, "3개월": 3, "6개월": 6, "1년": 12, "3년": 36 }[lab]; return k ? iso(new Date(Date.UTC(y, m - 1 - k, Math.min(d, new Date(Date.UTC(y, m - k, 0)).getUTCDate()) + 1))) : "20200101"; // 그달에 없는 날(31일 등)은 그달 말일
   }
   function baseBefore(dates, start) { var lo = 0, hi = dates.length - 1, r = 0; while (lo <= hi) { var md = (lo + hi) >> 1; if (dates[md] < start) { r = md; lo = md + 1; } else hi = md - 1; } return r; }
 

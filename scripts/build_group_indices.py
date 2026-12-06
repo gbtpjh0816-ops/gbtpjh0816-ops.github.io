@@ -4,7 +4,8 @@ data/market/hist(종목별 일별 종가)와 stocks.json(상장주식수·시장
 업종(한국표준산업분류 중분류)·시장·본사 시도별 시가총액 가중 지수를 만든다.
   - 날마다 '전날과 오늘 모두 종가가 있는 구성 종목'의 (현재 상장주식수 × 종가) 합계 비율로 지수를 이어 붙인다(연쇄 방식).
   - 상장주식수는 현재 값을 과거에도 쓴다(기간 중 증자·감자 미반영).
-  - 하루 변동이 가격제한폭(±30%)을 넘는 종목은 액면분할·병합 등 미조정으로 보고 그날 계산에서 뺀다.
+  - 종가는 수정주가(액면분할·병합·무상증자·감자 등 한국거래소 기준가 조정 반영, data/market/adj.json)로 바꿔 쓴다.
+  - 그래도 하루 변동이 가격제한폭(±30%)을 넘는 종목은 조정 정보가 빠진 것으로 보고 그날 계산에서 뺀다.
   - 2020년 첫 거래일 = 100. 화면용으로 주 마지막 거래일 값만 저장하고, 연도별 수익률은 일별 지수로 계산한다.
 검증: 같은 방식으로 만든 유가증권시장 전체 지수를 한국은행 ECOS 코스피와 견준 결과를 meta.check 에 남긴다.
 표준 라이브러리만 쓴다.
@@ -12,7 +13,11 @@ data/market/hist(종목별 일별 종가)와 stocks.json(상장주식수·시장
 import json
 import math
 from datetime import date
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adjlib  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # 5극3특(지방시대위원회 「5극3특 국가균형성장 추진전략」, 2025.9.30)
@@ -53,6 +58,8 @@ def main():
                         d[t] = v
                         dates.add(t)
     D = sorted(dates)
+    ev = adjlib.load()  # 수정주가(액면분할·병합·무상증자·감자 등 기준가 조정 반영)
+    px = {c: adjlib.adjust_map(ev.get(c), d) for c, d in px.items()}
     # 묶음 정의
     groups = {}
 

@@ -69,10 +69,11 @@
       if (!HC[k]) HC[k] = getJ('data/market/hist/' + k + '.json').catch(function () { return null; });
       ps.push(HC[k]);
     })(y);
-    return Promise.all(ps).then(function (all) {
+    var A = window.Adj ? window.Adj.load() : Promise.resolve(null);
+    return Promise.all(ps.concat([A])).then(function (all) {
       var t = [], v = [];
-      all.forEach(function (d) { if (!d || !d.s[code]) return; d.d.forEach(function (x, i) { var c = d.s[code][i]; if (c != null) { t.push(x); v.push(c); } }); });
-      return { t: t, v: v };
+      all.slice(0, ps.length).forEach(function (d) { if (!d || !d.s[code]) return; d.d.forEach(function (x, i) { var c = d.s[code][i]; if (c != null) { t.push(x); v.push(c); } }); });
+      return { t: t, v: window.Adj ? window.Adj.series(code, t, v) : v, raw: v }; // v: 수정주가, raw: 공표 종가
     });
   }
   function prep(d) { // 열 이름으로 찾기 쉽게
@@ -1032,7 +1033,7 @@
     var idxK = r[x.m] ? 'kosdaq' : 'kospi', idxN = r[x.m] ? '코스닥' : '코스피', needL = sp0[0] < DS.s[idxK].t[0];
     var y0 = Math.max(+hf.slice(0, 4), +sp0[0].slice(0, 4) - 1); // 이동평균을 위해 한 해 앞부터
     st.cmpL = (st.cmpL || []).filter(function (c) { return c !== code && SK.by[c]; });
-    var c3 = card(cards, '고른 기간 성과와 위험', '고른 기간 날마다의 종가로 셉니다(액면분할 등 미조정).', true, 'mk-perf');
+    var c3 = card(cards, '고른 기간 성과와 위험', '고른 기간 날마다의 수정주가로 셉니다.', true, 'mk-perf');
     var pBox = el('div', 'mk-pgrid'); c3.appendChild(pBox);
     var c4 = card(cards, '월별 수익률', '달마다 마지막 거래일 종가를 앞달과 견준 값입니다(빨강은 오름, 파랑은 내림, 색이 짙을수록 큼). 고른 기간이 걸친 해를 모두 보여 줍니다.', true, 'mk-mon');
     var mBox = el('div', 'mini-wrap rt-tbl mk-mtbl'); c4.appendChild(mBox);
@@ -1118,9 +1119,9 @@
         tb.appendChild(bdy); mBox.appendChild(tb);
       } else mBox.appendChild(el('p', 'note', '고른 기간에 한 달 이상의 자료가 있어야 셉니다.'));
       src(c4, '단위: %. 첫 달은 앞달 자료가 있을 때만 셉니다. 자료: ' + SRC_FSC);
-      csvBtn(c1, r[1] + '_' + code + '_일별_종가', ['날짜', '종가(원)'], function () { return loadHist(code, +hf.slice(0, 4), +last.slice(0, 4)).then(function (a2) { return a2.t.map(function (t, i) { return [dot(t), a2.v[i]]; }); }); });
+      csvBtn(c1, r[1] + '_' + code + '_일별_종가', ['날짜', '종가(원)', '수정주가(원)'], function () { return loadHist(code, +hf.slice(0, 4), +last.slice(0, 4)).then(function (a2) { return a2.t.map(function (t, i) { return [dot(t), a2.raw[i], a2.v[i]]; }); }); });
     });
-    src(c1, '자료: ' + SRC_FSC + ' 일별 종가(' + dot(hf) + '부터). 액면분할·무상증자 등을 조정하지 않은 값이라 그런 날에는 그래프가 크게 꺾일 수 있습니다. 지수: ' + SRC_BOK + ' 「주식시장(일)」');
+    src(c1, '자료: ' + SRC_FSC + ' 일별 종가(' + dot(hf) + '부터)를 수정주가로 바꿔 그렸습니다(한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율을 그 전 종가에 곱함). 지수: ' + SRC_BOK + ' 「주식시장(일)」');
     if (r[x.sgg]) peers(cards, '같은 시군구(' + r[x.sgg] + ') 본사 상장사', SK.rows.filter(function (y) { return y[x.sd] === r[x.sd] && y[x.sgg] === r[x.sgg]; }), code, function () { st.sd = r[x.sd]; st.sgg = r[x.sgg]; st.ind = ''; st.ind2 = ''; st.q = ''; st.m = ''; });
     var i2 = String(r[x.ind] || '').slice(0, 2);
     if (i2) peers(cards, '같은 업종(' + (indName(i2) || i2) + ') 시가총액 상위', SK.rows.filter(function (y) { return String(y[x.ind] || '').slice(0, 2) === i2; }), code, function () { st.ind = i2; st.ind2 = ''; st.sd = ''; st.sgg = ''; st.q = ''; st.m = ''; });

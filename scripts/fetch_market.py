@@ -32,6 +32,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adjlib  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("MARKET_OUT") or ROOT / "data" / "market")
 KST = timezone(timedelta(hours=9))
@@ -429,14 +432,21 @@ def back_close(dates, arr, day):
     return None
 
 
+def pr(v):
+    """수정주가 표시값: 100원 이상은 원 단위, 그 아래는 소수 둘째 자리."""
+    return int(round(v)) if v >= 100 else round(v, 2)
+
+
 def build_stocks(day, rows, target=None):
     y = int(day[:4])
     d0, s0 = load_year(y - 1)
     d1, s1 = load_year(y)
     dates = d0 + d1
 
+    ev = adjlib.load()  # 수정주가: 기준가 조정(액면분할·병합·무상증자·감자 등) 반영
+
     def series(c):
-        return (s0.get(c) or [None] * len(d0)) + (s1.get(c) or [None] * len(d1))
+        return adjlib.adjust(ev.get(c), dates, (s0.get(c) or [None] * len(d0)) + (s1.get(c) or [None] * len(d1)))
 
     def ago(days=0, months=0):
         dt = datetime.strptime(day, "%Y%m%d")
@@ -458,8 +468,8 @@ def build_stocks(day, rows, target=None):
         arr = series(c)
         cl = iv(r.get("clpr"))
         win = [v for t, v in zip(dates, arr) if v is not None and y1 < t <= day]
-        hi = max(win) if win else None
-        lo = min(win) if win else None
+        hi = pr(max(win)) if win else None
+        lo = pr(min(win)) if win else None
         ret = {}
         for k, t in marks.items():
             p = back_close(dates, arr, t)
@@ -490,9 +500,43 @@ def build_stocks(day, rows, target=None):
     meta = {"date": day, "built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(out), "src": SRC_FSC, "src_loc": SRC_DART,
             "hist_from": have_from or hist_from, "hist_target": target or old.get("hist_target"),
             "hist_done": HIST_DONE if HIST_DONE is not None else bool(old.get("hist_done")), "nshard": NSHARD,
-            "note": "종가·수익률은 액면분할·병합, 무상증자 등을 조정하지 않은 값이다. 수익률은 기준일 이전 마지막 거래일 종가와 비교한다. 본사 소재지·업종은 전자공시 상장기업 개황(우선주는 보통주의 개황)을 따른다."}
+            "note": "수익률과 최근 1년 최고·최저는 수정주가(한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율을 과거 종가에 곱한 값)로 계산한다. 수익률은 기준일 이전 마지막 거래일 종가와 비교한다. 본사 소재지·업종은 전자공시 상장기업 개황(우선주는 보통주의 개황)을 따른다."}
     dump(OUT / "stocks.json", {"meta": meta, "cols": cols, "ind": dict(sorted(used.items())), "rows": out})
     return len(out)
+
+
+def note_adjust(day, rows):
+    """그날 기준가 조정(권리락·액면분할·병합·무상증자·감자 등)을 data/market/adj.json 에 더한다.
+    조정 비율 = (종가 − 전일 대비) ÷ 전 거래일 종가. 한국거래소가 기준가를 조정한 날에만 1과 다르다(scripts/fetch_adjust.py 와 같은 규칙)."""
+    p = OUT / "adj.json"
+    if not p.exists():
+        return
+    o = json.loads(p.read_text(encoding="utf-8"))
+    E = o.setdefault("e", {})
+    y = int(day[:4])
+    d0, s0 = load_year(y - 1)
+    d1, s1 = load_year(y)
+    dates = d0 + d1
+    n = 0
+    for r in rows:
+        c = r["srtnCd"]
+        arr = (s0.get(c) or [None] * len(d0)) + (s1.get(c) or [None] * len(d1))
+        prev = None
+        for t, v in zip(reversed(dates), reversed(arr)):
+            if t < day and v is not None:
+                prev = v
+                break
+        cl, vs = iv(r.get("clpr")), iv(r.get("vs"))
+        if not prev or not cl or vs is None or cl - vs <= 0:
+            continue
+        f = (cl - vs) / prev
+        if abs(f - 1) > 0.0005:
+            ev = [x for x in E.get(c, []) if x[0] != day] + [[day, round(f, 8), prev, cl - vs]]
+            E[c] = sorted(ev)
+            n += 1
+    p.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if n:
+        log["notes"].append("기준가 조정 %s: %d종목" % (day, n))
 
 
 def stocks_daily():
@@ -513,6 +557,7 @@ def stocks_daily():
             log["errors"].append("주식시세 %s: %d종목뿐이라 반영하지 않음" % (day, len(rows)))
             continue
         y = int(day[:4])
+        note_adjust(day, rows)
         dates, s = load_year(y)
         add_day(dates, s, day, rows)
         save_year(y, dates, s)
@@ -720,6 +765,14 @@ def main():
     try:
         if MODE == "probe":
             probe()
+        elif MODE == "restock":  # 수정주가 정보가 바뀐 뒤 마지막 거래일 기준으로 stocks.json 다시 만들기
+            m = json.loads((OUT / "stocks.json").read_text(encoding="utf-8"))["meta"]
+            rows = fsc_day(m["date"])
+            if rows and enough(rows, m["n"]):
+                build_stocks(m["date"], rows)
+                log["notes"].append("stocks.json 다시 만듦(%s)" % m["date"])
+            else:
+                log["errors"].append("다시 만들 시세를 받지 못함")
         elif MODE == "backfill":
             BUDGET = BUDGET or 290 * 60
             if ECOS_KEY:
@@ -746,7 +799,7 @@ def main():
                         backfill()
             except Exception as e:  # noqa: BLE001
                 log["errors"].append("주식시세: %s" % hide(e))
-        if MODE != "probe":
+        if MODE not in ("probe", "restock"):
             write_latest()
     finally:
         log["finished"] = datetime.now(KST).isoformat(timespec="seconds")
