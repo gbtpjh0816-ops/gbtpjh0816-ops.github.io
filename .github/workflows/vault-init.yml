@@ -1,4 +1,4 @@
-name: 관리자 금고 처음 잠그기
+name: 관리자 금고 잠그기(종목 진단 다시 계산 포함)
 
 # 주식시세로 만든 관리자 전용 파일(data/market 의 stocks·groups·adj·grp·hist·day)을 암호문(data/mv)으로 바꾸고
 # 원문은 공개 저장소에서 뺀다(scripts/vault.py lock). 저장소 비밀값 ADMIN_ID·ADMIN_PASSWORD 를 먼저 등록해야 한다.
@@ -29,6 +29,8 @@ jobs:
         run: |
           if [ -z "$ADMIN_ID" ] || [ -z "$ADMIN_PASSWORD" ]; then echo "ADMIN_ID·ADMIN_PASSWORD 비밀값을 먼저 등록하세요"; exit 1; fi
           pip install -q cryptography
+          python3 scripts/vault.py open
+          python3 scripts/build_diag.py || true
           python3 scripts/vault.py lock
           python3 scripts/vault.py check
       - name: 올리기
