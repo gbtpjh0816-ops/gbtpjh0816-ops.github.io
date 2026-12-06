@@ -89,7 +89,7 @@
     (file ? J("data/market/grp/" + file) : Promise.resolve(G0)).then(function (f) { var o = f.g[gid]; if (!o) { list.splice(list.indexOf(it), 1); chips(); return; } it.d = G0.meta.weeks.slice(); it.v = o.w.slice(); it.loading = false; chips(); draw(); });
   }
   function chips() {
-    $("sel").innerHTML = list.map(function (x, i) { return '<span><i style="background:' + x.c + '"></i>' + x.n + " <small>" + x.sub + (x.loading ? " · 불러오는 중" : "") + '</small><button type="button" data-i="' + i + '" aria-label="빼기">×</button></span>'; }).join("") || '<span style="background:none;border:0;color:#5d6778;font-weight:600">위에서 종목을 찾아 더하십시오.</span>';
+    $("sel").innerHTML = list.map(function (x, i) { return '<span><i style="background:' + x.c + '"></i>' + GB.escapeHtml(x.n) + " <small>" + x.sub + (x.loading ? " · 불러오는 중" : "") + '</small><button type="button" data-i="' + i + '" aria-label="빼기">×</button></span>'; }).join("") || '<span style="background:none;border:0;color:#5d6778;font-weight:600">위에서 종목을 찾아 더하십시오.</span>'; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     Array.prototype.forEach.call($("sel").querySelectorAll("button"), function (b) { b.onclick = function () { list.splice(+b.getAttribute("data-i"), 1); chips(); draw(); }; });
     var f = list.filter(function (x) { return x.k === "s"; })[0], h = "<span>빠르게 더하기</span><button data-q='i:kospi'>코스피</button><button data-q='i:kosdaq'>코스닥</button>";
     if (f) {
@@ -120,7 +120,7 @@
     $("q").addEventListener("input", function () {
       var q = this.value.trim(), ql = q.toLowerCase(); if (!q) { $("drop").hidden = true; return; }
       hits = R.filter(function (o) { return o.name.toLowerCase().indexOf(ql) >= 0 || o.code.indexOf(q) >= 0; }).sort(function (a, b) { var x = a.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1, y = b.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1; return x - y || b.cap - a.cap; }).slice(0, 12); sel = -1;
-      $("drop").innerHTML = hits.length ? hits.map(function (o, i) { return '<a data-i="' + i + '"><span><b>' + o.name + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></span><small>" + (SHORT[o.ind2] || "") + " · " + eok(o.cap) + "</small></a>"; }).join("") : '<a style="cursor:default">찾는 종목이 없습니다</a>';
+      $("drop").innerHTML = hits.length ? hits.map(function (o, i) { return '<a data-i="' + i + '"><span><b>' + GB.escapeHtml(o.name) + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></span><small>" + (SHORT[o.ind2] || "") + " · " + eok(o.cap) + "</small></a>"; }).join("") : '<a style="cursor:default">찾는 종목이 없습니다</a>'; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
       $("drop").hidden = false;
       Array.prototype.forEach.call($("drop").querySelectorAll("a[data-i]"), function (a) { a.onclick = function () { pick(hits[+a.getAttribute("data-i")]); }; });
     });
@@ -229,14 +229,14 @@
     });
     labs.sort(function (a, b) { return a.y - b.y; }); for (var k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < FS + 2) labs[k].y = labs[k - 1].y + FS + 2;
     labs.forEach(function (l) { var mx = MB ? 11 : 16; el(svg, "text", { x: VW - m.r + 6, y: l.y + 4, "font-size": FS - 1, "font-weight": 700, fill: l.c }, l.t.length > mx ? l.t.slice(0, mx - 1) + "…" : l.t); });
-    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + (o.it.k !== "s" ? ";opacity:.75" : "") + '"></i>' + o.it.n + "</span>"; }).join("") + (skip ? '<span style="color:#5d6778">· ' + skip + "개는 이 지표가 없어 뺐습니다</span>" : "");
+    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + (o.it.k !== "s" ? ";opacity:.75" : "") + '"></i>' + GB.escapeHtml(o.it.n) + "</span>"; }).join("") + (skip ? '<span style="color:#5d6778">· ' + skip + "개는 이 지표가 없어 뺐습니다</span>" : ""); // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     var vl = el(svg, "line", { y1: m.t, y2: VH - m.b, stroke: "#102347", "stroke-width": 1, opacity: 0 }), box = $("box"), tip = $("tip");
     box.onpointermove = function (e) {
       var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW; if (x < m.l || x > VW - m.r) { tip.hidden = true; vl.setAttribute("opacity", 0); return; }
       var t = t0 + (x - m.l) / (VW - m.l - m.r) * (t1 - t0), best = null;
       var rows = SR.map(function (o) { var j = 0; for (var i = 0; i < o.t.length; i++) if (o.t[i] <= t) j = i; if (!best || Math.abs(o.t[j] - t) < Math.abs(best - t)) best = o.t[j]; return { o: o, y: o.s.y[j], d: o.s.d[j] }; }).filter(function (q) { return q.y !== null && isFinite(q.y); }).sort(function (a, b) { return b.y - a.y; });
       vl.setAttribute("x1", X(best)); vl.setAttribute("x2", X(best)); vl.setAttribute("opacity", 0.5);
-      tip.hidden = false; tip.innerHTML = "<b>" + dt(rows.length ? rows[0].d : "") + "</b><br>" + rows.map(function (q) { return '<i style="background:' + q.o.it.c + '"></i>' + q.o.it.n + " " + vtxt(q.y); }).join("<br>");
+      tip.hidden = false; tip.innerHTML = "<b>" + dt(rows.length ? rows[0].d : "") + "</b><br>" + rows.map(function (q) { return '<i style="background:' + q.o.it.c + '"></i>' + GB.escapeHtml(q.o.it.n) + " " + vtxt(q.y); }).join("<br>"); // verify-xss: 확인(자료 글자는 GB.escapeHtml)
       var bx = box.getBoundingClientRect(), lx = e.clientX - bx.left + 16; if (lx + tip.offsetWidth > bx.width) lx = e.clientX - bx.left - tip.offsetWidth - 16; tip.style.left = Math.max(0, lx) + "px";
     };
     box.onpointerleave = function () { tip.hidden = true; vl.setAttribute("opacity", 0); };
@@ -265,7 +265,7 @@
         r.appendChild(document.createElementNS(SV, "title")).textContent = it.n + " " + y + "년 " + sg(v, 1) + "%";
         if (bw > 22 || list.length <= 3) el(svg, "text", { x: x + bw / 2, y: v >= 0 ? y1 - 4 : y1 + FS, "text-anchor": "middle", "font-size": FS - 3, fill: "#334155" }, sg(v, 0)); });
     });
-    $("lgd").innerHTML = list.map(function (it) { return '<span><i style="background:' + it.c + '"></i>' + it.n + "</span>"; }).join("") + '<span style="color:#5d6778">· 연도 수익률 = 전해 마지막 거래일 종가 대비 그해 마지막 거래일 종가(2020년*은 1월 2일 종가 기준, 상장 첫해는 첫 거래일 종가 기준, 올해는 최근 거래일까지)</span>';
+    $("lgd").innerHTML = list.map(function (it) { return '<span><i style="background:' + it.c + '"></i>' + GB.escapeHtml(it.n) + "</span>"; }).join("") + '<span style="color:#5d6778">· 연도 수익률 = 전해 마지막 거래일 종가 대비 그해 마지막 거래일 종가(2020년*은 1월 2일 종가 기준, 상장 첫해는 첫 거래일 종가 기준, 올해는 최근 거래일까지)</span>'; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     $("box").onpointermove = null; $("tip").hidden = true; events();
   }
   function monthTable() {
@@ -299,7 +299,7 @@
       var l = o.p[o.p.length - 1]; labs.push({ y: Y(l[1]), t: o.it.n + " " + (unit === "eok" ? eok(l[1]) : fmt(l[1], 1) + "%"), c: o.it.c }); });
     labs.sort(function (a, b) { return a.y - b.y; }); for (var k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < FS + 2) labs[k].y = labs[k - 1].y + FS + 2;
     labs.forEach(function (l) { var mx = MB ? 11 : 16; el(svg, "text", { x: VW - m.r + 6, y: l.y + 4, "font-size": FS - 1, "font-weight": 700, fill: l.c }, l.t.length > mx ? l.t.slice(0, mx - 1) + "…" : l.t); });
-    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + '"></i>' + o.it.n + "</span>"; }).join("") + '<span style="color:#5d6778">· ' + FM[key][0] + " · 사업연도 · 연결 재무제표 우선(없으면 별도)</span>";
+    $("lgd").innerHTML = SR.map(function (o) { return '<span><i style="background:' + o.it.c + '"></i>' + GB.escapeHtml(o.it.n) + "</span>"; }).join("") + '<span style="color:#5d6778">· ' + FM[key][0] + " · 사업연도 · 연결 재무제표 우선(없으면 별도)</span>"; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
   }
   function statTable() {
     if (st.v === "fin") { $("sSub").textContent = ""; }

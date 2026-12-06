@@ -864,7 +864,7 @@
       var grid = el('div', 'ia-grid');
       IND.filter(function (d) { return d.cat === c.id; }).forEach(function (d) {
         var b = el('button', 'ia-card'); b.type = 'button'; b.setAttribute('data-id', d.id); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ia-panel');
-        b.innerHTML = '<span class="ia-abbr">' + d.abbr + '</span><span class="ia-name">' + d.name + '</span><span class="ia-q">' + d.q + '</span><span class="ia-head"><b></b><small></small></span><span class="ia-more" aria-hidden="true">자세히</span>';
+        b.innerHTML = '<span class="ia-abbr">' + d.abbr + '</span><span class="ia-name">' + d.name + '</span><span class="ia-q">' + d.q + '</span><span class="ia-head"><b></b><small></small></span><span class="ia-more" aria-hidden="true">자세히</span>'; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
         b.addEventListener('click', function () { toggle(d.id, true); });
         grid.appendChild(b);
       });
@@ -920,7 +920,7 @@
     panel.textContent = '';
     panel.setAttribute('aria-label', d.name + ' 자세히');
     var hd = el('div', 'ip-head');
-    hd.innerHTML = '<span class="ip-crumb">' + cat.name + '</span><h3>' + d.name + ' <small>' + d.abbr + '</small></h3><p class="ip-q">' + d.q + '</p>';
+    hd.innerHTML = '<span class="ip-crumb">' + cat.name + '</span><h3>' + d.name + ' <small>' + d.abbr + '</small></h3><p class="ip-q">' + d.q + '</p>'; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var x = el('button', 'ip-close', '닫기'); x.type = 'button'; x.addEventListener('click', function () { toggle(id, true); $('.ia-card[data-id="' + id + '"]', host).focus(); });
     hd.appendChild(x); panel.appendChild(hd);
     var g = el('div', 'ip-grid'), L1 = el('div', 'ip-text'), R = el('div', 'ip-viz');

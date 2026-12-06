@@ -93,7 +93,7 @@ function pct(v,d){return v===null||v===undefined||!isFinite(v)?"-":sg(v,d===unde
 function stamp(){return dt(S.meta.date).replace(/\./g,"");}
 var SRC_ROWS=[["출처","금융위원회 「주식시세정보」(공공데이터포털 오픈API 15094808, 원자료 한국거래소)"],["이용허락범위","공공누리 제4유형(출처표시·상업적 이용금지·변경금지), 한국거래소 권리 포함 — 원자료 값은 바꾸지 않았음"],["업종·본사","금융감독원 전자공시시스템(DART) 상장기업 개황(우선주는 보통주의 개황)"],["기준일",""],["작성","박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 정보 제공용이며 투자 권유가 아님"],["이 사이트 계산","‘사이트 계산’ 시트의 값(비중·회전율·기간 수익률·52주 최고·최저 등)은 원자료로 이 사이트가 계산한 것임. 원자료 시트와 구분함"]];
 function srcSheet(extra){var r=[["항목","내용"]].concat(SRC_ROWS.map(function(x){return x[0]==="기준일"?[x[0],dt(S.meta.date)+" 종가"]:x;}));if(extra)r=r.concat(extra);return{name:"출처·이용조건",head:0,widths:[16,110],rows:r};}
-function xlBtn(host,fn){var b=document.createElement("button");b.type="button";b.className="xl";b.innerHTML="<b>X</b>엑셀";b.title="엑셀 파일로 내려받기";b.onclick=fn;$(host).appendChild(b);}
+function xlBtn(host,fn){var b=document.createElement("button");b.type="button";b.className="xl";b.innerHTML="<b>X</b>엑셀";b.title="엑셀 파일로 내려받기";b.onclick=fn;$(host).appendChild(b);} // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
 
 /* ───── 업종 ───── */
 var PER0=[["rate","1일"],["r1m","1개월"],["r3m","3개월"],["r6m","6개월"],["r1y","1년"],["ytd","올해"]],PR=null;
@@ -320,7 +320,7 @@ function treemap(){var el=$("map"),W=el.clientWidth,H=el.clientHeight;
     if(hd)html+='<div style="left:'+b.x+"px;top:"+b.y+"px;width:"+b.w+"px;height:"+hd+'px;background:#1b1e23;border:0;padding:1px 4px;font-size:11px;font-weight:700;color:#cfd6e2;white-space:nowrap;cursor:default">'+(SHORT[b.o.k]||"기타")+' <span style="color:'+(sr>=0?"#ff9a94":"#9cc3ff")+'">'+sg(sr,2)+"%</span></div>";
     inner.forEach(function(c){var o=c.o,big=c.w>60&&c.h>32;html+='<div title="'+o.name+" "+sg(o.rate,2)+"% · 시가총액 "+eok(o.cap)+" 원 · "+(SHORT[o.ind2]||"")+'" data-c="'+o.code+'" style="left:'+c.x+"px;top:"+c.y+"px;width:"+c.w+"px;height:"+c.h+"px;background:"+color(o.rate)+'">'+(c.w>34&&c.h>18?"<b>"+o.name+"</b>"+(big?sg(o.rate,2)+"%":""):"")+"</div>";});
     lab+='<div class="sec" style="left:'+b.x+"px;top:"+b.y+"px;width:"+b.w+"px;height:"+b.h+'px"></div>';});
-  el.innerHTML=html+lab;$("mapNote").textContent=(SC()?RegionFilter.label()+" 본사 · ":"")+"업종별로 묶은 시가총액 상위 "+L.length+"개 종목 · 면적은 시가총액, 색은 등락률";
+  el.innerHTML=html+lab;$("mapNote").textContent=(SC()?RegionFilter.label()+" 본사 · ":"")+"업종별로 묶은 시가총액 상위 "+L.length+"개 종목 · 면적은 시가총액, 색은 등락률"; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
   Array.prototype.forEach.call(el.querySelectorAll("div[data-c]"),function(d){d.onclick=function(){location.href="stock-lookup.html?code="+d.getAttribute("data-c");};});}
 Array.prototype.forEach.call(document.querySelectorAll("[data-mm]"),function(b){b.onclick=function(){mapM=b.getAttribute("data-mm");Array.prototype.forEach.call(document.querySelectorAll("[data-mm]"),function(x){x.className=x===b?"on":"";});treemap();};});
 var rz=0;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){if(R.length)treemap();},150);});

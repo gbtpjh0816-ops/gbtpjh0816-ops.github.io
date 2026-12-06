@@ -3189,6 +3189,7 @@
     var html = briefDoc(reps, style, vf), w = window.open('', '_blank');
     if (!w) { saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), fileName(reps.map(function (x) { return ipName(x.o.r); }).join('_') + '_의사결정자용_요약') + '.html'); return; }
     w.document.open(); w.document.write(html); w.document.close(); // verify-overhaul: 허용 — 사이트가 만든 인쇄용 요약(모든 값은 hx 로 이스케이프)을 새 빈 창에 쓴다
+    try { var pb = w.document.querySelector('.bar button'); if (pb) { pb.removeAttribute('onclick'); pb.addEventListener('click', function () { w.print(); }); } } catch (e) { /* 인쇄는 Ctrl+P 로도 된다 */ }
     setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* 인쇄 단추로 다시 */ } }, 700);
   }
   function smSheets(reps, style) {

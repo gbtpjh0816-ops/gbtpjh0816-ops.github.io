@@ -35,7 +35,7 @@
     var tot = { "0": 0, "1": 0 }; R.forEach(function (o) { tot[o.m] += o.cap; });
     ["0", "1"].forEach(function (m) { R.filter(function (o) { return o.m === m; }).sort(function (x, y) { return y.cap - x.cap; }).forEach(function (o, i) { o.mrank = i + 1; o.w = o.cap / tot[m] * 100; }); });
     R.forEach(function (o) { o.mN = R.filter(function (x) { return x.m === o.m; }).length; });
-    $("chips").innerHTML = "<span>시가총액 상위</span>" + R.slice().sort(function (x, y) { return y.cap - x.cap; }).slice(0, 10).map(function (o) { return '<a data-c="' + o.code + '">' + o.name + "</a>"; }).join("");
+    $("chips").innerHTML = "<span>시가총액 상위</span>" + R.slice().sort(function (x, y) { return y.cap - x.cap; }).slice(0, 10).map(function (o) { return '<a data-c="' + o.code + '">' + GB.escapeHtml(o.name) + "</a>"; }).join(""); // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     Array.prototype.forEach.call($("chips").querySelectorAll("a"), function (a) { a.onclick = function () { go(a.getAttribute("data-c")); }; });
     var p = new URLSearchParams(location.search).get("code");
     if (p && BY[p]) go(p); else hallAsof(dt(S.meta.date) + " 종가 기준 · 상장 " + fmt(R.length) + "개 종목");
@@ -48,7 +48,7 @@
     if (!q || !S) { $("drop").hidden = true; return; }
     var ql = q.toLowerCase();
     hits = R.filter(function (o) { return o.name.toLowerCase().indexOf(ql) >= 0 || o.code.indexOf(q) >= 0; }).sort(function (x, y) { var a = x.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1, b = y.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1; return a - b || y.cap - x.cap; }).slice(0, 12);
-    $("drop").innerHTML = hits.length ? hits.map(function (o, i) { return '<a data-i="' + i + '"><span><b>' + o.name + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + '</small></span><small class="' + cls(o.rate) + '">' + fmt(o.close) + " " + sg(o.rate, 2) + "%</small></a>"; }).join("") : '<a style="cursor:default"><small>일치하는 종목이 없습니다</small></a>';
+    $("drop").innerHTML = hits.length ? hits.map(function (o, i) { return '<a data-i="' + i + '"><span><b>' + GB.escapeHtml(o.name) + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + '</small></span><small class="' + cls(o.rate) + '">' + fmt(o.close) + " " + sg(o.rate, 2) + "%</small></a>"; }).join("") : '<a style="cursor:default"><small>일치하는 종목이 없습니다</small></a>'; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     $("drop").hidden = false;
     Array.prototype.forEach.call($("drop").querySelectorAll("a[data-i]"), function (a) { a.onclick = function () { go(hits[+a.getAttribute("data-i")].code); }; });
   });
@@ -87,7 +87,7 @@
 
   function head(o) {
     $("nm").textContent = o.name;
-    $("badges").innerHTML = '<span class="bd k">' + (o.m === "0" ? "코스피" : "코스닥") + '</span><span class="bd">' + o.code + "</span>" + (SHORT[o.ind2] ? '<span class="bd">' + SHORT[o.ind2] + "</span>" : "") + (SIDO[o.sido] ? '<span class="bd">' + KW53.short(KW53.of(o.sido)) + " · 본사 " + SIDO[o.sido] + " " + o.sgg + "</span>" : "") + '<span class="bd">' + (o.m === "0" ? "코스피" : "코스닥") + " 시가총액 " + o.mrank + "위</span>";
+    $("badges").innerHTML = '<span class="bd k">' + (o.m === "0" ? "코스피" : "코스닥") + '</span><span class="bd">' + o.code + "</span>" + (SHORT[o.ind2] ? '<span class="bd">' + SHORT[o.ind2] + "</span>" : "") + (SIDO[o.sido] ? '<span class="bd">' + KW53.short(KW53.of(o.sido)) + " · 본사 " + SIDO[o.sido] + " " + GB.escapeHtml(o.sgg) + "</span>" : "") + '<span class="bd">' + (o.m === "0" ? "코스피" : "코스닥") + " 시가총액 " + o.mrank + "위</span>"; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     $("px").textContent = fmt(o.close) + "원"; $("px").className = "p " + cls(o.rate);
     $("chg").innerHTML = '<span class="' + cls(o.diff) + '">' + (o.diff > 0 ? "▲ " : o.diff < 0 ? "▼ " : "") + fmt(Math.abs(o.diff)) + "원 (" + sg(o.rate, 2) + "%)</span>";
     $("asof").textContent = dt(S.meta.date) + " 종가 · 실시간 아님";
@@ -195,12 +195,12 @@
     el(s, "circle", { cx: xf(h), cy: y(H.c[h]), r: 5, fill: "#102347", stroke: "#fff", "stroke-width": 2 });
     V = { i0: i0, i1: i1, m: m, W: W, xf: xf };
     var chg = (H.c[i1] / H.c[i0] - 1) * 100, ichg = ix && ix[i1] !== null ? (ix[i1] / ix[i0] - 1) * 100 : null;
-    $("pNote").innerHTML = "보기 기간 " + dt(H.d[i0]) + "~" + dt(H.d[i1]) + " · 종목 <b class=\"" + cls(chg) + "\">" + sg(chg, 1) + "%</b>" + (ichg !== null ? " · " + IX.name + " " + sg(ichg, 1) + "%" : "");
+    $("pNote").innerHTML = "보기 기간 " + dt(H.d[i0]) + "~" + dt(H.d[i1]) + " · 종목 <b class=\"" + cls(chg) + "\">" + sg(chg, 1) + "%</b>" + (ichg !== null ? " · " + IX.name + " " + sg(ichg, 1) + "%" : ""); // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var tip = $("tip");
     if (hover === undefined) { tip.hidden = true; return; }
     var j = H.map[h], prev = h > 0 ? H.c[h - 1] : null;
     tip.hidden = false;
-    tip.innerHTML = "<b>" + dt(H.d[h]) + "</b><br>종가 " + fmt(H.c[h]) + (prev ? ' <span style="color:' + (H.c[h] >= prev ? "#ff9a94" : "#9cc3ff") + '">' + sg((H.c[h] / prev - 1) * 100, 2) + "%</span>" : "") + "<br>20일 " + fmt(H.m20[h]) + " · 60일 " + fmt(H.m60[h]) + (j >= 0 ? "<br>" + IX.name + " " + fmt(IX.c[j], 2) : "");
+    tip.innerHTML = "<b>" + dt(H.d[h]) + "</b><br>종가 " + fmt(H.c[h]) + (prev ? ' <span style="color:' + (H.c[h] >= prev ? "#ff9a94" : "#9cc3ff") + '">' + sg((H.c[h] / prev - 1) * 100, 2) + "%</span>" : "") + "<br>20일 " + fmt(H.m20[h]) + " · 60일 " + fmt(H.m60[h]) + (j >= 0 ? "<br>" + IX.name + " " + fmt(IX.c[j], 2) : ""); // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var r = $("pc").getBoundingClientRect(), px = xf(h) / W * r.width;
     tip.style.left = (px > r.width * 0.55 ? Math.max(4, px - tip.offsetWidth - 12) : px + 12) + "px";
   }

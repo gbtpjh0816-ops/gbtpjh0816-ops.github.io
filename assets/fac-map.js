@@ -24,7 +24,7 @@
   function qT() { return fx.q.split(/[,，]/).map(function (x) { return x.replace(/\s+/g, "").toLowerCase(); }).filter(Boolean); }
   function qOk(pr, T) { if (!T.length) return true; var x = String(pr || "").replace(/\s+/g, "").toLowerCase(); for (var i = 0; i < T.length; i++) if (x.indexOf(T[i]) >= 0) return true; return false; }
   function cxShort(n) { return String(n).replace(/(국가|일반|지방|도시첨단)?산업단지$/, "").replace(/농공단지$/, "농공") || n; }
-  function xlBtn(host, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "xl"; b.innerHTML = "<b>X</b>엑셀"; b.title = "엑셀 파일로 내려받기"; b.style.marginLeft = "auto"; b.onclick = fn; $(host).appendChild(b); }
+  function xlBtn(host, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "xl"; b.innerHTML = "<b>X</b>엑셀"; b.title = "엑셀 파일로 내려받기"; b.style.marginLeft = "auto"; b.onclick = fn; $(host).appendChild(b); } // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
 
   Promise.all([J("data/market/fac.json"), J("data/market/stocks.json"), J("data/market/hq.json").catch(function () { return { p: {} }; }), J("data/market/firm_size.json").catch(function () { return { s: {}, meta: {} }; }), window.KAKAO_SDK, J("data/market/fac_all.json").catch(function () { return { r: [], meta: {} }; })]).then(function (a) {
     FM = a[0].meta || {}; S = a[1]; H = a[2]; ZM = a[3] || { s: {}, meta: {} };
@@ -251,7 +251,7 @@
     $("tT").firstChild.nodeValue = RegionFilter.label(true) + " " + unit + "별 등록공장 ";
     $("tSub").textContent = cond().split(" · ").slice(1).join(" · ") + " · 행을 누르면 그 지역으로 좁혀집니다";
     var row = function (x, isTot) { return "<tr" + (isTot ? ' class="tot"' : ' data-k="' + esc(x.k) + '"') + '><td class="l">' + (isTot ? "합계" : "<a>" + esc(x.nm) + "</a>") + "</td><td><b>" + fmt(x.n) + "</b></td><td>" + fmt(x.corp) + "</td><td>" + fmt(x.corp / x.n * 100, 1) + "%</td><td>" + fmt(x.cx) + "</td><td>" + fmt(x.cx / x.n * 100, 1) + "%</td><td>" + fmt(x.n - x.cx) + "</td><td>" + (x.lc ? fmt(x.lc) : "-") + "</td><td>" + fmt(x.lc / x.n * 100, 2) + '%</td><td class="l nm">' + (isTot ? "" : esc(x.top)) + "</td></tr>"; };
-    $("tBox").innerHTML = T.length ? '<table><tr><th class="l">' + unit + "</th><th>등록공장</th><th>법인</th><th>법인 비율</th><th>산업단지 입주</th><th>입주 비율</th><th>개별입지</th><th>상장사 공장</th><th>상장사 비중</th><th class=\"l\">주요 산업단지</th></tr>" + (tot.n ? row(tot, true) : "") + T.map(function (x) { return row(x); }).join("") + "</table>" : '<p class="stat">자료가 없습니다.</p>';
+    $("tBox").innerHTML = T.length ? '<table><tr><th class="l">' + unit + "</th><th>등록공장</th><th>법인</th><th>법인 비율</th><th>산업단지 입주</th><th>입주 비율</th><th>개별입지</th><th>상장사 공장</th><th>상장사 비중</th><th class=\"l\">주요 산업단지</th></tr>" + (tot.n ? row(tot, true) : "") + T.map(function (x) { return row(x); }).join("") + "</table>" : '<p class="stat">자료가 없습니다.</p>'; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     Array.prototype.forEach.call($("tBox").querySelectorAll("tr[data-k]"), function (tr) { tr.onclick = function () { var k = tr.getAttribute("data-k"); if (k.indexOf("|") > 0) { var a = k.split("|"); RegionFilter.set({ sido: a[0], sgg: a[1] }); } else RegionFilter.pick(k); window.scrollTo({ top: $("rf").getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }; });
   }
   function tAllXlsx() {
@@ -355,7 +355,7 @@
   function legend() {
     if (st.v === "cx" && MODE === "all") { $("lg").innerHTML = [1, 2, 3, 4, 5].map(function (t) { return '<span><i class="sw" style="background:' + CXC[t] + '"></i>' + TY[t] + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수 · 작은 단지는 원에 마우스를 올리면 이름이 보입니다</span>'; return; }
     if (MODE === "all") { $("lg").innerHTML = '<span><i class="sw" style="background:#1b3561"></i>등록공장(상장·비상장 전체)</span><span style="margin-left:10px">원 크기 = 공장 수 · 괄호 = 그중 상장사 공장</span>'; return; }
-    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#5d6778">규모 미확인 ' + fmt(n - m) + "개사는 아직 사업보고서가 없는 회사(신규 상장 등)입니다</span>" : ""; })();
+    $("lg").innerHTML = SZK.map(function (k) { return '<span><i class="sw" style="background:' + SZ[k].c + '"></i>' + SZ[k].n + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수, 원 안의 색 = 기업 규모 구성</span>' + (function () { var a = {}, k = {}; F.forEach(function (f) { a[f.code] = 1; if (f.z !== "U") k[f.code] = 1; }); var n = Object.keys(a).length, m = Object.keys(k).length; return m < n ? '<span style="margin-left:10px;color:#5d6778">규모 미확인 ' + fmt(n - m) + "개사는 아직 사업보고서가 없는 회사(신규 상장 등)입니다</span>" : ""; })(); // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
   }
 
   /* 지역별 표: 지금 범위의 다음 단계(전국→권역, 권역→시도, 시도→시군구) 또는 시군구 */

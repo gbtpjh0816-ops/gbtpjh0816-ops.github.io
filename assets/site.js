@@ -752,7 +752,7 @@
         });
         yd.appendChild(yg);
       }
-      if (f.url) { var a1 = el('a'); a1.href = f.url; a1.target = '_blank'; a1.rel = 'noopener'; a1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; a1.appendChild(document.createTextNode('원 사이트')); a1.title = f.org + ' 누리집에서 이 통계 보기(새 창)'; act.appendChild(a1); }
+      if (f.url) { var a1 = el('a'); a1.href = f.url; a1.target = '_blank'; a1.rel = 'noopener'; a1.innerHTML = '<svg aria-hidden="true"><use href="#i-ext"/></svg>'; a1.appendChild(document.createTextNode('원 사이트')); a1.title = f.org + ' 누리집에서 이 통계 보기(새 창)'; act.appendChild(a1); } // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
       if (f.page && f.page_name) { var a2 = el('a'); a2.href = f.page; a2.appendChild(document.createTextNode(f.page_name + ' 화면 →')); act.appendChild(a2); }
       c.appendChild(act);
       if (yd) c.appendChild(yd);

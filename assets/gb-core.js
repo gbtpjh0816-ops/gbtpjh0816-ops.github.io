@@ -16,6 +16,46 @@
   GB.escapeXml = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return XML[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, ""); };
   GB.escapeHtml = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return HTML[c]; }); };
 
+  /* ── 화면 HTML 정제(XSS 방어) ──
+   * 화면 코드가 innerHTML 등에 넣는 글자에서 실행될 수 있는 것(<script>, on… 속성, javascript: 주소, <iframe>·<object>·<embed>)을 지운다.
+   * 크롬 계열은 화면의 보안 정책(require-trusted-types-for 'script')으로 모든 HTML 주입이 이 함수를 반드시 거친다(Trusted Types 기본 정책). */
+  var RX_BLOCK = /<(script|iframe|object|embed|frameset|frame|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  var RX_OPEN = /<\/?(script|iframe|object|embed|frameset|frame|base|meta|noscript)\b[^>]*>/gi;
+  var RX_ON = /(<[a-z][^>]*?)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+  var RX_JS = /(<[a-z][^>]*?\s(?:href|src|xlink:href|action|formaction)\s*=\s*["']?)\s*(?:javascript|vbscript|data:text\/html)\s*:/gi;
+  GB.sanitizeHtml = function (h) {
+    h = String(h == null ? "" : h);
+    if (!/[<]/.test(h)) return h;
+    var prev;
+    h = h.replace(RX_BLOCK, "").replace(RX_OPEN, "");
+    do { prev = h; h = h.replace(RX_ON, "$1"); } while (h !== prev);
+    return h.replace(RX_JS, "$1#blocked:");
+  };
+  var OK_SCRIPT = /^(https:\/\/(dapi\.kakao\.com|[a-z0-9-]+\.kakaocdn\.net|[a-z0-9-]+\.daumcdn\.net|api\.vworld\.kr)\/|\/|\.\.?\/|assets\/|place\/|land\/|sw\.js|blob:)/i;
+  if (root.trustedTypes && root.trustedTypes.createPolicy && !root.__gbTT) {
+    try {
+      root.trustedTypes.createPolicy("default", {
+        createHTML: function (h) { return GB.sanitizeHtml(h); },
+        createScriptURL: function (u) {
+          var s = String(u); if (OK_SCRIPT.test(s) || s.indexOf(root.location.origin + "/") === 0) return s;
+          console.warn("허용하지 않은 스크립트 주소를 막음:", s); return "about:blank#blocked";
+        },
+        createScript: function (s) { return s; } // 문자열 실행(eval 등)은 화면 보안 정책이 따로 막는다
+      });
+      root.__gbTT = true;
+    } catch (e) { /* 이미 있으면 그대로 */ }
+  }
+
+  /* ── 무단 끼워 넣기(iframe) 막기: 서버 헤더(X-Frame-Options·frame-ancestors)를 못 쓰는 호스팅에서도 동작 ── */
+  if (doc && root.top !== root.self) {
+    var allowFrame = false;
+    try { allowFrame = root.top.location.origin === root.location.origin; } catch (e) { allowFrame = false; }
+    if (!allowFrame) {
+      doc.documentElement.style.visibility = "hidden";
+      try { root.top.location = root.location.href; } catch (e) { /* 다른 사이트 창: 내용을 숨긴 채 둔다 */ }
+    }
+  }
+
   /* ── 날짜 ── */
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   GB.stamp = function (d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); };

@@ -31,6 +31,11 @@ for (const f of html) {
     if (!fs.existsSync(p)) { fail++; console.error("없는 파일:", rel(f), "→", u); }
   }
 }
+// 화면 HTML 주입 지점 전수 조사(tools/check/xss_audit.mjs): 자료 글자가 이스케이프 없이 들어가는 곳 0이어야 통과
+try {
+  const o = execFileSync(process.execPath, [path.join(ROOT, "tools/check/xss_audit.mjs")], { encoding: "utf8" });
+  const m = o.match(/검토 대상 (\d+)/); if (!m || +m[1] > 0) { fail++; console.error("XSS 검토 대상 남음:", o.trim()); } else console.log(o.trim());
+} catch (e) { fail++; console.error("XSS 조사 실패", e.message); }
 const maps = files.filter((f) => f.endsWith(".map"));
 if (maps.length) { fail++; console.error("소스맵이 배포 폴더에 있음:", maps.map(rel).join(", ")); }
 const sizes = js.map((f) => [rel(f), fs.statSync(f).size]).sort((a, b) => b[1] - a[1]);

@@ -61,7 +61,7 @@
       vis.slice(0, 1500).reverse().forEach(function (o, i, arr) {
         var r = st.s === "one" ? 9 : 6 + 26 * Math.sqrt(size(o) / mx), d = document.createElement("div");
         d.className = "dot"; d.style.width = d.style.height = (r * 2) + "px"; d.style.background = colorOf(o); d.title = o.name + " · " + eok(o.cap) + " 원 · " + (st.c === "ind" ? (SHORT[o.ind2] || "") : sg(o[st.c], 1) + "%");
-        if (lv <= 5 && i >= arr.length - 25) d.innerHTML = "<b>" + o.name + "</b>";
+        if (lv <= 5 && i >= arr.length - 25) d.innerHTML = "<b>" + GB.escapeHtml(o.name) + "</b>"; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
         d.onclick = function () { pick(o); };
         var c = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(o.lat, o.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 2 }); c.setMap(map); ov.push(c);
       });
@@ -75,7 +75,7 @@
         var top = {}; if (st.c === "ind") x.l.forEach(function (o) { top[o.ind2] = (top[o.ind2] || 0) + o.cap; });
         var ti = st.c === "ind" ? Object.keys(top).sort(function (a, b) { return top[b] - top[a]; })[0] : null;
         d.className = "bub"; d.style.width = d.style.height = (r * 2) + "px"; d.style.background = st.c === "ind" ? (IND[ti] || "#7a8494") : col(x.v); d.style.opacity = 0.9;
-        if (r < 23) d.className += " sm"; d.innerHTML = '<span class="t"><b>' + (mode === "sgg" ? (x.l[0].sido === "29" ? "세종" : x.l[0].sgg) : x.nm) + "</b><small>" + x.l.length + "곳" + (st.c === "ind" ? "" : " " + sg(x.v, 1) + "%") + "</small></span>";
+        if (r < 23) d.className += " sm"; d.innerHTML = '<span class="t"><b>' + (mode === "sgg" ? (x.l[0].sido === "29" ? "세종" : GB.escapeHtml(x.l[0].sgg)) : GB.escapeHtml(x.nm)) + "</b><small>" + x.l.length + "곳" + (st.c === "ind" ? "" : " " + sg(x.v, 1) + "%") + "</small></span>"; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
         d.title = x.nm + " · " + x.l.length + "곳 · 시가총액 " + eok(x.cap) + " 원" + (st.c === "ind" ? " · 최대 업종 " + (SHORT[ti] || "") : " · " + sg(x.v, 1) + "%");
         d.onclick = function () { area(x, mode); };
         var c = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(x.lat, x.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 }); c.setMap(map); ov.push(c);
@@ -130,19 +130,19 @@
   function list(L) {
     $("lN").textContent = fmt(L.length) + "곳 · 시가총액 순 위 50";
     L = L.slice().sort(function (a, b) { return b.cap - a.cap; }).slice(0, 50);
-    $("lst").innerHTML = L.length ? '<table><tr><th class="l">기업</th><th>시가총액</th><th>' + (st.c === "ind" ? "1일" : ({ rate: "1일", r1m: "1개월", r1y: "1년", ytd: "올해" })[st.c]) + '</th></tr>' + L.map(function (o) { var k = st.c === "ind" ? "rate" : st.c; return '<tr><td class="l"><a data-c="' + o.code + '">' + o.name + '</a><br><small style="color:#5d6778">' + KW53.sido[o.sido] + " " + o.sgg + " · " + (SHORT[o.ind2] || "") + "</small></td><td>" + eok(o.cap) + '</td><td class="' + cls(o[k]) + '">' + sg(o[k], 1) + "%</td></tr>"; }).join("") + "</table>" : '<p class="stat">화면 안에 기업이 없습니다.</p>';
+    $("lst").innerHTML = L.length ? '<table><tr><th class="l">기업</th><th>시가총액</th><th>' + (st.c === "ind" ? "1일" : ({ rate: "1일", r1m: "1개월", r1y: "1년", ytd: "올해" })[st.c]) + '</th></tr>' + L.map(function (o) { var k = st.c === "ind" ? "rate" : st.c; return '<tr><td class="l"><a data-c="' + o.code + '">' + GB.escapeHtml(o.name) + '</a><br><small style="color:#5d6778">' + KW53.sido[o.sido] + " " + GB.escapeHtml(o.sgg) + " · " + (SHORT[o.ind2] || "") + "</small></td><td>" + eok(o.cap) + '</td><td class="' + cls(o[k]) + '">' + sg(o[k], 1) + "%</td></tr>"; }).join("") + "</table>" : '<p class="stat">화면 안에 기업이 없습니다.</p>'; // verify-xss: 확인(자료 글자는 GB.escapeHtml)
     Array.prototype.forEach.call($("lst").querySelectorAll("a[data-c]"), function (a) { a.onclick = function () { var o = BY[a.getAttribute("data-c")]; map.setLevel(Math.min(map.getLevel(), 5)); map.panTo(new kakao.maps.LatLng(o.lat, o.lng)); pick(o); }; });
   }
   function pick(o) {
     lines(o);
-    $("info").innerHTML = '<div class="nm">' + o.name + ' <small style="font-size:12px;color:#5d6778">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></div>" +
+    $("info").innerHTML = '<div class="nm">' + GB.escapeHtml(o.name) + ' <small style="font-size:12px;color:#5d6778">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></div>" + // verify-xss: 확인(자료 글자는 GB.escapeHtml)
       [["본사", (o.addr || KW53.sido[o.sido] + " " + o.sgg) + ""], ["권역", KW53.name(KW53.of(o.sido))], ["업종", SHORT[o.ind2] || o.ind], ["종가", fmt(o.close) + "원"], ["등락률", '<b class="' + cls(o.rate) + '">' + sg(o.rate, 2) + "%</b>"], ["시가총액", eok(o.cap) + " 원"], ["1개월 · 1년", '<span class="' + cls(o.r1m) + '">' + sg(o.r1m, 1) + '%</span> · <span class="' + cls(o.r1y) + '">' + sg(o.r1y, 1) + "%</span>"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
       (FAC[o.code] ? '<div class="r" style="display:block"><span>등록공장 ' + FAC[o.code].length + '곳 <small style="color:#5d6778">(점선: 본사와 연결)</small></span>' + FAC[o.code].slice(0, 15).map(function (f) { return '<div style="margin-top:5px;font-size:12.5px;line-height:1.5"><b>' + f.ad.replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, a) { return (KW53.sido[SDN[a]] || a) + " "; }) + "</b>" + (f.dj ? ' <span style="color:#5d6778">· ' + f.dj + "</span>" : "") + (f.pr ? '<br><span style="color:#5d6778">' + f.pr + "</span>" : "") + "</div>"; }).join("") + (FAC[o.code].length > 15 ? '<div style="margin-top:5px;font-size:12px;color:#5d6778">외 ' + (FAC[o.code].length - 15) + "곳</div>" : "") + "</div>" : "") +
       '<div class="go"><a class="p" href="stock-lookup.html?code=' + o.code + '">종목 정보</a><a href="compare.html?codes=' + o.code + '">비교 차트</a><a href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a></div>';
   }
   function area(x, mode) {
     var top = x.l.slice().sort(function (a, b) { return b.cap - a.cap; }).slice(0, 6), sd = x.l[0].sido;
-    $("info").innerHTML = '<div class="nm">' + x.nm + '</div><div class="r"><span>상장기업</span><span>' + x.l.length + '곳</span></div><div class="r"><span>시가총액 합계</span><span>' + eok(x.cap) + ' 원</span></div>' + ["rate", "r1m", "r1y"].map(function (k) { var v = retW(x.l, k); return '<div class="r"><span>' + ({ rate: "오늘", r1m: "1개월", r1y: "1년" })[k] + ' (시가총액 가중)</span><span class="' + cls(v) + '">' + sg(v, 2) + "%</span></div>"; }).join("") +
+    $("info").innerHTML = '<div class="nm">' + GB.escapeHtml(x.nm) + '</div><div class="r"><span>상장기업</span><span>' + x.l.length + '곳</span></div><div class="r"><span>시가총액 합계</span><span>' + eok(x.cap) + ' 원</span></div>' + ["rate", "r1m", "r1y"].map(function (k) { var v = retW(x.l, k); return '<div class="r"><span>' + ({ rate: "오늘", r1m: "1개월", r1y: "1년" })[k] + ' (시가총액 가중)</span><span class="' + cls(v) + '">' + sg(v, 2) + "%</span></div>"; }).join("") + // verify-xss: 확인(자료 글자는 GB.escapeHtml)
       '<div class="r" style="display:block"><span>시가총액 상위</span><div style="margin-top:4px">' + top.map(function (o) { return '<a href="stock-lookup.html?code=' + o.code + '" style="font-weight:700;color:#172033;text-decoration:none">' + o.name + "</a> " + eok(o.cap); }).join(" · ") + "</div></div>" +
       '<div class="go"><a class="p" href="#" id="zIn">확대해서 보기</a><a href="#" id="rIn">이 지역으로 범위 좁히기</a><a href="market.html?r=' + (mode === "sido" ? "sido." + sd : encodeURIComponent("sgg." + sd + "." + x.l[0].sgg)) + '#region">지역 시황 →</a></div>';
     $("zIn").onclick = function (e) { e.preventDefault(); map.setLevel(mode === "sido" ? 9 : 7); map.panTo(new kakao.maps.LatLng(x.lat, x.lng)); };

@@ -26,7 +26,7 @@
     if (!A.ma20) { $("out").style.display = "none"; $("msg").textContent = "자료가 21거래일에 못 미쳐 기술적 지표를 계산하지 않습니다."; return; }
     $("out").style.display = "block";
     $("nm").textContent = cur.name; $("meta").innerHTML = cur.meta + (cur.code ? ' · <a href="stock-lookup.html?code=' + cur.code + '">종목 정보</a> · <a href="value-analysis.html?code=' + cur.code + '">재무</a> · <a href="' + dartUrl(cur.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a>' : "");
-    $("warn").innerHTML = A.warn ? '<div class="warn">' + T.dfmt(A.warn.date) + " 종가가 전일 대비 " + T.sfmt(A.warn.ratio * 100, 1) + "% 변동해(수정주가 기준) 기준가 조정 정보가 빠졌을 수 있어, 이 날짜부터의 자료(" + A.n + "거래일)만 씁니다.</div>" : "";
+    $("warn").innerHTML = A.warn ? '<div class="warn">' + T.dfmt(A.warn.date) + " 종가가 전일 대비 " + T.sfmt(A.warn.ratio * 100, 1) + "% 변동해(수정주가 기준) 기준가 조정 정보가 빠졌을 수 있어, 이 날짜부터의 자료(" + A.n + "거래일)만 씁니다.</div>" : ""; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     $("mkName").textContent = MK.name;
     var s = $("slider"); s.min = 20; s.max = A.L; s.value = pos;
     buildRange(); update();
@@ -85,7 +85,7 @@
     Array.prototype.forEach.call($("board").children, function (b) { b.onclick = function (e) { if (e.target.tagName === "A") return; lens = b.getAttribute("data-l"); update(); }; });
     /* 상세 */
     var I = LZ.INFO[lens], R = reads[lens];
-    $("dTitle").innerHTML = "상세 해석 · " + I.name + " <small>" + T.dfmt(B.dates[L]) + " 기준</small>";
+    $("dTitle").innerHTML = "상세 해석 · " + I.name + " <small>" + T.dfmt(B.dates[L]) + " 기준</small>"; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     $("d1").textContent = I.what; $("d1a").href = I.anchor;
     var meLines, baseLens = lens === "rel" ? "dow" : lens;
     if (lens === "rel") meLines = r20 ? [cur.name + "의 최근 20거래일 수익률 " + T.sfmt(r20.s, 1) + "%, 60거래일 " + (r60 ? T.sfmt(r60.s, 1) + "%" : "-") + "."].concat(LZ.read(B, "dow", dec).lines.slice(0, 1)) : ["비교할 시장 자료가 없음."];
@@ -101,7 +101,7 @@
     var syn = M ? LZ.synth(baseLens, lens === "rel" ? LZ.read(B, "dow", dec) : R, MR, mkNm, cur.isIndex, r20, r60) : [];
     $("d4").innerHTML = li(syn.length ? syn : ["시장 자료가 없어 종합하지 않음."]);
     var st = LZ.fwdStats(A, events(lens), 20, pos);
-    $("d5").innerHTML = st.length ? '<table class="st"><tr><th class="l">신호</th><th>횟수</th><th>평균</th><th>중앙값</th><th>오른 비율</th></tr>' + st.map(function (s) { return '<tr><td class="l">' + s.lab + "</td><td>" + s.n + '</td><td class="' + cls(s.mean) + '">' + T.sfmt(s.mean, 2) + '%</td><td class="' + cls(s.med) + '">' + T.sfmt(s.med, 2) + "%</td><td>" + T.fmt(s.up, 0) + "%</td></tr>"; }).join("") + "</table>" : '<p class="note">고른 시점 이전에 결과가 확정된 신호가 없습니다.</p>';
+    $("d5").innerHTML = st.length ? '<table class="st"><tr><th class="l">신호</th><th>횟수</th><th>평균</th><th>중앙값</th><th>오른 비율</th></tr>' + st.map(function (s) { return '<tr><td class="l">' + s.lab + "</td><td>" + s.n + '</td><td class="' + cls(s.mean) + '">' + T.sfmt(s.mean, 2) + '%</td><td class="' + cls(s.med) + '">' + T.sfmt(s.med, 2) + "%</td><td>" + T.fmt(s.up, 0) + "%</td></tr>"; }).join("") + "</table>" : '<p class="note">고른 시점 이전에 결과가 확정된 신호가 없습니다.</p>'; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var F = function (v) { return T.fmt(v, dec); }, rows = [["종가", F(B.last)], ["20일 이동평균", F(B.ma20[L])], ["60일 이동평균", F(B.ma60[L])], ["120일 이동평균", F(B.ma120[L])], ["200일 이동평균", F(B.ma200[L])], ["RSI(14)", T.fmt(B.rsi[L], 1)], ["MACD", T.fmt(B.macd[L], dec ? 2 : 1)], ["시그널", T.fmt(B.sig[L], dec ? 2 : 1)], ["볼린저 상단", F(B.bbU[L])], ["볼린저 하단", F(B.bbL[L])], ["%b", T.fmt(B.pctB, 2)], ["밴드폭(%)", T.fmt(B.bw, 1)], ["변동성 20일(연환산, %)", T.fmt(B.vol20, 1)], ["52주 최고", F(B.wk.hi)], ["52주 최저", F(B.wk.lo)], ["고점 대비(%)", T.sfmt(B.wk.dd, 2)]];
     ["1주", "1개월", "3개월", "6개월", "1년", "올해"].forEach(function (k) { rows.push([k + " 수익률", B.ret[k] === null ? "-" : T.sfmt(B.ret[k], 2) + "%"]); });
     $("tbl").innerHTML = rows.map(function (r) { return '<div class="kv"><b>' + r[0] + "</b>" + r[1] + "</div>"; }).join("");
@@ -119,7 +119,7 @@
   function nice(lo, hi, n) { var r = hi - lo || 1, st = Math.pow(10, Math.floor(Math.log10(r / n))), e = r / n / st; st *= e >= 5 ? 5 : e >= 2 ? 2 : 1; var a = []; for (var v = Math.ceil(lo / st) * st; v <= hi; v += st) a.push(v); return a; }
   var FSZ = 12;
   function axis(svg, W, H, m, lo, hi, ticks, ff, i0, i1, xf, lab) {
-    svg.innerHTML = ""; var y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+    svg.innerHTML = ""; var y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); }; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     ticks.forEach(function (v) { if (y(v) > H - m.b - 4 || y(v) < m.t + 4) return; el(svg, "line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "#e6eaf0" }); el(svg, "text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": FSZ, fill: "#5d6778" }, ff(v)); });
     if (lab) for (var s = 0, ns = W < 960 ? 3 : 6; s <= ns; s++) { var k = i0 + Math.round((i1 - i0) * s / ns); el(svg, "text", { x: xf(k), y: H - 4, "text-anchor": s === 0 ? "start" : s === ns ? "end" : "middle", "font-size": FSZ, fill: "#5d6778" }, A.dates[k].slice(0, 4) + "." + A.dates[k].slice(4, 6)); }
     return y;
@@ -171,7 +171,7 @@
     el(s1, "circle", { cx: xs[pos], cy: y(A.close[pos]), r: 5.5, fill: "#111", stroke: "#fff", "stroke-width": 2 });
     var tip = $("tip"), L = B.L, mkv = MK.map[pos] >= 0 ? MK.c[MK.map[pos]] : null;
     tip.hidden = false;
-    tip.innerHTML = "<b>" + T.dfmt(B.dates[L]) + "</b><br>종가 " + T.fmt(B.last, cur.dec) + ' <span style="color:' + (B.chg >= 0 ? "#ff9a94" : "#9cc3ff") + '">' + T.sfmt(B.chgPct, 2) + "%</span><br>RSI " + T.fmt(B.rsi[L], 1) + " · MACD " + T.fmt(B.macd[L], cur.dec ? 2 : 1) + (mkv !== null ? "<br>" + MK.name + " " + T.fmt(mkv, 2) : "");
+    tip.innerHTML = "<b>" + T.dfmt(B.dates[L]) + "</b><br>종가 " + T.fmt(B.last, cur.dec) + ' <span style="color:' + (B.chg >= 0 ? "#ff9a94" : "#9cc3ff") + '">' + T.sfmt(B.chgPct, 2) + "%</span><br>RSI " + T.fmt(B.rsi[L], 1) + " · MACD " + T.fmt(B.macd[L], cur.dec ? 2 : 1) + (mkv !== null ? "<br>" + MK.name + " " + T.fmt(mkv, 2) : ""); // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     var r = $("c1").getBoundingClientRect(), px = xs[pos] / W * r.width;
     tip.style.left = (px > r.width * 0.6 ? Math.max(4, px - tip.offsetWidth - 14) : px + 14) + "px";
   }
