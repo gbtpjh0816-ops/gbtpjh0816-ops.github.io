@@ -102,7 +102,7 @@
     var I = LZ.INFO[lens], R = reads[lens];
     $("dTitle").innerHTML = "상세 해석 · " + I.name + " <small>" + T.dfmt(B.dates[L]) + " 기준</small>"; // verify-xss: 확인(코드 안 상수·숫자·이스케이프된 값만)
     $("d1").textContent = I.what; $("d1a").href = I.anchor;
-    $("d1q").innerHTML = "<b>이 칸이 답하는 질문</b>" + I.q;
+    $("d1q").innerHTML = "<b>이 칸이 답하는 질문</b>" + I.q; // verify-xss: 확인(코드 안 상수·숫자)
     $("d2t").innerHTML = "<b>용어 풀이</b>" + (LZ.TERMS[lens] || []).map(function (t) { return "<p><i>" + t[0] + "</i>" + t[1] + "</p>"; }).join(""); // verify-xss: 확인(코드 안 상수)
     var meLines, baseLens = lens === "rel" ? "dow" : lens;
     if (lens === "rel") meLines = r20 ? [cur.name + "의 최근 20거래일 수익률 " + T.sfmt(r20.s, 1) + "%, 60거래일 " + (r60 ? T.sfmt(r60.s, 1) + "%" : "-") + "."].concat(LZ.read(B, "dow", dec).lines.slice(0, 1)) : ["비교할 시장 자료가 없음."];
@@ -125,7 +125,7 @@
     Array.prototype.forEach.call($("hz").children, function (b) { b.onclick = function () { HZ = +b.getAttribute("data-h"); update(); }; });
     if (st.length) {
       var ex = st.slice().sort(function (a, b) { return b.n - a.n; })[0];
-      $("d5x").innerHTML = "<b>읽는 법</b> 예를 들어 ‘" + ex.lab + "’ 신호는 이 " + (cur.isIndex ? "지수" : "종목") + "에서 지금까지 <b>" + ex.n + "번</b> 나왔습니다. 그날로부터 " + hzNm + " 뒤 값을 보면 평균 <b class=\"" + cls(ex.mean) + "\">" + T.sfmt(ex.mean, 2) + "%</b> 변했고, " + ex.n + "번 중 <b>" + T.fmt(ex.up, 0) + "%</b>가 올라 있었습니다.";
+      $("d5x").innerHTML = "<b>읽는 법</b> 예를 들어 ‘" + ex.lab + "’ 신호는 이 " + (cur.isIndex ? "지수" : "종목") + "에서 지금까지 <b>" + ex.n + "번</b> 나왔습니다. 그날로부터 " + hzNm + " 뒤 값을 보면 평균 <b class=\"" + cls(ex.mean) + "\">" + T.sfmt(ex.mean, 2) + "%</b> 변했고, " + ex.n + "번 중 <b>" + T.fmt(ex.up, 0) + "%</b>가 올라 있었습니다."; // verify-xss: 확인(코드 안 상수 신호 이름·숫자)
       $("d5").innerHTML = '<table class="st"><tr><th class="l">신호(그날 무슨 일이 있었나)</th><th>나온 횟수</th><th>' + HZ + '거래일 뒤<br>평균 변화</th><th>중앙값<br><small>(한가운데 값)</small></th><th class="l">오른 경우의 비율</th></tr>' + st.map(function (s) {
         return '<tr><td class="l"><b>' + s.lab + '</b><br><small class="sd">' + (LZ.SIGDESC[s.t] || "") + "</small></td><td>" + s.n + "번" + (s.n < 5 ? '<br><small class="few">횟수가 적어 참고만</small>' : "") + '</td><td class="' + cls(s.mean) + '">' + T.sfmt(s.mean, 2) + '%</td><td class="' + cls(s.med) + '">' + T.sfmt(s.med, 2) + '%</td><td class="l"><div class="upb"><i style="width:' + T.fmt(s.up, 0) + '%"></i><b>' + T.fmt(s.up, 0) + "%</b></div></td></tr>";
       }).join("") + "</table>";
