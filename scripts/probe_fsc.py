@@ -9,15 +9,13 @@ B = "https://apis.data.go.kr/1160100/"
 EPS = [
     ("주식시세", "GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2"),
     ("수익증권시세", "GetStockSecuritiesInfoService_V2/getSecuritiesPriceInfo_V2"),
-    ("신주인수권증권시세", "GetStockSecuritiesInfoService_V2/getPreemptiveRightCertificatePriceInfo_V2"),
-    ("주가지수시세", "service/GetMarketIndexInfoService/getStockMarketIndex"),
-    ("채권지수시세", "service/GetMarketIndexInfoService/getBondMarketIndex"),
-    ("파생상품지수시세", "service/GetMarketIndexInfoService/getDerivationProductMarketIndex"),
-    ("ETF시세", "service/GetSecuritiesProductInfoService/getETFPriceInfo"),
-    ("ETN시세", "service/GetSecuritiesProductInfoService/getETNPriceInfo"),
-    ("ELW시세", "service/GetSecuritiesProductInfoService/getELWPriceInfo"),
-    ("KRX상장종목정보", "service/GetKrxListedInfoService/getItemInfo"),
 ]
+for svc, ops in (("GetMarketIndexInfoService_V2", ["getStockMarketIndex", "getBondMarketIndex", "getDerivationProductMarketIndex"]),
+                 ("GetSecuritiesProductInfoService_V2", ["getETFPriceInfo", "getETNPriceInfo", "getELWPriceInfo"]),
+                 ("GetKrxListedInfoService_V2", ["getItemInfo"])):
+    for op in ops:
+        EPS.append((svc.split("Service")[0][3:] + " " + op, svc + "/" + op + "_V2"))
+        EPS.append((svc.split("Service")[0][3:] + " " + op + "(접미사 없음)", svc + "/" + op))
 
 
 def call(path, **q):
@@ -43,11 +41,8 @@ for name, path in EPS:
     print("■", name, "—", msg)
     if it:
         print("   필드:", ", ".join("%s=%s" % (k, str(v)[:14]) for k, v in list(it.items())[:22]))
-for d in ["20100104", "20150105", "20180102", "20191230"]:
-    msg, it = call(EPS[0][1], basDt=d)
-    print("주식시세 시작일 확인", d, msg)
-for d in ["20100104", "20191230"]:
-    msg, it = call(EPS[3][1], basDt=d)
-    print("주가지수 시작일 확인", d, msg)
-    msg, it = call(EPS[6][1], basDt=d)
-    print("ETF 시작일 확인", d, msg)
+for name, path in EPS[2:]:
+    for d in ["20100104", "20150105", "20191230"]:
+        msg, it = call(path, basDt=d)
+        if msg.startswith("00"):
+            print("시작일 확인", name, d, msg)
