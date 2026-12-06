@@ -1,0 +1,59 @@
+name: 해외 증시 받기(관리자 전용)
+
+# 한국투자증권 오픈API로 해외 지수(2000년~)와 거래소별 시가총액 상위 종목(2018년~) 일별 시세를 받는다(scripts/fetch_world_kis.py).
+# 받은 자료는 관리자 금고 암호문(data/mv)으로만 올린다. 화~토 아침(미국 장 마감 뒤) 최근분을 덧붙이고, backfill 은 다 받을 때까지 이어 돈다.
+on:
+  schedule:
+    - cron: "17 23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily(최근분) · backfill(지난 자료 이어 받기) · probe(시험)"
+        required: false
+        default: "probe"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: world
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography requests && python3 scripts/vault.py open
+      - name: 받기
+        id: get
+        env:
+          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+          WORLD_MINUTES: "85"
+        run: |
+          python3 -u scripts/fetch_world_kis.py "${{ inputs.mode || 'daily' }}" | tee /tmp/kis.log
+          echo "left=$(grep -o 'WORLD_LEFT=[0-9]*' /tmp/kis.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - name: 관리자 금고 잠그기
+        if: ${{ (inputs.mode || 'daily') != 'probe' }}
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python3 scripts/vault.py lock
+      - name: 올리기
+        if: ${{ (inputs.mode || 'daily') != 'probe' }}
+        run: bash scripts/push_data.sh "해외 증시(관리자 전용) $(date -u +%Y-%m-%d)" data/mv .gitignore data/market
+      - name: 지난 자료가 남았으면 이어서
+        if: ${{ inputs.mode == 'backfill' && steps.get.outputs.left != '' && steps.get.outputs.left != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run world.yml -f mode=backfill
