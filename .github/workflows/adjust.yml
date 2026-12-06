@@ -1,0 +1,49 @@
+name: 수정주가용 기준가 조정 받기
+
+# 종목별로 2020년 이후 일별 시세를 받아 한국거래소가 기준가를 조정한 날(권리락·분할·병합·무상증자·감자 등)을 찾는다(scripts/fetch_adjust.py).
+# 결과 data/market/adj.json 으로 과거 종가를 수정주가로 바꾼다(scripts/adjust_hist.py). 다 받을 때까지 스스로 이어서 다시 돈다.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full(모든 종목, 이어 받기) · probe(몇 종목 시험)"
+        required: false
+        default: "full"
+      codes:
+        description: "probe 때 종목코드(쉼표로)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: market
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 기준가 조정 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ADJ_MINUTES: "95"
+        run: python -u scripts/fetch_adjust.py "${{ inputs.mode }}" "${{ inputs.codes }}"
+      - name: 올리기
+        if: inputs.mode == 'full'
+        run: bash scripts/push_data.sh "수정주가 기준가 조정 $(date -u +%Y-%m-%d)" data/market/adj.json
+      - name: 남았으면 이어서
+        if: inputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          left=$(python3 -c "import json,sys;sys.path.insert(0,'scripts');import fetch_adjust as f;o=json.load(open('data/market/adj.json'));print(len([c for c in f.codes_in_hist() if c not in o['done']]))")
+          echo "남은 종목 $left"
+          if [ "$left" -gt 0 ]; then gh workflow run adjust.yml -f mode=full; fi
