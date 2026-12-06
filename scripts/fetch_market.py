@@ -530,7 +530,7 @@ def note_adjust(day, rows):
         if not prev or not cl or vs is None or cl - vs <= 0:
             continue
         f = (cl - vs) / prev
-        if abs(f - 1) > 0.0005:
+        if abs(f - 1) > 0.0005 and adjlib.real(prev, cl - vs):
             ev = [x for x in E.get(c, []) if x[0] != day] + [[day, round(f, 8), prev, cl - vs]]
             E[c] = sorted(ev)
             n += 1
