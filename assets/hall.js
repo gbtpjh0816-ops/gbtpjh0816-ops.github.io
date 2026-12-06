@@ -10,7 +10,7 @@
   }).join("");
   s.insertAdjacentHTML("beforebegin",
     '<header class="hall-top"><div class="hall-in">' +
-    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button></div>' +
+    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button><button type="button" class="hall-qn hall-copy" data-copylink aria-label="현재 분석 링크 복사">현재 분석 링크 복사</button></div>' +
     "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
     '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");

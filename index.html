@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261206v3">
+<link rel="stylesheet" href="assets/site.css?v=20261206v3g">
 <link rel="stylesheet" href="assets/notice.css?v=20261206m1">
 <link rel="stylesheet" href="assets/explorer.css?v=20261205s1">
 <link rel="stylesheet" href="assets/masthead.css?v=20261205m2">
@@ -88,6 +88,7 @@
         <a href="#guide">사용 안내</a>
         <a href="#sources">자료 출처</a>
         <span class="nav-pair"><a href="#app" class="nav-app"><svg aria-hidden="true"><use href="#i-phone"/></svg>앱 설치</a><a href="#manual" class="nav-man" title="사용 매뉴얼 내려받기(PDF)"><svg aria-hidden="true"><use href="#i-doc"/></svg>매뉴얼</a></span>
+        <button type="button" class="find-btn gb-copy-btn" data-copylink aria-label="현재 분석 링크 복사"><svg aria-hidden="true"><use href="#i-ext"/></svg><span>링크 복사</span></button>
         <button type="button" class="find-btn" data-find aria-haspopup="dialog" aria-expanded="false" aria-label="통합 검색: 지역·업종·지번·메뉴(/ 키)"><svg aria-hidden="true"><use href="#i-search"/></svg><span>찾기</span></button>
         <button type="button" class="disp-btn" data-disp aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="보기 설정: 화면 밝기와 글자 크기"><svg aria-hidden="true"><use href="#i-view"/></svg><span>보기 설정</span></button>
       </div>
@@ -1452,6 +1453,7 @@
     <div class="msheet-body">
       <a class="ms-hero" href="#analysis/smart" data-fam="smart"><span class="ms-ic"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ms-tx"><b>스마트 분석</b><span>지역·업종·기간을 고르면 근거 수치가 들어간 보고서를 만들어 줍니다</span></span></a>
       <a class="ms-hero ms-ex" href="#explorer"><span class="ms-ic"><svg aria-hidden="true"><use href="#i-data"/></svg></span><span class="ms-tx"><b>데이터 탐색기</b><span>공개 통계를 골라 기간·단위·변환을 정해 직접 그래프로</span></span></a>
+      <button type="button" class="ms-hero ms-copy" data-copylink><span class="ms-ic"><svg aria-hidden="true"><use href="#i-ext"/></svg></span><span class="ms-tx"><b>현재 분석 링크 복사</b><span>지금 보고 있는 화면(지역·업종·기간 조건 포함) 주소를 복사</span></span></button>
       <p class="ms-sec">지역별 분석</p>
       <div class="ms-grid">
         <a href="#analysis/00" data-fam="00"><svg aria-hidden="true"><use href="#i-region"/></svg><b>지역통계 분석</b><span>전국·시도·시군구</span></a>

@@ -3086,3 +3086,6 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .ia-mlink:hover { border-color: var(--accent); }
 .ia-card[hidden], .ia-cat[hidden] { display: none !important; }
 @media (max-width: 767px) { .ia-search { flex-basis: 100%; } }
+
+.msheet .ms-hero.ms-copy { width: 100%; font: inherit; text-align: left; cursor: pointer; background: var(--surface); border-color: var(--line); padding: 10px 14px; }
+.msheet .ms-hero.ms-copy .ms-ic { width: 36px; height: 36px; border-radius: 11px; background: var(--accent); box-shadow: none; }

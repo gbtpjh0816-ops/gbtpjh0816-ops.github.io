@@ -326,6 +326,38 @@
     return { open: open, close: close, items: QN_ITEMS };
   })();
 
+  /* ══ 분석 상태를 주소(쿼리)와 맞추기: 해시(#…) 경로는 그대로 두고 ?키=값 만 바꾼다 ══ */
+  GB.urlState = {
+    get: function (k) { try { return new URL(root.location.href).searchParams.get(k); } catch (e) { return null; } },
+    all: function () { var o = {}; try { new URL(root.location.href).searchParams.forEach(function (v, k) { o[k] = v; }); } catch (e) { /* 무시 */ } return o; },
+    /* obj 의 값이 null·빈 글자면 그 키를 지운다. 허용 글자(영문·숫자·한글·.-_,|:)만 남겨 주소에 이상한 값이 들어가지 않게 한다 */
+    set: function (obj, push) {
+      try {
+        var u = new URL(root.location.href);
+        Object.keys(obj || {}).forEach(function (k) {
+          var v = obj[k]; v = v == null ? "" : String(v).replace(/[^\w.\-,|:\uAC00-\uD7A3]/g, "").slice(0, 200);
+          if (v) u.searchParams.set(k, v); else u.searchParams.delete(k);
+        });
+        if (u.href !== root.location.href) root.history[push ? "pushState" : "replaceState"](root.history.state, "", u.pathname + u.search + u.hash);
+      } catch (e) { /* 주소를 못 바꿔도 화면은 그대로 */ }
+    }
+  };
+  /* 현재 분석 링크 복사: 클립보드 → 안 되면 숨긴 글상자 복사 → 그래도 안 되면 주소를 보여 준다 */
+  GB.copyLink = function (url) {
+    url = url || root.location.href;
+    var done = function () { GB.toast("현재 분석 링크를 복사했습니다. 붙여 넣으면 지금 화면이 그대로 열립니다."); };
+    var fallback = function () {
+      try {
+        var ta = doc.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; doc.body.appendChild(ta); ta.select();
+        var ok = doc.execCommand && doc.execCommand("copy"); doc.body.removeChild(ta);
+        if (ok) return done();
+      } catch (e) { /* 아래로 */ }
+      root.prompt && root.prompt("아래 주소를 복사하세요.", url);
+    };
+    if (root.navigator && navigator.clipboard && navigator.clipboard.writeText && root.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+  };
+  if (doc) doc.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-copylink]"); if (b) { e.preventDefault(); GB.copyLink(); } });
+
   /* ── 작은 알림 모음(이벤트) ── */
   var EV = {};
   GB.on = function (n, f) { (EV[n] = EV[n] || []).push(f); };

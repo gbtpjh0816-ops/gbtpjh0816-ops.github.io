@@ -283,8 +283,10 @@ function pBind(){var last=S.meta.date,first="20200102",iso=function(d){return d.
   $("pS").min=$("pE").min=iso(first);$("pS").max=$("pE").max=iso(last);$("pE").value=iso(last);
   $("pPre").innerHTML=Period.presets(last).map(function(p){return'<button data-s="'+p[1]+'" data-e="'+(p[2]||last)+'">'+p[0]+"</button>";}).join("");
   Array.prototype.forEach.call($("pPre").children,function(b){b.onclick=function(){$("pS").value=iso(b.getAttribute("data-s")<first?first:b.getAttribute("data-s"));$("pE").value=iso(b.getAttribute("data-e")>last?last:b.getAttribute("data-e"));Array.prototype.forEach.call($("pPre").children,function(x){x.className=x===b?"on":"";});pRun();};});
-  $("pGo").onclick=pRun;$("pS").onchange=$("pE").onchange=function(){Array.prototype.forEach.call($("pPre").children,function(x){x.className="";});};}
-function pRun(){var s=$("pS").value.replace(/-/g,""),e=$("pE").value.replace(/-/g,"");if(!s||!e){$("pOut").innerHTML='<p class="desc">시작일과 끝날을 정해 주십시오.</p>';return;}if(s>e){var t=s;s=e;e=t;}
+  $("pGo").onclick=pRun;$("pS").onchange=$("pE").onchange=function(){Array.prototype.forEach.call($("pPre").children,function(x){x.className="";});};
+  /* 공유 링크로 열면 그 기간을 바로 계산(GB.urlState: ?ps=시작일&pe=끝날) */
+  var U=window.GB&&GB.urlState,ps=U&&U.get("ps"),pe=U&&U.get("pe");if(ps&&pe&&/^\d{8}$/.test(ps)&&/^\d{8}$/.test(pe)){$("pS").value=iso(ps<first?first:ps);$("pE").value=iso(pe>last?last:pe);pRun();}}
+function pRun(){var s=$("pS").value.replace(/-/g,""),e=$("pE").value.replace(/-/g,"");if(!s||!e){$("pOut").innerHTML='<p class="desc">시작일과 끝날을 정해 주십시오.</p>';return;}if(s>e){var t=s;s=e;e=t;}if(window.GB&&GB.urlState)GB.urlState.set({ps:s,pe:e});
   $("pOut").innerHTML='<p class="desc">계산하는 중...</p>';
   Period.returns(s,e).then(function(res){PR=res.span;
     var ixK=J("data/market/daily_long.json");return ixK.then(function(dl){var kp=Period.ixReturn(dl.s.kospi,PR.b,PR.e),kq=Period.ixReturn(dl.s.kosdaq,PR.b,PR.e);
@@ -296,7 +298,7 @@ function pSummary(kp,kq){var L=R.filter(function(o){return o.pr!==null&&o.pr!==u
   var all=retW(L,"pr"),k0=retW(L.filter(function(o){return o.m==="0";}),"pr"),k1=retW(L.filter(function(o){return o.m==="1";}),"pr");
   var srt=L.slice().sort(function(a,b){return b.pr-a.pr;}),top=srt.slice(0,8),bot=srt.slice(-8).reverse();
   var sec=sectorList().filter(function(x){return x.cap>=20000&&x.p_pr!==null;}).sort(function(a,b){return b.p_pr-a.p_pr;});
-  function li(o){return'<li><a href="stock-lookup.html?code='+o.code+'">'+o.name+'</a> <b class="'+cls(o.pr)+'">'+sg(o.pr,1)+"%</b></li>";}
+  function li(o){return'<li><a href="stock-lookup.html?code='+o.code+'">'+GB.escapeHtml(o.name)+'</a> <b class="'+cls(o.pr)+'">'+sg(o.pr,1)+"%</b></li>";}
   $("pOut").innerHTML='<div class="pk">'+[["기간",dt(PR.b)+" 종가 → "+dt(PR.e)+" 종가",PR.days+"거래일"+(PR.first?" · 자료 첫날 기준":"")],["코스피(한국은행)",pct(kp,2),(SC()?SC()+"코스피 종목 가중 ":"시가총액 가중(산출) ")+pct(k0,2)],["코스닥(한국은행)",pct(kq,2),(SC()?SC()+"코스닥 종목 가중 ":"시가총액 가중(산출) ")+pct(k1,2)],["오른 종목",fmt(up/L.length*100,1)+"%",fmt(up)+" / "+fmt(L.length)+"개"],[SC()?SC()+"시가총액 가중":"전 종목 시가총액 가중",pct(all,2),"급변 제외 "+fmt(jn)+"개"]].map(function(x){return"<div><b>"+x[0]+'</b><span class="'+(x[1].charAt(0)==="+"?"up":x[1].charAt(0)==="-"?"dn":"")+'">'+x[1]+"</span><em>"+x[2]+"</em></div>";}).join("")+"</div>"+
    '<div class="pl"><div><h3>많이 오른 종목</h3><ol>'+top.map(li).join("")+'</ol></div><div><h3>많이 내린 종목</h3><ol>'+bot.map(li).join("")+'</ol></div><div><h3>업종(시가총액 2조 원 이상)</h3><ol>'+(sec.length>8?sec.slice(0,4):sec).map(function(x){return"<li>"+x.nm+' <b class="'+cls(x.p_pr)+'">'+sg(x.p_pr,1)+"%</b></li>";}).join("")+"</ol>"+(sec.length>8?'<p style="margin:2px 0 2px 20px;color:#5d6778;font-size:12px">… '+fmt(sec.length)+'개 업종 중 하위 4개</p><ol start="'+(sec.length-3)+'">'+sec.slice(-4).map(function(x){return"<li>"+x.nm+' <b class="'+cls(x.p_pr)+'">'+sg(x.p_pr,1)+"%</b></li>";}).join("")+"</ol>":"")+"</div></div>"+
    '<p class="desc">기간 수익률은 시작일 전 거래일 수정주가 대비 끝날 종가의 변화율(배당 제외 가격 수익률)입니다. 수정주가는 한국거래소가 액면분할·병합, 무상증자, 감자 등으로 기준가를 조정한 날의 비율을 그 전 종가에 곱한 값입니다. 수정주가로도 하루 ±30%를 넘는 변동이 남은 종목은 계산에서 뺍니다. 아래 업종·지역·순위 표에 ‘지정 기간’ 열이 함께 생깁니다.</p>';}
