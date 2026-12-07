@@ -1,5 +1,5 @@
-/* 사이트 운영 공지 팝업: 처음 방문 때 띄우고 '오늘 하루 보지 않기'를 누르면 그날은 다시 띄우지 않는다.
- * 바닥글의 [운영 공지] 링크(data-site-notice)로 언제든 다시 연다. */
+/* 사이트 운영 공지 창: 바닥글의 [운영 공지] 링크(data-site-notice)를 누를 때만 연다.
+ * (2026.12. 처음 방문 때 저절로 뜨던 것은 없앰) */
 (function () {
   "use strict";
   var KEY = "gbs.siteNotice";
@@ -27,6 +27,6 @@
     document.addEventListener("keydown", key);
   }
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-site-notice]"); if (a) { e.preventDefault(); open(true); } });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { open(false); }); else open(false);
+  // 처음 방문 때 저절로 띄우던 것은 없앰(2026.12.) — 바닥글 [운영 공지] 링크로만 연다
   window.siteNotice = open;
 })();
