@@ -34,7 +34,7 @@ for (const code of Object.keys(INV.s)) for (const t of ['apt', 'rh']) {
   for (const sid of Object.keys(cx)) {
     const x = cx[sid], b = (x.b || {})['전체']; if (!b) continue;
     const l = b[0], q = b[1], by = x.by;
-    CX[t].set(code + '#' + sid, { code, sid, nm: x.nm, by, age: by ? refy - by : null, band: byband(by), n: l ? l[0] : 0, py: l && l[0] >= MINN && l[2] ? l[2] * PY : null,
+    CX[t].set(code + '#' + sid, { code, sid, nm: x.nm, by, fl: x.fl || null, age: by ? refy - by : null, band: byband(by), n: l ? l[0] : 0, py: l && l[0] >= MINN && l[2] ? l[2] * PY : null,
       chg: l && q && l[0] >= MINN && q[0] >= MINN && l[2] && q[2] ? (l[2] / q[2] - 1) * 100 : null, y: (x.y || []).filter((y) => y[1] >= MINN && y[3]).map((y) => [y[0], y[1], y[3]]) });
   }
 }
@@ -52,7 +52,7 @@ for (const t of ['apt', 'rh']) {
     const F = (CXO[v.code.slice(0, 2)] = CXO[v.code.slice(0, 2)] || J('rtms/grade_cx/' + v.code.slice(0, 2) + '.json'));
     const got = F && F.s[v.code] && (F.s[v.code][t] || {})[v.sid];
     if (!got) { eq(v.code, t + ' 단지 있음 ' + v.sid, true, false); continue; }
-    const want = [v.nm, v.by, v.age, v.band, rd(v.py, 0), v.n, rd(v.chg, 1), v.pn || null, v.ps || null, v.pg || null, v.pd || null, v.pas || null, v.pag || null, v.pan || null, v.t || null, v.ta || null, rd(v.loc, 1), v.y.map((y) => [y[0], y[1], rd(y[2] * PY, 0)])];
+    const want = [v.nm, v.by, v.age, v.band, rd(v.py, 0), v.n, rd(v.chg, 1), v.pn || null, v.ps || null, v.pg || null, v.pd || null, v.pas || null, v.pag || null, v.pan || null, v.t || null, v.ta || null, rd(v.loc, 1), v.y.map((y) => [y[0], y[1], rd(y[2] * PY, 0)]), v.fl];
     want.forEach((w, i) => eq(v.code, t + ' ' + v.sid + ' ' + i, w, got[i] === undefined ? null : got[i], typeof w === 'number' && i !== 1 && i !== 2 && i !== 5 ? 0.051 : 0));
   }
 }
@@ -112,6 +112,15 @@ const tn = topPct(score); for (const [c, v] of tn) eq(c, '전국 급지', [tier(
 for (const g of ['수도권', '광역시', '지방']) for (const [c, v] of topPct(new Map([...score].filter(([k]) => rg(k) === g)))) eq(c, '권역 급지', [tier(v[2]), v[2]], G.sgg[c].tr);
 const locT = new Map(); for (const sd of new Set([...base.keys()].map((c) => c.slice(0, 2)))) for (const [c, v] of topPct(new Map([...base].filter(([k, x]) => k.slice(0, 2) === sd && x.loc != null).map(([k, x]) => [k, x.loc])))) locT.set(c, [tier(v[2]), v[2]]);
 for (const c of base.keys()) eq(c, '연식 보정 입지 급지', locT.get(c) || null, G.sgg[c] ? G.sgg[c].tl : null);
+// 실거래 확장 집계는 원천(ext_*)을 그대로 옮겼는지
+for (const code of Object.keys(INV.s)) {
+  const g = G.sgg[code]; if (!g) continue;
+  const ea = JZ('rtms/sgg/' + code + '/ext_apt.json.gz'), er = JZ('rtms/sgg/' + code + '/ext_apt_rent.json.gz');
+  let want = null;
+  if (ea) want = { fl: ea.fl, mo: ea.mo, nh: ea.nh.slice(0, 2).concat([ea.nh[2].slice(0, 15)]), dt: ea.dt, cx: ea.cx, by: ea.by, rg: ea.rg };
+  if (er) { want = want || {}; want.ex = er.ex; want.cv = er.cv; }
+  eq(code, '실거래 확장 집계', want, g.ext || null);
+}
 // 기간별 변화(가격지수·지가)
 const L = J('rmarket/land_sgg.json') || { sets: {} }, lr = ((L.sets.chg || {}).r) || {};
 for (const [code, o] of Object.entries(INV.s)) {
