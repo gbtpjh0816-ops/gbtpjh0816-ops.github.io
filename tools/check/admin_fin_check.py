@@ -40,6 +40,64 @@ def close(a, b, tol):
     return abs(a - b) <= tol
 
 
+def hu(x):
+    return int(math.floor(x + 0.5)) if x >= 0 else -int(math.floor(-x + 0.5))
+
+
+def prices():
+    """hist(공표 종가) + adj.json → 수정주가(scripts/adjlib.py 규칙: 호가 한 단위 이하 차이는 조정 아님)"""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import adjlib
+    ev = adjlib.load(M / "adj.json")
+    cl = {}
+    for yd in sorted((M / "hist").iterdir()) if (M / "hist").exists() else []:
+        for f in sorted(yd.glob("*.json")):
+            j = json.loads(f.read_text(encoding="utf-8"))
+            for c, arr in j["s"].items():
+                for t, v in zip(j["d"], arr):
+                    if v:
+                        cl.setdefault(c, {})[t] = v
+    out = {}
+    for c, d in cl.items():
+        ts = sorted(d)
+        f = [1.0] * len(ts)
+        for t0, ratio in ev.get(c, []):  # 조정일 앞(그날 제외) 종가에 비율을 곱함
+            for i, t in enumerate(ts):
+                if t < t0:
+                    f[i] *= ratio
+        out[c] = (ts, [d[t] * k for t, k in zip(ts, f)])
+    return out
+
+
+def at(P, c, day):
+    if c not in P:
+        return None
+    ts, vs = P[c]
+    i = max([k for k, t in enumerate(ts) if t <= day], default=None)
+    return None if i is None else (ts[i], vs[i])
+
+
+def feats(P, c, day):
+    from datetime import datetime, timedelta
+    if c not in P:
+        return {}
+    ts, vs = P[c]
+    idx = [k for k, t in enumerate(ts) if t <= day]
+    if not idx:
+        return {}
+    j = idx[-1]
+    dt = datetime.strptime(day, "%Y%m%d")
+    if ts[j] < (dt - timedelta(days=14)).strftime("%Y%m%d"):
+        return {}
+    d0 = (dt - timedelta(days=365)).strftime("%Y%m%d")
+    win = [v for t, v in zip(ts, vs) if d0 < t <= day]
+    o = {"hi": vs[j] / max(win) * 100} if win else {}
+    before = [v for t, v in zip(ts, vs) if t <= d0]
+    if win and before:
+        o["r12"] = (vs[j] / before[-1] - 1) * 100
+    return o
+
+
 def main():
     if not (M / "dartfin").exists() or not (M / "deepfin.json").exists():
         print("금고 자료가 없어 점검하지 않음")
@@ -49,7 +107,7 @@ def main():
     cap = {r[C["종목코드"]]: (r[C["시가총액(억 원)"]] or 0) * 1e8 for r in st["rows"]}
     ind = {r[C["종목코드"]]: str(r[C["업종 코드(한국표준산업분류)"]] or "") for r in st["rows"]}
     DF = json.loads((M / "deepfin.json").read_text(encoding="utf-8"))
-    S = DF["s"]
+    S = DF["s"]  # noqa
     raw = {}
     for f in sorted((M / "dartfin").glob("[0-9][0-9].json")):
         raw.update(json.loads(f.read_text(encoding="utf-8")))
@@ -178,7 +236,7 @@ def main():
         gm_ = G["meta"]
         pts = {g["k"]: [it[2] for it in g["items"]] for g in gm_["gurus"]}
         det = {}
-        for f in (M / "guru").glob("*.json"):
+        for f in (M / "guru").glob("[0-9A-Z][0-9A-Z].json"):
             det.update(json.loads(f.read_text(encoding="utf-8"))["s"])
         bbb = gm_["rate"]["bbb"]
         for code, s in G["s"].items():
@@ -188,15 +246,24 @@ def main():
                 flag("세부 근거 없음")
                 continue
             if not s["fin"]:
-                for k in ("buf", "lyn", "gra", "nef", "fis"):
+                for k in [g["k"] for g in gm_["gurus"] if g["k"] not in ("grb", "pio")]:
                     it = d["items"].get(k) or []
                     tot = sum(p for p, x in zip(pts[k], it) if x[0] is not None)
-                    want = None if tot < 60 else round(100 * sum(p for p, x in zip(pts[k], it) if x[0]) / tot)
+                    want = None if tot < 60 else hu(100 * sum(p for p, x in zip(pts[k], it) if x[0]) / tot)
                     cnt("대가 점수 대조")
                     if want != s["sc"].get(k):
                         flag("대가 점수 다름: " + k)
                 vals = [x for x in s["sc"].values() if x is not None]
-                av = round(sum(vals) / len(vals), 1) if len(vals) >= 5 else None
+                av = round(sum(vals) / len(vals), 1) if len(vals) >= 6 else None
+                dfs = DF["s"].get(code) or {}
+                if dfs.get("f") is not None and (dfs.get("fn") or 0) >= 7:
+                    cnt("피오트로스키 점수 ↔ 심층 재무 F점수")
+                    if s["sc"].get("pio") != hu(dfs["f"] / dfs["fn"] * 100):
+                        flag("피오트로스키 점수가 심층 재무 F점수와 다름")
+                if dfs.get("mf") and gm_.get("n_mf", 0) > 1:
+                    cnt("그린블라트 점수 ↔ 심층 재무 마법공식 순위")
+                    if s["sc"].get("grb") != hu(100 * (1 - (dfs["mf"] - 1) / (gm_["n_mf"] - 1))):
+                        flag("그린블라트 점수가 심층 재무 순위와 다름")
                 if av != s["avg"] or sum(1 for x in vals if x >= 70) != s["n70"]:
                     flag("대가 평균·70점 이상 수 다름")
                 ok = [q[0] for q in d["q"] if q[0] is not None]
@@ -209,25 +276,73 @@ def main():
                     flag("품질 등급 다름")
             # 적정가치: 원계정으로 그레이엄 수·S-RIM(ω 0.9) 다시 계산
             fv = {x[0]: x[2] for x in d["fv"]}
-            if s.get("fc") is not None and s["fc"] < 1 and s.get("cap"):
-                cnt("적정가치 1억 원 미만(괴리 대조 생략)")
-            elif s.get("fc") is not None and s.get("cap"):
+            if s.get("fc") is None:
+                cnt("적정가치 산정 불가")
+                if not s.get("fvx") or s.get("zone") is not None:
+                    flag("산정 불가인데 사유가 없거나 구간이 있음")
+            elif s.get("cap"):
                 cnt("가격 위치 대조")
                 gap = (s["cap"] / s["fc"] - 1) * 100
-                tol = 0.06 + (0.5 / s["fc"] + 0.5 / s["cap"]) * 100 * s["cap"] / s["fc"]  # 억 원 반올림 오차 허용
+                st_ = 0.05 if s["fc"] < 10 else 0.5  # 10억 원 미만은 소수 첫째 자리까지 저장
+                tol = 0.06 + (st_ / s["fc"] + 0.5 / s["cap"]) * 100 * s["cap"] / s["fc"]  # 반올림 오차 허용
+                if abs(gap - s["gap"]) > tol:
+                    print("  괴리 다름:", code, s["cap"], s["fc"], s["gap"], round(gap, 1))
                 if abs(gap - s["gap"]) > tol:
                     flag("가격 위치(괴리) 다름")
                 z_ = "저평가 구간" if gap <= -gm_["sel"]["gap"] else "적정 구간" if gap <= gm_["sel"]["gap"] else "고평가 구간"
                 if abs(abs(gap) - gm_["sel"]["gap"]) > 0.6 and z_ != s["zone"]:
                     flag("가격 구간 다름")
-                core = [v for nm_, v in fv.items() if v is not None and (nm_ == "그레이엄 수" or "10% 감소" in nm_ or nm_ == "업종 PER")]
-                if core and abs(statistics.median(core) - s["fc"]) > 1:
+                kk = "초과이익 지속" if s["fin"] else "10% 감소"
+                core = [v for nm_, v in fv.items() if v and (nm_ == "그레이엄 수" or kk in nm_ or nm_ == "업종 PER")]
+                cnt("적정가치 중심 대조")
+                if not core or abs(statistics.median(core) - s["fc"]) > (1 if s["fc"] >= 10 else 0.2):
                     flag("적정가치 중심이 추정값 중앙값과 다름")
             if s.get("sel"):
                 cnt("최종 선별 대조")
                 c_ = gm_["sel"]
                 if not (s["grade"] == c_["grade"] and s["avg"] >= c_["avg"] and s["n70"] >= c_["n70"] and s["zone"] in ("저평가 구간", "적정 구간") and (s["cap"] or 0) >= c_["cap"] and not s["fin"]):
                     flag("최종 선별 조건 어긋남")
+        byi = {}
+        for c, s in G["s"].items():
+            if s.get("ir"):
+                byi.setdefault(s["ind"], []).append(s["ir"])
+        for k, v in byi.items():
+            cnt("업종 내 순위 업종")
+            if sorted(v) != list(range(1, len(v) + 1)):
+                flag("업종 내 순위가 1..N 으로 이어지지 않음")
+        for c, s in G["s"].items():
+            h = (det.get(c) or {}).get("hist")
+            if h:
+                cnt("점수 추이 끝 = 현재")
+                if h[-1][2] != s["avg"] or h[-1][1] != s["fy"]:
+                    flag("점수 추이 마지막 값이 현재와 다름")
+        P = prices()
+        day = gm_["date"]
+        r12s = []
+        for c, s in G["s"].items():
+            f = feats(P, c, day)
+            if f.get("r12") is not None:
+                r12s.append(f["r12"])
+            for k in ("hi", "r12"):
+                cnt("주가 지표 대조")
+                w = None if f.get(k) is None else round(f[k], 1)
+                if w != s.get(k) and not (w is not None and s.get(k) is not None and abs(w - s[k]) <= 0.11):
+                    flag("주가 지표 다름: " + k)
+        bt = gm_.get("bt") or {}
+        for row in bt.get("rows", []):
+            for hz in ("1y", "3y"):
+                end = (row.get("end") or {}).get(hz)
+                g = (row["g"].get("sel") or {}).get(hz)
+                if not end or not g:
+                    continue
+                xs = []
+                for c, _nm, _a in row["sel"]:
+                    a0, z0 = at(P, c, row["day"]), at(P, c, end)
+                    if a0 and z0 and z0[0] > row["day"]:
+                        xs.append((z0[1] / a0[1] - 1) * 100)
+                cnt("과거 성과(최종 선별) 대조")
+                if len(xs) != g["n"] or abs(round(sum(xs) / len(xs), 1) - g["avg"]) > 0.11:
+                    flag("과거 성과 수익률 다름")
         sel = sorted((s["sel"], c) for c, s in G["s"].items() if s.get("sel"))
         if [x[0] for x in sel] != list(range(1, len(sel) + 1)) or len(sel) != gm_["n_sel"]:
             flag("최종 선별 순번 어긋남")

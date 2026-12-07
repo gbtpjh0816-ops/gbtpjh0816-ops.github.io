@@ -21,9 +21,11 @@ jobs:
         env:
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
           pip install -q cryptography numpy
           python3 scripts/vault.py open
+          python3 scripts/fetch_guru_caps.py || echo "과거 시점 시가총액 받기 실패"
           python3 scripts/build_deepfin.py
           python3 scripts/build_guru.py
           rc=0
