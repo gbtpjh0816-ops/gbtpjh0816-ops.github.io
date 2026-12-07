@@ -3,7 +3,7 @@
 .sn-box{display:flex;flex-direction:column;background:#fff;color:#1b2333;border-radius:16px;max-width:520px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);border-top:5px solid #102347;font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
 .sn-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:22px 24px 6px}
 .sn-k{margin:0;font-size:12px;font-weight:700;letter-spacing:.04em;color:#5d6778}
-.sn-box h2{margin:4px 0 10px;font-family:"Noto Serif KR","IBM Plex Sans KR",serif;font-size:22px;color:#102347}
+.sn-box h2{margin:4px 0 10px;font-family:"IBM Plex Sans KR",sans-serif;font-size:22px;color:#102347}
 .sn-lead{margin:0 0 8px;font-size:14.5px;line-height:1.7;color:#273247}
 .sn-lead b,.sn-l b{color:#102347}
 .sn-more{margin:0 0 8px;font-size:13px}

@@ -27,7 +27,7 @@ img { max-width: 100%; }
   --viz-axis: #8A96A1;
   --shadow: 0 1px 2px rgba(22, 32, 42, 0.06), 0 10px 28px -14px rgba(22, 32, 42, 0.28);
   --shadow-lift: 0 2px 4px rgba(22, 32, 42, 0.08), 0 22px 44px -18px rgba(22, 32, 42, 0.38);
-  --f-display: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --f-display: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --ch-n3: #1757ac; --ch-n2: #519ced; --ch-n1: #b6d5f8; --ch-mid: #e3e7eb; --ch-p1: #f3d9a4; --ch-p2: #d9952a; --ch-p3: #9a5d05;

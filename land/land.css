@@ -11,7 +11,7 @@
   --act-sh: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 5px 12px -5px rgba(29, 86, 116, 0.65);
   --tray: linear-gradient(180deg, #FFFFFF 0%, #EDF1F5 100%);
   --glass: color-mix(in srgb, var(--surface) 94%, transparent);
-  --f-display: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --f-display: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --head-h: 52px; --panel-w: 392px;
   --au: #6B3FA0; --po: #0F766E; --bn: #9D174D; --bn-ink: #FFFFFF;

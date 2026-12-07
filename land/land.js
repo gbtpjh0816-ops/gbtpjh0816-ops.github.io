@@ -3986,6 +3986,7 @@
     });
   }
   function noMap(msg) {
+    try { placeReg(); window.addEventListener('resize', debounce(placeReg, 150)); } catch (e) { /* 지도가 없어도 휴대폰 머리줄이 옆으로 넘치지 않게 */ }
     var n = $('#mapnote'); clear(n); n.hidden = false;
     n.appendChild(el('p', 'k', '부동산 지도')); n.appendChild(el('h2', null, '지도를 불러오지 못했습니다'));
     n.appendChild(el('p', null, msg || '카카오 지도에 연결하지 못했습니다. 잠시 뒤 새로 고침해 주세요.'));
