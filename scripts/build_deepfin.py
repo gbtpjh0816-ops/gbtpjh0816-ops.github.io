@@ -252,7 +252,7 @@ def main():
             codes = [c for c in o.get("codes", []) if c in info]
             if not codes:
                 continue
-            main_c = codes[0]
+            main_c = next((c for c in codes if c.endswith("0")), codes[0])  # 보통주(우선주는 같은 회사라 순위·백분위에서 한 번만 셈)
             capAll = sum(info[c]["cap"] for c in codes)
             ind = info[main_c]["ind"]
             finance = ind[:2] in ("64", "65", "66")
@@ -275,15 +275,19 @@ def main():
                 summ[c] = {"name": info[c]["name"], "m": info[c]["m"], "ind": ind[:2], "fy": L, "fin": finance,
                            "v": {k: r(last.get(k), 2) for k, *_ in METRICS}, "f": fs["score"] if fs else None, "fn": fs["n"] if fs else None,
                            "z": z["z"] if z else None, "zk": z["kind"] if z else None, "zone": z["zone"] if z else None, "mb": mb["m"] if mb else None,
-                           "_ey": last.get("ey"), "_roc": last.get("_roc")}
+                           "_ey": last.get("ey"), "_roc": last.get("_roc"), "_main": main_c}
     # 마법공식: 금융업 제외, 이익수익률·투하자본수익률 순위 합(작을수록 위)
-    pool = [c for c, s in summ.items() if not s["fin"] and s["_ey"] is not None and s["_roc"] is not None and s["_ey"] > 0]
+    pool = [c for c, s in summ.items() if s["_main"] == c and not s["fin"] and s["_ey"] is not None and s["_roc"] is not None and s["_ey"] > 0]
     r1 = {c: i for i, c in enumerate(sorted(pool, key=lambda c: -summ[c]["_ey"]))}
     r2 = {c: i for i, c in enumerate(sorted(pool, key=lambda c: -summ[c]["_roc"]))}
     order = sorted(pool, key=lambda c: (r1[c] + r2[c], r1[c]))
     for i, c in enumerate(order):
         summ[c]["mf"] = i + 1
         summ[c]["roc"] = r(summ[c]["_roc"], 1)
+    for c, s in summ.items():  # 우선주는 보통주 순위를 그대로
+        m = summ.get(s["_main"])
+        if s["_main"] != c and m and m.get("mf"):
+            s["mf"], s["roc"] = m["mf"], m["roc"]
     for s in summ.values():
         s.pop("_ey", None)
         s.pop("_roc", None)
@@ -291,9 +295,12 @@ def main():
     for k, _n, _gr, _u, good in METRICS:
         if good is None:
             continue
-        pr = pct_rank({c: s["v"].get(k) for c, s in summ.items()}, good)
-        for c, p in pr.items():
-            summ[c].setdefault("p", {})[k] = p
+        pr = pct_rank({c: s["v"].get(k) for c, s in summ.items() if s["_main"] == c}, good)
+        for c, s in summ.items():
+            if s["_main"] in pr:
+                s.setdefault("p", {})[k] = pr[s["_main"]]
+    for s in summ.values():
+        s.pop("_main", None)
     meta = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "n": len(summ), "n_mf": len(order), "metrics": [list(x) for x in METRICS], "date": st["meta"]["date"],
             "src": "금융감독원 Open DART 「단일회사 전체 재무제표」(사업보고서, 연결 우선) · 시가총액: 금융위원회 「주식시세정보」(원자료 한국거래소)",
             "note": "가치평가 지표는 최신 시가총액과 최근 사업연도 재무로 계산해 시점이 다름. 금융업(산업분류 64~66)은 매출·유동성·차입 계열 지표와 Z·M 점수를 계산하지 않음."}

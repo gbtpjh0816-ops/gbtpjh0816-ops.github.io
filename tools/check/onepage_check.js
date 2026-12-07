@@ -87,14 +87,21 @@ function expect(r) {
   }
   await fresh();
   let ids = IDX.regions.map((r) => r.id); if (LIMIT) ids = ids.slice(0, LIMIT); if (process.env.IDS) ids = process.env.IDS.split(',');
-  const res = [], bad = []; let cells = 0, dest = 0;
+  const res = [], bad = []; let cells = 0, dest = 0, slow = 0;
   const ok = (id, k, what, want, got) => { cells++; const same = want === got || (typeof want === 'number' && typeof got === 'number' && Math.abs(want - got) < 1e-9); const o = { id, k, what, want, got, ok: same }; res.push(o); if (!same) bad.push(o); };
   for (const id of ids) {
     const r = BY[id];
     if (++used > 12 || pg.isClosed()) await fresh();
     try {
+    const ready = (h) => location.hash === '#analysis/' + h && document.querySelector('#rx-one[data-rid="' + h + '"]') && document.querySelectorAll('#rx-one .ro-c').length === 5 && !document.querySelector('#rx-one .ro-wait') && document.querySelector('.rx-title h3');
     await pg.evaluate((h) => { location.hash = h; }, 'analysis/' + id);
-    await pg.waitForFunction((h) => location.hash === '#analysis/' + h && document.querySelector('#rx-one[data-rid="' + h + '"]') && document.querySelectorAll('#rx-one .ro-c').length === 5 && !document.querySelector('#rx-one .ro-wait') && document.querySelector('.rx-title h3'), id, { timeout: 15000 }).catch(() => null);
+    let got = await pg.waitForFunction(ready, id, { timeout: 15000 }).catch(() => null);
+    if (!got) { // 느려서 못 그린 것과 실제 오류를 가르려고 새 페이지에서 한 번 더(앞 지역 화면을 읽지 않게)
+      slow++; await fresh();
+      await pg.evaluate((h) => { location.hash = h; }, 'analysis/' + id);
+      got = await pg.waitForFunction(ready, id, { timeout: 40000 }).catch(() => null);
+      if (!got) { ok(id, 'all', '화면이 40초 안에 그려지지 않음', true, false); continue; }
+    }
     const C = await pg.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#rx-one .ro-c')).map((c) => [c.dataset.k, { t: c.innerText, h: c.getAttribute('href'), v: c.dataset.v ? JSON.parse(c.dataset.v) : null }])));
     const E = expect(r);
     if (!C.firm) { ok(id, 'all', '한 장 칸', 5, 0); continue; }
@@ -146,7 +153,7 @@ function expect(r) {
   const out = { built: new Date().toISOString(), regions: ids.length, cells, dest, bad: bad.length, mapErr, pageErr: errs.slice(0, 20), res };
   fs.mkdirSync(path.join(__dirname, 'sim_out'), { recursive: true });
   fs.writeFileSync(path.join(__dirname, 'sim_out', process.env.IDS ? 'onepage_check_part.json' : 'onepage_check.json'), JSON.stringify(out, null, 1));
-  console.log('\n지역 한 장 대조: 지역 ' + ids.length + '곳 · 칸 ' + cells + '개(상세 화면 ' + dest + '번 열어 대조) · 틀림 ' + bad.length + ' · 대응표 점검 문제 ' + mapErr.length + ' · 화면 오류 ' + errs.length);
+  console.log('\n지역 한 장 대조: 지역 ' + ids.length + '곳 · 칸 ' + cells + '개(상세 화면 ' + dest + '번 열어 대조) · 틀림 ' + bad.length + ' · 대응표 점검 문제 ' + mapErr.length + ' · 화면 오류 ' + errs.length + ' · 느려서 다시 연 지역 ' + slow);
   bad.slice(0, 30).forEach((b) => console.log('  ✗', b.id, b.k, b.what, '기대', JSON.stringify(b.want), '화면', JSON.stringify(b.got)));
   mapErr.slice(0, 20).forEach((x) => console.log('  대응표', x.join(' ')));
   process.exit(bad.length || mapErr.length || errs.length ? 1 : 0);

@@ -461,7 +461,7 @@ def main():
     revs = sorted(b["rev"].get(b["L"]) for b in nf if b["rev"].get(b["L"]))
     rev_cut = revs[int(len(revs) * 2 / 3)] if revs else None
 
-    mfp = [c for c, d in dfs.items() if d.get("mf")]
+    mfp = [c for c, d in dfs.items() if d.get("mf") and c in base]  # 우선주 중복 제외
     rk_ey = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -((dfs[c].get("v") or {}).get("ey") or -1e9)))}
     rk_roc = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -(dfs[c].get("roc") or -1e9)))}
     summ, det = {}, {}

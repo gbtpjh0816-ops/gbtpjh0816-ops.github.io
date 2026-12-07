@@ -1,4 +1,5 @@
 """assets/gb-core.js 자료 불러오기 시험: 중복 요청 합치기, 저장(IndexedDB), 신선 저장분 사용, 끊김 때 만료 자료 대체, 404 즉시 실패, 오프라인 배너, 오류 대체 화면
+※ 관리자 금고 자료(groups.json 등)는 잠긴 상태에서 로그인을 기다리므로, 저장·대체 시험은 공개 자료(대응표)로 한다.
 실행: python3 -m http.server 8765 를 띄운 뒤 python3 tools/check/cache_test.py"""
 import json, sys
 from playwright.sync_api import sync_playwright
@@ -9,17 +10,17 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path="/usr/bin/google-chrome")
     ctx = br.new_context(); ctx.add_init_script("try{sessionStorage.setItem('gbs.siteNotice','1');sessionStorage.setItem('gbs.notice','1')}catch(e){}")
     pg = ctx.new_page(); reqs = []
-    pg.on("request", lambda r: reqs.append(r.url) if "groups.json" in r.url or "nope" in r.url else None)
+    pg.on("request", lambda r: reqs.append(r.url) if "sggmap.json" in r.url or "nope" in r.url else None)
     pg.goto("http://127.0.0.1:8765/theory.html"); pg.wait_for_timeout(1500)
-    r = pg.evaluate("""async () => { const u='data/market/groups.json';
+    r = pg.evaluate("""async () => { const u='data/region/sggmap.json';
         const a = await Promise.all([GB.fetchWithCache(u,{}, {ttl:600000}), GB.fetchWithCache(u,{}, {ttl:600000}), GB.fetchWithCache(u,{}, {ttl:600000})]);
         await new Promise(r=>setTimeout(r,800));
         const b = await GB.fetchWithCache(u,{}, {ttl:600000});
-        return {same: a.every(x=>x===a[0]), fresh: a[0].isStale===false && a[0].fromCache===false, cached: b.fromCache, n: Object.keys(b.data.g).length}; }""")
+        return {same: a.every(x=>x===a[0]), fresh: a[0].isStale===false && a[0].fromCache===false, cached: b.fromCache, n: Object.keys(b.data.k).length}; }""")
     chk("동시 3번 요청 → 결과 하나로 합침", r["same"], r); chk("첫 요청은 서버에서", r["fresh"], r); chk("두 번째는 저장분(IndexedDB)", r["cached"], r)
-    chk("서버 요청 1회만", len([u for u in reqs if "groups.json" in u]) == 1, reqs)
+    chk("서버 요청 1회만", len([u for u in reqs if "sggmap.json" in u]) == 1, reqs)
     ctx.set_offline(True)
-    r2 = pg.evaluate("""async () => { const t0=Date.now(); const x = await GB.fetchWithCache('data/market/groups.json',{cache:'no-store'}, {ttl:0, swr:false}); return {stale:x.isStale, has: !!x.data.g, ms: Date.now()-t0, banner: !!document.querySelector('.gb-off')}; }""")
+    r2 = pg.evaluate("""async () => { const t0=Date.now(); const x = await GB.fetchWithCache('data/region/sggmap.json',{cache:'no-store'}, {ttl:0, swr:false}); return {stale:x.isStale, has: !!x.data.k, ms: Date.now()-t0, banner: !!document.querySelector('.gb-off')}; }""")
     chk("끊겼을 때 만료 저장분 대체(isStale)", r2["stale"] and r2["has"], r2); chk("재시도 2회(1초·2초) 후 대체", r2["ms"] >= 2900, r2); chk("오프라인 배너", r2["banner"], r2)
     ctx.set_offline(False); pg.wait_for_timeout(300)
     chk("다시 연결되면 배너 사라짐", not pg.evaluate("!!document.querySelector('.gb-off')"))

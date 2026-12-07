@@ -1,0 +1,33 @@
+name: 관리자 자료 정합성 점검(올리지 않음)
+
+# 관리자 금고를 열어 심층 재무·대가 기준 우량주를 다시 계산하고 tools/check/admin_fin_check.py 로 대조한다.
+# 결과는 건수만 기록하고, 저장소에는 아무것도 올리지 않는다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 다시 계산하고 대조
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          pip install -q cryptography
+          python3 scripts/vault.py open
+          python3 scripts/build_deepfin.py
+          python3 scripts/build_guru.py
+          rc=0
+          python3 tools/check/admin_fin_check.py || rc=1
+          echo "── 주가 자료 점검(건수만)"
+          python3 tools/check/stock_check.py | head -1
+          exit $rc
