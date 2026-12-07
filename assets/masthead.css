@@ -145,16 +145,15 @@ html[data-fs] .greet-band .greet-menu a { background: #0B1626; backdrop-filter: 
 html[data-fs] .hero .lead { color: #E6ECF2; }
 
 
-/* 인사말 편지: 흰 종이 카드(긴 글은 흰 바탕이 가장 잘 읽힘) — 바탕의 첨단 분위기는 여백이 맡음 */
+/* 인사말: 현대적 타이포(명조 대신 굵은 고딕) + 짙은 유리 카드(불투명에 가깝게, 글자 또렷하게) */
+.greet-band .greet-side h2 { font-family: var(--f-body); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.28; letter-spacing: -0.035em; }
 .greet-band .greet-letter {
-  --ink: #16202A; --muted: #4A5661; --line: #DDE3E9; --accent: #1D5674;
-  background: #FFFFFF; color: #16202A; border-color: #FFFFFF;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 30px 70px -20px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(140, 200, 224, 0.18);
+  background: linear-gradient(180deg, rgba(17, 31, 52, 0.94) 0%, rgba(9, 18, 31, 0.94) 100%);
+  border-color: rgba(140, 200, 224, 0.28); color: #EEF2F6;
 }
-html[data-fs] .greet-band .greet-letter { background: #FFFFFF; }
-.greet-band .greet-letter a { color: #1D5674; }
-.greet-band .greet-letter .greet-note, .greet-band .greet-letter .greet-sign span { color: #4A5661; }
+.greet-band .greet-letter > p:first-child { font-family: var(--f-body); font-weight: 700; font-size: 1.32rem; line-height: 1.6; letter-spacing: -0.02em; color: #FFFFFF; }
+.greet-band .greet-sign b { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF; }
+html[data-fs] .greet-band .greet-letter { background: #0B1626; }
 
 /* 인쇄·PDF: 흰 바탕으로 */
 @media print {
