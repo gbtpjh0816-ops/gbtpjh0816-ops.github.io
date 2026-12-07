@@ -48,17 +48,65 @@
     });
   }
   // ── 단지 한 곳의 순위(단지별 점검 카드 아래에 붙임) ──
-  function complexLine(hold, code, sid, type) {
+  function complexLine(hold, code, sid, type, x) {
     if (!admin()) return;
+    if (x) setTimeout(function () { recovBox(hold, code, sid, x); }, 0);
     var p = el('div', 'iv-gline'); p.setAttribute('data-admin', ''); hold.appendChild(p);
     cx(code.slice(0, 2)).then(function (d) {
       var v = d && d.s[code] && (d.s[code][type || 'apt'] || {})[sid];
+      if (!d) { p.textContent = '급지·순위: 판정 자료가 아직 없습니다(실거래 자료를 다시 만든 뒤 채워짐)'; return; }
       if (!v) { p.textContent = '급지·순위: 최근 12개월 거래 3건 미만이라 매기지 않음'; return; }
       var line = '평당 ' + fmt(v[4]) + '만 원(' + v[5] + '건' + (v[5] < 10 ? ' ※' : '') + ') · ' + (v[2] != null ? v[2] + '년차(' + v[3] + ' 준공)' : '준공연도 없음') +
         ' · 같은 연식 시도 ' + top(v[11]) + ' · 같은 연식 시군구 ' + top(v[12]) + ' · 같은 연식 전국 ' + top(v[13]) +
         ' · 시도 전체 ' + top(v[8]) + ' · 시군구 ' + top(v[9]) + ' · 법정동 ' + top(v[10]) + ' · 전국 ' + top(v[7]) + ' · 급지 ' + (v[14] || '–') + '(연식 보정 ' + (v[15] || '–') + ')';
       p.textContent = line;
     });
+  }
+  // ── 매수가 회복 계산: 산 가격·시기 → 지금 손익, 손익분기 매도가, 과거 상승 속도로 본 회복 기간(빠름·보통·느림) ──
+  // 순수 함수(검증: tools/check/recover_test.js). 금액 만 원, 비율 %.
+  function recov(o) {
+    var be = o.buy * (1 + (o.acq + o.fee) / 100) / (1 - o.sfee / 100); // 손익분기 매도가 = 산 값 + 취득세·매수 중개보수, 팔 때 중개보수를 빼고도 본전
+    var out = { be: be, now: o.now, pl: o.now == null ? null : o.now * (1 - o.sfee / 100) - o.buy * (1 + (o.acq + o.fee) / 100), need: o.now ? (be / o.now - 1) * 100 : null, sc: [] };
+    var s = (o.ser || []).filter(function (v) { return v != null; });
+    var g12 = []; for (var i = 12; i < (o.ser || []).length; i++) { var a = o.ser[i - 12], z = o.ser[i]; if (a && z) g12.push((z / a - 1) * 100); }
+    var up = g12.filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
+    var q = function (p) { if (!up.length) return null; var x = (up.length - 1) * p, lo = Math.floor(x), hi = Math.ceil(x); return up[lo] + (up[hi] - up[lo]) * (x - lo); };
+    var cagr = s.length >= 25 ? (Math.pow(s[s.length - 1] / s[0], 12 / (s.length - 1)) - 1) * 100 : null;
+    [['빠름', q(0.75), '오른 해들의 상위 25% 속도'], ['보통', q(0.5), '오른 해들의 중간 속도'], ['느림', cagr, '전 기간 연평균']].forEach(function (x) {
+      var g = x[1], yrs = null;
+      if (out.need != null && out.need <= 0) yrs = 0;
+      else if (out.need != null && g != null && g > 0) yrs = Math.log(1 + out.need / 100) / Math.log(1 + g / 100);
+      out.sc.push({ k: x[0], g: g, yrs: yrs, how: x[2] });
+    });
+    out.nup = up.length; out.n12 = g12.length;
+    return out;
+  }
+  function recovBox(hold, code, sid, x) {
+    var w = el('div', 'iv-recov'); w.setAttribute('data-admin', ''); hold.appendChild(w);
+    w.appendChild(el('p', 'iv-kh', '매수가 회복 계산(관리자 전용)'));
+    var bands = Object.keys(x.b || {}).filter(function (b) { return x.b[b].s && x.b[b].s[1]; });
+    if (!bands.length) { w.appendChild(el('p', 'iv-note', '※ 최근 12개월 매매가 없어 계산하지 않습니다.')); return; }
+    var f = el('div', 'iv-search'); w.appendChild(f); var res = el('div'); w.appendChild(res);
+    var V = { band: bands.indexOf('전체') >= 0 && bands.length > 1 ? bands.filter(function (b) { return b !== '전체'; })[0] : bands[0], buy: null, ym: '', acq: 1.1, fee: 0.4, sfee: 0.4 };
+    var sb = el('select', 'ec-sel'); bands.forEach(function (b) { var op = el('option', null, b === '전체' ? '전체 면적' : b + '㎡'); op.value = b; if (b === V.band) op.selected = true; sb.appendChild(op); }); sb.onchange = function () { V.band = sb.value; calc(); };
+    var lab = function (t, node) { var l = el('label'); l.appendChild(el('span', null, t)); l.appendChild(node); f.appendChild(l); };
+    lab('면적대', sb);
+    [['산 가격(만 원)', 'buy', ''], ['산 시기(예: 2021.10)', 'ym', ''], ['취득세 등(%)', 'acq', 1.1], ['살 때 중개보수(%)', 'fee', 0.4], ['팔 때 중개보수(%)', 'sfee', 0.4]].forEach(function (z) { var i = el('input', 'iv-q'); i.type = z[1] === 'ym' ? 'text' : 'number'; i.value = z[2]; i.oninput = function () { V[z[1]] = z[1] === 'ym' ? i.value.trim() : (i.value === '' ? null : Number(i.value)); calc(); }; lab(z[0], i); });
+    var ser = null; J('data/rtms/invest/' + code + '.json').then(function (d) { ser = d; calc(); }).catch(function () { calc(); });
+    function calc() {
+      res.textContent = '';
+      if (!V.buy) { res.appendChild(el('p', 'iv-note', '산 가격을 넣으면 계산합니다.')); return; }
+      var e = x.b[V.band], now = e && e.s ? e.s[1] : null;
+      var o = recov({ buy: V.buy, acq: V.acq || 0, fee: V.fee || 0, sfee: V.sfee || 0, now: now, ser: ser ? ser.sale : [] });
+      var rows = [['같은 단지·면적대 최근 12개월 매매 중위', now == null ? '–' : fmt(now) + '만 원(' + e.s[0] + '건' + (e.s[0] < 10 ? ' ※' : '') + ')'],
+        ['본전 매도가(세금·중개보수 포함)', fmt(o.be) + '만 원'], ['지금 팔면 손익(팔 때 중개보수 뺀 뒤)', o.pl == null ? '–' : (o.pl >= 0 ? '+' : '−') + fmt(Math.abs(o.pl)) + '만 원'],
+        ['본전까지 필요한 상승', o.need == null ? '–' : (o.need <= 0 ? '이미 넘음' : '+' + fmt(o.need, 1) + '%')]];
+      if (V.ym && /^\d{4}\.\d{1,2}$/.test(V.ym) && ser && ser.sale) { var p = V.ym.split('.'), m = Number(p[0]) * 12 + Number(p[1]) - 1, t0 = Number(ser.t0.slice(0, 4)) * 12 + Number(ser.t0.slice(4)) - 1, i = m - t0, a = ser.sale[i], z = ser.sale[ser.sale.length - 1]; if (i >= 0 && a && z) rows.push(['산 시기 이후 이 지역 ' + (ser.kind === 'idx' ? '가격지수' : '실거래 ㎡당') + ' 변화', (z / a - 1 >= 0 ? '+' : '−') + fmt(Math.abs((z / a - 1) * 100), 1) + '%']); }
+      res.appendChild(table(['항목', '값'], rows));
+      res.appendChild(table(['경우', '연간 상승 속도', '본전까지 걸리는 기간', '속도 근거'], o.sc.map(function (s2) { return [s2.k, s2.g == null ? '–' : (s2.g >= 0 ? '+' : '−') + fmt(Math.abs(s2.g), 1) + '%/년', s2.yrs == null ? '과거 속도로는 계산 안 됨' : s2.yrs === 0 ? '이미 본전 넘음' : '약 ' + fmt(s2.yrs, 1) + '년', s2.how]; })));
+      res.appendChild(el('p', 'iv-note', '※ 회복 기간은 이 지역 ' + (ser && ser.kind === 'idx' ? '한국부동산원 아파트 매매가격지수' : '실거래 ㎡당 중위') + ' 지난 10년의 12개월 상승률(오른 구간 ' + o.nup + '개월치)을 그대로 적용한 참고치이며 예측이 아닙니다. 양도소득세·보유세·대출이자는 넣지 않았습니다(세금은 계산기 칸 이용). 같은 단지라도 층·향·수리 상태에 따라 가격이 다릅니다.'));
+    }
+    calc();
   }
   // ── 스마트 검색 ──
   var LV = [['sgg', '시군구'], ['dong', '법정동'], ['apt', '아파트 단지'], ['rh', '연립·다세대'], ['sh', '단독·다가구(동×연식)']];
@@ -159,5 +207,6 @@
       done();
     });
   }
-  root.GBG = { render: function (box, code) { if (!admin()) return; card1(box, code); card2(box); }, complexLine: complexLine };
-})(window);
+  root.GBG = { render: function (box, code) { if (!admin()) return; card1(box, code); card2(box); }, complexLine: complexLine, recov: recov };
+  if (typeof module !== 'undefined') module.exports = { recov: recov };
+})(typeof window !== "undefined" ? window : globalThis);
