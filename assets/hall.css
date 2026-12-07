@@ -16,14 +16,12 @@ body{margin:0;background:var(--h-bg)!important;color:var(--h-ink);font-family:"I
 .hall-notice b{flex-shrink:0;padding:2px 9px;border-radius:6px;background:#fff;color:#102347;font-size:12.5px;font-weight:800;letter-spacing:.02em}
 .hall-notice .hn-s{display:none}
 @media(max-width:640px){.hall-notice{align-items:center;gap:8px;padding:8px 10px;font-size:12.5px;line-height:1.45}.hall-notice .hn-l{display:none}.hall-notice .hn-s{display:block;flex:1;min-width:0}}
-.hall-nav{display:flex;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
-.hall-nav::-webkit-scrollbar{display:none}
-.hall-nav a{padding:10px 15px 11px;font-size:14px;color:#c4d0e4;text-decoration:none;white-space:nowrap;border-radius:10px 10px 0 0;transition:background .15s,color .15s}
+/* 메뉴: 한 줄에 다 안 들어가면 줄을 바꿔 모든 메뉴가 보이게(가로로 숨기지 않음) */
+.hall-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px;margin-top:14px;padding-bottom:12px}
+.hall-nav a{padding:7px 13px;font-size:14px;line-height:1.4;color:#c4d0e4;text-decoration:none;white-space:nowrap;border-radius:7px;transition:background .15s,color .15s}
 .hall-nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
 .hall-nav a.on{color:var(--h-navy);background:var(--h-bg);font-weight:700}
-.hall-nav.ovf{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
-.hall-nav.ovf.end{-webkit-mask-image:none;mask-image:none}
-@media(min-width:641px) and (max-width:1400px){.hall-nav a{padding:10px 11px 11px;font-size:13.5px}}
+@media(min-width:641px) and (max-width:1400px){.hall-nav a{padding:7px 11px;font-size:13.5px}}
 .hall-wrap{max-width:1180px;margin:0 auto;padding:18px}
 /* 카드와 표 */
 .hall .card,.hall .panel{background:var(--h-card);border:1px solid var(--h-line)!important;border-radius:var(--h-r);box-shadow:var(--h-sh)}
@@ -43,7 +41,7 @@ body{margin:0;background:var(--h-bg)!important;color:var(--h-ink);font-family:"I
 .theory-box .tb .src{font-size:12px;color:var(--h-sub);border-top:1px dashed #d6deeb;padding-top:6px;margin-top:8px}
 .formula{font-family:"IBM Plex Mono",ui-monospace,monospace;background:#f1f4f9;border-radius:6px;padding:6px 10px;display:inline-block;font-size:12.5px;color:#1b2a45;margin:2px 0}
 .hall-foot{max-width:1180px;margin:0 auto;padding:6px 18px 40px;font-size:12px;color:var(--h-sub);line-height:1.75}
-@media(max-width:640px){.hall-top h1{font-size:22px}.hall-desc{font-size:12.5px;line-height:1.55}.hall-nav a{padding:9px 11px;font-size:13px}.hall-wrap{padding:12px}.hall-wrap select{max-width:100%}.hall-wrap .ctl>*{min-width:0;max-width:100%}.hall-wrap .seg{flex-wrap:wrap;max-width:100%}.hall-wrap .dts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}.hall-wrap input[type=date]{max-width:138px}}
+@media(max-width:640px){.hall-top h1{font-size:22px}.hall-desc{font-size:12.5px;line-height:1.55}.hall-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.hall-nav a{padding:8px 4px;font-size:12.5px;text-align:center;white-space:normal;word-break:keep-all}.hall-nav .hall-me{grid-column:1/-1;justify-content:center}.hall-wrap{padding:12px}.hall-wrap select{max-width:100%}.hall-wrap .ctl>*{min-width:0;max-width:100%}.hall-wrap .seg{flex-wrap:wrap;max-width:100%}.hall-wrap .dts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}.hall-wrap input[type=date]{max-width:138px}}
 /* 크게 보기 */
 .hz-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid #1b3561;background:#fff;color:#1b3561;border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-left:auto}
 .hz-btn:hover{background:#eaf0f8}
@@ -146,8 +144,10 @@ th.ts.asc::after{content:"▲";color:#102347}
 
 /* 관리자 전용 메뉴 표시·로그인 단추 */
 .hall-adm{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 5px;border-radius:5px;background:#e8c35a;color:#2b2105;vertical-align:2px}
-.hall-auth{flex:0 0 auto;align-self:center;margin-left:6px;font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+.hall-auth{flex:0 0 auto;align-self:center;font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
 .hall-auth:hover{background:rgba(255,255,255,.15)}
+.hall-me{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding-left:8px;font-size:12px;color:#c4d0e4;white-space:nowrap}
+.hall-me .hall-adm{margin-left:0;vertical-align:0}
 .hall-qn.hall-xl{background:#fff;color:#102347;font-weight:700;border-color:#fff}
 .hall-qn.hall-xl:hover{background:#e9eef6}
 .hall-qn.hall-xl:disabled{opacity:.7;cursor:wait}

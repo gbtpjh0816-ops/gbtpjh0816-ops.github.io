@@ -10,8 +10,8 @@
   if (ADMIN[page] && window.GB && GB.adminGate) GB.adminGate();
   var nav = items.filter(function (it) { return UNLOCKED || !ADMIN[it[0]]; }).map(function (it) {
     var on = it[0] === page || (page === "market" && it[0] === "rank" && false);
-    return '<a href="' + it[2] + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + it[1] + (ADMIN[it[0]] ? '<i class="hall-adm" title="관리자 전용">관리자</i>' : "") + "</a>";
-  }).join("") + (UNLOCKED ? '<button type="button" class="hall-auth" data-adm="out">로그아웃</button>' : '<button type="button" class="hall-auth" data-adm="in">관리자 로그인</button>');
+    return '<a href="' + it[2] + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + it[1] + "</a>"; // 특별관 메뉴는 모두 관리자 전용이라 칸마다 붙이던 표시는 끝에 한 번만
+  }).join("") + (UNLOCKED ? '<span class="hall-me"><i class="hall-adm" title="이 메뉴는 모두 관리자 전용입니다">관리자 전용</i><button type="button" class="hall-auth" data-adm="out">로그아웃</button></span>' : '<span class="hall-me"><button type="button" class="hall-auth" data-adm="in">관리자 로그인</button></span>');
   s.insertAdjacentHTML("beforebegin",
     '<header class="hall-top"><div class="hall-in">' +
     '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button><button type="button" class="hall-qn hall-copy" data-copylink aria-label="현재 분석 링크 복사">현재 분석 링크 복사</button>' + (UNLOCKED ? '<button type="button" class="hall-qn hall-xl" data-hallxl aria-label="이 화면의 모든 결과를 엑셀로 받기">엑셀로 받기</button>' : "") + '</div>' +
