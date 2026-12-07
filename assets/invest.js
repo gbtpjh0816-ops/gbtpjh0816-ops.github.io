@@ -258,7 +258,7 @@
   var CXD = {}, CXS = {};
   function cxCard(box, o) { // 아파트 단지별 점검: 단지를 고르면 면적대별 매매·전세·월세와 전세가율·임대수익률, 지역 값과 비교
     var code = st.code, c = card(box, '아파트 단지별 점검', '이 지역 아파트 단지(최근 24개월 거래가 있는 곳)를 골라 면적대별 최근 12개월 매매·전세·월세와 전세가율·임대수익률을 지역 값과 견줍니다. 거래 ' + D.meta.thin + '건 미만은 ※(믿기 어려움).');
-    var bar = el('div', 'iv-pick'), q = el('input', 'iv-q'); q.type = 'search'; q.placeholder = '단지명·법정동 찾기'; q.setAttribute('aria-label', '단지 찾기');
+    var bar = el('div', 'iv-pick'), q = el('input', 'iv-q'); q.type = 'search'; q.placeholder = '단지명·법정동·지번 찾기(예: 617)'; q.setAttribute('aria-label', '단지 찾기');
     var sel = el('select', 'ec-sel iv-cxsel'); sel.setAttribute('aria-label', '단지'); sel.size = 1;
     var l1 = el('label'); l1.appendChild(el('span', null, '찾기')); l1.appendChild(q); var l2 = el('label'); l2.appendChild(el('span', null, '단지')); l2.appendChild(sel);
     bar.appendChild(l1); bar.appendChild(l2); c.appendChild(bar);
