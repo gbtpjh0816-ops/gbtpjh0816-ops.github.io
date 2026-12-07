@@ -12,8 +12,10 @@
 """
 import base64
 import subprocess
+import gzip
 import hashlib
 import hmac
+import io
 import json
 import os
 import sys
@@ -43,6 +45,25 @@ def key(prefix=""):
     if len(p) < 12:
         sys.exit("ADMIN_PASSWORD 는 12자 이상이어야 합니다.")
     return hashlib.pbkdf2_hmac("sha256", (i + "\n" + p).encode("utf-8"), SALT, ITER, 32)
+
+
+GZ = b"\x1f\x8b"
+
+
+def pack(rel, data):
+    """암호화 전에 압축(.gz 가 아닌 파일만). JSON 은 4~8배 줄어 공개 저장소·사이트 용량이 준다.
+    mtime=0·최고 압축이라 같은 내용이면 같은 바이트 → 같은 암호문(바뀌지 않은 파일은 다시 올라가지 않음).
+    푸는 쪽(decrypt·화면 gb-core.js)은 앞 두 바이트(1f 8b)로 압축 여부를 알아본다 — JSON 원문은 1f 로 시작하지 않음."""
+    if rel.endswith(".gz") or data[:2] == GZ:
+        return data
+    buf = io.BytesIO()
+    with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9, mtime=0) as f:
+        f.write(data)
+    return buf.getvalue()
+
+
+def unpack(rel, data):
+    return gzip.decompress(data) if not rel.endswith(".gz") and data[:2] == GZ else data
 
 
 def seal(k, rel, data):
@@ -78,7 +99,7 @@ def encrypt():
     for rel, p in private_files():
         out = V / (rel + ".enc")
         keep.add(out)
-        blob = seal(k, rel, p.read_bytes())
+        blob = seal(k, rel, pack(rel, p.read_bytes()))
         n += 1
         if not out.exists() or out.read_bytes() != blob:
             out.parent.mkdir(parents=True, exist_ok=True)
@@ -113,7 +134,7 @@ def decrypt():
             continue
         out = M / rel
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(unseal(k, rel, e.read_bytes()))
+        out.write_bytes(unpack(rel, unseal(k, rel, e.read_bytes())))
         n += 1
     print("복호화: %d개 파일" % n)
 

@@ -203,7 +203,7 @@
         var u = GB.vault.base + "data/mv/" + rel + ".enc";
         return fetch(u, options).then(function (r) { if (!r.ok) { var e = new Error(u + " " + r.status); e.status = r.status; e.retry = r.status >= 500; throw e; } return r.arrayBuffer(); })
           .then(function (buf) { var b = new Uint8Array(buf); return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(rel) }, k, b.slice(12)); })
-          .then(function (plain) { return /\.gz$/.test(rel) ? gunzipText(plain) : new TextDecoder().decode(plain); });
+          .then(function (plain) { var h = new Uint8Array(plain, 0, Math.min(2, plain.byteLength)); return /\.gz$/.test(rel) || (h[0] === 0x1f && h[1] === 0x8b) ? gunzipText(plain) : new TextDecoder().decode(plain); }); // 금고는 .gz 아닌 파일도 압축해 잠근다(scripts/vault.py pack)
       });
     }
   };
