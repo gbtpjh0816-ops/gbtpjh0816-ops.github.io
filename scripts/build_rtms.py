@@ -1101,7 +1101,7 @@ def main():
                     continue
                 sites, cols0, at = [], None, {}
                 for nmf in g["files"][t]:
-                    o = json.loads((GEO / t / nmf).read_text(encoding="utf-8"))
+                    o = json.loads(gzjson.read_text(GEO / t / nmf))  # 지도 파일은 .json.gz 로 저장된다(이름 목록은 .json)
                     cols0 = o["cols"]
                     for s in o["sites"]:
                         hit = at.get(s["id"])
