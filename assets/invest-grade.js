@@ -33,6 +33,25 @@
         ['아파트 매매 가격지수'].concat(Y.map(function (y) { return sg(x['s' + y]); })), ['아파트 전세 가격지수'].concat(Y.map(function (y) { return sg(x['j' + y]); })),
         ['지가(누적 변동률)'].concat(Y.map(function (y) { return sg(x['l' + y]); }))]));
       hold.appendChild(el('p', 'iv-note', '※ 가격지수는 한국부동산원 전국주택가격동향조사(이 지역 지수가 없으면 비움, 지수 계열이 10년이라 10년 변화는 지가만), 지가는 한국부동산원 지가변동률을 달마다 곱한 누적. 하락 방어율·상승 참여율은 지난 10년 전국 시군구 평균이 내린 달·오른 달의 이 지역 변화 합 ÷ 평균 변화 합.'));
+      // 실거래로 본 시장 모습(층·이사철·신고가·직거래·해제·매수자·등기·전세 만기·전월세 전환율)
+      var E = s.ext;
+      if (E) {
+        var pc = function (a) { return a && a[1] ? fmt(a[0] / a[1] * 100, 1) + '% (' + fmt(a[0]) + '/' + fmt(a[1]) + '건)' : '–'; };
+        var by = E.by || {}, byn = Object.keys(by).reduce(function (t, k) { return t + by[k]; }, 0);
+        hold.appendChild(el('p', 'iv-kh', '실거래로 본 시장 모습(아파트, 최근 12개월)'));
+        hold.appendChild(table(['항목', '값', '읽는 법'], [
+          ['신고가 거래 비율', pc(E.nh), '같은 단지·면적대 앞선 거래(3건 이상)의 최고가를 넘은 거래'],
+          ['직거래 비율', pc(E.dt), '중개 없이 신고된 거래(가족 간 거래 등 시세와 다를 수 있음)'],
+          ['해제 신고', E.cx ? fmt(E.cx[0]) + '건(유효 거래 ' + fmt(E.cx[1]) + '건)' : '–', '계약 뒤 해제된 거래(높으면 가격 띄우기 의심 살펴볼 것)'],
+          ['법인 매수 비율', byn ? fmt((by['법인'] || 0) / byn * 100, 1) + '% (' + fmt(by['법인'] || 0) + '건)' : '–', '매수자 구분이 법인인 거래'],
+          ['등기 미완료 비율', E.rg && E.rg[0] ? fmt(E.rg[1] / E.rg[0] * 100, 1) + '% (' + fmt(E.rg[1]) + '/' + fmt(E.rg[0]) + '건)' : '–', '계약 뒤 3개월이 지났는데 등기일이 비어 있는 거래'],
+          ['전월세 전환율', E.cv && E.cv[1] != null ? fmt(E.cv[1], 2) + '% (월세 ' + fmt(E.cv[0]) + '건)' : '–', '월세 × 12 ÷ (같은 단지·면적대 전세 중위 − 월세 보증금)의 중위']]));
+        if (E.fl) hold.appendChild(table(['층 묶음', '거래', '같은 단지·면적대 대비'], ['1~3층', '4~10층', '11~20층', '21층 이상'].filter(function (k) { return E.fl[k]; }).map(function (k) { return [k, fmt(E.fl[k][0]), sg(E.fl[k][1], 2)]; })));
+        if (E.mo) hold.appendChild(table(['달'].concat(E.mo.map(function (m) { return m[0] + '월'; })), [['거래 비중'].concat(E.mo.map(function (m) { return m[1] == null ? '–' : fmt(m[1], 1) + '%'; })), ['가격(그해 중위 대비)'].concat(E.mo.map(function (m) { return sg(m[2], 1); }))]));
+        if (E.ex) hold.appendChild(table(['전세 만기 도래'].concat(E.ex.map(function (m) { return m[0].slice(2, 4) + '.' + m[0].slice(4); })), [['계약 수'].concat(E.ex.map(function (m) { return fmt(m[1]); })), ['보증금 중위(만 원)'].concat(E.ex.map(function (m) { return fmt(m[2]); }))]));
+        if (E.nh && E.nh[2] && E.nh[2].length) hold.appendChild(table(['최근 신고가 단지', '면적대', '계약일', '거래가(만 원)', '앞선 최고가(만 원)'], E.nh[2].map(function (z) { return [z[0].split('|')[2] + ' · ' + z[0].split('|')[0], z[1] || '–', z[2].slice(0, 4) + '.' + z[2].slice(4, 6) + '.' + z[2].slice(6), fmt(z[3]), fmt(z[4])]; })));
+        hold.appendChild(el('p', 'iv-note', '※ 층 차이·전월세 전환율은 최근 24개월·12개월, 이사철은 마지막 완결 5개 해(거래 24건 이상인 해)의 평균, 전세 만기는 계약기간 끝 달(없으면 계약달 + 24개월). 등기일은 2023년 이후 신고분부터 공개되어 그 전 거래는 판단하지 않습니다.'));
+      }
       // 법정동
       var dg = g.dong[code] || {}, ks = Object.keys(dg).sort(function (a, b) { return (dg[b].py || 0) - (dg[a].py || 0); });
       if (ks.length) {
@@ -58,7 +77,7 @@
       if (!v) { p.textContent = '급지·순위: 최근 12개월 거래 3건 미만이라 매기지 않음'; return; }
       var line = '평당 ' + fmt(v[4]) + '만 원(' + v[5] + '건' + (v[5] < 10 ? ' ※' : '') + ') · ' + (v[2] != null ? v[2] + '년차(' + v[3] + ' 준공)' : '준공연도 없음') +
         ' · 같은 연식 시도 ' + top(v[11]) + ' · 같은 연식 시군구 ' + top(v[12]) + ' · 같은 연식 전국 ' + top(v[13]) +
-        ' · 시도 전체 ' + top(v[8]) + ' · 시군구 ' + top(v[9]) + ' · 법정동 ' + top(v[10]) + ' · 전국 ' + top(v[7]) + ' · 급지 ' + (v[14] || '–') + '(연식 보정 ' + (v[15] || '–') + ')';
+        (v[18] ? ' · 층별(단지·면적대 중위 대비) ' + Object.keys(v[18]).sort().map(function (k) { return k + ' ' + sg(v[18][k][1], 1); }).join(', ') : '') + ' · 시도 전체 ' + top(v[8]) + ' · 시군구 ' + top(v[9]) + ' · 법정동 ' + top(v[10]) + ' · 전국 ' + top(v[7]) + ' · 급지 ' + (v[14] || '–') + '(연식 보정 ' + (v[15] || '–') + ')';
       p.textContent = line;
     });
   }

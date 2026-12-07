@@ -224,6 +224,7 @@ jobs:
           python3 -u scripts/build_grade.py || true
           node tools/check/invest_check.js --no-screen || echo "재테크 점검 대조에서 틀림 발견"
           node tools/check/grade_check.js || echo "급지 판정 대조에서 틀림 발견"
+          python3 tools/check/ext_unit_test.py || echo "실거래 확장 집계 시험에서 틀림 발견"
       - name: 원자료 내려받기 목록
         run: python -u scripts/build_raw_manifest.py
       - name: 집계 저장(원자료는 Release 자산에만 두고 저장소에서는 뺌)

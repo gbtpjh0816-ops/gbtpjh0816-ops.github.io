@@ -70,7 +70,9 @@ SIDO_ORDER = ["11", "26", "27", "28", "29", "30", "31", "36", "41", "51", "42", 
 BANDS = [("~60", 0, 60), ("60~85", 60, 85), ("85~102", 85, 102), ("102~135", 102, 135), ("135~", 135, 1e9)]  # 전용면적(㎡) 초과~이하
 BAND_TYPES = ("apt", "apt_silv", "offi")
 CX_TYPES = ("apt", "apt_rent", "rh", "rh_rent")  # 단지(건물)별 집계(재테크 점검 단지 점검·급지 판정)
-DONG_TYPES = ("apt", "rh", "sh")  # 법정동 × 준공연도대 집계(급지 판정, scripts/build_grade.py)
+DONG_TYPES = ("apt", "rh", "sh")
+EXT_TYPES = ("apt", "rh", "apt_rent", "rh_rent")  # 층별 가격·이사철·신고가·직거래·해제·매수자·등기·전세 만기(급지 판정 관리자 화면)
+CANCELS = {}  # (유형, 시군구) → 달별 해제 신고 건수  # 법정동 × 준공연도대 집계(급지 판정, scripts/build_grade.py)
 RENT_BAND_TYPES = ("apt_rent",)  # 전월세 면적대(재테크 점검 임대수익률·전세가율, scripts/build_invest.py). 실거래 화면 면적대 칸(band)과 구조가 달라 bandr 로 따로 둠
 UQ = 4  # ㎡당 중위값 소수 자리(만 원 넷째 자리 = 1원). 화면(0~1자리)이 다시 반올림하므로 넉넉히 담는다
 
@@ -236,7 +238,7 @@ def components():
 class Rec:
     """거래 한 건. 줄이 많아 dict 대신 칸을 정해 둔 객체로 메모리를 줄인다(x["m"] 꼴로도 읽음)."""
     __slots__ = ("c", "m", "dong", "area", "jibun", "floor", "day", "gbn", "name", "by", "jimok", "use", "buse", "btype", "htype",
-                 "ctype", "cterm", "own", "plot", "v", "u", "dep", "rent", "x", "share", "g")
+                 "ctype", "cterm", "own", "plot", "v", "u", "dep", "rent", "x", "share", "g", "rgst", "buyer")
 
     def __init__(self, **kw):
         for k, v in kw.items():
@@ -338,7 +340,8 @@ def take(t, kind, code, ym, row, ix, g, deals, info, geo_rows):
     gi = lambda k: sys.intern(g(k))  # noqa: E731
     rec = Rec(c=sys.intern(code), m=sys.intern(ym), dong=gi("dong"), area=a, jibun=g("jibun"), floor=gi("floor"), day=gi("day"),
               gbn=gi("gbn"), name=gi("name"), by=gi("by"), jimok=gi("jimok"), use=gi("use"), buse=gi("buse"),
-              btype=gi("btype"), htype=gi("htype"), ctype=gi("ctype"), cterm=gi("cterm"), own=gi("own"), plot=num(g("plot")), x=cancel, share=share)
+              btype=gi("btype"), htype=gi("htype"), ctype=gi("ctype"), cterm=gi("cterm"), own=gi("own"), plot=num(g("plot")), x=cancel, share=share,
+              rgst=gi("rgst"), buyer=gi("buyer"))
     if kind == "trade":
         v = num(g("amt"))
         rec["v"] = v
@@ -351,6 +354,7 @@ def take(t, kind, code, ym, row, ix, g, deals, info, geo_rows):
     geo_rows.append((rec, {k: g(k) for k in ("rgst", "buyer", "seller", "pdep", "prent", "broker", "dong2", "road", "rbon", "rbu", "cdd") if ix.get(k) is not None}))
     if cancel:
         info["cancel"] += 1
+        CANCELS.setdefault((t, code), Counter())[ym] += 1
         return
     if share:
         info["share"] += 1
@@ -487,6 +491,8 @@ def build_group(t, deals, codes, frame):
         if t in RENT_BAND_TYPES:  # [전세 건수, 전세 보증금 중위, 전세 ㎡당 중위, 월세 건수, 월세 보증금 중위, 월세 중위], 최근 12개월(l)·앞 12개월(q)
             o["bandr"] = {lab: {"l": pooled(xs, win), "q": pooled(xs, prev)} for lab, lo, hi in BANDS
                           for xs in [[x for x in ds if x["area"] is not None and lo < x["area"] <= hi]]}
+        if t in EXT_TYPES:
+            dump_gz(D / "sgg" / code / ("ext_%s.json" % t), ext_trade(ds, win, prev, t, code) if kind == "trade" else ext_rent(ds, win))
         if t in DONG_TYPES:
             dump_gz(D / "sgg" / code / ("dong_%s.json" % t), dongs(ds, win, prev))
         if t in CX_TYPES:  # 아파트 단지별(재테크 점검 단지 점검, scripts/build_invest.py): data/rtms/sgg/<코드>/cx_<유형>.json
@@ -536,10 +542,131 @@ def complexes(ds, win, prev, pooled, yearly):
             bx = [x for x in rec if x["area"] is not None and lo < x["area"] <= hi] if lab != "전체" else rec
             if bx:
                 o["b"][lab] = [pooled(bx, win), pooled(bx, prev)]
-        if getattr(xs[0], "v", None) is not None:  # 매매만: 해마다 [연도, 건수, 중위 금액, ㎡당 중위](고점 대비 계산용)
+        if getattr(xs[0], "v", None) is not None:  # 매매만: 해마다 [연도, 건수, 중위 금액, ㎡당 중위](고점 대비 계산용), 층 묶음별 가격 차이(최근 24개월)
             o["y"] = yearly(xs)
+            fl = floor_prem(rec)
+            if fl:
+                o["fl"] = fl
         out[sid] = o
     return out
+
+
+def bandof(a):
+    if a is None:
+        return None
+    for lab, lo, hi in BANDS:
+        if lo < a <= hi:
+            return lab
+    return None
+
+
+def flb(f):
+    """층 묶음(지하·0층은 뺌)"""
+    try:
+        f = int(float(f))
+    except (TypeError, ValueError):
+        return None
+    if f <= 0:
+        return None
+    return "1~3층" if f <= 3 else "4~10층" if f <= 10 else "11~20층" if f <= 20 else "21층 이상"
+
+
+def floor_prem(xs):
+    """같은 단지·같은 면적대(거래 5건 이상) ㎡당 중위 대비 층 묶음별 차이(%) — {층 묶음: [건수, 중위 차이 %]}"""
+    grp = {}
+    for x in xs:
+        if x["u"]:
+            grp.setdefault((x["dong"], x["jibun"], x["name"], bandof(x["area"])), []).append(x)
+    fb = {}
+    for xs2 in grp.values():
+        if len(xs2) < 5:
+            continue
+        m = statistics.median([x["u"] for x in xs2])
+        for x in xs2:
+            b = flb(x["floor"])
+            if b:
+                fb.setdefault(b, []).append(x["u"] / m - 1)
+    return {b: [len(v), rnd(statistics.median(v) * 100, 2)] for b, v in fb.items()}
+
+
+def ext_trade(ds, win, prev, t, code):
+    """시군구 매매: 층별 가격 차이(최근 24개월), 이사철(마지막 완결 5개 해 달별 거래 비중·㎡당 가격 차이), 신고가(최근 12개월),
+    직거래·해제·매수자 구분·등기 미완료(최근 12개월, 등기는 계약 뒤 3개월 넘은 거래만)"""
+    W = [x for x in ds if win[0] <= mi(x["m"]) <= win[1]]
+    o = {"fl": floor_prem([x for x in ds if prev[0] <= mi(x["m"]) <= win[1]])}
+    ly = int(ym_of(win[1])[:4]) - 1
+    mo = {m: [] for m in range(1, 13)}
+    for y in range(ly - 4, ly + 1):
+        xs = [x for x in ds if int(x["m"][:4]) == y]
+        if len(xs) < 24:
+            continue
+        mu = statistics.median([x["u"] for x in xs if x["u"]])
+        for m in range(1, 13):
+            xm = [x for x in xs if int(x["m"][4:6]) == m]
+            us = [x["u"] for x in xm if x["u"]]
+            mo[m].append((len(xm) / len(xs) * 100, (statistics.median(us) / mu - 1) * 100 if len(us) >= 3 else None))
+    o["mo"] = [[m, rnd(statistics.mean(a for a, _ in v), 2) if v else None, rnd(statistics.mean(b for _, b in v if b is not None), 2) if any(b is not None for _, b in v) else None, len(v)] for m, v in mo.items()]
+    # 신고가: 같은 단지·면적대에서 앞선 거래(3건 이상)의 최고가를 넘은 거래
+    grp = {}
+    for x in ds:
+        grp.setdefault((x["dong"], x["jibun"], x["name"], bandof(x["area"])), []).append(x)
+    nh, lst = 0, []
+    for k, xs in grp.items():
+        xs = sorted(xs, key=lambda x: (x["m"], x["day"] or ""))
+        mx, n = None, 0
+        for x in xs:
+            if n >= 3 and x["v"] > mx and win[0] <= mi(x["m"]) <= win[1]:
+                nh += 1
+                lst.append(["%s|%s|%s" % k[:3], k[3], x["m"] + (x["day"] or "").zfill(2), x["v"], mx])
+            mx = x["v"] if mx is None else max(mx, x["v"])
+            n += 1
+    lst.sort(key=lambda z: z[2], reverse=True)
+    o["nh"] = [nh, len(W), lst[:30]]
+    o["dt"] = [sum(1 for x in W if "직거래" in (x["gbn"] or "")), len(W)]
+    cc = CANCELS.get((t, code)) or {}
+    o["cx"] = [sum(v for m, v in cc.items() if win[0] <= mi(m) <= win[1]), len(W)]
+    o["by"] = dict(Counter((x["buyer"] or "미상") for x in W))
+    el = [x for x in W if mi(x["m"]) <= win[1] - 3]
+    hasr = [x for x in el if x["rgst"] is not None]
+    o["rg"] = [len(el), sum(1 for x in el if not (x["rgst"] or "").strip())]
+    return o
+
+
+def ext_rent(ds, win):
+    """시군구 전월세: 전세(월세 0) 만기 도래 — 자료 기준달 다음 12개월에 끝나는 전세 계약 수와 보증금 중위.
+    계약기간(예: 26.01~28.01)이 있으면 그 끝 달, 없으면 계약달 + 24개월."""
+    end = {}
+    for x in ds:
+        if x["rent"]:
+            continue
+        e = None
+        ct = (x["cterm"] or "").strip()
+        if "~" in ct:
+            try:
+                yy, mm = ct.split("~")[1].strip().split(".")[:2]
+                e = (2000 + int(yy)) * 12 + int(mm) - 1
+            except ValueError:
+                e = None
+        if e is None:
+            e = mi(x["m"]) + 24
+        if win[1] < e <= win[1] + 12:
+            end.setdefault(e, []).append(x["dep"])
+    # 전월세 전환율: 최근 12개월, 같은 단지·같은 면적대의 전세 보증금 중위(전세 3건 이상)와 그 단지 월세 거래를 짝지어 월세 × 12 ÷ (전세 중위 − 월세 보증금) → 거래별 값의 중위
+    W = [x for x in ds if win[0] <= mi(x["m"]) <= win[1]]
+    grp = {}
+    for x in W:
+        grp.setdefault((x["dong"], x["jibun"], x["name"], bandof(x["area"])), []).append(x)
+    cv = []
+    for xs in grp.values():
+        js = [x["dep"] for x in xs if not x["rent"] and x["dep"]]
+        if len(js) < 3:
+            continue
+        jm = statistics.median(js)
+        for x in xs:
+            if x["rent"] and jm > (x["dep"] or 0):
+                cv.append(x["rent"] * 12 / (jm - (x["dep"] or 0)) * 100)
+    return {"ex": [[ym_of(m), len(end.get(m, [])), med(end.get(m, []))] for m in range(win[1] + 1, win[1] + 13)],
+            "cv": [len(cv), rnd(statistics.median(cv), 2) if cv else None]}
 
 
 def byband(by):

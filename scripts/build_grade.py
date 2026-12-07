@@ -167,6 +167,13 @@ def main():
             for y in YRS:
                 x["l%d" % y] = land_cum(rows, lchg.get("t0"), 12 * y)
             x["lkey"] = key
+        # 실거래 확장 집계(scripts/build_rtms.py ext_*): 층별·이사철·신고가·직거래·해제·매수자·등기 미완료·전세 만기
+        ea, er = J("rtms/sgg/%s/ext_apt.json.gz" % code), J("rtms/sgg/%s/ext_apt_rent.json.gz" % code)
+        if ea:
+            x["ext"] = {"fl": ea.get("fl"), "mo": ea.get("mo"), "nh": ea["nh"][:2] + [ea["nh"][2][:15]], "dt": ea.get("dt"), "cx": ea.get("cx"), "by": ea.get("by"), "rg": ea.get("rg")}
+        if er:
+            x.setdefault("ext", {})["ex"] = er.get("ex")
+            x["ext"]["cv"] = er.get("cv")  # 전월세 전환율(같은 단지·면적대 전세 중위와 월세 거래 짝)
         base[code] = x
     # 하락 방어율·상승 참여율: 가격지수 시군구, 같은 달 전국 시군구 평균 대비
     idx = {c: F for c, F in ser.items() if F.get("kind") == "idx"}
@@ -214,7 +221,7 @@ def main():
                 by = x.get("by")
                 CX[t][(code, sid)] = {"nm": x.get("nm"), "by": by, "age": refy - by if by else None, "band": byband(by), "n": l[0] if l else 0, "py": py,
                                       "chg": (l[2] / q[2] - 1) * 100 if l and q and l[0] >= MINN and q[0] >= MINN and l[2] and q[2] else None,
-                                      "y": [[y[0], y[1], y[3]] for y in (x.get("y") or []) if y[1] >= MINN and y[3]]}
+                                      "y": [[y[0], y[1], y[3]] for y in (x.get("y") or []) if y[1] >= MINN and y[3]], "fl": x.get("fl")}
     cxo = {}
     for t, M in CX.items():
         ok = {k: v["py"] for k, v in M.items() if v["py"]}
@@ -248,7 +255,7 @@ def main():
             cxo.setdefault(code[:2], {}).setdefault(code, {}).setdefault(t, {})[sid] = [
                 v["nm"], v["by"], v["age"], v["band"], r(v["py"], 0), v["n"], r(v["chg"], 1),
                 v.get("pn"), v.get("ps"), v.get("pg"), v.get("pd"), v.get("pas"), v.get("pag"), v.get("pan"), v.get("t"), v.get("ta"), r(v.get("loc"), 1),
-                [[y[0], y[1], r(y[2] * PY, 0)] for y in v["y"]]]
+                [[y[0], y[1], r(y[2] * PY, 0)] for y in v["y"]], v.get("fl")]
     # ── 법정동(아파트 기준) ──
     dong = {}
     for code in S:
@@ -346,7 +353,7 @@ def main():
         o = S[c]
         sg_out[c] = {"n": o.get("n"), "sd": o.get("sido"), "rg": region_of(c), "sc": r(score.get(c), 1), "pt": {k: r(v, 1) for k, v in parts[c].items()},
                      "pw": r(power.get(c), 1), "tn": list(tn[c]) if c in tn else None, "tr": list(tr[c]) if c in tr else None, "tl": list(loc_t[c]) if c in loc_t else None,
-                     "x": {k: (r(v, 2) if isinstance(v, float) else v) for k, v in x.items()}, "traits": traits(x)}
+                     "x": {k: (r(v, 2) if isinstance(v, float) else v) for k, v in x.items() if k != "ext"}, "ext": x.get("ext"), "traits": traits(x)}
     dg_out = {}
     for (c, dg), e in dong.items():
         dg_out.setdefault(c, {})[dg] = {"n": e.get("n"), "py": r(e.get("py"), 0), "chg": r(e.get("chg"), 1), "nchg": e.get("nchg"), "yl": e.get("yl"),
@@ -364,7 +371,7 @@ def main():
         f.unlink()
     for sd, v in cxo.items():
         (od / (sd + ".json")).write_text(json.dumps({"cols": ["단지명", "준공연도", "연차", "준공연도대", "평당가(만 원)", "최근 12개월 건수", "앞 12개월 대비(%)",
-                                                              "전국", "시도", "시군구", "법정동", "같은 연식 시도", "같은 연식 시군구", "같은 연식 전국", "시도 급지", "연식 보정 급지", "연식 보정 점수", "해마다 평당가"],
+                                                              "전국", "시도", "시군구", "법정동", "같은 연식 시도", "같은 연식 시군구", "같은 연식 전국", "시도 급지", "연식 보정 급지", "연식 보정 점수", "해마다 평당가", "층 묶음별 가격 차이(%)"],
                                                      "s": v}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     from collections import Counter
     print("급지 판정: 시군구 %d곳(급지 %s) · 법정동 %d곳 · 아파트 단지 %d곳 · 연립다세대 %d곳" % (len(score), dict(Counter(v[0] for v in tn.values())), len(dong),
