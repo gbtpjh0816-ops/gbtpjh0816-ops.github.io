@@ -2,14 +2,14 @@
  "type": "land",
  "name": "토지 매매",
  "mode": "full",
- "run": "2026-12-07T08:32:43.085009+09:00",
+ "run": "2026-12-08T06:44:27.496335+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
  "calls": 1030,
  "pairs_done": 998,
- "rows_new": 123561,
+ "rows_new": 71340,
  "errors": [
   "28720 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "30110 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
@@ -22,12 +22,12 @@
   "31170 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "31200 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "31710 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-  "36110 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+  "36110 202406 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
   "41111 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41113 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41115 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41117 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-  "41131 202406 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
+  "41131 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41133 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41135 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41150 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
@@ -38,9 +38,9 @@
   "41196 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41210 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41220 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-  "41250 202406 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
+  "41250 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
   "41271 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-  "41273 202406 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg"
+  "41273 202406 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>"
  ],
  "stopped": "연속 30번 실패 — 다음 실행 때 이어 받음",
  "pairs_todo": 57947,
@@ -51,5 +51,5 @@
   "all": 64801,
   "complete": false
  },
- "finished": "2026-12-07T09:55:25.903132+09:00"
+ "finished": "2026-12-08T07:55:11.567689+09:00"
 }
