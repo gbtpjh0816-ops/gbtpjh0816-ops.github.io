@@ -653,7 +653,9 @@
     var te = doc.querySelector("title");
     if (te && root.MutationObserver) new MutationObserver(function () { if (doc.head.querySelector('meta[property="og:title"]')) { metaTag("property", "og:title", doc.title); metaTag("name", "twitter:title", doc.title); } }).observe(te, { childList: true, characterData: true, subtree: true });
     var ft = doc.querySelector("body > footer:not(.gb-legal)");
-    GB.LegalFooter(ft ? (ft.querySelector(".wrap") || ft) : null);
+    // 지도처럼 화면 전체를 쓰는 쪽은 바닥글 대신 data-legal-host 자리(접힌 '법적 고지')에 넣는다 — 휴대폰에서 지도를 가리지 않게
+    var lh = doc.querySelector("[data-legal-host]");
+    GB.LegalFooter(ft ? (ft.querySelector(".wrap") || ft) : lh);
   }
   if (doc) {
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot); else boot();

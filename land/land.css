@@ -897,3 +897,25 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
   .ld-legend { max-height: calc(100% - 40px); bottom: 12px; }
   .ld-zoom { bottom: 12px; }
 }
+
+/* 법적 고지: 지도 아래 큰 글 대신 목록 맨 아래 한 줄(누르면 펼침) — 휴대폰에서 지도를 가리지 않게(2026.12.) */
+.ld-legal { flex: none; border-top: 1px solid var(--line); padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px)); font-size: 0.78rem; color: var(--muted); }
+.ld-legal summary { cursor: pointer; list-style: none; padding: 4px 0; }
+.ld-legal summary::-webkit-details-marker { display: none; }
+.ld-legal summary::after { content: " ▾"; }
+.ld-legal[open] summary::after { content: " ▴"; }
+.ld-legal .gb-legal { margin: 0; padding: 4px 0 6px; border: 0; background: none; max-height: 40vh; overflow-y: auto; }
+.ld-legal .gb-legal .gb-in { padding: 0; max-width: none; }
+.ld-legal .gb-legal p { font-size: 0.78rem; line-height: 1.55; margin: 0 0 6px; color: var(--muted); }
+@media (max-width: 760px) {
+  .ld-panel.bar .ld-legal { display: none; }  /* 서랍을 얇은 막대로 내렸을 때는 숨김 */
+  .ld-legal { padding-bottom: 6px; }
+  /* 지역 단계(전국 › 대경권 › …): 줄바꿈 없이 한 줄, 넘치면 옆으로 밀어 보기, 덜 비치게 */
+  .ld-crumb { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; background: var(--surface); }
+  .ld-crumb::-webkit-scrollbar { display: none; }
+  .ld-crumb button { flex: none; padding: 2px 5px; }
+  /* 오른쪽 지도 도구: 글자를 키운 휴대폰에서도 이름이 두 줄로 꺾이지 않게 */
+  .ld-ctl button { width: auto; min-width: 46px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+  /* '지도에 놓을 위치를 찾는 중' 안내는 색 기준(아래 왼쪽)을 가리지 않게 위쪽 지역 단계 밑으로 */
+  .ld-status { top: 58px; bottom: auto; left: 10px; transform: none; max-width: calc(100% - 96px); }
+}
