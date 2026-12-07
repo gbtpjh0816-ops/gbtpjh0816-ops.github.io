@@ -647,7 +647,7 @@
     var adm = GB.vault && GB.vault.unlocked();
     doc.documentElement.classList.toggle("gb-admin", !!adm);
     Array.prototype.forEach.call(doc.querySelectorAll(".nav-col, .ms-grid, .ms-sec + .ms-grid"), function (c) { var a = c.querySelectorAll("a"); if (a.length && c.querySelectorAll("a[data-admin]").length === a.length) c.setAttribute("data-admin", ""); });
-    Array.prototype.forEach.call(doc.querySelectorAll("[data-adm-login]"), function (a) { a.textContent = adm ? "관리자 로그아웃" : "관리자 로그인"; });
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-adm-login]"), function (a) { (a.querySelector("[data-adm-t]") || a).textContent = adm ? "관리자 로그아웃" : "관리자 로그인"; }); // 아이콘이 있는 메뉴(휴대폰 전체 메뉴)는 글자 칸만 바꿈
     doc.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-adm-login]"); if (!a) return; e.preventDefault(); if (GB.vault.unlocked()) GB.adminLogout(); else GB.adminLogin(); });
     // 화면 모듈이 제목을 따로 바꿔도 공유 미리보기 제목(og·twitter)이 따라가게
     var te = doc.querySelector("title");
