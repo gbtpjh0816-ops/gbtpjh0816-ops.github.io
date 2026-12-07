@@ -1,12 +1,14 @@
 """대가 기준 우량주 선별(관리자 전용) — DART 상세 재무(scripts/fetch_dart_fin.py), 심층 재무 점수(scripts/build_deepfin.py),
 최신 시가총액(stocks.json), 시장금리(latest.json: 한국은행 ECOS)로 계산한다.
 
-1) 투자 대가 7명의 책에 적힌 종목 선정 기준을 재무 숫자로 옮겨, 기준마다 충족 여부와 배점을 매긴 100점 점수
-   버핏·린치·그레이엄·그린블라트·네프·피셔(켄)·피오트로스키
+1) 투자 대가 10명의 책에 적힌 종목 선정 기준을 재무·주가 숫자로 옮겨, 기준마다 충족 여부와 배점을 매긴 100점 점수
+   버핏·린치·그레이엄·그린블라트·네프·피셔(켄)·템플턴·드레먼·오닐·피오트로스키
    원전에 수치가 있는 기준은 그 수치를, 개념만 있는 기준은 이 사이트가 정한 수치를 쓰고 항목마다 '원전'·'적용'으로 구분한다.
 2) 재무 품질 7개 점검(흑자 지속·자기자본이익률·이익의 현금 뒷받침·부도 위험·회계 신호·이자 부담·재무 개선)으로 우수·양호·보통·취약
 3) 적정가치 범위: 그레이엄 수, 잔여이익모형(S-RIM, 요구수익률 = 회사채 3년 BBB- 금리), 업종 PER — 현재 시가총액이 범위의 어디에 있는지
 4) 최종 선별(연구용): 품질 '우수' + 대가 점수 평균·70점 이상 대가 수 + 현재 가격이 적정 구간 이하 + 시가총액 하한
+5) 과거 시점 채점(사업연도 다음 해 4월 첫 거래일 공표 시가총액, data/market/guru/caps.json — scripts/fetch_guru_caps.py):
+   종목별 점수 추이와, 시점마다 같은 규칙으로 고른 묶음의 그 뒤 1·3년 주가 수익률(과거 성과 점검)
 
 결과(관리자 금고)
   data/market/guru.json             종목별 점수·등급·적정가치 요약(순위·선별표)
@@ -79,6 +81,31 @@ GURUS = [
         ("이익률이 받쳐 주는가", "최근 5년 평균 순이익률 5% 이상", 20, "원전"),
         ("빚이 적은가", "차입금 ÷ 자본 40% 이하", 15, "원전"),
         ("현금이 남는가", "최근 3년 잉여현금흐름 합계 플러스", 15, "적용"),
+    ]),
+    ("tem", "존 템플턴", "L. 템플턴·S. 필립스 『존 템플턴의 가치투자 전략(Investing the Templeton Way)』(2008) — ‘최대 비관의 시점’에 과거·시장·미래 이익 대비 싼 종목을 사는 원칙", [
+        ("비관이 클 때인가", "주가(수정주가)가 최근 52주 최고가보다 30% 이상 낮음", 15, "적용"),
+        ("자기 과거보다 싼가", "PER이 과거 4월 첫 거래일 기준 PER(최근 5개 시점) 평균의 70% 이하", 20, "적용"),
+        ("시장보다 싼가", "PER이 비금융 흑자 기업 중앙값 이하", 15, "적용"),
+        ("5년 뒤 이익 대비 싼가", "시가총액 ÷ (최근 순이익 × (1 + 이익 성장률)⁵) 8배 이하(성장률은 0~20%로 묶음)", 20, "적용"),
+        ("이익률이 업종보다 높은가", "영업이익률 평균이 같은 업종 중앙값 이상", 15, "적용"),
+        ("빚이 적은가", "차입금 ÷ 자본 50% 이하", 15, "적용"),
+    ]),
+    ("dre", "데이비드 드레먼", "D. 드레먼 『역발상 투자(Contrarian Investment Strategies: The Next Generation)』(1998) — 인기 없는 저PER 종목 중 재무가 튼튼한 중견 이상 기업", [
+        ("인기 없는 싼 종목인가", "PER이 비금융 흑자 기업 중 하위 20%", 25, "원전"),
+        ("중견 이상 회사인가", "시가총액이 비금융 상장사 상위 3분의 1", 10, "적용"),
+        ("자기자본이익률이 높은가", "최근 ROE가 비금융 상장사 상위 3분의 1", 15, "원전"),
+        ("세전 이익률이 넉넉한가", "법인세차감전순이익 ÷ 매출 8% 이상", 10, "적용"),
+        ("배당이 시장보다 많은가", "배당수익률이 비금융 상장사 중앙값(배당 없음 0 포함) 이상이고 배당 있음", 15, "원전"),
+        ("이익 성장이 시장보다 빠른가", "이익 성장률이 비금융 상장사 중앙값 이상", 10, "원전"),
+        ("재무가 튼튼한가", "유동비율 150% 이상이고 차입금 ÷ 자본이 같은 업종 중앙값 이하", 15, "적용"),
+    ]),
+    ("one", "윌리엄 오닐", "W. 오닐 『최고의 주식 최적의 타이밍(How to Make Money in Stocks)』 4판(2009) — CAN SLIM 중 재무·주가로 잴 수 있는 C·A·N·S·L(기관 보유 I·시장 방향 M은 자료가 없어 뺌)", [
+        ("C 최근 이익이 크게 늘었나", "최근 사업연도 순이익 25% 이상 증가(원전은 최근 분기 — 분기 자료가 없어 연간으로 대신)", 20, "적용"),
+        ("A 3년 연속 이익이 늘었나", "최근 3년 연간 순이익이 해마다 늘고 연평균 25% 이상", 20, "원전"),
+        ("A 자기자본이익률이 높은가", "최근 ROE 17% 이상", 15, "원전"),
+        ("N 신고가 근처인가", "주가(수정주가)가 최근 52주 최고가의 85% 이상", 15, "적용"),
+        ("S 주식 수가 늘지 않았나", "자본금이 3년 전보다 늘지 않음", 10, "적용"),
+        ("L 주도주인가", "최근 1년 주가 상승률이 전체 상장사 상위 20%(원전: 상대강도 80 이상)", 20, "원전"),
     ]),
     ("pio", "조셉 피오트로스키", "J. 피오트로스키 「Value Investing: The Use of Historical Financial Statement Information」(2000)", [
         ("재무 체력 점검 9개 항목", "흑자·영업현금·ROA 개선·이익의 질·장기 차입 감소·유동비율 개선·신주 미발행·매출총이익률 개선·자산회전율 개선(점수 = F ÷ 9)", 0, "원전"),
@@ -163,7 +190,7 @@ def score(items, defs):
     tot = sum(d[2] for d, it in zip(defs, items) if it[0] is not None)
     if tot < 60:
         return None
-    return round(100 * sum(d[2] for d, it in zip(defs, items) if it[0]) / tot)
+    return hu(100 * sum(d[2] for d, it in zip(defs, items) if it[0]) / tot)  # 사사오입
 
 
 def eok(v):
@@ -393,8 +420,83 @@ def quality(b, d):
     return q, gr, sum(ok), len(ok)
 
 
+def templeton(b, med, px):
+    """존 템플턴: 비관 시점·자기 과거 대비·시장 대비·5년 뒤 이익 대비 싼가, 사업의 질과 빚"""
+    it = []
+    dd = px.get("dd")
+    it.append([None if dd is None else dd <= -30, "52주 최고가 대비 %s" % fmt(dd, 1, "%")])
+    per, ph = b["per"], b.get("per_hist") or []
+    if b["ni"].get(b["L"]) is not None and len(ph) >= 3:
+        a = sum(ph) / len(ph)
+        it.append([per is not None and per <= 0.7 * a, "PER %s · 과거 %d년 평균 %s" % (fmt(per, 1, "배"), len(ph), fmt(a, 1, "배"))])
+    else:
+        it.append([None, "과거 PER 자료 부족(3년 이상 필요)"])
+    it.append([None if b["ni"].get(b["L"]) is None or med["per"] is None else (per is not None and per <= med["per"]), "PER %s · 시장 중앙 %s" % (fmt(per, 1, "배"), fmt(med["per"], 1, "배"))])
+    nL, ge = b["ni"].get(b["L"]), b["ge"]
+    if b["cap"] and nL is not None and nL > 0 and ge is not None:
+        gg = min(max(ge, 0.0), 20.0)
+        f5 = nL * (1 + gg / 100) ** 5
+        m5 = b["cap"] / f5
+        it.append([m5 <= 8, "5년 뒤 예상 이익 %s(성장률 %s 적용) 대비 %s배" % (money(f5), fmt(gg, 1, "%"), fmt(m5, 1))])
+    else:
+        it.append([None if nL is None or nL > 0 else False, "흑자·성장률 자료가 있어야 계산" if nL is None or nL > 0 else "적자"])
+    m = med["opm"].get(b["ind"][:2])
+    it.append([None if b["opm"] is None or m is None else b["opm"] >= m, "평균 %s · 업종 중앙 %s" % (fmt(b["opm"], 1, "%"), fmt(m, 1, "%"))])
+    it.append([None if b["de"] is None else b["de"] <= 50, "차입금 ÷ 자본 %s" % fmt(b["de"], 1, "%")])
+    return it
+
+
+def dreman(b, med):
+    """데이비드 드레먼: 인기 없는 저PER 중견 이상 기업 중 재무가 튼튼하고 수익성·배당·성장이 시장 이상인 곳"""
+    it = []
+    L, per = b["L"], b["per"]
+    cut = med.get("per20")
+    it.append([None if b["ni"].get(L) is None or cut is None else (per is not None and per <= cut), "PER %s · 하위 20%% 경계 %s" % (fmt(per, 1, "배"), fmt(cut, 1, "배"))])
+    it.append([None if not b["cap"] or med.get("cap33") is None else b["cap"] >= med["cap33"], "시가총액 %s · 상위 3분의 1 경계 %s" % (money(b["cap"]), money(med.get("cap33")))])
+    rL = b["roe"].get(L)
+    it.append([None if rL is None or med.get("roe33") is None else rL >= med["roe33"], "ROE %s · 상위 3분의 1 경계 %s" % (fmt(rL, 1, "%"), fmt(med.get("roe33"), 1, "%"))])
+    pbt, rv = g(b["A"][L], "pbt"), b["rev"].get(L)
+    it.append([None if pbt is None or not rv else pbt / rv * 100 >= 8, "세전 이익률 %s" % (fmt(pbt / rv * 100, 1, "%") if pbt is not None and rv else "-")])
+    dy = b["dy"] if b["dy"] is not None else (0.0 if b["cap"] else None)
+    it.append([None if dy is None or med.get("dy_all") is None else dy >= med["dy_all"] and dy > 0, "배당수익률 %s · 시장 중앙 %s" % (fmt(dy, 2, "%"), fmt(med.get("dy_all"), 2, "%"))])
+    ge = b["ge"]
+    it.append([None if med.get("ge") is None or (ge is None and b["gspan"] is None) else (ge is not None and ge >= med["ge"]), "이익 성장률 %s · 시장 중앙 %s" % (fmt(ge, 1, "%"), fmt(med.get("ge"), 1, "%"))])
+    c = b["A"][L]
+    ca, cl = g(c, "ca"), g(c, "cl")
+    dm = med["de"].get(b["ind"][:2])
+    ok1 = None if not ca or not cl else ca / cl >= 1.5
+    ok2 = None if b["de"] is None or dm is None else b["de"] <= dm
+    it.append([None if ok1 is None or ok2 is None else ok1 and ok2, "유동비율 %s · 차입금 ÷ 자본 %s(업종 중앙 %s)" % (fmt(ca / cl * 100, 0, "%") if ca and cl else "-", fmt(b["de"], 1, "%"), fmt(dm, 1, "%"))])
+    return it
+
+
+def oneil(b, px, rs_cut):
+    """윌리엄 오닐(CAN SLIM 중 재무·가격으로 잴 수 있는 것): C·A(이익 증가, ROE)·N(신고가 근처)·S(주식 수)·L(주도주)"""
+    it = []
+    L, ni = b["L"], b["ni"]
+    a, z = ni.get(L - 1), ni.get(L)
+    it.append([None if a is None or z is None else (a > 0 and z >= a * 1.25), "%d년 %s → %d년 %s" % (L - 1, money(a), L, money(z))])
+    s4 = [ni.get(L - i) for i in range(3, -1, -1)]
+    if None not in s4:
+        up = all(y > x for x, y in zip(s4, s4[1:])) and s4[0] > 0
+        cg = ((s4[3] / s4[0]) ** (1 / 3) - 1) * 100 if s4[0] > 0 and s4[3] > 0 else None
+        it.append([up and cg is not None and cg >= 25, "3년 연속 증가 %s · 연평균 %s" % ("예" if up else "아니오", fmt(cg, 1, "%"))])
+    else:
+        it.append([None, "자료 부족(4년 필요)"])
+    rL = b["roe"].get(L)
+    it.append([None if rL is None else rL >= 17, "ROE %s" % fmt(rL, 1, "%")])
+    hi = px.get("hi")
+    it.append([None if hi is None else hi >= 85, "52주 최고가의 %s" % fmt(hi, 1, "%")])
+    k1, k0 = g(b["A"][L], "cap"), g(b["A"].get(L - 3), "cap")
+    it.append([None if k1 is None or k0 is None else k1 <= k0 * 1.001, "자본금 %s → %s" % (money(k0), money(k1))])
+    r12 = px.get("r12")
+    it.append([None if r12 is None or rs_cut is None else r12 >= rs_cut, "1년 주가 %s · 상위 20%% 경계 %s" % (fmt(r12, 1, "%"), fmt(rs_cut, 1, "%"))])
+    return it
+
+
 def fair(b, med, bbb):
-    """적정 시가총액 추정(원). [이름, 가정, 값]"""
+    """적정 시가총액 추정(원). [이름, 가정, 값] — 값이 0 이하이면 None(추정 불가)으로 남긴다.
+    중심값은 이익이 흑자(최근 3년 평균 순이익 > 0)일 때만: 그레이엄 수·S-RIM(초과이익 매년 10% 감소, 금융업은 초과이익 지속 = 적정 PBR)·업종 PER 중 양수인 값의 중앙값"""
     L, eq, roe, ni3 = b["L"], b["eq"], b["roe"], b["ni3"]
     eqL = eq.get(L)
     out = []
@@ -406,48 +508,175 @@ def fair(b, med, bbb):
         k = bbb / 100
         for om, nm in ((1.0, "초과이익 지속"), (0.9, "초과이익 매년 10% 감소"), (0.8, "초과이익 매년 20% 감소")):
             v = eqL + eqL * (rw - k) * om / (1 + k - om)
-            out.append(["잔여이익모형(S-RIM, %s)" % nm, "자본 + 자본 × (ROE %s − 요구수익률 %s) × %.1f ÷ (1 + 요구수익률 − %.1f)" % (fmt(rw * 100, 1, "%"), fmt(bbb, 2, "%"), om, om), max(v, 0.0)])
+            lab = "잔여이익모형(S-RIM, %s%s)" % (nm, " = 적정 PBR ROE ÷ 요구수익률" if om == 1.0 else "")
+            out.append([lab, "자본 + 자본 × (ROE %s − 요구수익률 %s) × %.1f ÷ (1 + 요구수익률 − %.1f)" % (fmt(rw * 100, 1, "%"), fmt(bbb, 2, "%"), om, om), v if v > 0 else None])
     mp = med["iper"].get(b["ind"][:2], med["per"])
     if ni3 and ni3 > 0 and mp:
         out.append(["업종 PER", "최근 3년 평균 순이익 × 업종 PER 중앙값 %s" % fmt(mp, 1, "배"), ni3 * mp])
+    pos = [v for *_, v in out if v]
     if not out:
-        return out, None, None, None
-    core = [v for n, _, v in out if n == "그레이엄 수" or "10% 감소" in n or n == "업종 PER"]
-    c = statistics.median(core) if core else statistics.median([v for *_, v in out])
-    return out, c, min(v for *_, v in out), max(v for *_, v in out)
+        return out, None, None, None, "이익이 적자이거나 자본이 마이너스라 추정할 방식이 없음"
+    if not (ni3 and ni3 > 0):
+        return out, None, None, None, "최근 3년 평균 순이익이 적자라 적정가치 중심을 정하지 않음(이익 기반 추정이 성립하지 않음)"
+    key = "초과이익 지속" if b["fin"] else "10% 감소"
+    core = [v for n, _, v in out if v and (n == "그레이엄 수" or key in n or n == "업종 PER")]
+    if not core:
+        return out, None, None, None, "양수로 나온 추정값이 없음"
+    return out, statistics.median(core), min(pos), max(pos), None
 
 
-def main():
-    if not SRC.exists() or not (M / "deepfin.json").exists():
-        print("DART 상세 재무·심층 재무 자료가 아직 없음")
-        return
-    st = json.loads((M / "stocks.json").read_text(encoding="utf-8"))
-    C = {n: i for i, n in enumerate(st["cols"])}
-    info = {row[C["종목코드"]]: {"name": row[C["종목명"]], "cap": (row[C["시가총액(억 원)"]] or 0) * 1e8, "ind": str(row[C["업종 코드(한국표준산업분류)"]] or ""),
-                                "m": str(row[C["시장(0 유가증권·1 코스닥)"]]), "px": row[C["종가(원)"]]} for row in st["rows"]}
-    DF = json.loads((M / "deepfin.json").read_text(encoding="utf-8"))
-    dfs, n_mf = DF["s"], DF["meta"].get("n_mf") or 0
-    rt, rts = rate()
-    bbb, ktb10 = rt.get("corpbbb"), rt.get("ktb10")
+def hu(x):
+    """사사오입(0.5는 올림)"""
+    return int(math.floor(x + 0.5)) if x >= 0 else -int(math.floor(-x + 0.5))
 
-    base = {}
-    for f in sorted(SRC.glob("[0-9][0-9].json")):
-        for cc, o in json.loads(f.read_text(encoding="utf-8")).items():
-            codes = [c for c in o.get("codes", []) if c in info]
-            if not codes or not any(v.get("ta") is not None for v in o["y"].values()):
-                continue
-            main_c = next((c for c in codes if c.endswith("0")), codes[0])
-            ind = info[main_c]["ind"]
-            fin = ind[:2] in ("64", "65", "66")
-            b = corp_base(o, sum(info[c]["cap"] for c in codes) or None, ind, fin)
-            b["code"], b["codes"], b["corp"] = main_c, codes, cc
-            base[main_c] = b
 
+# ── 과거 시점 계산에 쓰는 자료 ──
+def load_prices():
+    """data/market/hist(공표 종가) + adj.json(기준가 조정) → {코드: (날짜 목록, 수정주가 목록)}"""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import adjlib
+    ev = adjlib.load(M / "adj.json")
+    cl = {}
+    if not (M / "hist").exists():
+        return {}
+    for yd in sorted((M / "hist").iterdir()):
+        if not yd.name.isdigit():
+            continue
+        for f in sorted(yd.glob("*.json")):
+            j = json.loads(f.read_text(encoding="utf-8"))
+            for c, arr in j["s"].items():
+                d = cl.setdefault(c, {})
+                for t, v in zip(j["d"], arr):
+                    if v:
+                        d[t] = v
+    out = {}
+    for c, d in cl.items():
+        ts = sorted(d)
+        out[c] = (ts, adjlib.adjust(ev.get(c), ts, [d[t] for t in ts]))
+    return out
+
+
+def px_at(P, c, day):
+    """그날(없으면 그 전 마지막 거래일) 수정주가"""
+    if c not in P:
+        return None, None
+    ts, vs = P[c]
+    import bisect
+    i = bisect.bisect_right(ts, day) - 1
+    return (ts[i], vs[i]) if i >= 0 else (None, None)
+
+
+def px_feats(P, c, day):
+    """52주 최고가 대비(%), 최고가의 몇 %, 1년 수익률(%) — 수정주가, 그날까지"""
+    if c not in P:
+        return {}
+    ts, vs = P[c]
+    import bisect
+    j = bisect.bisect_right(ts, day)
+    if j == 0:
+        return {}
+    d0 = (datetime.strptime(day, "%Y%m%d") - timedelta(days=365)).strftime("%Y%m%d")
+    i0 = bisect.bisect_right(ts, d0)
+    win = vs[i0:j]
+    cur = vs[j - 1]
+    o = {}
+    if win and ts[j - 1] >= (datetime.strptime(day, "%Y%m%d") - timedelta(days=14)).strftime("%Y%m%d"):
+        mx = max(win)
+        o["hi"] = cur / mx * 100
+        o["dd"] = (cur / mx - 1) * 100
+        if i0 > 0:
+            o["r12"] = (cur / vs[i0 - 1] - 1) * 100
+    return o
+
+
+def rate_at(day):
+    """그날(없으면 그 전) 회사채 3년 BBB-·국고채 10년 금리 — data/market/daily_long.json(한국은행 ECOS)"""
+    p = M / "daily_long.json"
+    if not p.exists():
+        return {}
+    s = json.loads(p.read_text(encoding="utf-8"))["s"]
+    out = {}
+    import bisect
+    for k in ("corpbbb", "ktb10"):
+        if k in s:
+            ts, vs = s[k]["t"], s[k]["v"]
+            i = bisect.bisect_right(ts, day) - 1
+            while i >= 0 and vs[i] is None:
+                i -= 1
+            if i >= 0:
+                out[k] = (vs[i], ts[i])
+    return out
+
+
+def deep_pit(o, Y, cap, ind):
+    """scripts/build_deepfin.py 와 같은 함수로 Y년 기준 F·Z·M 점수, 이익수익률·투하자본수익률·이자보상배율"""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_deepfin as bdf
+    fin = ind[:2] in ("64", "65", "66")
+    manuf = "10" <= ind[:2] <= "33"
+    y = o["y"]
+    c, p, pp = y.get(str(Y)), y.get(str(Y - 1)), y.get(str(Y - 2))
+    if not c:
+        return {}
+    ym = bdf.year_metrics(c, p or {}, cap, fin, True)
+    d = {"v": {"int_cov": bdf.r(ym.get("int_cov"), 2), "ey": bdf.r(ym.get("ey"), 2)}, "_ey": ym.get("ey"), "_roc": ym.get("_roc")}
+    if not fin:
+        fs = bdf.piotroski(c, p, pp)
+        z = bdf.altman(c, cap, manuf)
+        mb = bdf.beneish(c, p or {})
+        d.update({"f": fs["score"] if fs else None, "fn": fs["n"] if fs else None, "z": z["z"] if z else None, "zk": z["kind"] if z else None,
+                  "zone": z["zone"] if z else None, "mb": mb["m"] if mb else None})
+    return d
+
+
+def run(raw, info, caps, Y, bbb, ktb10, P, day):
+    """한 시점의 채점. Y: 마지막 사업연도(None 이면 자료가 있는 마지막 해), caps: {코드: 시가총액(원)}, day: 가격 기준일"""
+    base, deep = {}, {}
+    for cc, o in raw.items():
+        codes = [c for c in o.get("codes", []) if c in info]
+        if not codes:
+            continue
+        if Y is not None:
+            o = dict(o, y={k: v for k, v in o["y"].items() if int(k) <= Y})
+        if not any(v.get("ta") is not None for v in o["y"].values()):
+            continue
+        L = max(int(k) for k, v in o["y"].items() if v.get("ta") is not None)
+        if Y is not None and L != Y:
+            continue  # 그해 사업보고서가 없는 회사(그 뒤 상장 등)는 그 시점 계산에서 뺀다
+        main_c = next((c for c in codes if c.endswith("0")), codes[0])
+        cap = sum(caps.get(c) or 0 for c in codes) or None
+        if Y is not None and not caps.get(main_c):
+            continue  # 그날 시세가 없는 회사(그 뒤 상장)는 뺀다
+        ind = info[main_c]["ind"]
+        fin = ind[:2] in ("64", "65", "66")
+        b = corp_base(o, cap, ind, fin)
+        b["code"], b["codes"], b["corp"] = main_c, codes, cc
+        b["per_hist"] = _PH.get(main_c, [])
+        base[main_c] = b
+        deep[main_c] = deep_pit(o, b["L"], cap, ind)
+    # 마법공식 순위(scripts/build_deepfin.py 와 같은 규칙): 금융업 제외, 이익수익률 > 0
+    pool = [c for c, d in deep.items() if not base[c]["fin"] and d.get("_ey") is not None and d.get("_roc") is not None and d["_ey"] > 0]
+    r1 = {c: i for i, c in enumerate(sorted(pool, key=lambda c: -deep[c]["_ey"]))}
+    r2 = {c: i for i, c in enumerate(sorted(pool, key=lambda c: -deep[c]["_roc"]))}
+    for i, c in enumerate(sorted(pool, key=lambda c: (r1[c] + r2[c], r1[c]))):
+        deep[c]["mf"] = i + 1
+        deep[c]["roc"] = r(deep[c]["_roc"], 1)
+    n_mf = len(pool)
     nf = [b for b in base.values() if not b["fin"]]
-    med = {"per": statistics.median([b["per"] for b in nf if b["per"]]) if any(b["per"] for b in nf) else None,
+
+    def q(vals, p):
+        vals = sorted(vals)
+        return vals[min(len(vals) - 1, int(len(vals) * p))] if vals else None
+    pers = [b["per"] for b in nf if b["per"]]
+    med = {"per": statistics.median(pers) if pers else None,
            "dy": statistics.median([b["dy"] for b in nf if b["dy"]]) if any(b["dy"] for b in nf) else None,  # 배당하는 회사의 중앙값
+           "dy_all": statistics.median([b["dy"] or 0 for b in nf if b["cap"]]) if nf else None,  # 배당 없음 0 포함
            "trr": statistics.median([b["trr"] for b in nf if b["trr"] is not None and b["trr"] > 0 and b["ge"] <= 50]) if any(b["trr"] for b in nf) else None,
-           "opm": {}, "iper": {}}
+           "per20": q(pers, 0.2), "cap33": q([b["cap"] for b in nf if b["cap"]], 2 / 3), "roe33": q([b["roe"][b["L"]] for b in nf if b["L"] in b["roe"]], 2 / 3),
+           "ge": statistics.median([b["ge"] for b in nf if b["ge"] is not None]) if any(b["ge"] is not None for b in nf) else None,
+           "opm": {}, "iper": {}, "de": {}}
     byi = {}
     for b in base.values():
         byi.setdefault(b["ind"][:2], []).append(b)
@@ -458,15 +687,21 @@ def main():
         pe = [b["per"] for b in v if b["per"]]
         if len(pe) >= 5:
             med["iper"][k] = statistics.median(pe)
+        de = [b["de"] for b in v if b["de"] is not None]
+        if len(de) >= 5:
+            med["de"][k] = statistics.median(de)
     revs = sorted(b["rev"].get(b["L"]) for b in nf if b["rev"].get(b["L"]))
     rev_cut = revs[int(len(revs) * 2 / 3)] if revs else None
+    PX = {c: px_feats(P, c, day) for c in base}
+    rs_cut = q([PX[c]["r12"] for c in base if PX[c].get("r12") is not None], 0.8)
 
-    mfp = [c for c, d in dfs.items() if d.get("mf") and c in base]  # 우선주 중복 제외
-    rk_ey = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -((dfs[c].get("v") or {}).get("ey") or -1e9)))}
-    rk_roc = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -(dfs[c].get("roc") or -1e9)))}
+    mfp = [c for c, d in deep.items() if d.get("mf")]
+    rk_ey = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -((deep[c].get("v") or {}).get("ey") or -1e9)))}
+    rk_roc = {c: i + 1 for i, c in enumerate(sorted(mfp, key=lambda c: -(deep[c].get("roc") or -1e9)))}
     summ, det = {}, {}
     for code, b in base.items():
-        d = dfs.get(code) or {}
+        d = deep.get(code) or {}
+        px = PX.get(code) or {}
         sc, items = {}, {}
         if not b["fin"]:
             items["buf"] = buffett(b, med, ktb10)
@@ -474,12 +709,15 @@ def main():
             items["gra"] = graham(b, rev_cut)
             items["nef"] = neff(b, med)
             items["fis"] = fisher(b)
+            items["tem"] = templeton(b, med, px)
+            items["dre"] = dreman(b, med)
+            items["one"] = oneil(b, px, rs_cut)
             for k, *_x, defs in GURUS:
                 if k in items:
                     sc[k] = score(items[k], defs)
             if d.get("mf") and n_mf > 1:
                 rk = d["mf"]
-                sc["grb"] = round(100 * (1 - (rk - 1) / (n_mf - 1)))
+                sc["grb"] = hu(100 * (1 - (rk - 1) / (n_mf - 1)))
                 ey, roc = (d.get("v") or {}).get("ey"), d.get("roc")
                 n3 = max(1, round(n_mf * 0.3))
                 items["grb"] = [[rk_ey.get(code, n_mf) <= n3, "%s · %s위" % (fmt(ey, 1, "%"), "{:,}".format(rk_ey.get(code, n_mf)))], [rk_roc.get(code, n_mf) <= n3, "%s · %s위" % (fmt(roc, 1, "%"), "{:,}".format(rk_roc.get(code, n_mf)))], [rk <= max(1, n_mf * 0.1), "%s위 / %s곳(상위 %s)" % ("{:,}".format(rk), "{:,}".format(n_mf), fmt(rk / n_mf * 100, 1, "%"))]]
@@ -487,47 +725,179 @@ def main():
                 sc["grb"] = None
                 items["grb"] = [[None, "적자이거나 자료 없음"], [None, "-"], [None, "순위 밖"]]
             if d.get("f") is not None and (d.get("fn") or 0) >= 7:
-                sc["pio"] = round(d["f"] / d["fn"] * 100)
+                sc["pio"] = hu(d["f"] / d["fn"] * 100)
                 items["pio"] = [[d["f"] >= 7, "F점수 %d / %d" % (d["f"], d["fn"])]]
             else:
                 sc["pio"] = None
                 items["pio"] = [[None, "자료 부족"]]
-        q, grade, qp, qn = quality(b, d) if not b["fin"] else ([], None, 0, 0)
-        fv, fc, flo, fhi = fair(b, med, bbb)
+        q_, grade, qp, qn = quality(b, d) if not b["fin"] else ([], None, 0, 0)
+        fv, fc, flo, fhi, fvx = fair(b, med, bbb)
         gap = (b["cap"] / fc - 1) * 100 if fc and b["cap"] else None
         zone = None if gap is None else "저평가 구간" if gap <= -SEL["gap"] else "적정 구간" if gap <= SEL["gap"] else "고평가 구간"
         vals = [v for v in sc.values() if v is not None]
-        avg_ = round(sum(vals) / len(vals), 1) if len(vals) >= 5 else None
+        avg_ = r(sum(vals) / len(vals), 1) if len(vals) >= 6 else None
         n70 = sum(1 for v in vals if v >= 70)
-        px = info[code]["px"]
         summ[code] = {"name": info[code]["name"], "m": info[code]["m"], "ind": b["ind"][:2], "fy": b["L"], "fin": b["fin"], "sc": sc, "avg": avg_, "n70": n70,
                       "grade": grade, "qp": qp, "qn": qn, "type": lynch_type(b) if not b["fin"] else "금융업",
-                      "cap": r(eok(b["cap"]), 0), "fc": r(eok(fc), 0), "flo": r(eok(flo), 0), "fhi": r(eok(fhi), 0), "gap": r(gap, 1), "zone": zone,
-                      "px": px, "fpx": round(px * fc / b["cap"]) if fc and b["cap"] and px else None,
+                      "cap": r(eok(b["cap"]), 0), "fc": r(eok(fc), 1) if fc is not None and fc < 1e9 else r(eok(fc), 0), "flo": r(eok(flo), 0), "fhi": r(eok(fhi), 0),
+                      "gap": r(gap, 1), "zone": zone, "fvx": fvx,
                       "per": r(b["per"], 1), "pbr": r(b["pbr"], 2), "roe": r(mean([b["roe"].get(b["L"] - i) for i in range(3) if (b["L"] - i) in b["roe"]]), 1),
-                      "ge": r(b["ge"], 1), "dy": r(b["dy"], 2)}
-        for c in b["codes"]:
-            det.setdefault(c[-2:], {})[c] = {"main": code, "items": items, "q": q, "fv": [[n, a, r(eok(v), 0)] for n, a, v in fv], "fy": b["L"],
-                                             "span": b["gspan"], "years": [b["Y"][0], b["L"]]}
+                      "ge": r(b["ge"], 1), "dy": r(b["dy"], 2), "r12": r(px.get("r12"), 1), "hi": r(px.get("hi"), 1)}
+        det[code] = {"items": items, "q": q_, "fv": [[n, a, r(eok(v), 0)] for n, a, v in fv], "fy": b["L"], "span": b["gspan"], "years": [b["Y"][0], b["L"]]}
+    # 업종(산업분류 2자리) 안 순위: 대가 평균 높은 순, 같은 업종 비금융 채점 회사 중
+    byi = {}
+    for c, s in summ.items():
+        if s["avg"] is not None:
+            byi.setdefault(s["ind"], []).append(c)
+    for k, cs in byi.items():
+        for i, c in enumerate(sorted(cs, key=lambda c: (-summ[c]["avg"], -summ[c]["n70"], c))):
+            summ[c]["ir"], summ[c]["in"] = i + 1, len(cs)
     # 최종 선별(연구용)
-    pool = [c for c, s in summ.items() if not s["fin"] and s["grade"] == SEL["grade"] and s["avg"] is not None and s["avg"] >= SEL["avg"]
-            and s["n70"] >= SEL["n70"] and s["zone"] in ("저평가 구간", "적정 구간") and (s["cap"] or 0) >= SEL["cap"]]
-    for i, c in enumerate(sorted(pool, key=lambda c: (-summ[c]["avg"], -summ[c]["n70"], summ[c]["gap"]))):
+    sel = [c for c, s in summ.items() if not s["fin"] and s["grade"] == SEL["grade"] and s["avg"] is not None and s["avg"] >= SEL["avg"]
+           and s["n70"] >= SEL["n70"] and s["zone"] in ("저평가 구간", "적정 구간") and (s["cap"] or 0) >= SEL["cap"]]
+    for i, c in enumerate(sorted(sel, key=lambda c: (-summ[c]["avg"], -summ[c]["n70"], summ[c]["gap"], c))):
         summ[c]["sel"] = i + 1
-    meta = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "date": st["meta"]["date"], "n": len(summ), "n_sel": len(pool), "n_mf": n_mf,
+    return {"summ": summ, "det": det, "base": base, "n_mf": n_mf, "med": med, "rev_cut": rev_cut, "n_sel": len(sel), "rs_cut": rs_cut}
+
+
+def backtest(H, P, kospi, last_day):
+    """과거 시점마다 같은 규칙으로 고른 묶음의 그 뒤 1년·3년 주가 수익률(수정주가, 배당 제외, 같은 비중)"""
+    dates = sorted(H)
+    groups = [("sel", "최종 선별")] + [(k, n + " 70점 이상") for k, n, *_ in GURUS] + [("q_a", "재무 품질 우수"), ("all", "비교 기준: 채점 대상 전체")]
+    out = []
+    for i, day in enumerate(dates):
+        R = H[day]["summ"]
+        ends = {"1y": dates[i + 1] if i + 1 < len(dates) else None, "3y": dates[i + 3] if i + 3 < len(dates) else None}
+        row = {"day": day, "fy": H[day]["fy"], "n": sum(1 for s in R.values() if not s["fin"]), "g": {}}
+        for hz, end in list(ends.items()) + [("now", last_day)]:
+            if hz != "now" and end is None:
+                continue
+            rets = {}
+            for c, s in R.items():
+                if s["fin"]:
+                    continue
+                _, a = px_at(P, c, day)
+                te, z = px_at(P, c, end)
+                if a and z and te and te > day:
+                    rets[c] = (z / a - 1) * 100
+            for gk, _ in groups:
+                if gk == "sel":
+                    cs = [c for c, s in R.items() if s.get("sel")]
+                elif gk == "q_a":
+                    cs = [c for c, s in R.items() if s["grade"] == "우수"]
+                elif gk == "all":
+                    cs = [c for c, s in R.items() if not s["fin"]]
+                else:
+                    cs = [c for c, s in R.items() if (s["sc"].get(gk) or 0) >= 70]
+                xs = [rets[c] for c in cs if c in rets]
+                if not xs:
+                    continue
+                allm = statistics.median(rets.values()) if rets else None
+                row["g"].setdefault(gk, {})[hz] = {"n": len(xs), "avg": r(sum(xs) / len(xs), 1), "med": r(statistics.median(xs), 1),
+                                                    "win": r(sum(1 for x in xs if x > allm) / len(xs) * 100, 0) if allm is not None else None}
+            row.setdefault("end", {})[hz] = end
+            if kospi and end:
+                k0, k1 = kospi_at(kospi, day), kospi_at(kospi, end)
+                if k0 and k1:
+                    row.setdefault("kospi", {})[hz] = r((k1 / k0 - 1) * 100, 1)
+        row["sel"] = [[c, R[c]["name"], R[c]["avg"]] for c in sorted((c for c, s in R.items() if s.get("sel")), key=lambda c: R[c]["sel"])]
+        out.append(row)
+    return {"rows": out, "groups": groups}
+
+
+def kospi_at(k, day):
+    import bisect
+    i = bisect.bisect_right(k["t"], day) - 1
+    while i >= 0 and k["v"][i] is None:
+        i -= 1
+    return k["v"][i] if i >= 0 else None
+
+
+def main():
+    if not SRC.exists():
+        print("DART 상세 재무 자료가 아직 없음")
+        return
+    st = json.loads((M / "stocks.json").read_text(encoding="utf-8"))
+    C = {n: i for i, n in enumerate(st["cols"])}
+    info = {row[C["종목코드"]]: {"name": row[C["종목명"]], "cap": (row[C["시가총액(억 원)"]] or 0) * 1e8, "ind": str(row[C["업종 코드(한국표준산업분류)"]] or ""),
+                                "m": str(row[C["시장(0 유가증권·1 코스닥)"]]), "px": row[C["종가(원)"]]} for row in st["rows"]}
+    raw = {}
+    for f in sorted(SRC.glob("[0-9][0-9].json")):
+        raw.update(json.loads(f.read_text(encoding="utf-8")))
+    rt, rts = rate()
+    bbb, ktb10 = rt.get("corpbbb"), rt.get("ktb10")
+    P = load_prices()
+    day = st["meta"]["date"]
+    # ── 과거 시점(사업연도 다음 해 4월 첫 거래일 공표 시가총액) ──
+    cp = OUTD / "caps.json"
+    CAPS = json.loads(cp.read_text(encoding="utf-8"))["d"] if cp.exists() else {}
+    days = [d0 for d0 in sorted(CAPS) if d0 < day]
+    RT = {d0: {k: v[0] for k, v in rate_at(d0).items()} for d0 in days}
+    capd = {d0: {c: v[0] for c, v in CAPS[d0].items() if v and v[0]} for d0 in days}
+    # 1차: 시점마다 PER 만 모은다(템플턴 '자기 과거보다 싼가'에 씀)
+    PH = {}
+    for d0 in days:
+        res = run_with_ph(raw, info, capd[d0], int(d0[:4]) - 1, RT[d0].get("corpbbb"), RT[d0].get("ktb10"), P, d0, {}, d0)
+        for c, b in res["base"].items():
+            if b["per"]:
+                PH.setdefault(c, []).append((d0, b["per"]))
+    # 2차: 과거 시점 채점(그 시점 전 PER 만 씀) — 점수 추이·과거 성과 점검용
+    H = {}
+    for d0 in days:
+        res = run_with_ph(raw, info, capd[d0], int(d0[:4]) - 1, RT[d0].get("corpbbb"), RT[d0].get("ktb10"), P, d0, PH, d0)
+        res["fy"], res["rate"] = int(d0[:4]) - 1, RT[d0]
+        H[d0] = res
+        print("과거 시점 %s(%d년 재무): %d곳 · 최종 선별 %d곳" % (d0, res["fy"], len(res["summ"]), res["n_sel"]))
+    # ── 현재(최신 시가총액) ──
+    cur = run_with_ph(raw, info, {c: v["cap"] for c, v in info.items()}, None, bbb, ktb10, P, day, PH, day)
+    summ, det = cur["summ"], cur["det"]
+    for code, s in summ.items():
+        s["px"] = info[code]["px"]
+        s["fpx"] = round(s["px"] * s["fc"] / s["cap"]) if s["fc"] and s["cap"] and s["px"] else None
+    # 종목별 점수 추이(과거 시점 + 현재)
+    for code in summ:
+        h = []
+        for d0 in sorted(H):
+            x = H[d0]["summ"].get(code)
+            if x:
+                h.append([d0, x["fy"], x["avg"], x["grade"], {k: v for k, v in x["sc"].items() if v is not None}, x["zone"], x["gap"], x.get("sel"), x.get("ir"), x.get("in")])
+        s = summ[code]
+        h.append([day, s["fy"], s["avg"], s["grade"], {k: v for k, v in s["sc"].items() if v is not None}, s["zone"], s["gap"], s.get("sel"), s.get("ir"), s.get("in")])
+        det[code]["hist"] = h
+    dl = json.loads((M / "daily_long.json").read_text(encoding="utf-8"))["s"] if (M / "daily_long.json").exists() else {}
+    bt = backtest(H, P, dl.get("kospi"), day) if H else None
+    meta = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "date": day, "n": len(summ), "n_sel": cur["n_sel"], "n_mf": cur["n_mf"],
             "gurus": [{"k": k, "name": n, "book": bk, "items": [list(x) for x in defs]} for k, n, bk, defs in GURUS], "qual": [list(x) for x in QUAL],
             "rate": {"bbb": bbb, "bbb_t": rts.get("corpbbb"), "ktb10": ktb10, "ktb10_t": rts.get("ktb10")}, "sel": SEL,
-            "med": {"per": r(med["per"], 1), "dy": r(med["dy"], 2), "trr": r(med["trr"], 2), "rev_cut": r(eok(rev_cut), 0)},
+            "med": {"per": r(cur["med"]["per"], 1), "dy": r(cur["med"]["dy"], 2), "trr": r(cur["med"]["trr"], 2), "rev_cut": r(eok(cur["rev_cut"]), 0),
+                    "per20": r(cur["med"]["per20"], 1), "roe33": r(cur["med"]["roe33"], 1), "rs20": r(cur["rs_cut"], 1)},
+            "ind": {k: v for k, v in (st.get("ind") or {}).items() if len(k) == 2},
+            "bt": bt, "hist_days": sorted(H),
             "src": "금융감독원 Open DART 「단일회사 전체 재무제표」(사업보고서, 연결 우선) · 시가총액·종가: 금융위원회 「주식시세정보」(원자료 한국거래소) · 금리: 한국은행 경제통계시스템(ECOS) 817Y002 「시장금리(일별)」"}
     (M / "guru.json").write_text(json.dumps({"meta": meta, "s": summ}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     OUTD.mkdir(parents=True, exist_ok=True)
-    for k, v in det.items():
+    sh = {}
+    for code, v in det.items():
+        b = cur["base"][code]
+        for c in b["codes"]:
+            sh.setdefault(c[-2:], {})[c] = dict(v, main=code)
+    for k, v in sh.items():
         (OUTD / (k + ".json")).write_text(json.dumps({"s": v}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     gs = {}
     for s in summ.values():
         if s["grade"]:
             gs[s["grade"]] = gs.get(s["grade"], 0) + 1
-    print("대가 기준: %d곳 · 품질 등급 %s · 최종 선별 %d곳 · 금리 BBB- %s / 국고10 %s" % (len(summ), gs, len(pool), bbb, ktb10))
+    print("대가 기준: %d곳 · 품질 등급 %s · 최종 선별 %d곳 · 적정가치 산정 불가 %d곳 · 금리 BBB- %s / 국고10 %s" % (len(summ), gs, cur["n_sel"], sum(1 for s in summ.values() if s["fc"] is None), bbb, ktb10))
+
+
+def run_with_ph(raw, info, caps, Y, bbb, ktb10, P, day, PH, upto):
+    """run 과 같되 템플턴 '과거 PER'을 그 시점 전 4월 첫 거래일들의 PER(최근 5개)로 채운다"""
+    global _PH
+    _PH = {c: [v for d, v in xs if d < upto][-5:] for c, xs in PH.items()}
+    return run(raw, info, caps, Y, bbb, ktb10, P, day)
+
+
+_PH = {}
 
 
 if __name__ == "__main__":
