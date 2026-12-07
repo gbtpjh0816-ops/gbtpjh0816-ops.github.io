@@ -195,6 +195,7 @@ def main():
     out = {}
     vols = []
     SER = {}
+    CX = {}
     for g in S["sgg"]:
         code, name, sido, sd = g["code"], g["name"], g["sido"], g["sd"]
         A = J("rtms/sgg/%s/apt.json.gz" % code)
@@ -309,6 +310,11 @@ def main():
             ms = list(range(E - 119, E + 1))
             SER[code] = {"t0": ym(ms[0]), "kind": chosen.get("kind") or "rt", "sale": [r(ser_s.get(m), 3) if ser_s else None for m in ms],
                          "jeon": [r(ser_j.get(m), 3) if ser_j else None for m in ms], "u": [us.get(m) if us else None for m in ms]}
+            # 과거 신호(①③⑤를 달마다 같은 규칙으로) + 그 뒤 12개월 가격 변화
+            pm = series(SUP.get("permit"), ksd) if SUP.get("permit") and ksd else None
+            hs = hist_signals(ser_s, ser_j, us, pm, o["idx"], ms)
+            hs["f12"] = [r((ser_s[m + 12] / ser_s[m] - 1) * 100, 2) if ser_s and m in ser_s and (m + 12) in ser_s and ser_s[m] else None for m in ms]
+            SER[code]["hs"] = hs
         # ── ⑤ 공매 낙찰가율(주거용 건물, 감정가 대비)
         mine = [x[2] for x in wrows if x[0] == sido and (x[1] == nz(name) or x[1] == nz(kname))]
         sdall = [x[2] for x in wrows if x[0] == sido]
@@ -339,12 +345,38 @@ def main():
                    "fac": (RR.get("factory") or {}).get("n"), "fin": (RR.get("factory") or {}).get("in_complex"), "lfac": fn}
         o["job"] = job
         out[code] = o
+        cx = complexes(code, o, win, prev)
+        if cx:
+            CX[code] = cx
+            o["ncx"] = len(cx)
     # 변동성 3분위(전 시군구) → ⑥ 판정
     vs = sorted(vols)
     t1, t2 = (vs[len(vs) // 3], vs[2 * len(vs) // 3]) if len(vs) >= 3 else (None, None)
     for code, o in out.items():
         o["sig"] = signals(o, mrate, t1, t2)
-    meta = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "win": win, "prev": prev, "mrate": mrate, "thin": THIN, "vol_t": [r(t1, 3), r(t2, 3)], "rule": RULE,
+    bt = None
+    rows = [(c, v) for c, v in SER.items() if v.get("kind") == "idx" and v.get("hs")]
+    if rows:
+        allm = {}
+        for c, v in rows:
+            m0 = mi(v["t0"])
+            for i, f in enumerate(v["hs"]["f12"]):
+                if f is not None:
+                    allm.setdefault(m0 + i, []).append(f)
+        avgm = {m: sum(x) / len(x) for m, x in allm.items()}
+        bt = {"n_sgg": len(rows), "from": ym(min(avgm)) if avgm else None, "to": ym(max(avgm)) if avgm else None, "g": {}}
+        for k in HS_KEYS:
+            for lv, cd in HS_CODE.items():
+                xs = []
+                for c, v in rows:
+                    m0 = mi(v["t0"])
+                    for i, (sgv, f) in enumerate(zip(v["hs"][k], v["hs"]["f12"])):
+                        if sgv == cd and f is not None:
+                            xs.append((f, f - avgm[m0 + i]))
+                if xs:
+                    bt["g"].setdefault(k, {})[lv] = {"n": len(xs), "f": r(sum(x[0] for x in xs) / len(xs), 2), "ex": r(sum(x[1] for x in xs) / len(xs), 2),
+                                                     "up": r(sum(1 for x in xs if x[0] > 0) / len(xs) * 100, 1)}
+    meta = {"built": datetime.now().strftime("%Y-%m-%d %H:%M"), "win": win, "prev": prev, "bt": bt, "mrate": mrate, "thin": THIN, "vol_t": [r(t1, 3), r(t2, 3)], "rule": RULE,
             "auc_win": wwin if W else None,
             "src": {"rtms": "국토교통부 「아파트 매매·전월세 실거래가」(공공데이터포털)", "idx": "한국부동산원 「전국주택가격동향조사」 아파트 매매·전세가격지수(국가통계포털 DT_30404_C012·C013, 이전 표본 DT_40803_N0001·N0002를 2021년 6월 비율로 이어 붙임)",
                     "sup": "국토교통부 「미분양주택현황」·「주택건설실적통계」(국가통계포털)", "rate": "한국은행 「예금은행 가중평균금리(신규취급액)」 주택담보대출(경제통계시스템 121Y006)",
@@ -358,6 +390,24 @@ def main():
     for f in od.glob("*.json"):
         if f.stem not in SER:
             f.unlink()
+    cd_ = D / "rtms/cx"
+    cd_.mkdir(parents=True, exist_ok=True)
+    for code, v in CX.items():
+        (cd_ / (code + ".json")).write_text(json.dumps({"win": win, "prev": prev, "c": v}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for f in cd_.glob("*.json"):
+        if f.stem not in CX:
+            f.unlink()
+    # 전국 단지 목록(관리자 전용 화면이 정렬해 보여 줌): 단지마다 매매 거래가 가장 많은 면적대, 그 면적대 매매 THIN 건 이상만
+    rank = []
+    for code, cx in CX.items():
+        for sid, x in cx.items():
+            bs = [(bk, e) for bk, e in x["b"].items() if bk != "전체" and e.get("s") and not e["ts"]]
+            if not bs:
+                continue
+            bk, e = max(bs, key=lambda z: (z[1]["s"][0], z[0]))
+            rank.append([code, sid, x["nm"], x["by"], bk, e["s"][0], e["s"][1], e.get("chg"), e.get("jr"), None if e["tj"] else 1, e.get("yld"), None if e["tw"] else 1, x.get("dd")])
+    (D / "rtms/cx_rank.json").write_text(json.dumps({"win": win, "cols": ["시군구", "단지", "단지명", "건축연도", "면적대", "매매 건수", "매매 중위(만 원)", "앞 12개월 대비(%)", "전세가율(%)", "전세 표본 충분", "임대수익률(%)", "월세 표본 충분", "㎡당 고점 대비(%)"],
+                                                     "rows": rank}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (D / "rtms/invest.json").write_text(json.dumps({"meta": meta, "s": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cnt = {}
     for o in out.values():
@@ -367,7 +417,73 @@ def main():
     print("재테크 점검: 시군구 %d곳 · 신호 %s" % (len(out), json.dumps(cnt, ensure_ascii=False)))
 
 
+def complexes(code, o, win, prev):
+    """단지별 점검(data/rtms/sgg/<코드>/cx_apt·cx_apt_rent — scripts/build_rtms.py complexes) → 면적대별 매매·전세·월세, 전세가율, 임대수익률, 앞 12개월 대비, ㎡당 고점 대비"""
+    SA = J("rtms/sgg/%s/cx_apt.json.gz" % code) or {}
+    RA = J("rtms/sgg/%s/cx_apt_rent.json.gz" % code) or {}
+    out = {}
+    for sid in sorted(set(SA) | set(RA)):
+        sa, ra = SA.get(sid) or {}, RA.get(sid) or {}
+        x = {"nm": sa.get("nm") or ra.get("nm"), "by": sa.get("by") or ra.get("by"), "b": {}}
+        for bk in ["전체"] + BANDS:
+            s2, r2 = (sa.get("b") or {}).get(bk), (ra.get("b") or {}).get(bk)
+            if not s2 and not r2:
+                continue
+            e = {}
+            if s2:
+                e["s"], e["sq"] = s2[0], s2[1]
+                if s2[0][1] and s2[1][1]:
+                    e["chg"] = r((s2[0][1] / s2[1][1] - 1) * 100, 1)
+            if r2:
+                e["r"], e["rq"] = r2[0], r2[1]
+            sp = s2[0][1] if s2 else None
+            if r2 and sp:
+                nj, dj, _, nw, dw, rw = r2[0]
+                if dj:
+                    e["jr"] = r(dj / sp * 100, 1)
+                if rw and dw is not None and sp > dw:
+                    e["yld"] = r(rw * 12 / (sp - dw) * 100)
+            e["ts"] = (s2[0][0] if s2 else 0) < THIN
+            e["tj"] = (r2[0][0] if r2 else 0) < THIN
+            e["tw"] = (r2[0][3] if r2 else 0) < THIN
+            rb = (o["bands"] or {}).get(bk) or {}
+            e["reg"] = [rb.get("yld"), rb.get("jr"), rb["s"][1] if rb.get("s") else None]
+            x["b"][bk] = e
+        yy = [y for y in (sa.get("y") or []) if y[1] >= 3 and y[3]]
+        cur = ((sa.get("b") or {}).get("전체") or [[0, None, None]])[0]
+        if yy and cur[2]:
+            pk = max(yy, key=lambda y: y[3])
+            x["pk"] = [pk[0], pk[3]]
+            x["dd"] = r((cur[2] / pk[3] - 1) * 100, 1)
+        out[sid] = x
+    return out
+
+
 SU_LAST = None
+HS_KEYS = ("sup", "cyc", "val")  # 과거 달마다 다시 매길 수 있는 관점(월별 계열이 있는 것). ②④⑥⑦은 면적대 실거래·연간 통계라 과거 월별 판정을 하지 않음
+HS_CODE = {"긍정": 1, "중립": 0, "주의": -1}
+
+
+def hist_signals(ser_s, ser_j, us, pmon, idx, ms):
+    """ms(달 번호 목록)마다 지금과 같은 규칙(signals)으로 ①③⑤를 다시 매김. 그달까지의 자료만 씀"""
+    out = {k: [] for k in HS_KEYS}
+    for m in ms:
+        sup = None
+        if us and m in us:
+            g12 = [us[x] for x in range(m - 11, m + 1) if x in us]
+            sup = {"u": us[m], "u3": us.get(m - 3), "u12": us.get(m - 12), "mx12": max(g12) if g12 else None}
+            if pmon:
+                if any(x in pmon for x in range(m - 11, m + 1)):
+                    sup["permit"] = {"a": sum(pmon.get(x, 0) for x in range(m - 11, m + 1)), "b": sum(pmon.get(x, 0) for x in range(m - 23, m - 11))}
+        cut_s = {k: v for k, v in (ser_s or {}).items() if k <= m}
+        cut_j = {k: v for k, v in (ser_j or {}).items() if k <= m}
+        cyc = phase(cut_s) if cut_s and m in cut_s else None
+        jph = phase(cut_j) if cut_j and m in cut_j else None
+        o = {"sup": sup, "bands": {}, "mb": None, "cyc": cyc, "jeon": jph, "pop": None, "job": None, "idx": idx}
+        sg = signals(o, None, None, None)
+        for k in HS_KEYS:
+            out[k].append(HS_CODE.get(sg[k][0]))
+    return out
 
 
 def signals(o, mrate, t1, t2):

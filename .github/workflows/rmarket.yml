@@ -54,4 +54,4 @@ jobs:
         if: ${{ !inputs.mode }}
         run: python -u scripts/build_raw_manifest.py
       - name: 받은 자료 저장
-        run: bash scripts/push_data.sh "부동산 경기지표 갱신 $(date -u +%Y-%m-%d)" data/raw/rmarket data/rmarket data/rtms/invest.json data/rtms/invest data/region/raw-files.json
+        run: bash scripts/push_data.sh "부동산 경기지표 갱신 $(date -u +%Y-%m-%d)" data/raw/rmarket data/rmarket data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/region/raw-files.json

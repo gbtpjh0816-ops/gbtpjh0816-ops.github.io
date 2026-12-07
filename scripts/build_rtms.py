@@ -69,6 +69,7 @@ SIDO_SHORT = {"11": "서울", "26": "부산", "27": "대구", "28": "인천", "2
 SIDO_ORDER = ["11", "26", "27", "28", "29", "30", "31", "36", "41", "51", "42", "43", "44", "52", "45", "12", "46", "47", "48", "50"]
 BANDS = [("~60", 0, 60), ("60~85", 60, 85), ("85~102", 85, 102), ("102~135", 102, 135), ("135~", 135, 1e9)]  # 전용면적(㎡) 초과~이하
 BAND_TYPES = ("apt", "apt_silv", "offi")
+CX_TYPES = ("apt", "apt_rent")  # 단지별 집계(재테크 점검 단지 점검)
 RENT_BAND_TYPES = ("apt_rent",)  # 전월세 면적대(재테크 점검 임대수익률·전세가율, scripts/build_invest.py). 실거래 화면 면적대 칸(band)과 구조가 달라 bandr 로 따로 둠
 UQ = 4  # ㎡당 중위값 소수 자리(만 원 넷째 자리 = 1원). 화면(0~1자리)이 다시 반올림하므로 넉넉히 담는다
 
@@ -485,6 +486,8 @@ def build_group(t, deals, codes, frame):
         if t in RENT_BAND_TYPES:  # [전세 건수, 전세 보증금 중위, 전세 ㎡당 중위, 월세 건수, 월세 보증금 중위, 월세 중위], 최근 12개월(l)·앞 12개월(q)
             o["bandr"] = {lab: {"l": pooled(xs, win), "q": pooled(xs, prev)} for lab, lo, hi in BANDS
                           for xs in [[x for x in ds if x["area"] is not None and lo < x["area"] <= hi]]}
+        if t in CX_TYPES:  # 아파트 단지별(재테크 점검 단지 점검, scripts/build_invest.py): data/rtms/sgg/<코드>/cx_<유형>.json
+            dump_gz(D / "sgg" / code / ("cx_%s.json" % t), complexes(ds, win, prev, pooled, yearly))
         cats = {"land": [("jimok", "지목"), ("use", "용도지역")], "nrg": [("buse", "건물 용도"), ("use", "용도지역")],
                 "indu": [("buse", "건물 용도"), ("use", "용도지역")], "sh": [("htype", "주택 유형")], "rh": [("htype", "주택 유형")],
                 "sh_rent": [("htype", "주택 유형")], "rh_rent": [("htype", "주택 유형")], "apt_silv": [("own", "분양권·입주권")]}.get(t, [])
@@ -510,6 +513,30 @@ def build_group(t, deals, codes, frame):
             refs[SIDO_SHORT.get(sd2, sd2)] = {"l": pooled(ds, win), "q": pooled(ds, prev)}
     wins = [x for x in deals if prev[0] <= mi(x["m"]) <= win[1]]
     return per, cmp_rows, refs, wins, (win, prev, keys)
+
+
+def complexes(ds, win, prev, pooled, yearly):
+    """단지(법정동|지번|단지명 — 지도 화면 장소 id 와 같음)마다 면적대별 최근 12개월(l)·앞 12개월(q) 집계와 해마다 ㎡당 중위(y).
+    최근 24개월에 거래가 있는 단지만. 해제·지분 거래는 지역 집계와 같이 뺀 상태(deals)."""
+    by = {}
+    for x in ds:
+        by.setdefault("%s|%s|%s" % (x["dong"], x["jibun"], x["name"]), []).append(x)
+    out = {}
+    for sid in sorted(by):
+        xs = by[sid]
+        rec = [x for x in xs if prev[0] <= mi(x["m"]) <= win[1]]
+        if not rec:
+            continue
+        bc = Counter(x["by"] for x in xs if x["by"])
+        o = {"nm": xs[0]["name"], "by": int(bc.most_common(1)[0][0]) if bc and bc.most_common(1)[0][0].isdigit() else None, "b": {}}
+        for lab, lo, hi in [("전체", -1, 1e9)] + BANDS:
+            bx = [x for x in rec if x["area"] is not None and lo < x["area"] <= hi] if lab != "전체" else rec
+            if bx:
+                o["b"][lab] = [pooled(bx, win), pooled(bx, prev)]
+        if getattr(xs[0], "v", None) is not None:  # 매매만: 해마다 [연도, 건수, 중위 금액, ㎡당 중위](고점 대비 계산용)
+            o["y"] = yearly(xs)
+        out[sid] = o
+    return out
 
 
 def recent_rows(t, kind, rec):
