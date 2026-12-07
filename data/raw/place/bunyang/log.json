@@ -1,41 +1,41 @@
 {
- "run": "2026-12-07T07:27:15+09:00",
- "finished": "2026-12-07T08:04:58+09:00",
+ "run": "2026-12-08T07:41:36+09:00",
+ "finished": "2026-12-08T08:11:34+09:00",
  "days": 400,
  "files": {
   "ch_apt": 412,
   "ch_apt_mdl": 2142,
   "ch_apt_cmpet": 7842,
   "ch_apt_score": 4123,
-  "ch_apt_spsply": 1776,
+  "ch_apt_spsply": 1808,
   "ch_urbty": 120,
   "ch_urbty_mdl": 543,
-  "ch_urbty_cmpet": 493,
+  "ch_urbty_cmpet": 501,
   "ch_remndr": 433,
   "ch_remndr_mdl": 1054,
-  "ch_remndr_cmpet": 953,
-  "ch_canc_cmpet": 86,
+  "ch_remndr_cmpet": 962,
+  "ch_canc_cmpet": 87,
   "ch_pvtrent": 59,
   "ch_pvtrent_mdl": 245,
   "ch_pvtrent_cmpet": 980,
   "ch_opt": 301,
   "ch_opt_mdl": 904,
   "ch_opt_cmpet": 898,
-  "lh_list": 3401,
-  "lh_dtl": 6918,
-  "lh_spl": 3932
+  "lh_list": 3406,
+  "lh_dtl": 7005,
+  "lh_spl": 4024
  },
  "calls": {
   "ApplyhomeInfoDetailSvc": 13,
   "ApplyhomeInfoCmpetRtSvc": 25,
   "lhLeaseNoticeInfo1": 8,
-  "lhLeaseNoticeDtlInfo1": 1721,
-  "lhLeaseNoticeSplInfo1": 650
+  "lhLeaseNoticeDtlInfo1": 1722,
+  "lhLeaseNoticeSplInfo1": 652
  },
  "detail": {
   "ch": {
    "getAPTLttotPblancDetail": {
-    "since": "2025-11-02",
+    "since": "2025-11-03",
     "rows": 412,
     "match": 412,
     "total": 2971,
@@ -69,16 +69,16 @@
     "single_calls": 0
    },
    "getAPTSpsplyReqstStus": {
-    "rows": 1776,
+    "rows": 1808,
     "pages": 3,
-    "total": 12702,
+    "total": 12734,
     "want": 412,
-    "found_by_paging": 325,
-    "missing_after_paging": 87,
+    "found_by_paging": 333,
+    "missing_after_paging": 79,
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancDetail": {
-    "since": "2025-11-02",
+    "since": "2025-11-03",
     "rows": 120,
     "match": 120,
     "total": 640,
@@ -94,16 +94,16 @@
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancCmpet": {
-    "rows": 493,
+    "rows": 501,
     "pages": 1,
-    "total": 2830,
+    "total": 2838,
     "want": 120,
-    "found_by_paging": 116,
-    "missing_after_paging": 4,
+    "found_by_paging": 117,
+    "missing_after_paging": 3,
     "single_calls": 0
    },
    "getRemndrLttotPblancDetail": {
-    "since": "2025-11-02",
+    "since": "2025-11-03",
     "rows": 433,
     "match": 433,
     "total": 1776,
@@ -119,25 +119,25 @@
     "single_calls": 0
    },
    "getRemndrLttotPblancCmpet": {
-    "rows": 953,
+    "rows": 962,
     "pages": 1,
-    "total": 4434,
+    "total": 4443,
     "want": 433,
-    "found_by_paging": 370,
-    "missing_after_paging": 63,
+    "found_by_paging": 372,
+    "missing_after_paging": 61,
     "single_calls": 0
    },
    "getCancResplLttotPblancCmpet": {
-    "rows": 86,
+    "rows": 87,
     "pages": 1,
-    "total": 469,
+    "total": 470,
     "want": 433,
-    "found_by_paging": 57,
-    "missing_after_paging": 376,
+    "found_by_paging": 58,
+    "missing_after_paging": 375,
     "single_calls": 0
    },
    "getPblPvtRentLttotPblancDetail": {
-    "since": "20251102",
+    "since": "20251103",
     "rows": 59,
     "match": 59,
     "total": 195,
@@ -162,7 +162,7 @@
     "single_calls": 0
    },
    "getOPTLttotPblancDetail": {
-    "since": "20251102",
+    "since": "20251103",
     "rows": 301,
     "match": 301,
     "total": 719,
@@ -189,7 +189,7 @@
   },
   "lh": {
    "list": {
-    "rows": 3401,
+    "rows": 3406,
     "queries": [
      [
       "recent p1",
@@ -208,13 +208,13 @@
      ],
      [
       "recent p4",
-      355,
-      355
+      363,
+      363
      ],
      [
-      "old clsg>=today (got 32)",
-      32,
-      32
+      "old clsg>=today (got 29)",
+      29,
+      29
      ],
      [
       "old 공고중",
@@ -228,15 +228,15 @@
      ],
      [
       "old 정정공고중",
-      7,
+      4,
       0
      ]
     ]
    },
-   "candidates": 1721,
-   "live": 650,
-   "dtl_rows": 6918,
-   "spl_rows": 3932,
+   "candidates": 1722,
+   "live": 652,
+   "dtl_rows": 7005,
+   "spl_rows": 4024,
    "errors": [],
    "n_err": 0
   }
