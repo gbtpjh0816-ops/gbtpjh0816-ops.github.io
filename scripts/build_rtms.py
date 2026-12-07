@@ -69,7 +69,8 @@ SIDO_SHORT = {"11": "서울", "26": "부산", "27": "대구", "28": "인천", "2
 SIDO_ORDER = ["11", "26", "27", "28", "29", "30", "31", "36", "41", "51", "42", "43", "44", "52", "45", "12", "46", "47", "48", "50"]
 BANDS = [("~60", 0, 60), ("60~85", 60, 85), ("85~102", 85, 102), ("102~135", 102, 135), ("135~", 135, 1e9)]  # 전용면적(㎡) 초과~이하
 BAND_TYPES = ("apt", "apt_silv", "offi")
-CX_TYPES = ("apt", "apt_rent")  # 단지별 집계(재테크 점검 단지 점검)
+CX_TYPES = ("apt", "apt_rent", "rh", "rh_rent")  # 단지(건물)별 집계(재테크 점검 단지 점검·급지 판정)
+DONG_TYPES = ("apt", "rh", "sh")  # 법정동 × 준공연도대 집계(급지 판정, scripts/build_grade.py)
 RENT_BAND_TYPES = ("apt_rent",)  # 전월세 면적대(재테크 점검 임대수익률·전세가율, scripts/build_invest.py). 실거래 화면 면적대 칸(band)과 구조가 달라 bandr 로 따로 둠
 UQ = 4  # ㎡당 중위값 소수 자리(만 원 넷째 자리 = 1원). 화면(0~1자리)이 다시 반올림하므로 넉넉히 담는다
 
@@ -486,6 +487,8 @@ def build_group(t, deals, codes, frame):
         if t in RENT_BAND_TYPES:  # [전세 건수, 전세 보증금 중위, 전세 ㎡당 중위, 월세 건수, 월세 보증금 중위, 월세 중위], 최근 12개월(l)·앞 12개월(q)
             o["bandr"] = {lab: {"l": pooled(xs, win), "q": pooled(xs, prev)} for lab, lo, hi in BANDS
                           for xs in [[x for x in ds if x["area"] is not None and lo < x["area"] <= hi]]}
+        if t in DONG_TYPES:
+            dump_gz(D / "sgg" / code / ("dong_%s.json" % t), dongs(ds, win, prev))
         if t in CX_TYPES:  # 아파트 단지별(재테크 점검 단지 점검, scripts/build_invest.py): data/rtms/sgg/<코드>/cx_<유형>.json
             dump_gz(D / "sgg" / code / ("cx_%s.json" % t), complexes(ds, win, prev, pooled, yearly))
         cats = {"land": [("jimok", "지목"), ("use", "용도지역")], "nrg": [("buse", "건물 용도"), ("use", "용도지역")],
@@ -536,6 +539,56 @@ def complexes(ds, win, prev, pooled, yearly):
         if getattr(xs[0], "v", None) is not None:  # 매매만: 해마다 [연도, 건수, 중위 금액, ㎡당 중위](고점 대비 계산용)
             o["y"] = yearly(xs)
         out[sid] = o
+    return out
+
+
+def byband(by):
+    """준공연도 5년 묶음(1990 이하·1991~1995 … 2021 이후)"""
+    try:
+        y = int(by)
+    except (TypeError, ValueError):
+        return None
+    if y < 1900:
+        return None
+    if y <= 1990:
+        return "~1990"
+    if y >= 2021:
+        return "2021~"
+    a = 1991 + (y - 1991) // 5 * 5
+    return "%d~%d" % (a, a + 4)
+
+
+def dongs(ds, win, prev):
+    """법정동마다 준공연도대별 최근 12개월(l)·앞 12개월(q) [건수, 거래금액 중위, 면적(㎡)당 중위, 대지 ㎡당 중위]와 해마다 [연도, 건수, ㎡당 중위, 대지 ㎡당 중위]
+    면적: 아파트·연립다세대 전용면적, 단독·다가구 연면적. 대지 ㎡당은 대지면적이 있는 거래만(단독·다가구)."""
+    def st4(xs):
+        if not xs:
+            return [0, None, None, None]
+        pu = [x["v"] / x["plot"] for x in xs if x["v"] and x["plot"] and x["plot"] > 0]
+        return [len(xs), med([x["v"] for x in xs if x["v"]]), med([x["u"] for x in xs if x["u"]], 4), med(pu, 4)]
+    by = {}
+    for x in ds:
+        by.setdefault(x["dong"], []).append(x)
+    out = {}
+    for dg in sorted(by):
+        xs = by[dg]
+        o = {"a": {}, "y": []}
+        groups = {"전체": xs}
+        for x in xs:
+            b = byband(x["by"])
+            if b:
+                groups.setdefault(b, []).append(x)
+        for gk, gx in groups.items():
+            l = [x for x in gx if win[0] <= mi(x["m"]) <= win[1]]
+            q = [x for x in gx if prev[0] <= mi(x["m"]) <= prev[1]]
+            if l or q:
+                o["a"][gk] = {"l": st4(l), "q": st4(q)}
+        yy = {}
+        for x in xs:
+            yy.setdefault(int(x["m"][:4]), []).append(x)
+        o["y"] = [[y] + st4(v)[:1] + st4(v)[2:] for y, v in sorted(yy.items())]
+        if o["a"]:
+            out[dg] = o
     return out
 
 

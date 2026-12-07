@@ -55,8 +55,9 @@ jobs:
           # 지역통계 분석 화면(data/region)에 들어가는 국민연금 요약도 같이 새로
           python -u scripts/build_regions.py
           python -u scripts/build_invest.py || true
+          python3 -u scripts/build_grade.py || true
           python -u tools/map/build_theme.py
           python -u scripts/build_raw_manifest.py
           bash scripts/push_data.sh "국민연금 가입 사업장 갱신 $(date -u +%Y-%m-%d)" data/nps data/raw/nps data/region \
             data/raw/place/nps_closed.csv.gz data/raw/place/nps_decline.csv.gz data/raw/place/log_nps_closed.json \
-            data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json
+            data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/rtms/grade.json data/rtms/grade_cx

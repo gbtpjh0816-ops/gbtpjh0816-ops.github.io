@@ -49,9 +49,11 @@ jobs:
       - name: 재테크 점검 지표(#realty/invest)
         if: ${{ !inputs.mode }}
         continue-on-error: true
-        run: python -u scripts/build_invest.py
+        run: |
+          python -u scripts/build_invest.py
+          python3 -u scripts/build_grade.py || true
       - name: 내려받기용 표와 원자료 목록 다시 만들기
         if: ${{ !inputs.mode }}
         run: python -u scripts/build_raw_manifest.py
       - name: 받은 자료 저장
-        run: bash scripts/push_data.sh "부동산 경기지표 갱신 $(date -u +%Y-%m-%d)" data/raw/rmarket data/rmarket data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/region/raw-files.json
+        run: bash scripts/push_data.sh "부동산 경기지표 갱신 $(date -u +%Y-%m-%d)" data/raw/rmarket data/rmarket data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/rtms/grade.json data/rtms/grade_cx data/region/raw-files.json

@@ -87,6 +87,7 @@
     rateCard(box, o);
     cmpCard(box, o);
     cxCard(box, o);
+    if (window.GBG) GBG.render(box, st.code); // 관리자 전용 급지·입지 판정과 스마트 검색(assets/invest-grade.js)
     calcs(box, o);
     adminRank(box);
     var src = el('p', 'iv-src');
@@ -276,6 +277,7 @@
         hold.textContent = ''; var x = d.c[CXS[code]]; if (!x) return;
         var dong = CXS[code].split('|');
         hold.appendChild(el('p', 'iv-kh', x.nm + ' · ' + dong[0] + ' ' + dong[1] + (x.by ? ' · ' + x.by + '년 건축' : '') + (x.pk ? ' · ㎡당 매매가: 최근 12개월이 ' + x.pk[0] + '년(가장 높았던 해) 대비 ' + sg(x.dd, 1) + '%' : '')));
+        if (window.GBG) GBG.complexLine(hold, code, CXS[code], 'apt');
         var rows = [];
         BANDS.forEach(function (bk) {
           var e = x.b[bk]; if (!e) return;
