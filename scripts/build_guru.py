@@ -739,11 +739,11 @@ def run(raw, info, caps, Y, bbb, ktb10, P, day):
         n70 = sum(1 for v in vals if v >= 70)
         summ[code] = {"name": info[code]["name"], "m": info[code]["m"], "ind": b["ind"][:2], "fy": b["L"], "fin": b["fin"], "sc": sc, "avg": avg_, "n70": n70,
                       "grade": grade, "qp": qp, "qn": qn, "type": lynch_type(b) if not b["fin"] else "금융업",
-                      "cap": r(eok(b["cap"]), 0), "fc": r(eok(fc), 1) if fc is not None and fc < 1e9 else r(eok(fc), 0), "flo": r(eok(flo), 0), "fhi": r(eok(fhi), 0),
+                      "cap": r(eok(b["cap"]), 0), "fc": None if fc is None else r(eok(fc), 1 if eok(fc) < 100 else 0), "flo": r(eok(flo), 0), "fhi": r(eok(fhi), 0),
                       "gap": r(gap, 1), "zone": zone, "fvx": fvx,
                       "per": r(b["per"], 1), "pbr": r(b["pbr"], 2), "roe": r(mean([b["roe"].get(b["L"] - i) for i in range(3) if (b["L"] - i) in b["roe"]]), 1),
                       "ge": r(b["ge"], 1), "dy": r(b["dy"], 2), "r12": r(px.get("r12"), 1), "hi": r(px.get("hi"), 1)}
-        det[code] = {"items": items, "q": q_, "fv": [[n, a, r(eok(v), 0)] for n, a, v in fv], "fy": b["L"], "span": b["gspan"], "years": [b["Y"][0], b["L"]]}
+        det[code] = {"items": items, "q": q_, "fv": [[n, a, None if v is None else r(eok(v), 1 if eok(v) < 100 else 0)] for n, a, v in fv], "fy": b["L"], "span": b["gspan"], "years": [b["Y"][0], b["L"]]}
     # 업종(산업분류 2자리) 안 순위: 대가 평균 높은 순, 같은 업종 비금융 채점 회사 중
     byi = {}
     for c, s in summ.items():

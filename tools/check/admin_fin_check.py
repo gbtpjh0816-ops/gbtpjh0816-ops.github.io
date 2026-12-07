@@ -283,7 +283,7 @@ def main():
             elif s.get("cap"):
                 cnt("가격 위치 대조")
                 gap = (s["cap"] / s["fc"] - 1) * 100
-                st_ = 0.05 if s["fc"] < 10 else 0.5  # 10억 원 미만은 소수 첫째 자리까지 저장
+                st_ = 0.05 if s["fc"] < 100 else 0.5  # 100억 원 미만은 소수 첫째 자리까지 저장
                 tol = 0.06 + (st_ / s["fc"] + 0.5 / s["cap"]) * 100 * s["cap"] / s["fc"]  # 반올림 오차 허용
                 if abs(gap - s["gap"]) > tol:
                     print("  괴리 다름:", code, s["cap"], s["fc"], s["gap"], round(gap, 1))
@@ -295,7 +295,8 @@ def main():
                 kk = "초과이익 지속" if s["fin"] else "10% 감소"
                 core = [v for nm_, v in fv.items() if v and (nm_ == "그레이엄 수" or kk in nm_ or nm_ == "업종 PER")]
                 cnt("적정가치 중심 대조")
-                if not core or abs(statistics.median(core) - s["fc"]) > (1 if s["fc"] >= 10 else 0.2):
+                if not core or abs(statistics.median(core) - s["fc"]) > (1.01 if s["fc"] >= 100 else 0.11):
+                    print("  적정가치 중심 다름:", code, s["fc"], core)
                     flag("적정가치 중심이 추정값 중앙값과 다름")
             if s.get("sel"):
                 cnt("최종 선별 대조")
