@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="assets/site.css?v=20261207d1">
 <link rel="stylesheet" href="assets/notice.css?v=20261206m1">
 <link rel="stylesheet" href="assets/explorer.css?v=20261205s1">
-<link rel="stylesheet" href="assets/masthead.css?v=20261205m2">
+<link rel="stylesheet" href="assets/masthead.css?v=20261207k1">
 <script src="assets/theme.js?v=20261205s1"></script>
 <script data-goatcounter="https://gbstatistics.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="assets/vendor/goatcounter-count.js?v=20261205s1"></script>
 </head>
@@ -281,6 +281,7 @@
     </div>
   </section>
   <section class="hero">
+    <canvas class="hero-ai" data-hero-ai data-anchor=".hero .hero-orb" aria-hidden="true"></canvas>
     <div class="wrap">
       <div>
         <p class="eyebrow">지역산업과 공간정보를 공공데이터로 읽습니다</p>
@@ -294,26 +295,7 @@
         </div>
         <p class="hero-note">공공기관의 공식 누리집이 아니며, 공개된 공공데이터를 바탕으로 개인이 운영하는 비영리 사이트입니다.</p>
       </div>
-      <div class="stack">
-        <aside class="specimen" aria-label="입지계수 계산 예시">
-          <p class="label">지표 한 가지 · 특화도</p>
-          <h2>입지계수(LQ)</h2>
-          <div class="formula">
-            <span class="lq">LQ =</span>
-            <span class="frac"><span>e<sub>ij</sub> ÷ e<sub>j</sub></span><span>E<sub>i</sub> ÷ E</span></span>
-          </div>
-          <div class="legend-f">
-            <span><b>e<sub>ij</sub></b> 지역의 해당 산업 종사자 수</span>
-            <span><b>e<sub>j</sub></b> 지역의 전체 종사자 수</span>
-            <span><b>E<sub>i</sub> · E</b> 같은 값의 전국 합계</span>
-          </div>
-          <div class="worked">
-            지역 일자리 중 자동차가 10%, 전국은 5%라면
-            <p class="eq">LQ = 10% ÷ 5% = <strong>2.0</strong></p>
-            <small>설명용 예시 값입니다. 1보다 크면 전국 평균보다 그 산업에 특화된 지역입니다.</small>
-          </div>
-        </aside>
-      </div>
+      <div class="hero-orb" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -1543,6 +1525,7 @@
 <script src="assets/insight.js?v=20261205s1" defer></script>
 <script src="assets/share.js?v=20261205s1" defer></script>
 <script src="assets/site.js?v=20261207a1" defer></script>
+<script src="assets/hero-ai.js?v=20261207k1" defer></script>
 <script src="assets/notice.js?v=20261206m1" defer></script>
 <script src="assets/numinfo.js?v=20261205s1" defer></script>
 <script src="assets/finder.js?v=20261205s1" defer></script>

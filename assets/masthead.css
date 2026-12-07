@@ -69,6 +69,10 @@ body::before { background: #07101C; }
 @keyframes mh-flow { from { background-position: 0 0, 0 0; } to { background-position: 0 72px, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
 
+/* 움직이는 배경: 초지능(회전하는 신경망 구체)·첨단산업(반도체 회로 배선) — assets/hero-ai.js 가 그림
+   외부 영상·사진 없이 코드로만 그려 용량이 작고, 다른 탭을 보면 멈추며, 움직임 줄이기 설정이면 정지 화면 */
+.hero-ai { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: block; }
+
 /* 큰 제목: 굵은 고딕, 흰색 + 청록 빛 */
 .hero h1 {
   font-family: var(--f-body); font-weight: 700; color: #F4F7FA;
@@ -79,14 +83,9 @@ body::before { background: #07101C; }
 .hero .lead { color: #B4C1CD; }
 .hero .hero-note { color: #8796A5; }
 
-/* 입지계수 카드: 어두운 유리 + 청록 테두리 빛 */
-.hero .stack > .specimen {
-  background: rgba(15, 27, 43, 0.78);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border-color: rgba(140, 200, 224, 0.22);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 30px 60px -24px rgba(0, 0, 0, 0.7), 0 0 44px -12px rgba(76, 195, 217, 0.35);
-}
-.hero .stack::before, .hero .stack::after { background: rgba(15, 27, 43, 0.7); border-color: rgba(140, 200, 224, 0.14); }
+/* 오른쪽 칸: 움직이는 구체(초지능 코어) 자리 — 입지계수 카드 대신 */
+.hero .hero-orb { min-height: 460px; }
+@media (max-width: 820px) { .hero .hero-orb { min-height: 0; aspect-ratio: 1 / 0.9; max-height: 400px; margin-top: -8px; } }
 
 @media (max-width: 760px) {
   .hero { padding-block: 44px 96px; }
@@ -95,7 +94,7 @@ body::before { background: #07101C; }
 
 /* 인쇄·PDF: 흰 바탕으로 */
 @media print {
-  .hero::before, .hero::after { display: none !important; }
+  .hero::before, .hero::after, .hero-ai { display: none !important; }
   .hero, .site-head { background: #FFFFFF !important; color: #16202A !important; }
   .hero h1, .hero h1 em { color: #16202A !important; background: none !important; }
 }
