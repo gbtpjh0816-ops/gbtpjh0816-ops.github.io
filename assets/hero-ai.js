@@ -299,7 +299,9 @@
       mouse.x += (mouse.tx - mouse.x) * 0.04; mouse.y += (mouse.ty - mouse.y) * 0.04;
 
       ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = (mobile && opt.place === 'greet') ? 0.6 : 1;
+      // 글자 크기를 키운 이용자(보기 설정 '크게·아주 크게')에게는 배경 움직임을 더 흐리게
+      var big = document.documentElement.hasAttribute('data-fs');
+      ctx.globalAlpha = (opt.place === 'greet' ? (mobile ? 0.55 : 0.85) : 1) * (big ? 0.6 : 1);
       drawGlow();
       drawTraces(dt);
       drawNet(dt);

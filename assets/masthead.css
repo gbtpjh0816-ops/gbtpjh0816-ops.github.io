@@ -4,7 +4,7 @@
    - 움직임 줄이기 설정, 인쇄·PDF에서는 효과를 끈다 */
 
 .site-head, .hero, .greet-band {
-  --bg: #0E141A; --surface: #151D25; --ink: #E5EAEF; --muted: #9AA6B1; --line: #27323C;
+  --bg: #0E141A; --surface: #151D25; --ink: #EEF2F6; --muted: #BAC5D0; --line: #27323C;
   --accent: #86B9D6; --accent-soft: #19293A; --ochre: #E2AE55; --ochre-soft: #2A2215;
   --cover-ink: #F2EFE7; --cover-1: #1C3A52; --cover-2: #24494D; --cover-3: #3B4730; --cover-4: #1B4A72; --cover-5: #2E4A63;
   --viz-a: #C98A1E; --viz-b: #3F8FDB; --viz-muted: #3A4652; --viz-grid: #24303B; --viz-axis: #6F7C88;
@@ -79,9 +79,9 @@ body::before { background: #07101C; }
   font-size: clamp(2.1rem, 5vw, 4.1rem); line-height: 1.14; letter-spacing: -0.035em;
 }
 .hero h1 em { color: #A6DCEA; }
-.hero .eyebrow { color: #8CC8E0; }
-.hero .lead { color: #B4C1CD; }
-.hero .hero-note { color: #8796A5; }
+.hero .eyebrow { color: #9AD3EA; font-size: 0.9rem; }
+.hero .lead { color: #D6DEE6; font-size: 1.1rem; line-height: 1.75; max-width: 36em; text-wrap: pretty; }
+.hero .hero-note { color: #AEBBC8; font-size: 0.88rem; text-wrap: pretty; }
 
 /* 오른쪽 칸: 움직이는 구체(초지능 코어) 자리 — 입지계수 카드 대신 */
 .hero .hero-orb { min-height: 460px; }
@@ -114,20 +114,35 @@ body::before { background: #07101C; }
 .greet-band .greet-side h2 { color: #F4F7FA; }
 .greet-band .eyebrow { color: #8CC8E0; }
 .greet-band .greet-letter {
-  background: rgba(10, 20, 34, 0.62);
+  background: rgba(9, 18, 31, 0.86);
   backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%);
-  border-color: rgba(140, 200, 224, 0.22); color: #E5EAEF;
+  border-color: rgba(140, 200, 224, 0.26); color: #F1F4F8;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 30px 60px -24px rgba(0, 0, 0, 0.7), 0 0 50px -16px rgba(76, 195, 217, 0.30);
 }
 .greet-band .greet-keys li, .greet-band .greet-menu a {
-  background: rgba(12, 23, 38, 0.58); border-color: rgba(140, 200, 224, 0.18);
+  background: rgba(11, 21, 35, 0.84); border-color: rgba(140, 200, 224, 0.22);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 .greet-band .greet-keys li { border-left-color: #8CC8E0; }
 .greet-band .greet-menu a:hover { border-color: #8CC8E0; }
 .greet-band a { color: #8CC8E0; }
-.greet-band .greet-menu a { color: #E5EAEF; }
+.greet-band .greet-menu a { color: #EEF2F6; }
 .greet-band .greet-menu a.sp b { color: #8CC8E0; }
+
+
+/* 시인성 보강(어르신 등): 어두운 바탕 위 글자를 더 밝고 크게, 글 뒤 움직임은 가리기
+   - 본문 카드는 거의 불투명하게 해 글자 뒤로 선이 비치지 않게 함
+   - 보기 설정에서 '크게·아주 크게'를 고르면 카드는 완전히 불투명, 움직이는 배경은 더 흐리게(hero-ai.js) */
+.greet-band .greet-letter { font-size: 1.08rem; line-height: 2; }
+.greet-band .greet-letter p, .greet-band .greet-keys li { text-wrap: pretty; }
+.greet-band .greet-keys li { color: #C9D3DC; font-size: 0.92rem; }
+.greet-band .greet-menu a span { color: #BAC5D0; font-size: 0.84rem; }
+.greet-band .greet-note, .greet-band .greet-sign span { color: #B4BFCA; font-size: 0.86rem; }
+.greet-band .eyebrow { font-size: 0.9rem; }
+html[data-fs] .greet-band .greet-letter,
+html[data-fs] .greet-band .greet-keys li,
+html[data-fs] .greet-band .greet-menu a { background: #0B1626; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-fs] .hero .lead { color: #E6ECF2; }
 
 /* 인쇄·PDF: 흰 바탕으로 */
 @media print {
