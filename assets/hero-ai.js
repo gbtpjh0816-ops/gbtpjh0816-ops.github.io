@@ -93,12 +93,21 @@
       var wasMobile = mobile;
       mobile = W < 760;
       var an = opt.anchor;
-      if (an && an.getBoundingClientRect && an.offsetWidth) {
+      if (an && an.getBoundingClientRect && an.offsetWidth && opt.place !== 'greet') {
         // 기준 자리(첫 화면 오른쪽 빈 칸, 휴대폰은 글 아래 칸) 한가운데에 구체를 둔다
         var ar = an.getBoundingClientRect();
         cx = ar.left - rect.left + ar.width / 2;
         cy = ar.top - rect.top + ar.height / 2;
         R = Math.min(ar.width, ar.height) * (mobile ? 0.34 : 0.42);
+      } else if (opt.place === 'greet') {
+        // 인사말: 오른쪽 여백에 큰 구체를 반쯤 걸치게(편지 카드는 반투명 유리)
+        if (mobile) { R = W * 0.3; cx = W * 0.88; cy = R + 48; }
+        else {
+          var lr = an && an.getBoundingClientRect ? an.getBoundingClientRect() : null;
+          var m = lr && lr.width ? rect.right - lr.right : 0;   // 편지 오른쪽 여백 너비
+          if (m >= 300) { R = Math.min(m * 0.36, H * 0.3); cx = lr.right - rect.left + m / 2; cy = H * 0.52; }
+          else { R = Math.min(H * 0.34, W * 0.2); cx = W - R * 0.35; cy = H * 0.56; }
+        }
       } else if (mobile) { cx = W * 0.5; cy = H * 0.27; R = Math.min(W * 0.33, H * 0.2); }
       else { cx = W * (W < 1100 ? 0.8 : 0.71); cy = H * 0.5; R = Math.min(W * 0.2, H * 0.28); }
       if (!sphere.length || wasMobile !== mobile) buildSphere();
@@ -275,20 +284,22 @@
         ctx.stroke();
       }
       ctx.strokeStyle = 'rgba(' + ACC + ',0.10)';
-      ctx.beginPath(); ctx.arc(ox, oy, rr - 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox, oy, Math.max(1, rr - 6), 0, Math.PI * 2); ctx.stroke();
       // 회전하는 짧은 호 두 개
       ctx.strokeStyle = 'rgba(' + CORE + ',0.45)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(ox, oy, rr - 6, -time * 0.25, -time * 0.25 + 0.5); ctx.stroke();
-      ctx.beginPath(); ctx.arc(ox, oy, rr - 6, Math.PI - time * 0.25, Math.PI - time * 0.25 + 0.22); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox, oy, Math.max(1, rr - 6), -time * 0.25, -time * 0.25 + 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox, oy, Math.max(1, rr - 6), Math.PI - time * 0.25, Math.PI - time * 0.25 + 0.22); ctx.stroke();
     }
 
     function frame(now) {
+      if (W < 40 || H < 40 || R < 8) { raf = 0; return; }
       var dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
       last = now; time += dt;
       rotY += dt * (0.12 + Math.abs(mouse.x) * 0.05);
       mouse.x += (mouse.tx - mouse.x) * 0.04; mouse.y += (mouse.ty - mouse.y) * 0.04;
 
       ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = (mobile && opt.place === 'greet') ? 0.6 : 1;
       drawGlow();
       drawTraces(dt);
       drawNet(dt);
@@ -299,16 +310,23 @@
       if (!reduce) raf = global.requestAnimationFrame(frame);
     }
 
-    function start() { if (!raf && !reduce) { last = 0; raf = global.requestAnimationFrame(frame); } }
+    var inView = true;
+    function start() { if (!raf && !reduce && inView && !document.hidden) { last = 0; raf = global.requestAnimationFrame(frame); } }
     function stop() { if (raf) { global.cancelAnimationFrame(raf); raf = 0; } }
 
     layout();
     if (reduce) { time = 2; rotY = 0.6; frame(16); } else start();
+    if (global.IntersectionObserver) {
+      new global.IntersectionObserver(function (es) {
+        inView = es[0].isIntersecting;
+        if (inView) { layout(); if (reduce) frame(16); else start(); } else stop();
+      }).observe(canvas);
+    }
 
     var rt, lastW = W, lastH = H;
     function relayout() {
       clearTimeout(rt);
-      rt = setTimeout(function () { layout(); lastW = W; lastH = H; if (reduce) frame(16); }, 120);
+      rt = setTimeout(function () { layout(); lastW = W; lastH = H; if (reduce) frame(16); else start(); }, 120);
     }
     global.addEventListener('resize', relayout);
     if (global.ResizeObserver) {
@@ -332,10 +350,13 @@
   // 자동 시작: <canvas data-hero-ai data-anchor="CSS선택자"> 가 있으면 저절로 그린다
   // (사이트 보안 정책상 HTML 안에 스크립트를 직접 쓰지 않기 위함)
   function boot() {
-    var c = document.querySelector('canvas[data-hero-ai]');
-    if (!c || c.__heroAI) return;
-    var sel = c.getAttribute('data-anchor');
-    c.__heroAI = init(c, { anchor: sel ? document.querySelector(sel) : null });
+    var list = document.querySelectorAll('canvas[data-hero-ai]');
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.__heroAI) continue;
+      var sel = c.getAttribute('data-anchor');
+      c.__heroAI = init(c, { anchor: sel ? document.querySelector(sel) : null, place: c.getAttribute('data-place') || '' });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
