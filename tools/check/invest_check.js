@@ -17,6 +17,17 @@ const toM = (t) => (+t.slice(0, 4)) * 12 + (+t.slice(4, 6)) - 1;
 const toT = (m) => String(Math.floor(m / 12)) + String(m % 12 + 1).padStart(2, '0');
 const med = (a) => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
 const rd = (v, d) => (v == null || !isFinite(v) ? null : Number(Math.round(Number(Math.abs(v) + 'e' + d)) + 'e-' + d) * Math.sign(v)); // 사사오입(십진 표기로 올려 부동소수 오차 없이)
+// 중위 가격끼리의 비율은 분수로 정확히 계산해 사사오입(1.605 같은 딱 .x5 값이 부동소수 1.6049999…로 내려가지 않게 — build_invest.rq 와 같은 방식)
+const big = (x) => { const t = Number(x).toFixed(10).replace(/0+$/, '').replace(/\.$/, ''); const [i, f = ''] = t.split('.'); return [BigInt(i + f), f.length]; };
+const rq = (num, den, d, m1) => {
+  if (num == null || !den) return null;
+  const [N, a] = big(num), [D, b] = big(den);
+  let P = N * 10n ** BigInt(b) - (m1 ? D * 10n ** BigInt(a) : 0n), Q = D * 10n ** BigInt(a);
+  P *= 100n * 10n ** BigInt(d);
+  const neg = (P < 0n) !== (Q < 0n); if (P < 0n) P = -P; if (Q < 0n) Q = -Q;
+  let q = P / Q; if ((P % Q) * 2n >= Q) q += 1n;
+  return Number((neg ? '-' : '') + q.toString() + 'e-' + d);
+};
 const ser = (set, key) => { if (!set || !key || !set.r[key]) return null; const m0 = toM(set.t0), o = new Map(); set.r[key].forEach((v, i) => { if (v != null) o.set(m0 + i, v); }); return o; };
 function splice(nw, old) { if (!nw) return old; if (!old) return nw; const f = Math.min(...nw.keys()); if (!old.has(f) || !old.get(f)) return nw; const k = nw.get(f) / old.get(f), o = new Map(); for (const [m, v] of old) if (m < f) o.set(m, v * k); for (const [m, v] of nw) o.set(m, v); return o; }
 function phase(s) {
@@ -59,7 +70,7 @@ for (const g of S.sgg) {
     if (!sa) { eq(code, b + ' 면적대 없음', null, o.bands[b] ? 1 : null); return; }
     const x = o.bands[b] || {};
     const sp = sa.l[1]; let yld = null, jr = null, jrq = null;
-    if (ra) { const [nj, dj, , nw, dw, rw] = ra.l; if (sp && rw && dw != null && sp > dw) yld = rd(rw * 12 / (sp - dw) * 100, 2); if (sp && dj) jr = rd(dj / sp * 100, 1); if (sa.q[1] && ra.q[1]) jrq = rd(ra.q[1] / sa.q[1] * 100, 1); eq(code, b + ' 표본 부족 표시', (sa.l[0] || 0) < 10 || (nw || 0) < 10 || (nj || 0) < 10, x.thin); }
+    if (ra) { const [nj, dj, , nw, dw, rw] = ra.l; if (sp && rw && dw != null && sp > dw) yld = rq(rw * 12, sp - dw, 2); if (sp && dj) jr = rq(dj, sp, 1); if (sa.q[1] && ra.q[1]) jrq = rq(ra.q[1], sa.q[1], 1); eq(code, b + ' 표본 부족 표시', (sa.l[0] || 0) < 10 || (nw || 0) < 10 || (nj || 0) < 10, x.thin); }
     eq(code, b + ' 임대수익률', yld, x.yld == null ? null : x.yld); eq(code, b + ' 전세가율', jr, x.jr == null ? null : x.jr); eq(code, b + ' 앞 12개월 전세가율', jrq, x.jrq == null ? null : x.jrq);
   });
   // ③ 가격 계열 고르기
@@ -175,13 +186,13 @@ for (const code of Object.keys(INV.s)) {
       if (!s2 && !r2) { eq(code, sid + ' ' + bk + ' 없음', null, e ? 1 : null); continue; }
       const sp = s2 ? s2[0][1] : null;
       let jr = null, yld = null, chg = null;
-      if (s2 && s2[0][1] && s2[1][1]) chg = rd((s2[0][1] / s2[1][1] - 1) * 100, 1);
-      if (r2 && sp) { const [, dj, , , dw, rw] = r2[0]; if (dj) jr = rd(dj / sp * 100, 1); if (rw && dw != null && sp > dw) yld = rd(rw * 12 / (sp - dw) * 100, 2); }
+      if (s2 && s2[0][1] && s2[1][1]) chg = rq(s2[0][1], s2[1][1], 1, true);
+      if (r2 && sp) { const [, dj, , , dw, rw] = r2[0]; if (dj) jr = rq(dj, sp, 1); if (rw && dw != null && sp > dw) yld = rq(rw * 12, sp - dw, 2); }
       eq(code, sid + ' ' + bk + ' 전세가율', jr, e.jr == null ? null : e.jr); eq(code, sid + ' ' + bk + ' 임대수익률', yld, e.yld == null ? null : e.yld); eq(code, sid + ' ' + bk + ' 앞 12개월 대비', chg, e.chg == null ? null : e.chg);
       eq(code, sid + ' ' + bk + ' 표본 표시', [(s2 ? s2[0][0] : 0) < 10, (r2 ? r2[0][0] : 0) < 10, (r2 ? r2[0][3] : 0) < 10], [e.ts, e.tj, e.tw]);
     }
     const yy = (sa.y || []).filter((y) => y[1] >= 3 && y[3]), cur = ((sa.b || {})['전체'] || [[0, null, null]])[0];
-    if (yy.length && cur[2]) { const pk = yy.reduce((a, y) => (y[3] > a[3] ? y : a)); eq(code, sid + ' 고점 대비', rd((cur[2] / pk[3] - 1) * 100, 1), x.dd); } else eq(code, sid + ' 고점 대비 없음', null, x.dd == null ? null : x.dd);
+    if (yy.length && cur[2]) { const pk = yy.reduce((a, y) => (y[3] > a[3] ? y : a)); eq(code, sid + ' 고점 대비', rq(cur[2], pk[3], 1, true), x.dd); } else eq(code, sid + ' 고점 대비 없음', null, x.dd == null ? null : x.dd);
   }
 }
 // 전국 단지 목록(관리자 정렬용) = 단지 파일의 가장 거래 많은 면적대 값

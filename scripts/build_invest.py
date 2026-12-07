@@ -60,6 +60,17 @@ def r(v, d=2):
     return float(q) if d else int(q)
 
 
+def rq(num, den, d=2, minus1=False):
+    """num ÷ den × 100(minus1 이면 (num ÷ den − 1) × 100)을 십진수로 정확히 나눠 사사오입. 4350 ÷ 4000 × 100 처럼 딱 .x5 로 떨어지는 값이
+    부동소수 계산(108.74999…)으로 내려 반올림되지 않게 — 중위 가격(정수·.5)끼리의 비율에 쓴다"""
+    if num is None or not den:
+        return None
+    v = Decimal(repr(float(num))) / Decimal(repr(float(den)))
+    v = (v - 1 if minus1 else v) * 100
+    q = v.quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    return float(q) if d else int(q)
+
+
 def series(o, key):
     """rmarket 집합 하나의 한 지역 → {월: 값}"""
     if not o or key not in o["r"]:
@@ -221,12 +232,12 @@ def main():
             if ra:
                 nj, dj, _, nw, dw, rw = ra["l"]
                 if sp and rw and dw is not None and sp > dw:
-                    x["yld"] = r(rw * 12 / (sp - dw) * 100)
+                    x["yld"] = rq(rw * 12, sp - dw)
                 if sp and dj:
-                    x["jr"] = r(dj / sp * 100, 1)
+                    x["jr"] = rq(dj, sp, 1)
                 q = ra["q"]
                 if sa["q"][1] and q[1]:
-                    x["jrq"] = r(q[1] / sa["q"][1] * 100, 1)
+                    x["jrq"] = rq(q[1], sa["q"][1], 1)
                 x["thin"] = (sn or 0) < THIN or (nw or 0) < THIN or (nj or 0) < THIN
             else:
                 x["thin"] = True
@@ -433,16 +444,16 @@ def complexes(code, o, win, prev):
             if s2:
                 e["s"], e["sq"] = s2[0], s2[1]
                 if s2[0][1] and s2[1][1]:
-                    e["chg"] = r((s2[0][1] / s2[1][1] - 1) * 100, 1)
+                    e["chg"] = rq(s2[0][1], s2[1][1], 1, True)
             if r2:
                 e["r"], e["rq"] = r2[0], r2[1]
             sp = s2[0][1] if s2 else None
             if r2 and sp:
                 nj, dj, _, nw, dw, rw = r2[0]
                 if dj:
-                    e["jr"] = r(dj / sp * 100, 1)
+                    e["jr"] = rq(dj, sp, 1)
                 if rw and dw is not None and sp > dw:
-                    e["yld"] = r(rw * 12 / (sp - dw) * 100)
+                    e["yld"] = rq(rw * 12, sp - dw)
             e["ts"] = (s2[0][0] if s2 else 0) < THIN
             e["tj"] = (r2[0][0] if r2 else 0) < THIN
             e["tw"] = (r2[0][3] if r2 else 0) < THIN
@@ -454,7 +465,7 @@ def complexes(code, o, win, prev):
         if yy and cur[2]:
             pk = max(yy, key=lambda y: y[3])
             x["pk"] = [pk[0], pk[3]]
-            x["dd"] = r((cur[2] / pk[3] - 1) * 100, 1)
+            x["dd"] = rq(cur[2], pk[3], 1, True)
         out[sid] = x
     return out
 
