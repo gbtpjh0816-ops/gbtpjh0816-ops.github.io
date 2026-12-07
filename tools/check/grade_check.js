@@ -15,7 +15,8 @@ const tier = (p) => { for (const [t, c] of CUT) if (p <= c) return t; return 'D'
 function topPct(m) { // Map 키→값, 큰 값 1위, 같은 값 같은 순위
   const xs = [...m].filter(([, v]) => v != null).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const out = new Map(); let rk = 0, prev = null;
-  xs.forEach(([k, v], i) => { if (v !== prev) { rk = i + 1; prev = v; } out.set(k, [rk, xs.length, rd(rk / xs.length * 100, 1)]); });
+  const cnt = new Map(); for (const [, v] of xs) cnt.set(v, (cnt.get(v) || 0) + 1);
+  xs.forEach(([k, v], i) => { if (v !== prev) { rk = i + 1; prev = v; } const num = (2 * rk - 2 + cnt.get(v)) * 1000, den = 2 * xs.length; out.set(k, [rk, xs.length, Math.floor((2 * num + den) / (2 * den)) / 10]); }); // 가운데 순위 백분위(정수 계산)
   return out;
 }
 function pctScore(m) {

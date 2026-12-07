@@ -15,7 +15,7 @@
   function table(head, rows) { var w = el('div', 'iv-scroll'), t = el('table', 'wt nosort'), hr = el('tr'); head.forEach(function (h, i) { hr.appendChild(el('th', i === 0 ? 'l' : null, h)); }); t.appendChild(hr); rows.forEach(function (r) { var tr = el('tr'); r.forEach(function (v, i) { var td = el('td', i === 0 ? 'l' : null); if (v && v.nodeType) td.appendChild(v); else td.textContent = v == null ? '–' : v; tr.appendChild(td); }); t.appendChild(tr); }); w.appendChild(t); return w; }
   function tb(t) { if (!t) return el('span', null, '–'); var s = el('b', 'gd gd-' + t[0], t[0]); var w = el('span'); w.appendChild(s); w.appendChild(document.createTextNode(' 상위 ' + fmt(t[1], 1) + '%')); return w; }
   function chips(vals, cur, on) { var w = el('div', 'chips'); vals.forEach(function (v) { var b = el('button', v[0] === cur ? 'on' : null, v[1]); b.type = 'button'; b.onclick = function () { Array.prototype.forEach.call(w.children, function (x) { x.className = ''; }); b.className = 'on'; on(v[0]); }; w.appendChild(b); }); return w; }
-  var NOTE = '급지 S·A·B·C·D = 상위 10·20·40·20·10%. 급지 점수 = 가격 수준 75%(아파트 전용 ㎡당 매매 중위 2 : 전세 중위 1, 최근 12개월 실거래) + 연식 보정 입지 25%(단지마다 같은 준공연도대 시도 안 백분위의 평균). 하락 방어(직전 고점 대비·변동성)와 수요 체력(거래·인구·일자리)은 급지와 따로 매긴 점수(0~100, 시군구 백분위)입니다. 연구용 분류이며 투자 권유가 아닙니다.';
+  var NOTE = '급지 S·A·B·C·D = 상위 10·20·40·20·10%(상위 % = (순위 − 0.5) ÷ 대상 수, 같은 값은 가운데 순위 — 백분위 순위 표준식이라 대상이 적은 대구 구·군 8곳에서도 1위가 S가 될 수 있음). 급지 점수 = 가격 수준 75%(아파트 전용 ㎡당 매매 중위 2 : 전세 중위 1, 최근 12개월 실거래) + 연식 보정 입지 25%(단지마다 같은 준공연도대 시도 안 백분위의 평균). 하락 방어(직전 고점 대비·변동성)와 수요 체력(거래·인구·일자리)은 급지와 따로 매긴 점수(0~100, 시군구 백분위)입니다. 연구용 분류이며 투자 권유가 아닙니다.';
 
   // ── 이 시군구 ──
   function card1(box, code) {

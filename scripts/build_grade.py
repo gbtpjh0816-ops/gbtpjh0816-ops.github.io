@@ -18,6 +18,7 @@
 """
 import gzip
 import json
+from collections import Counter
 import statistics
 from datetime import datetime
 from pathlib import Path
@@ -74,13 +75,18 @@ def pct_score(vals):
 
 def top_pct(vals):
     """{키: 값} → {키: [순위, 대상 수, 상위 %]} (값이 클수록 1위, 같은 값은 같은 순위)"""
+    # 상위 % = 백분위 순위 표준식(가운데 순위): (순위 − 1 + 같은 값 개수 ÷ 2) ÷ 대상 수 × 100.
+    # 순위 ÷ 대상 수로 하면 대상이 적을 때(대구 구·군 8곳) 1위도 상위 12.5%가 되어 S(상위 10%)가 나올 수 없다.
+    # 정수로 계산해 소수 첫째 자리에서 사사오입(부동소수 오차 없음).
     xs = sorted(((v, k) for k, v in vals.items() if v is not None), key=lambda t: (-t[0], t[1]))
     n = len(xs)
+    cnt = Counter(v for v, _ in xs)
     out, rk, prev = {}, 0, None
     for i, (v, k) in enumerate(xs):
         if v != prev:
             rk, prev = i + 1, v
-        out[k] = [rk, n, r(rk / n * 100, 1)]
+        num, den = (2 * rk - 2 + cnt[v]) * 1000, 2 * n  # ×10 한 값의 분자·분모
+        out[k] = [rk, n, ((2 * num + den) // (2 * den)) / 10]
     return out
 
 
