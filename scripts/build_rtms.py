@@ -1080,48 +1080,63 @@ def main():
     # 모든 유형을 함께 덜어 낸다(같은 묶음의 지도 시작 해가 같게 — 한 유형만 짧아지지 않게).
     total, nfiles = dir_bytes(D)
     cut = {}
-    if total > BUDGET and year_bytes:
+    # year_bytes 는 압축 전 크기라서, 유형별 실제 압축 비율(디스크 .gz 크기 ÷ 압축 전 크기)을 곱해 디스크 기준으로 맞춘다.
+    # 어림이 빗나가 덜어 낸 뒤에도 한도를 넘으면 다음 해까지 더 덜어 낸다(최대 묶음 순서 끝까지).
+    for _pass in range(30):
+        if total <= BUDGET or not year_bytes:
+            break
+        ratio = {}
+        for t in {tt for (tt, _) in year_bytes}:
+            raw = sum(b for (tt, y), b in year_bytes.items() if tt == t and y >= cut.get(t, 0))
+            disk = sum(f.stat().st_size for f in (GEO / t).glob("*") if f.is_file()) if (GEO / t).exists() else 0
+            ratio[t] = disk / raw if raw else 0
         over = total - BUDGET
         rent_t = [t for t in TYPES if TYPES[t][1] == "rent"]
         sale_t = [t for t in TYPES if TYPES[t][1] == "trade"]
         last_y = max(y for (_, y) in year_bytes)
+        newcut = dict(cut)
         for grp, keep in ((rent_t, 3), (sale_t, 3), (rent_t, 1), (sale_t, 1)):
             for y in sorted({y for (tt, y) in year_bytes if tt in grp}):
                 if over <= 0 or y > last_y - keep:
                     break
                 for t in grp:
-                    if (t, y) in year_bytes and cut.get(t, 0) <= y:
-                        over -= year_bytes[(t, y)]
-                        cut[t] = y + 1
+                    if (t, y) in year_bytes and newcut.get(t, 0) <= y:
+                        over -= year_bytes[(t, y)] * ratio.get(t, 0)
+                        newcut[t] = y + 1
             if over <= 0:
                 break
-        for t, y in cut.items():
-            for code, g in gidx["sgg"].items():
-                if t not in g["files"]:
-                    continue
-                sites, cols0, at = [], None, {}
-                for nmf in g["files"][t]:
-                    o = json.loads(gzjson.read_text(GEO / t / nmf))  # 지도 파일은 .json.gz 로 저장된다(이름 목록은 .json)
-                    cols0 = o["cols"]
-                    for s in o["sites"]:
-                        hit = at.get(s["id"])
-                        if hit:
-                            hit["d"].extend(s["d"])
-                        else:
-                            at[s["id"]] = s
-                            sites.append(s)
-                sites.sort(key=lambda s: s["id"])
-                for s in sites:
-                    s["d"].sort(key=lambda r: [x if x is not None else -1 for x in r[:1]] + [json.dumps(r[1:], ensure_ascii=False)], reverse=True)
-                names, size, yb = write_geo(t, code, sites, cols0, cut=y)
-                if names:
-                    g["files"][t] = names
-                    g["n"][t] = sum(1 for s in sites for r in s["d"] if r[0] // 10000 >= y)
-                else:
-                    g["files"].pop(t, None)
-                    g["n"].pop(t, None)
-            gidx["types"][t]["geo_from"] = "%d01" % y
+        todo = {t: y for t, y in newcut.items() if cut.get(t) != y}
+        if not todo:
+            break  # 더 덜어 낼 해가 없다(최근 1년만 남음)
+        cut.update(todo)
+        for t, y in todo.items():
+                for code, g in gidx["sgg"].items():
+                    if t not in g["files"]:
+                        continue
+                    sites, cols0, at = [], None, {}
+                    for nmf in g["files"][t]:
+                        o = json.loads(gzjson.read_text(GEO / t / nmf))  # 지도 파일은 .json.gz 로 저장된다(이름 목록은 .json)
+                        cols0 = o["cols"]
+                        for s in o["sites"]:
+                            hit = at.get(s["id"])
+                            if hit:
+                                hit["d"].extend(s["d"])
+                            else:
+                                at[s["id"]] = s
+                                sites.append(s)
+                    sites.sort(key=lambda s: s["id"])
+                    for s in sites:
+                        s["d"].sort(key=lambda r: [x if x is not None else -1 for x in r[:1]] + [json.dumps(r[1:], ensure_ascii=False)], reverse=True)
+                    names, size, yb = write_geo(t, code, sites, cols0, cut=y)
+                    if names:
+                        g["files"][t] = names
+                        g["n"][t] = sum(1 for s in sites for r in s["d"] if r[0] // 10000 >= y)
+                    else:
+                        g["files"].pop(t, None)
+                        g["n"].pop(t, None)
+                gidx["types"][t]["geo_from"] = "%d01" % y
         total, nfiles = dir_bytes(D)
+        print("지도 용량 정리", _pass + 1, "회:", {t: y for t, y in sorted(cut.items())}, "→ data/rtms %.0fMB" % (total / 1048576), flush=True)
     # 지도 화면 출처 줄에 그대로 나오는 문구(사람이 읽는 말로). 항목 설명(cancel·share 등)은 작업 약속 문서에 있다.
     cut_txt = []
     for kind, label in (("rent", "전월세"), ("trade", "매매")):
