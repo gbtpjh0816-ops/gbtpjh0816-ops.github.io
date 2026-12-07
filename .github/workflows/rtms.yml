@@ -226,7 +226,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          P=""; for p in data/rtms/summary.json data/rtms/invest.json data/rtms/invest data/rtms/sgg data/rtms/geo data/rtms/fetch_log.json data/rtms/manifest.json data/rtms/release.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
+          P=""; for p in data/rtms/summary.json data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/rtms/sgg data/rtms/geo data/rtms/fetch_log.json data/rtms/manifest.json data/rtms/release.json data/region/raw-files.json; do [ -e "$p" ] && P="$P $p"; done
           bash scripts/push_data.sh "부동산 실거래가 집계 $(date -u +%Y-%m-%d) (${{ needs.plan.outputs.mode }})" $P
           # 예전(대구·경북 시절) 방식으로 저장소에 올라 있던 원자료는 Release 자산으로 옮겨졌으므로 저장소에서 지운다
           # 보관 자산에 그 유형 자료가 올라간 것을 확인한 유형만 지운다(옮기지 못한 유형은 다음 실행에서 다시 옮김)

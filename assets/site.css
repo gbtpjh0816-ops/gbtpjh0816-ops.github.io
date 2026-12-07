@@ -3176,3 +3176,13 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .ic-grid > *, .iv-grid > * { min-width: 0; }
 .ic-grid > .ic-card:nth-child(3) { grid-column: 1 / -1; }
 @media (min-width: 900px) { .ic-grid > .ic-card:nth-child(3) .ic-form { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ic-grid > .ic-card:nth-child(3) .ic-c { grid-column: span 2; } }
+/* 재테크 점검 고도화: 과거 신호 띠·금리 시나리오·지역 비교·단지 점검 */
+.iv-x { margin-top: 14px; }
+.iv-x .wt td, .iv-x .wt th { white-space: nowrap; }
+.iv-kh { margin: 10px 0 6px; font-size: 13px; color: var(--ink); font-weight: 600; }
+.iv-strip { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
+.iv-q { min-width: 0; width: 220px; max-width: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13px; }
+.iv-cxsel { max-width: 100%; min-width: 0; }
+.iv-cmp td { white-space: normal !important; min-width: 150px; vertical-align: top; }
+.iv-cmp td .iv-sig { margin-right: 2px; }
+@media (max-width: 640px) { .iv-q { width: 100%; } .iv-pick label { min-width: 0; max-width: 100%; } }

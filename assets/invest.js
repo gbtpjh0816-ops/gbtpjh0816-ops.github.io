@@ -83,6 +83,10 @@
     ORDER.forEach(function (k) { g.appendChild(cardOf(k, o)); });
     flowCard(box, o);
     bandCard(box, o);
+    histCard(box, o);
+    rateCard(box, o);
+    cmpCard(box, o);
+    cxCard(box, o);
     calcs(box, o);
     adminRank(box);
     var src = el('p', 'iv-src');
@@ -203,6 +207,140 @@
     wrap.appendChild(t); c.appendChild(wrap);
     if (!Object.keys(o.bands).some(function (k) { return k !== '전체' && o.bands[k].r; })) c.appendChild(el('p', 'iv-note', '※ 면적대별 전월세 집계는 실거래 자료를 다시 모으는 중이라 지금은 전체 면적 값만 있습니다.'));
     box.appendChild(c);
+  }
+  var HSK = ['sup', 'cyc', 'val'], HSL = { 1: '긍정', 0: '중립', '-1': '주의' };
+  function card(box, ttl, sub) { var c = el('section', 'chart-card ec-card iv-x'); var top = el('div', 'card-top'); top.appendChild(el('h4', null, ttl)); c.appendChild(top); if (sub) c.appendChild(el('p', 'sub', sub)); box.appendChild(c); return c; }
+  function table(head, rows, cls) { var w = el('div', 'iv-scroll'), t = el('table', 'wt' + (cls ? ' ' + cls : '')), hr = el('tr'); head.forEach(function (h, i) { hr.appendChild(el('th', i === 0 ? 'l' : null, h)); }); t.appendChild(hr); rows.forEach(function (r) { var tr = el('tr'); r.forEach(function (v, i) { var td = el('td', i === 0 ? 'l' : null); if (v && v.nodeType) td.appendChild(v); else td.textContent = v == null ? '–' : v; tr.appendChild(td); }); t.appendChild(tr); }); w.appendChild(t); return w; }
+  function histCard(box, o) { // 신호 과거 적중 점검: ①③⑤를 지난 10년 달마다 같은 규칙으로 다시 매기고, 그 뒤 12개월 가격 변화를 봄
+    var B = D.meta.bt, code = st.code;
+    var c = card(box, '신호 과거 적중 점검', '지난 10년 동안 달마다 지금과 같은 규칙으로 ①공급·③경기 순환·⑤가치 회복 신호를 다시 매기고, 그 뒤 12개월 동안 가격지수가 어떻게 움직였는지 봅니다. 과거에 맞았다고 앞으로 맞는다는 뜻은 아닙니다.');
+    if (B && B.g) {
+      var rows = [];
+      HSK.forEach(function (k) { ['긍정', '중립', '주의'].forEach(function (lv) { var x = (B.g[k] || {})[lv]; if (!x) return; rows.push([VIEW[k].no + ' ' + VIEW[k].t + ' · ' + lv, fmt(x.n), sg(x.f, 2) + '%', sg(x.ex, 2) + '%p', fmt(x.up, 1) + '%']); }); });
+      c.appendChild(el('p', 'iv-kh', '전국 ' + B.n_sgg + '개 시군구(한국부동산원 가격지수가 있는 곳) · 신호 시점 ' + ymL(B.from) + '~' + ymL(B.to)));
+      c.appendChild(table(['신호', '지역·달 수', '12개월 뒤 평균 변화', '같은 달 전국 평균 대비', '오른 비율'], rows, 'nosort'));
+    }
+    var hold = el('div'); c.appendChild(hold);
+    if (!SER[code]) SER[code] = J('data/rtms/invest/' + code + '.json').catch(function () { return null; });
+    SER[code].then(function (d) {
+      if (st.code !== code || !document.body.contains(hold)) return;
+      if (!d || !d.hs) { hold.appendChild(el('p', 'iv-note', '※ 이 지역은 월별 가격 계열이 없어 과거 신호를 매기지 않았습니다.')); return; }
+      var m0 = K.mi(d.t0), n = d.hs.f12.length, W = 960, cw = (W - 120) / n, H = 3 * 22 + 30;
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'iv-strip'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', title(o) + ' 과거 신호 띠');
+      var mk = function (n2, a, t) { var e = document.createElementNS('http://www.w3.org/2000/svg', n2); for (var q in a) e.setAttribute(q, a[q]); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
+      var col = { 1: '#2ea064', 0: '#d5dae1', '-1': '#d68c14' };
+      HSK.forEach(function (k, j) {
+        mk('text', { x: 0, y: j * 22 + 15, 'font-size': 12, fill: '#333' }, VIEW[k].no + ' ' + VIEW[k].t);
+        d.hs[k].forEach(function (v, i) { mk('rect', { x: 120 + i * cw, y: j * 22 + 3, width: Math.max(1, cw - 0.6), height: 16, fill: v == null ? '#fff' : col[v], stroke: v == null ? '#e3e6ea' : 'none' }); });
+      });
+      for (var i = 0; i < n; i++) { var t = K.tOf(m0 + i); if (t.slice(4) === '01') mk('text', { x: 120 + i * cw, y: H - 6, 'font-size': 11, fill: '#666' }, t.slice(0, 4)); }
+      hold.appendChild(svg);
+      var lgd = el('p', 'iv-kh'); lgd.textContent = '색: 초록 긍정 · 회색 중립 · 주황 주의 · 빈칸 자료 없음' + (d.kind === 'idx' ? '' : ' (가격지수가 없어 실거래 ㎡당 중위로 계산 — 변화가 거칠 수 있음)'); hold.appendChild(lgd);
+      var rows2 = [];
+      HSK.forEach(function (k) { [1, 0, -1].forEach(function (cd) { var xs = []; d.hs[k].forEach(function (v, i) { if (v === cd && d.hs.f12[i] != null) xs.push(d.hs.f12[i]); }); if (!xs.length) return; var av = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length; rows2.push([VIEW[k].no + ' ' + VIEW[k].t + ' · ' + HSL[cd], fmt(xs.length) + '달', sg(av, 2) + '%', fmt(xs.filter(function (x) { return x > 0; }).length / xs.length * 100, 1) + '%']); }); });
+      if (rows2.length) { hold.appendChild(el('p', 'iv-kh', title(o) + ' — 신호가 난 달 이후 12개월 가격 변화')); hold.appendChild(table(['신호', '달 수', '12개월 뒤 평균 변화', '오른 비율'], rows2, 'nosort')); }
+      else hold.appendChild(el('p', 'iv-note', '※ 12개월 뒤 가격이 있는 달이 없습니다.'));
+    });
+  }
+  function rateCard(box, o) { // 금리 변화 시나리오: 주택담보대출 금리가 바뀌면 ②현금흐름 스프레드와 대출 상환액이 어떻게 바뀌나
+    var M = D.meta; if (!M.mrate) return;
+    var c = card(box, '금리 변화 시나리오', '주택담보대출 금리(' + ymL(M.mrate.t) + ' ' + fmt(M.mrate.v, 2) + '%)가 오르내리면 면적대별 임대수익률과 금리의 차이(스프레드), ②현금흐름 판정, 1억 원을 30년 원리금균등으로 빌렸을 때 첫 달 상환액이 어떻게 바뀌는지입니다.');
+    var steps = [-1, -0.5, 0, 0.5, 1, 2], rows = [];
+    steps.forEach(function (dlt) {
+      var rt = Math.max(0, M.mrate.v + dlt), r = [(dlt === 0 ? '지금 ' : (dlt > 0 ? '+' : '−') + fmt(Math.abs(dlt), 1) + '%p ') + '(' + fmt(rt, 2) + '%)'];
+      BANDS.forEach(function (bk) { var b = o.bands[bk]; if (!b || b.yld == null) { r.push('–'); return; } var sp = b.yld - rt; r.push(sg(sp, 2) + '%p ' + (sp >= 1 ? '긍정' : sp < 0 ? '주의' : '중립') + (b.thin ? ' ※' : '')); });
+      var L = window.GBIC && GBIC.loanOne ? GBIC.loanOne(10000, rt, 30, 'eq') : null; r.push(L ? fmt(L.first, 1) + '만 원' : '–');
+      rows.push(r);
+    });
+    c.appendChild(table(['대출 금리'].concat(BANDS.map(bandLab), ['1억 원 첫 달 상환']), rows, 'nosort'));
+    c.appendChild(el('p', 'iv-note', '※ 판정 기준은 ②현금흐름과 같습니다(스프레드 1%p 이상 긍정, 0 미만 주의). 임대수익률 = 월세 × 12 ÷ (매매가 − 월세 보증금), 같은 면적대 최근 12개월 중위값. 거래 ' + M.thin + '건 미만 면적대는 ※.'));
+  }
+  var CXD = {}, CXS = {};
+  function cxCard(box, o) { // 아파트 단지별 점검: 단지를 고르면 면적대별 매매·전세·월세와 전세가율·임대수익률, 지역 값과 비교
+    var code = st.code, c = card(box, '아파트 단지별 점검', '이 지역 아파트 단지(최근 24개월 거래가 있는 곳)를 골라 면적대별 최근 12개월 매매·전세·월세와 전세가율·임대수익률을 지역 값과 견줍니다. 거래 ' + D.meta.thin + '건 미만은 ※(믿기 어려움).');
+    var bar = el('div', 'iv-pick'), q = el('input', 'iv-q'); q.type = 'search'; q.placeholder = '단지명·법정동 찾기'; q.setAttribute('aria-label', '단지 찾기');
+    var sel = el('select', 'ec-sel iv-cxsel'); sel.setAttribute('aria-label', '단지'); sel.size = 1;
+    var l1 = el('label'); l1.appendChild(el('span', null, '찾기')); l1.appendChild(q); var l2 = el('label'); l2.appendChild(el('span', null, '단지')); l2.appendChild(sel);
+    bar.appendChild(l1); bar.appendChild(l2); c.appendChild(bar);
+    var hold = el('div'); c.appendChild(hold);
+    if (!CXD[code]) CXD[code] = J('data/rtms/cx/' + code + '.json').catch(function () { return null; });
+    CXD[code].then(function (d) {
+      if (st.code !== code || !document.body.contains(hold)) return;
+      if (!d || !d.c) { hold.appendChild(el('p', 'iv-note', '※ 이 지역은 단지별 집계가 아직 없습니다.')); return; }
+      var ids = Object.keys(d.c).sort(function (a, b) { var x = d.c[a].b['전체'], y = d.c[b].b['전체']; return ((y && y.s ? y.s[0] : 0) - (x && x.s ? x.s[0] : 0)) || (a < b ? -1 : 1); });
+      var fill = function () { var t = q.value.trim(); sel.textContent = ''; ids.filter(function (i) { return !t || i.indexOf(t) >= 0; }).slice(0, 300).forEach(function (i) { var x = d.c[i], b = x.b['전체'], op = el('option', null, x.nm + ' · ' + i.split('|')[0] + ' (매매 ' + (b && b.s ? b.s[0] : 0) + '건)'); op.value = i; if (i === CXS[code]) op.selected = true; sel.appendChild(op); }); };
+      q.oninput = function () { fill(); if (sel.options.length) { CXS[code] = sel.value; draw(); } };
+      sel.onchange = function () { CXS[code] = sel.value; draw(); };
+      fill(); if (!CXS[code] || !d.c[CXS[code]]) CXS[code] = ids[0]; sel.value = CXS[code];
+      function draw() {
+        hold.textContent = ''; var x = d.c[CXS[code]]; if (!x) return;
+        var dong = CXS[code].split('|');
+        hold.appendChild(el('p', 'iv-kh', x.nm + ' · ' + dong[0] + ' ' + dong[1] + (x.by ? ' · ' + x.by + '년 건축' : '') + (x.pk ? ' · ㎡당 매매가: 최근 12개월이 ' + x.pk[0] + '년(가장 높았던 해) 대비 ' + sg(x.dd, 1) + '%' : '')));
+        var rows = [];
+        BANDS.forEach(function (bk) {
+          var e = x.b[bk]; if (!e) return;
+          var s2 = e.s || [0, null], r = e.r || [0, null, null, 0, null, null];
+          rows.push([bandLab(bk), fmt(s2[0]) + '건', s2[1] == null ? '–' : man(s2[1]) + (e.ts ? ' ※' : ''), e.chg == null ? '–' : sg(e.chg, 1) + '%', fmt(r[0]) + '건', r[1] == null ? '–' : man(r[1]),
+            e.jr == null ? '–' : fmt(e.jr, 1) + '%' + (e.ts || e.tj ? ' ※' : ''), e.reg[1] == null ? '–' : fmt(e.reg[1], 1) + '%', fmt(r[3]) + '건', r[4] == null ? '–' : man(r[4]) + ' / ' + fmt(r[5], 1) + '만',
+            e.yld == null ? '–' : fmt(e.yld, 2) + '%' + (e.ts || e.tw ? ' ※' : ''), e.reg[0] == null ? '–' : fmt(e.reg[0], 2) + '%']);
+        });
+        hold.appendChild(table(['전용면적', '매매 건수', '매매 중위', '앞 12개월 대비', '전세 건수', '전세 중위', '전세가율', '지역 전세가율', '월세 건수', '월세 보증금 / 월세', '임대수익률', '지역 임대수익률'], rows, 'nosort'));
+        var lk = el('p', 'iv-kh'), a = el('a', null, '부동산 지도에서 이 지역 단지 거래 보기 →'); a.href = 'land/#apt/' + code; lk.appendChild(a); hold.appendChild(lk);
+        hold.appendChild(el('p', 'iv-note', '※ 최근 12개월 ' + ymL(d.win[0]) + '~' + ymL(d.win[1]) + ', 앞 12개월 ' + ymL(d.prev[0]) + '~' + ymL(d.prev[1]) + ' · 해제·지분 거래 제외 · 단지는 법정동·지번·단지명이 같은 거래 묶음(국토교통부 실거래가 표기 기준). 전세가율 = 전세 보증금 중위 ÷ 매매 중위, 임대수익률 = 월세 × 12 ÷ (매매 중위 − 월세 보증금 중위).'));
+      }
+      draw();
+    });
+    cxRank(box);
+  }
+  var CXR = null, CXK = 'yld';
+  function cxRank(box) { // 관리자 전용: 전국 단지 정렬(공개 화면에는 그리지 않음 — 추천 목록으로 읽힐 수 있어서)
+    if (!(window.GB && GB.vault && GB.vault.unlocked())) return;
+    var c = card(box, '전국 아파트 단지 정렬(관리자 전용)', '단지마다 매매가 가장 많은 면적대, 그 면적대 최근 12개월 매매 ' + D.meta.thin + '건 이상인 단지만. 정렬 기준의 표본(전세·월세)이 ' + D.meta.thin + '건 미만이면 뺍니다. 연구용 정렬이며 추천 목록이 아닙니다.');
+    c.setAttribute('data-admin', '');
+    var ch = el('div', 'chips'); [['yld', '임대수익률 높은 순'], ['jr', '전세가율 높은 순'], ['dd', '고점 대비 많이 내린 순'], ['chg', '앞 12개월 대비 많이 오른 순']].forEach(function (x) { var b = el('button', x[0] === CXK ? 'on' : null, x[1]); b.type = 'button'; b.onclick = function () { CXK = x[0]; Array.prototype.forEach.call(ch.children, function (y) { y.className = ''; }); b.className = 'on'; draw(); }; ch.appendChild(b); }); c.appendChild(ch);
+    var hold = el('div'); c.appendChild(hold);
+    if (!CXR) CXR = J('data/rtms/cx_rank.json').catch(function () { return null; });
+    function draw() {
+      CXR.then(function (d) {
+        hold.textContent = ''; if (!d) { hold.appendChild(el('p', 'iv-note', '※ 자료가 없습니다.')); return; }
+        var ix = { yld: 10, jr: 8, dd: 12, chg: 7 }[CXK], ok = { yld: 11, jr: 9 }[CXK];
+        var L = d.rows.filter(function (r) { return r[ix] != null && (ok == null || r[ok]); }).sort(function (a, b) { return CXK === 'dd' ? a[ix] - b[ix] : b[ix] - a[ix]; }).slice(0, 100);
+        hold.appendChild(table(['순위', '시군구', '단지', '건축', '면적대', '매매 건수', '매매 중위', '앞 12개월 대비', '전세가율', '임대수익률', '㎡당 고점 대비'], L.map(function (r, i) {
+          var so = D.s[r[0]]; return [String(i + 1), so ? title(so) : r[0], r[2] + ' · ' + r[1].split('|')[0], r[3] ? String(r[3]) : '–', bandLab(r[4]), fmt(r[5]), man(r[6]), r[7] == null ? '–' : sg(r[7], 1) + '%', r[8] == null ? '–' : fmt(r[8], 1) + '%' + (r[9] ? '' : ' ※'), r[10] == null ? '–' : fmt(r[10], 2) + '%' + (r[11] ? '' : ' ※'), r[12] == null ? '–' : sg(r[12], 1) + '%'];
+        }), 'nosort'));
+      });
+    }
+    draw();
+  }
+  var CMP = [];
+  function cmpCard(box, o) { // 지역 2~3곳 나란히 비교
+    var c = card(box, '지역 나란히 비교', '다른 시군구를 두 곳까지 골라 7개 관점 신호와 근거 숫자를 한 표로 봅니다.');
+    var bar = el('div', 'iv-pick'); c.appendChild(bar);
+    CMP = CMP.filter(function (x) { return x !== st.code && D.s[x]; }).slice(0, 2);
+    [0, 1].forEach(function (i) {
+      var lb = el('label'); lb.appendChild(el('span', null, '비교 ' + (i + 1)));
+      var sel = el('select', 'ec-sel'); sel.setAttribute('aria-label', '비교 지역 ' + (i + 1));
+      var op0 = el('option', null, '고르지 않음'); op0.value = ''; sel.appendChild(op0);
+      sidoList().forEach(function (sd) { var gp = document.createElement('optgroup'); gp.label = sd; codesOf(sd).forEach(function (cd) { if (cd === st.code) return; var op = el('option', null, D.s[cd].n); op.value = cd; if (CMP[i] === cd) op.selected = true; gp.appendChild(op); }); sel.appendChild(gp); });
+      sel.onchange = function () { CMP[i] = sel.value; CMP = CMP.filter(Boolean); draw(); };
+      lb.appendChild(sel); bar.appendChild(lb);
+    });
+    var hold = el('div'); c.appendChild(hold);
+    function draw() {
+      hold.textContent = '';
+      var cs = [st.code].concat(CMP.filter(function (x) { return x && x !== st.code; })), os = cs.map(function (x) { return D.s[x]; });
+      var rows = ORDER.map(function (k) { return [VIEW[k].no + ' ' + VIEW[k].t].concat(os.map(function (x) { var w = el('span'); w.appendChild(badge(x.sig[k][0])); w.appendChild(document.createTextNode(' ' + x.sig[k][1])); return w; })); });
+      var num = function (lab, f) { rows.push([lab].concat(os.map(function (x) { try { return f(x); } catch (e) { return '–'; } }))); };
+      num('판정 면적대 임대수익률', function (x) { var b = x.bands[x.mb]; return b && b.yld != null ? fmt(b.yld, 2) + '% (' + bandLab(x.mb) + ')' : '–'; });
+      num('전세가율(전체 면적)', function (x) { var b = x.bands['전체']; return b && b.jr != null ? fmt(b.jr, 1) + '%' + (b.thin ? ' ※' : '') : '–'; });
+      num('매매 중위(전체, 최근 12개월)', function (x) { var b = x.bands['전체']; return b ? man(b.s[1]) + ' · ' + fmt(b.s[0]) + '건' : '–'; });
+      num('매매 고점 대비', function (x) { return x.cyc ? sg(x.cyc.dd, 1) + '%' : '–'; });
+      num('미분양(최근)', function (x) { return x.sup && x.sup.u != null ? fmt(x.sup.u) + '호' : '–'; });
+      num('10년 인구 변화', function (x) { return x.pop && x.pop.g10 != null ? sg(x.pop.g10, 1) + '%' : '–'; });
+      num('종사자 5년 연평균', function (x) { return x.job && x.job.c5 != null ? sg(x.job.c5, 2) + '%' : '–'; });
+      hold.appendChild(table(['항목'].concat(os.map(title)), rows, 'nosort iv-cmp'));
+    }
+    draw();
   }
   function calcs(box, o) { // 계산기 3종(assets/invest-calc.js): 기본값 = 고른 지역의 판정 면적대 실거래 중위값
     var hold = el('div', 'ic-hold'); box.appendChild(hold);
