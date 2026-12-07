@@ -27,7 +27,7 @@
     var on = nv.querySelector("a.on"); if (on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2);
     chk(); nv.addEventListener("scroll", chk, { passive: true }); window.addEventListener("resize", chk);
   })();
-  /* 처음 열 때(브라우저 세션마다 한 번) 이용 안내창 */
+  /* 이용 안내창: 페이지를 열 때 자동으로 띄우지 않는다(2026-12-08 사용자 요청) — 위쪽 '투자 권유 아님' 안내 줄을 누를 때만 연다 */
   function notice(force) {
     var seen = false; try { seen = sessionStorage.getItem("gbs.notice") === "1"; } catch (e) {}
     if (seen && !force) return;
@@ -48,7 +48,6 @@
     ok.onclick = close; document.addEventListener("keydown", key);
   }
   document.addEventListener("click", function (e) { var ad = e.target.closest && e.target.closest(".hall-auth"); if (ad && window.GB) { if (ad.getAttribute("data-adm") === "out") GB.adminLogout(); else GB.adminLogin(); return; } if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { notice(false); }); else notice(false);
   if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
   /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */
   var SRC = { hqmap: "금융감독원 전자공시시스템 상장기업 개황", facmap: "한국산업단지공단 「전국등록공장현황」, 금융감독원 전자공시시스템",
