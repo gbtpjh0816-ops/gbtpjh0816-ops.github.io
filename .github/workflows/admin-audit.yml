@@ -22,7 +22,7 @@ jobs:
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
-          pip install -q cryptography
+          pip install -q cryptography numpy
           python3 scripts/vault.py open
           python3 scripts/build_deepfin.py
           python3 scripts/build_guru.py

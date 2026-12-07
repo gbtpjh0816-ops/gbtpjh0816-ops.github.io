@@ -209,7 +209,9 @@ def main():
                     flag("품질 등급 다름")
             # 적정가치: 원계정으로 그레이엄 수·S-RIM(ω 0.9) 다시 계산
             fv = {x[0]: x[2] for x in d["fv"]}
-            if s.get("fc") is not None and s.get("cap"):
+            if s.get("fc") is not None and s["fc"] < 1 and s.get("cap"):
+                cnt("적정가치 1억 원 미만(괴리 대조 생략)")
+            elif s.get("fc") is not None and s.get("cap"):
                 cnt("가격 위치 대조")
                 gap = (s["cap"] / s["fc"] - 1) * 100
                 tol = 0.06 + (0.5 / s["fc"] + 0.5 / s["cap"]) * 100 * s["cap"] / s["fc"]  # 억 원 반올림 오차 허용
