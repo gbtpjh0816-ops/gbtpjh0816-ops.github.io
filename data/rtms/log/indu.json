@@ -2,17 +2,17 @@
  "type": "indu",
  "name": "공장·창고 등 매매",
  "mode": "full",
- "run": "2026-12-08T08:32:45.377444+09:00",
+ "run": "2026-12-09T06:52:20.859876+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 6228,
- "pairs_done": 6227,
- "rows_new": 5043,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
  "stopped": null,
- "pairs_todo": 6227,
+ "pairs_todo": 0,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 64801,
   "complete": true
  },
- "finished": "2026-12-08T12:12:00.369277+09:00"
+ "finished": "2026-12-09T06:52:22.479001+09:00"
 }
