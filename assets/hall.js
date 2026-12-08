@@ -1,11 +1,12 @@
 /* 증시·상장기업 분석 특별관 공통 머리띠: <script src="assets/hall.js" data-page="market" data-title="..." data-desc="..."></script> 를 body 맨 앞에 둔다 */
 (function () {
-  var s = document.currentScript, page = s.getAttribute("data-page") || "";
+  var s = document.currentScript, page = s.getAttribute("data-page") || "", RE = s.getAttribute("data-hall") === "realty"; // RE: 부동산 분석 특별관(관리자 전용)
   var items = [["home", "한눈에", "overview.html"], ["market", "오늘의 시황", "market.html"], ["rank", "종목 순위", "market.html#rank"], ["map", "시가총액 지도", "map.html"], ["hqmap", "본사 위치 지도", "hq-map.html"], ["facmap", "공장 지도", "fac-map.html"], ["flow", "업종·지역 흐름", "sector-region.html"], ["stock", "종목 정보", "stock-lookup.html"], ["diag", "종목 진단서", "diagnosis.html"], ["flowinv", "수급·공매도", "investor.html"], ["compare", "비교 차트", "compare.html"],
     ["tech", "기술적 분석", "tech-analysis.html"], ["value", "재무·가치 분석", "value-analysis.html"], ["deepfin", "심층 재무", "deep-fin.html"], ["guru", "대가 기준 우량주", "guru.html"], ["world", "해외 증시", "world.html"], ["theory", "투자 이론·대가", "theory.html"]];
+  if (RE) items = [["rlab", "부동산 정밀분석", "realty-lab.html"], ["rinv", "재테크 점검·급지 판정", "index.html#realty/invest"], ["rapt", "실거래 조회", "index.html#realty/apt"]];
   function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   /* 관리자 전용 화면(한국거래소 시세 사용: 공공누리 제4유형·제3자 재배포 금지) — 로그인해야 보이고, 메뉴에도 로그인했을 때만 나온다 */
-  var ADMIN = { home: 1, market: 1, rank: 1, map: 1, hqmap: 1, facmap: 1, flow: 1, compare: 1, stock: 1, diag: 1, tech: 1, value: 1, theory: 1, flowinv: 1, world: 1, deepfin: 1, guru: 1 }; // 상장기업 분석 특별관 전체가 관리자 전용
+  var ADMIN = { home: 1, market: 1, rank: 1, map: 1, hqmap: 1, facmap: 1, flow: 1, compare: 1, stock: 1, diag: 1, tech: 1, value: 1, theory: 1, flowinv: 1, world: 1, deepfin: 1, guru: 1, rlab: 1, rinv: 1, rapt: 1 }; // 상장기업 분석 특별관 전체가 관리자 전용
   var UNLOCKED = !!(window.GB && GB.vault && GB.vault.unlocked());
   if (ADMIN[page] && window.GB && GB.adminGate) GB.adminGate();
   var nav = items.filter(function (it) { return UNLOCKED || !ADMIN[it[0]]; }).map(function (it) {
@@ -14,9 +15,9 @@
   }).join("") + (UNLOCKED ? '<span class="hall-me"><i class="hall-adm" title="이 메뉴는 모두 관리자 전용입니다">관리자 전용</i><button type="button" class="hall-auth" data-adm="out">로그아웃</button></span>' : '<span class="hall-me"><button type="button" class="hall-auth" data-adm="in">관리자 로그인</button></span>');
   s.insertAdjacentHTML("beforebegin",
     '<header class="hall-top"><div class="hall-in">' +
-    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>증시·상장기업 분석</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button><button type="button" class="hall-qn hall-copy" data-copylink aria-label="현재 분석 링크 복사">현재 분석 링크 복사</button>' + (UNLOCKED ? '<button type="button" class="hall-qn hall-xl" data-hallxl aria-label="이 화면의 모든 결과를 엑셀로 받기">엑셀로 받기</button>' : "") + '</div>' +
+    '<div class="hall-brand"><a href="index.html">박종혁의 지역산업·공간정보 스마트 분석</a><span aria-hidden="true">›</span><span class="hall-badge">특별관</span><span>' + (RE ? "부동산 분석" : "증시·상장기업 분석") + '</span><button type="button" class="hall-qn" aria-label="빠른 이동: 메뉴·지표 찾기(Ctrl+K)">빠른 이동 <kbd>Ctrl K</kbd></button><button type="button" class="hall-qn hall-copy" data-copylink aria-label="현재 분석 링크 복사">현재 분석 링크 복사</button>' + (UNLOCKED ? '<button type="button" class="hall-qn hall-xl" data-hallxl aria-label="이 화면의 모든 결과를 엑셀로 받기">엑셀로 받기</button>' : "") + '</div>' +
     "<h1>" + esc(s.getAttribute("data-title")) + '</h1><p class="hall-desc">' + esc(s.getAttribute("data-desc")) + '</p><p class="hall-asof" id="hall-asof"></p>' +
-    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 종목의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
+    '<p class="hall-notice" role="note"><b>투자 권유 아님</b><span class="hn-l">이 특별관은 관리자 개인의 학습·연구용 기록으로, 공개 자료를 정리해 보여 드리는 정보 제공용입니다. 특정 ' + (RE ? "부동산" : "종목") + '의 매수·매도를 권하지 않으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</span><span class="hn-s">학습·연구용 정보이며 매수·매도를 권하지 않습니다</span><button type="button" class="hall-notice-more">자세히</button></p>' +
     '<nav class="hall-nav" aria-label="특별관 메뉴">' + nav + "</nav></div></header>");
   document.body.classList.add("hall");
   if (window.GB && GB.setPageMeta) GB.setPageMeta({ title: document.title, description: s.getAttribute("data-desc") || "", canonicalPath: location.pathname });
@@ -32,7 +33,14 @@
     var seen = false; try { seen = sessionStorage.getItem("gbs.notice") === "1"; } catch (e) {}
     if (seen && !force) return;
     var ov = document.createElement("div"); ov.className = "hn-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "hn-t");
-    ov.innerHTML = '<div class="hn-box"><div class="hn-body"><p class="hn-k">증시·상장기업 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아닌 <br>학습·연구용 정보입니다</h2>' +
+    ov.innerHTML = RE ? '<div class="hn-box"><div class="hn-body"><p class="hn-k">부동산 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아닌 <br>학습·연구용 정보입니다</h2>' +
+      '<ul><li>국토교통부 실거래가·한국부동산원·행정안전부 등의 <b>공공데이터로 계산한 정보</b>입니다.</li>' +
+      '<li>특정 부동산의 <b>매수·매도를 권하지 않으며</b>, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</li>' +
+      '<li>실거래 신고(계약 뒤 30일 안)를 모아 다시 계산하므로 <b>시세·호가가 아닙니다</b>.</li></ul>' +
+      '<details class="hn-more"><summary>운영 안내 더 보기</summary><ul>' +
+      '<li>유형 점수(가치형·성장형 등)는 공개한 산식으로 매긴 연구용 조건 점수이며 종합 판정이 아닙니다.</li>' +
+      '<li>중요한 결정 전에는 등기사항증명서·건축물대장과 현장을 확인하십시오.</li></ul></details></div>' +
+      '<div class="hn-foot"><button type="button" class="hn-ok">확인했습니다</button></div></div>' : '<div class="hn-box"><div class="hn-body"><p class="hn-k">증시·상장기업 분석 특별관 이용 안내</p><h2 id="hn-t">투자 권유가 아닌 <br>학습·연구용 정보입니다</h2>' +
       '<ul><li>금융위원회·한국은행·금융감독원 등의 <b>공공데이터로 계산한 정보</b>입니다.</li>' +
       '<li>특정 종목의 <b>매수·매도·보유를 권하지 않으며</b>, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</li>' +
       '<li>거래일 종가로 하루 한 번 갱신하며 <b>실시간 시세가 아닙니다</b>.</li></ul>' +
@@ -50,7 +58,7 @@
   document.addEventListener("click", function (e) { var ad = e.target.closest && e.target.closest(".hall-auth"); if (ad && window.GB) { if (ad.getAttribute("data-adm") === "out") GB.adminLogout(); else GB.adminLogin(); return; } if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
   if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
   /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */
-  var SRC = { hqmap: "금융감독원 전자공시시스템 상장기업 개황", facmap: "한국산업단지공단 「전국등록공장현황」, 금융감독원 전자공시시스템",
+  var SRC = { rlab: "국토교통부 실거래가 공개시스템(아파트 매매·전월세), 한국부동산원, 행정안전부 주민등록인구", hqmap: "금융감독원 전자공시시스템 상장기업 개황", facmap: "한국산업단지공단 「전국등록공장현황」, 금융감독원 전자공시시스템",
     value: "금융감독원 전자공시시스템 재무제표, 금융위원회 「주식시세정보」(원자료 한국거래소)" }[page] || "금융위원회 「주식시세정보」(원자료 한국거래소), 한국은행 경제통계시스템, 금융감독원 전자공시시스템";
   var ASOF = "";
   function srcFeet() {

@@ -60,5 +60,6 @@ jobs:
           python -u scripts/build_auction.py
           python -u scripts/build_invest.py || true
           python3 -u scripts/build_grade.py || true
+          python3 -u scripts/build_dossier.py || true
           python -u scripts/build_raw_manifest.py
-          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/sanhak data/ecos/prices_region.json data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/rtms/grade.json data/rtms/grade_cx data/ecos/prices data/region/raw-files.json data/region/theme_map.json data/rtms/hpi.json data/rtms/auction.json data/rtms/auction_items.json data/rtms/auction
+          bash scripts/push_data.sh "인구·식품·산학연 자료 월간 갱신 $(date -u +%Y-%m-%d)" data/raw/place data/pop data/theme data/sanhak data/ecos/prices_region.json data/rtms/invest.json data/rtms/invest data/rtms/cx data/rtms/cx_rank.json data/rtms/grade.json data/rtms/grade_cx data/rtms/dossier data/ecos/prices data/region/raw-files.json data/region/theme_map.json data/rtms/hpi.json data/rtms/auction.json data/rtms/auction_items.json data/rtms/auction

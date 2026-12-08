@@ -105,7 +105,7 @@ for (const c of base.keys()) {
   const pt = { price: grp(c, ['su', 'ju'], { su: 2, ju: 1 }), loc: grp(c, ['loc']), def: grp(c, ['dd', 'vol']), deal: grp(c, ['dpk', 'dch']), pop: grp(c, ['g10']), job: grp(c, ['c5', 'netp']) };
   const got = G.sgg[c]; if (!got) { eq(c, '시군구 있음', true, false); continue; }
   for (const [k, v] of Object.entries(pt)) eq(c, '점수 묶음 ' + k, rd(v, 1), got.pt[k], 0.051);
-  const pw = ['deal', 'pop', 'job'].map((k) => pt[k]).filter((v) => v != null); eq(c, '수요 체력', pw.length ? rd(mean(pw), 1) : null, got.pw, 0.051);
+  const pw = ['deal', 'pop', 'job'].map((k) => pt[k]).filter((v) => v != null); eq(c, '수요 역량', pw.length ? rd(mean(pw), 1) : null, got.pw, 0.051);
   if (pt.price != null) { const W = { price: 75, loc: 25 }; const ks = Object.keys(W).filter((k) => pt[k] != null); score.set(c, ks.reduce((a, k) => a + W[k] * pt[k], 0) / ks.reduce((a, k) => a + W[k], 0)); }
   eq(c, '급지 점수', score.has(c) ? rd(score.get(c), 1) : null, got.sc, 0.051);
 }
