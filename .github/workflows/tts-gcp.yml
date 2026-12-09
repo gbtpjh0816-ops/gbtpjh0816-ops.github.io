@@ -1,0 +1,40 @@
+name: 안내영상 해설 음성(Google Cloud)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "survey(목소리 전체 시험) 또는 scenes(장면 음성)"
+        default: "survey"
+      voice:
+        description: "scenes 때 쓸 목소리 이름(예: ko-KR-Chirp3-HD-Kore)"
+        default: ""
+      scenes:
+        description: "장면 번호(쉼표) 또는 all"
+        default: "1"
+      rate:
+        description: "말 빠르기(1.0 = 보통)"
+        default: "1.0"
+permissions:
+  contents: read
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/video
+      - name: 음성 만들기
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+        run: |
+          if [ "${{ inputs.mode }}" = "survey" ]; then
+            python3 -u tools/video/tts_gcp.py --survey --rate "${{ inputs.rate }}"
+          else
+            python3 -u tools/video/tts_gcp.py --voice "${{ inputs.voice }}" --scenes "${{ inputs.scenes }}" --rate "${{ inputs.rate }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tts-gcp
+          path: out/
+          retention-days: 7
