@@ -2,23 +2,23 @@
  "type": "sh",
  "name": "단독/다가구 매매",
  "mode": "full",
- "run": "2026-12-08T06:37:37.185075+09:00",
+ "run": "2026-12-09T06:29:24.348991+09:00",
  "first": "200511",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 6607,
- "pairs_done": 6606,
- "rows_new": 141891,
+ "calls": 7522,
+ "pairs_done": 7521,
+ "rows_new": 195249,
  "errors": [],
- "stopped": "시간 한도(320분)",
- "pairs_todo": 13871,
+ "stopped": null,
+ "pairs_todo": 7521,
  "pairs_all": 65315,
  "kept_old": [],
  "coverage": {
-  "done": 58050,
+  "done": 65315,
   "all": 65315,
-  "complete": false
+  "complete": true
  },
- "finished": "2026-12-08T11:57:57.071565+09:00"
+ "finished": "2026-12-09T11:40:07.630518+09:00"
 }
