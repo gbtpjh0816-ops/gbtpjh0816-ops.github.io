@@ -2,17 +2,17 @@
  "type": "rh_rent",
  "name": "연립다세대 전월세",
  "mode": "full",
- "run": "2026-12-09T06:29:19.987496+09:00",
+ "run": "2026-12-10T06:44:51.701307+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 257,
- "pairs_done": 256,
- "rows_new": 2159,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
  "stopped": null,
- "pairs_todo": 256,
+ "pairs_todo": 0,
  "pairs_all": 49376,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 49376,
   "complete": true
  },
- "finished": "2026-12-09T06:32:10.550046+09:00"
+ "finished": "2026-12-10T06:44:53.086831+09:00"
 }
