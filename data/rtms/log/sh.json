@@ -2,17 +2,17 @@
  "type": "sh",
  "name": "단독/다가구 매매",
  "mode": "full",
- "run": "2026-12-09T06:29:24.348991+09:00",
+ "run": "2026-12-10T06:45:18.562478+09:00",
  "first": "200511",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 7522,
- "pairs_done": 7521,
- "rows_new": 195249,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
  "stopped": null,
- "pairs_todo": 7521,
+ "pairs_todo": 0,
  "pairs_all": 65315,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 65315,
   "complete": true
  },
- "finished": "2026-12-09T11:40:07.630518+09:00"
+ "finished": "2026-12-10T06:45:20.068909+09:00"
 }
