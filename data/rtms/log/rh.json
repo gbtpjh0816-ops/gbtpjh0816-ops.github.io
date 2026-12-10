@@ -2,17 +2,17 @@
  "type": "rh",
  "name": "연립다세대 매매",
  "mode": "full",
- "run": "2026-12-10T06:45:06.415636+09:00",
+ "run": "2026-12-11T06:57:29.050499+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 488,
- "pairs_done": 487,
- "rows_new": 8085,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
  "stopped": null,
- "pairs_todo": 487,
+ "pairs_todo": 0,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 64801,
   "complete": true
  },
- "finished": "2026-12-10T06:49:21.569706+09:00"
+ "finished": "2026-12-11T06:57:30.495239+09:00"
 }
