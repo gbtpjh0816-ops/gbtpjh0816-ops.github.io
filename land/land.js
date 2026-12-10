@@ -3341,7 +3341,7 @@
       ['zone', '용도지역', 'i-zone', '용도지역(브이월드)', function () { S.lay.zone = !S.lay.zone; saveS(); layers(); }],
       ['age', '건물 연령', 'i-bldg', '건물 연령(브이월드, 크게 확대)', function () { if (!vwKey()) { status('건물 연령 지도는 브이월드 연결 뒤 켜집니다'); setTimeout(function () { status(); }, 2600); return; } S.lay.age = !S.lay.age; saveS(); layers(); }],
       ['rv', '로드뷰', 'i-rv', '로드뷰(길을 누르면 열림)', function () { RVMODE = !RVMODE; layers(); }]]);
-    grp([['th', '주제', 'i-theme', '주제 지도: 땅의 미래·동네의 체력·산업과 일자리·안전', function () { themes(); }]]);
+    grp([['th', '주제', 'i-theme', '주제 지도: 땅의 미래·동네 현황·산업과 일자리·안전', function () { themes(); }]]);
     grp([['all', '전체', 'i-stack', '겹쳐 보기 전체: 분양·임대 공고·공매·생활정보 전 종류·평균지가·산업단지·지적편집도를 한 번에 켜고, 다시 누르면 앞 상태로', allLayers],
       ['lp', '평균지가', 'i-tag', '평균지가(토지 매매 실거래 ㎡당, 공시지가 아님)', function () { S.lay.lp = !S.lay.lp; saveS(); if (S.lay.lp) loadSumm(); render(); ctlState(); }],
       ['ic', '산업단지', 'i-factory', '산업단지 경계·이름(국토교통부 산업단지 경계도면)', function () { S.lay.ic = !S.lay.ic; saveS(); render(); ctlState(); legend(); }],
@@ -3400,7 +3400,7 @@
     ctlState(); legend();
   }
 
-  /* ───────── 16-2. 주제 지도: 땅의 미래 · 동네의 체력 · 산업과 일자리 · 안전 ─────────
+  /* ───────── 16-2. 주제 지도: 땅의 미래 · 동네 현황 · 산업과 일자리 · 안전 ─────────
      브이월드 공개 층(WMS 그림)과 이 사이트가 모은 시군구 값(data/region/theme_map.json, tools/map/build_theme.py)을 주제별로 켜고 끈다.
      줄마다 ⓘ를 누르면 뜻·출처·기준 시점·주의할 점. 켠 상태는 이 브라우저에 저장하고, 주소(#…/L=키,키)로 나눠 줄 수 있다.
      ly: 브이월드 WMS 층 이름 · f: 시군구 값(한 번에 하나) · lay: 이미 있는 겹쳐 보기 · soon: 자료 신청이 필요해 준비 중 */
@@ -3419,7 +3419,7 @@
       { k: 'gb', nm: '개발제한구역', ly: 'lt_c_ud801', max: 12, m: '도시가 무질서하게 퍼지는 것을 막고 자연환경을 지키려고 개발을 제한한 구역(그린벨트)입니다.' },
       { k: 'lhz', nm: 'LH 사업지구 경계', ly: 'lt_c_lhzone', max: 12, m: '한국토지주택공사(LH)가 개발하는 택지·도시개발·산업단지 등 사업지구의 경계입니다.' },
       { k: 'bld', nm: '건축 인허가·착공', soon: '국토교통부 건축HUB 「건축인허가 정보」(공공데이터포털 오픈API) 활용 신청을 마친 뒤 연결합니다.' }] },
-    { g: 'vit', nm: '동네의 체력', sub: '인구·빈집·노후 건물', items: [
+    { g: 'vit', nm: '동네 현황', sub: '인구·빈집·노후 건물', items: [
       { k: 'sm', nm: '지방소멸위험지수', f: 'idx', pal: 'div', bin: function (v) { return v < 0.2 ? 0 : v < 0.5 ? 1 : v < 1 ? 2 : v < 1.5 ? 3 : 4; }, fmt: function (v) { return fmt(v, 2); },
         labs: ['0.2 미만 고위험', '0.2~0.5 위험', '0.5~1.0 주의', '1.0~1.5 보통', '1.5 이상 낮음'], m: '20~39세 여성 인구를 65세 이상 인구로 나눈 값입니다. 0.5보다 작으면 소멸위험지역, 0.2보다 작으면 고위험입니다(한국고용정보원 기준).', s: POPS + '으로 이 사이트가 계산', t: '2025년 12월 주민등록인구', go: '#analysis/pop' },
       { k: 'p5', nm: '인구 5년 증감률', f: 'g5', pal: 'div', bin: binOf([-5, -2, 2, 5]), fmt: function (v) { return sgn(v, 1) + '%'; },
@@ -3528,7 +3528,7 @@
     var hd = el('div', 'hd'), ic = el('span', 'ic'); ic.appendChild(svgUse('i-theme')); hd.appendChild(ic); hd.appendChild(el('b', null, '주제 지도'));
     var x = btn('ib', null, 'i-close', '닫기'); x.addEventListener('click', close); hd.appendChild(x); box.appendChild(hd);
     var bd = el('div', 'bd th-bd'); box.appendChild(bd);
-    bd.appendChild(el('p', 'th-lead', '공공데이터로 땅의 미래·동네의 체력·산업과 일자리·안전을 실거래 위에 겹쳐 봅니다. ⓘ를 누르면 뜻·출처·기준 시점이 나옵니다. 시군구 값 층은 한 번에 하나만 켜집니다.'));
+    bd.appendChild(el('p', 'th-lead', '공공데이터로 땅의 미래·동네 현황·산업과 일자리·안전을 실거래 위에 겹쳐 봅니다. ⓘ를 누르면 뜻·출처·기준 시점이 나옵니다. 시군구 값 층은 한 번에 하나만 켜집니다.'));
     if (!vwKey()) bd.appendChild(el('p', 'note', '브이월드 연결이 없어 브이월드 층은 준비 중으로 보입니다.'));
     THG.forEach(function (g) {
       var s = el('div', 'st-sec th-sec'), h = el('h4', null, g.nm); h.appendChild(el('small', null, g.sub)); s.appendChild(h);

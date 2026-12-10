@@ -1,4 +1,4 @@
-"""부동산 지도 주제 층(동네의 체력·산업과 일자리)에 쓰는 시군구 값 묶기 → data/region/theme_map.json
+"""부동산 지도 주제 층(동네 현황·산업과 일자리)에 쓰는 시군구 값 묶기 → data/region/theme_map.json
 
 입력(모두 이 저장소에 이미 있는 자료):
   data/region/index.json          사이트 지역 목록(시군구는 일반구를 시로 묶은 228곳)

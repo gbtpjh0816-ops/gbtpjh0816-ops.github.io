@@ -30,7 +30,7 @@ const BASE = process.env.BASE || 'http://localhost:8765/', LIVE = 'https://gbsta
   await p.keyboard.type('경주 자동차', { delay: 40 }); await p.waitForTimeout(1500);
   await clip('.fd:not([hidden])', 'finder', 900, 0);
   await p.keyboard.press('Escape');
-  // 4) 부동산 지도 주제 지도: 구미시, 동네의 체력 → 지방소멸위험지수
+  // 4) 부동산 지도 주제 지도: 구미시, 동네 현황 → 지방소멸위험지수
   if (!process.env.NO_LAND) {
     const q = await b.newPage({ viewport: { width: 1200, height: 860 }, deviceScaleFactor: 1.5, colorScheme: 'light' });
     await q.goto(LIVE + 'land/#apt/47190/L=sm', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); await q.waitForTimeout(9000);
