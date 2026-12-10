@@ -915,7 +915,7 @@
     });
   }
 
-  /* ───────── 소개: 관심분야 단추를 누르면 설명과 관련 저서·연구보고서 ───────── */
+  /* ───────── 소개: 관심분야 단추를 누르면 설명과 관련 저서 ───────── */
   (function () {
     var btns = $$('.chips-x .chip-x');
     btns.forEach(function (b) {
@@ -2325,13 +2325,7 @@
       ['jungbu', '중부권', ['25', '29', '33', '34']], ['honam', '호남권', ['24', '36']], ['3t', '3특', ['32', '35', '39']]]; // 3특: 강원·전북·제주 특별자치도
     function grpOf(sd) { for (var i = 0; i < GRP.length; i++) if (GRP[i][2].indexOf(sd) >= 0) return GRP[i]; return sd === '19' ? GRP[4] : null; } // 19: 전남광주(통합)
     function grpById(id) { for (var i = 0; i < GRP.length; i++) if (GRP[i][0] === id) return GRP[i]; return null; }
-    var REFS = [ // 지역을 다룬 연구보고서·저서(연구보고서·저서 화면의 책 id) — at: 시도 코드, 권역 id, '시도|시군구 이름'. 앞에 둔 것부터 보인다
-      ['bk-gyeongju-auto', '경주시 자동차산업의 20년 구조변화와 발전전략', '저서', ['37|경주시']],
-      ['rp-strategy', '경상북도 주력산업 및 성장 전략보고서', '연구보고서', ['37']],
-      ['rp-daegyeong', '대경권 지역혁신융복합단지 특화산업 분석 및 신규기획 유망업종 도출 보고서', '연구보고서', ['daegyeong', '22', '37']],
-      ['rp-dxax', '대경권 지역혁신융복합단지의 DX·AX 현황, 글로벌 경쟁력 및 발전전략', '연구보고서', ['daegyeong', '22', '37', '37|김천시', '37|구미시', '37|경산시']],
-      ['rp-motherfactory', '경상북도 소프트웨어형 마더팩토리 육성', '연구보고서', ['37']],
-      ['rp-fabless', '경상북도 차량용 반도체 팹리스 육성', '연구보고서', ['37']],
+    var REFS = [ // 지역을 다룬 저서(저서 화면의 책 id) — at: 시도 코드, 권역 id, '시도|시군구 이름'. 앞에 둔 것부터 보인다
       ['bk-mobility', '미래모빌리티 부품 특화 지역의 도약(경북·대구 자동차부품산업)', '저서', ['daegyeong', '22', '37']],
       ['bk-auto20', '통계로 읽는 자동차산업 20년(경상북도와 대경권에서 바라본 전국)', '저서', ['daegyeong', '37']],
       ['bk-food', '경상북도 식품산업 20년의 변화와 과제', '저서', ['37']]];
@@ -2406,7 +2400,7 @@
         if (browse) ol.querySelectorAll('.rgp-a').forEach(function (b, i) { if (steps[i] && steps[i][0] === browse[0] && steps[i][1] === browse[1]) b.setAttribute('aria-expanded', 'true'); });
       }
       kids();
-      if (o.refs) { // 이 지역을 다룬 연구보고서·저서
+      if (o.refs) { // 이 지역을 다룬 저서
         var key = o.at === 'grp' ? o.grp : o.at === 'sg' && o.sg ? o.sd + '|' + o.sg.name : o.at === 'sd' ? o.sd : null, rs = key ? refsOf(key) : [];
         if (rs.length) {
           var rb = el('div', 'rgp-ref'); nav.appendChild(rb);
