@@ -1,0 +1,482 @@
+/* 모의투자(관리자 전용): 타임머신(그때 샀더라면) · 모의 계좌(오늘부터 / 과거로 돌아가기) · 기록실(업적·도전 기록)
+ * 시세: data/market/stocks.json · hist/연도/묶음.json(관리자 금고, 화면에서 풀어 읽음) · day/adj.json(기준가 조정) · 지수·금리: daily_long.json
+ * 계좌는 이 브라우저 localStorage 에만 둔다(서버로 보내지 않음). */
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var NS = 50, KEY = "gbs.mock.v1", FEE0 = 0.00015;
+  var S = null, D = null, R = [], BY = {}, CAL = [], LAST = "", YEARS = [];
+  var KOSPI = null, KOSDAQ = null, CD = null;
+  var SF = {}, HC = {};
+  var esc = function (t) { return window.GB && GB.escapeHtml ? GB.escapeHtml(t) : String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+  /* ── 숫자·날짜 ── */
+  function fmt(v, d) { if (v === null || v === undefined || !isFinite(v)) return "-"; var s = Math.abs(v).toFixed(d || 0).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 && Number(Math.abs(v).toFixed(d || 0)) !== 0 ? "-" : "") + s.join("."); }
+  function sg(v, d) { return v === null || v === undefined || !isFinite(v) ? "-" : (v > 0 ? "+" : "") + fmt(v, d); }
+  function cls(v) { return v > 1e-9 ? "up" : v < -1e-9 ? "dn" : "fl"; }
+  function krw(v) { /* 1억 2,345만 6,789원 */
+    if (v === null || !isFinite(v)) return "-"; var neg = v < 0; v = Math.round(Math.abs(v));
+    var e = Math.floor(v / 1e8), m = Math.floor((v % 1e8) / 1e4), w = v % 1e4, p = [];
+    if (e) p.push(fmt(e) + "억"); if (m) p.push(fmt(m) + "만"); if (w || !p.length) p.push(fmt(w));
+    return (neg ? "-" : "") + p.join(" ") + "원";
+  }
+  function krwS(v) { /* 만 원 단위로 반올림: 1억 2,346만 원 */
+    if (v === null || !isFinite(v)) return "-"; var neg = v < 0, a = Math.abs(v);
+    if (a < 1e4) return (neg ? "-" : "") + fmt(a) + "원";
+    var t = Math.round(a / 1e4), e = Math.floor(t / 1e4), m = t % 1e4;
+    return (neg ? "-" : "") + (e ? fmt(e) + "억" + (m ? " " : "") : "") + (m ? fmt(m) + "만" : "") + " 원";
+  }
+  function ax(v) { var a = Math.abs(v); return a >= 1e8 ? fmt(v / 1e8, a >= 1e9 ? 0 : 1) + "억" : a >= 1e4 ? fmt(v / 1e4) + "만" : fmt(v); }
+  function num(s) { var v = Number(String(s || "").replace(/[^\d.]/g, "")); return isFinite(v) ? v : 0; }
+  function dt(s) { return s ? s.slice(0, 4) + "." + s.slice(4, 6) + "." + s.slice(6, 8) : "-"; }
+  function wd(s) { return "일월화수목금토".charAt(new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8))).getUTCDay()); }
+  function toIso(s) { return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8); }
+  function fromIso(s) { return String(s || "").replace(/-/g, ""); }
+  function days(a, b) { var f = function (s) { return Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }; return Math.round((f(b) - f(a)) / 864e5); }
+  function shiftY(s, n) { var y = +s.slice(0, 4) - n, m = s.slice(4, 6), d = +s.slice(6, 8), last = new Date(Date.UTC(y, +m, 0)).getUTCDate(); return y + m + ("0" + Math.min(d, last)).slice(-2); }
+  function lb(a, x) { var lo = 0, hi = a.length - 1, r = -1; while (lo <= hi) { var md = (lo + hi) >> 1; if (a[md] <= x) { r = md; lo = md + 1; } else hi = md - 1; } return r; } /* x 이하 마지막 */
+  function ge(a, x) { var lo = 0, hi = a.length - 1, r = -1; while (lo <= hi) { var md = (lo + hi) >> 1; if (a[md] >= x) { r = md; hi = md - 1; } else lo = md + 1; } return r; } /* x 이상 처음 */
+  function shard(c) { var s = 0; for (var i = 0; i < c.length; i++) s += (i + 1) * c.charCodeAt(i); return s % NS; }
+  function J(u) { return window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function asof(t) { var e = document.getElementById("hall-asof"); if (e) e.textContent = t; }
+
+  /* 증권거래세(농어촌특별세 포함, 판 날 기준) */
+  function taxRate(d) { var y = +d.slice(0, 4); return y <= 2020 ? 0.0025 : y <= 2022 ? 0.0023 : y === 2023 ? 0.002 : y === 2024 ? 0.0018 : y === 2025 ? 0.0015 : 0.002; }
+
+  /* ── 자료 ── */
+  function shardFile(y, sh) { var k = y + "/" + sh; if (!SF[k]) SF[k] = J("data/market/hist/" + y + "/" + ("0" + sh).slice(-2) + ".json").catch(function () { return null; }); return SF[k]; }
+  function hist(code) {
+    if (HC[code]) return HC[code];
+    var sh = shard(code);
+    HC[code] = Promise.all(YEARS.map(function (y) { return shardFile(y, sh); })).then(function (parts) {
+      var d = [], c = [];
+      parts.forEach(function (j) { if (!j || !j.s || !j.s[code]) return; var a = j.s[code]; for (var i = 0; i < j.d.length; i++) if (a[i] !== null && a[i] !== undefined && a[i] > 0) { d.push(j.d[i]); c.push(a[i]); } });
+      return { code: code, d: d, raw: c, adj: Adj.series(code, d, c) };
+    });
+    return HC[code];
+  }
+  function ser(o) { var t = [], v = []; if (!o) return { t: t, v: v }; for (var i = 0; i < o.t.length; i++) if (o.v[i] !== null && o.v[i] !== undefined) { t.push(o.t[i]); v.push(o.v[i]); } return { t: t, v: v }; }
+  function at(s, d) { var i = lb(s.t, d); return i < 0 ? null : s.v[i]; }
+  function rawOn(h, d) { var i = lb(h.d, d); return i >= 0 && h.d[i] === d ? h.raw[i] : null; }
+  function rawUpTo(h, d) { var i = lb(h.d, d); return i < 0 ? null : h.raw[i]; }
+  function F(code, b, e) { var m = Adj.between(code, b, e); return m > 0 ? 1 / m : 1; } /* b 뒤 ~ e 까지 기준가 조정 → 보유 수량 배율 */
+
+  /* ── 저장 ── */
+  var ST = { v: 1, acc: [], cur: null, tm: [] };
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) { ST = s; ST.acc = ST.acc || []; ST.tm = ST.tm || []; } } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); return true; } catch (e) { if (window.GB && GB.toast) GB.toast("이 브라우저에 저장하지 못했습니다(저장 공간 또는 개인정보 보호 모드)."); return false; } }
+  function curAcc() { for (var i = 0; i < ST.acc.length; i++) if (ST.acc[i].id === ST.cur) return ST.acc[i]; return ST.acc[0] || null; }
+  function nowOf(a) { return a.mode === "live" ? LAST : a.now; }
+
+  /* ── 그래프(상자 너비에 맞춰 그려 글자가 커지지 않게) ── */
+  var LASTC = {}, RZ = 0;
+  window.addEventListener("resize", function () { clearTimeout(RZ); RZ = setTimeout(function () { Object.keys(LASTC).forEach(function (k) { var a = LASTC[k]; if (a[0].offsetParent) chart(a[0], a[1], a[2], a[3]); }); }, 150); });
+  function chart(box, dates, series, o) {
+    o = o || {}; LASTC[box.id] = [box, dates, series, o];
+    var svg = box.querySelector("svg"), tip = box.querySelector(".tip"), H = +svg.getAttribute("data-h") || 300, W = Math.max(300, Math.round(box.clientWidth || 760)), L = 62, Rr = 12, T = 14, B = 28;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var lo = Infinity, hi = -Infinity; series.forEach(function (s) { s.v.forEach(function (x) { if (x !== null && isFinite(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }); });
+    if (!isFinite(lo)) { svg.innerHTML = ""; return; }
+    if (hi === lo) { hi += Math.abs(hi) * 0.05 + 1; lo -= Math.abs(lo) * 0.05 + 1; }
+    var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    var raw = (hi - lo) / 5, st = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / st; st *= r > 5 ? 10 : r > 2 ? 5 : r > 1 ? 2 : 1;
+    var n = dates.length, X = function (i) { return L + (n < 2 ? 0 : i / (n - 1)) * (W - L - Rr); }, Y = function (v) { return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); };
+    var g = "";
+    for (var y = Math.ceil(lo / st) * st; y <= hi; y += st) g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(y).toFixed(1) + '" y2="' + Y(y).toFixed(1) + '" stroke="#e8ecf2"/><text x="' + (L - 6) + '" y="' + (Y(y) + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#5d6778">' + (o.fy ? o.fy(y) : ax(y)) + "</text>";
+    if (o.base !== undefined && o.base > lo && o.base < hi) g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(o.base).toFixed(1) + '" y2="' + Y(o.base).toFixed(1) + '" stroke="#9aa3b2" stroke-dasharray="2 3"/>';
+    var nt = Math.max(2, Math.min(6, n, Math.floor((W - L - Rr) / 78) + 1)), lastLab = "";
+    for (var k = 0; k < nt; k++) { var i = Math.round(k * (n - 1) / Math.max(1, nt - 1)), lab = dates[i].slice(0, 4) + "." + dates[i].slice(4, 6); if (lab === lastLab) continue; lastLab = lab; g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (k === 0 ? "start" : k === nt - 1 ? "end" : "middle") + '" font-size="11" fill="#5d6778">' + lab + "</text>"; }
+    series.slice().reverse().forEach(function (s) {
+      var p = "", pen = false;
+      s.v.forEach(function (v, i) { if (v === null || !isFinite(v)) { pen = false; return; } p += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); pen = true; });
+      g += '<path d="' + p + '" fill="none" stroke="' + s.c + '" stroke-width="' + (s.w || 2) + '"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : "") + ' stroke-linejoin="round"/>';
+    });
+    g += '<line class="hv" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" stroke="#102347" stroke-width="1" opacity="0"/>';
+    svg.innerHTML = g; // verify-xss: 확인(숫자와 고정 글자만)
+    var hv = svg.querySelector(".hv");
+    function move(ev) {
+      var rc = svg.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * W, i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (W - L - Rr) * (n - 1))));
+      hv.setAttribute("x1", X(i)); hv.setAttribute("x2", X(i)); hv.setAttribute("opacity", ".35");
+      tip.innerHTML = "<b>" + dt(dates[i]) + "</b><br>" + series.map(function (s) { var v = s.v[i]; return '<span style="color:' + (s.tc || "#fff") + '">' + esc(s.n) + "</span> " + (v === null || !isFinite(v) ? "-" : o.ft ? o.ft(v) : krwS(v)); }).join("<br>"); // verify-xss: 확인(이름은 esc)
+      tip.hidden = false; var left = X(i) / W * rc.width; tip.style.left = Math.min(rc.width - tip.offsetWidth - 4, Math.max(4, left + 12)) + "px";
+    }
+    svg.onpointermove = move; svg.onpointerdown = move; svg.onpointerleave = function () { tip.hidden = true; hv.setAttribute("opacity", "0"); };
+  }
+
+  /* ── 종목 검색 ── */
+  function finder(inp, drop, onPick, opt) {
+    var hits = [], sel = -1; opt = opt || {};
+    function pick(o) { drop.hidden = true; inp.value = ""; onPick(o); }
+    inp.addEventListener("input", function () {
+      var q = inp.value.trim(); sel = -1; if (!q || !R.length) { drop.hidden = true; return; }
+      var ql = q.toLowerCase();
+      hits = R.filter(function (o) { return o.name.toLowerCase().indexOf(ql) >= 0 || o.code.indexOf(q) >= 0; }).sort(function (x, y) { var a = x.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1, b = y.name.toLowerCase().indexOf(ql) === 0 ? 0 : 1; return a - b || y.cap - x.cap; }).slice(0, 12);
+      var hidePx = opt.hidePrice && opt.hidePrice();
+      drop.innerHTML = hits.length ? hits.map(function (o, i) { return '<a data-i="' + i + '"><span><b>' + esc(o.name) + "</b> <small>" + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></span>" + (hidePx ? "" : '<small>' + fmt(o.close) + "원</small>") + "</a>"; }).join("") : '<a style="cursor:default"><small>일치하는 종목이 없습니다</small></a>'; // verify-xss: 확인(자료 글자는 esc)
+      drop.hidden = false;
+      Array.prototype.forEach.call(drop.querySelectorAll("a[data-i]"), function (a) { a.onclick = function () { pick(hits[+a.getAttribute("data-i")]); }; });
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (drop.hidden || !hits.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; Array.prototype.forEach.call(drop.children, function (a, i) { a.className = i === sel ? "act" : ""; }); }
+      if (e.key === "Enter") { e.preventDefault(); pick(hits[sel < 0 ? 0 : sel]); }
+      if (e.key === "Escape") drop.hidden = true;
+    });
+    document.addEventListener("click", function (e) { if (!drop.contains(e.target) && e.target !== inp) drop.hidden = true; });
+  }
+  function moneyInput(el) {
+    el.addEventListener("blur", function () { var v = num(el.value); el.value = v ? fmt(v) : ""; });
+  }
+  function countUp(el, to, fmtf) {
+    var t0 = null, dur = 900, from = 0;
+    if (!window.requestAnimationFrame || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { el.textContent = fmtf(to); return; }
+    function step(ts) { if (t0 === null) t0 = ts; var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmtf(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  function xirr(fl) { /* fl: [{d, v}] → 연 수익률 */
+    if (fl.length < 2) return null; var d0 = fl[0].d;
+    function f(r) { var s = 0; fl.forEach(function (x) { s += x.v / Math.pow(1 + r, days(d0, x.d) / 365); }); return s; }
+    var a = -0.9999, b = 10, fa = f(a), fb = f(b); if (!isFinite(fa) || !isFinite(fb) || fa * fb > 0) return null;
+    for (var k = 0; k < 200; k++) { var m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) { b = m; fb = fm; } else { a = m; fa = fm; } if (b - a < 1e-7) break; }
+    return (a + b) / 2;
+  }
+
+  /* ══════════ 탭 ══════════ */
+  var TAB = "tm";
+  function setTab(t) {
+    TAB = t; Array.prototype.forEach.call(document.querySelectorAll(".mtabs button"), function (b) { var on = b.getAttribute("data-tab") === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    ["tm", "acc", "fame"].forEach(function (k) { $("tab-" + k).hidden = k !== t; });
+    try { history.replaceState(null, "", "#" + t); } catch (e) {}
+    if (t === "acc") renderAcc(); if (t === "fame") renderFame();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".mtabs button"), function (b) { b.onclick = function () { setTab(b.getAttribute("data-tab")); }; });
+
+  /* ══════════ 타임머신 ══════════ */
+  var TM = { o: null, mode: "lump" };
+  function tmPresets() {
+    var k20 = { i: -1, v: Infinity }; KOSPI.t.forEach(function (t, i) { if (t.slice(0, 4) === "2020" && KOSPI.v[i] < k20.v) k20 = { i: i, v: KOSPI.v[i] }; });
+    var first = CAL[0], ytd = CAL[ge(CAL, LAST.slice(0, 4) + "0101")];
+    var P = [["2020년 첫 거래일", first], ["2020년 코스피 최저일", KOSPI.t[k20.i]], ["3년 전", shiftY(LAST, 3)], ["1년 전", shiftY(LAST, 1)], ["올해 첫 거래일", ytd]];
+    $("tmDates").innerHTML = P.filter(function (p) { return p[1] && p[1] >= first && p[1] < LAST; }).map(function (p) { return '<button type="button" data-d="' + p[1] + '">' + p[0] + " <small>" + dt(p[1]).slice(2) + "</small></button>"; }).join(""); // verify-xss: 확인(고정 글자·날짜)
+    Array.prototype.forEach.call($("tmDates").querySelectorAll("button"), function (b) { b.onclick = function () { $("tmDate").value = toIso(b.getAttribute("data-d")); }; });
+    $("tmDate").min = toIso(first); $("tmDate").max = toIso(LAST); if (!$("tmDate").value) $("tmDate").value = toIso(shiftY(LAST, 1));
+    var A = [[1e6, "100만"], [1e7, "1,000만"], [5e7, "5,000만"], [1e8, "1억"]];
+    $("tmAmts").innerHTML = A.map(function (a) { return '<button type="button" data-a="' + a[0] + '">' + a[1] + "</button>"; }).join("");
+    Array.prototype.forEach.call($("tmAmts").querySelectorAll("button"), function (b) { b.onclick = function () { $("tmAmt").value = fmt(+b.getAttribute("data-a")); }; });
+  }
+  Array.prototype.forEach.call($("tmMode").querySelectorAll("button"), function (b) {
+    b.onclick = function () { TM.mode = b.getAttribute("data-m"); Array.prototype.forEach.call($("tmMode").querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); }); $("tmAmtL").textContent = TM.mode === "dca" ? "매달 넣을 금액(원)" : "투자 금액(원)"; if (TM.mode === "dca" && num($("tmAmt").value) >= 1e7) $("tmAmt").value = fmt(1e6); };
+  });
+  moneyInput($("tmAmt"));
+  function tmPick(o) { TM.o = o; $("tmPick").innerHTML = "<b>" + esc(o.name) + "</b> · " + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + " · 최근 종가 " + fmt(o.close) + "원"; $("tmGo").disabled = false; } // verify-xss: 확인(종목명 esc)
+  $("tmGo").onclick = function () { tmRun(); };
+
+  function tmRun(fromHist) {
+    var o = TM.o, start = fromIso($("tmDate").value), amt = Math.floor(num($("tmAmt").value)), mode = TM.mode;
+    if (!o) return; if (!start || start < CAL[0]) { $("tmNote").textContent = "날짜는 " + dt(CAL[0]) + " 이후로 고르십시오."; return; }
+    if (start >= LAST) { $("tmNote").textContent = "마지막 자료일(" + dt(LAST) + ")보다 앞선 날을 고르십시오."; return; }
+    if (amt < 1000) { $("tmNote").textContent = "금액을 1,000원 이상 넣으십시오."; return; }
+    $("tmNote").textContent = "계산하는 중…"; $("tmGo").disabled = true;
+    hist(o.code).then(function (h) {
+      $("tmGo").disabled = false;
+      var i0 = ge(h.d, start);
+      if (i0 < 0 || i0 >= h.d.length - 1) { $("tmNote").textContent = "이 날짜 뒤로 이 종목의 주가 자료가 충분하지 않습니다."; return; }
+      var mk = CAL[ge(CAL, start)], note = "";
+      if (h.d[i0] !== start) note = h.d[0] > start && i0 === 0 ? "고른 날에는 아직 주가 자료가 없어(상장 전 등) 첫 거래일 " + dt(h.d[i0]) + "에 샀다고 계산했습니다." : mk && mk < h.d[i0] ? "고른 날 이 종목의 거래가 없어(거래정지 등) 거래가 다시 이루어진 " + dt(h.d[i0]) + "에 샀다고 계산했습니다." : "고른 날은 거래일이 아니어서 다음 거래일 " + dt(h.d[i0]) + "에 샀다고 계산했습니다.";
+      var IX = o.m === "1" ? KOSDAQ : KOSPI, ixName = o.m === "1" ? "코스닥 지수" : "코스피 지수";
+      var dd = h.d.slice(i0), n = dd.length;
+      /* 넣는 날: 한 번에 = 첫날, 매달 = 첫날 + 그 뒤 달마다 첫 거래일 */
+      var dep = [0];
+      if (mode === "dca") for (var i = 1; i < n; i++) if (dd[i].slice(0, 6) !== dd[i - 1].slice(0, 6)) dep.push(i);
+      var cash = 0, units = 0, inv = 0, iu = 0, cdv = 0, shares = 0, k = 0, depSet = {};
+      dep.forEach(function (j) { depSet[j] = 1; });
+      var V = [], VI = [], VC = [], VN = [], fl = [];
+      for (i = 0; i < n; i++) {
+        var gi = i0 + i;
+        if (i > 0) { var r = at(CD, dd[i - 1]); cdv *= Math.pow(1 + (r === null ? 0 : r) / 100 / 365, days(dd[i - 1], dd[i])); }
+        if (depSet[i]) {
+          cash += amt; inv += amt; fl.push({ d: dd[i], v: -amt });
+          var q = Math.floor(cash / h.raw[gi]); cash -= q * h.raw[gi]; shares += q; units += q * h.raw[gi] / h.adj[gi];
+          var ivx = at(IX, dd[i]); if (ivx) iu += amt / ivx; cdv += amt; k++;
+        }
+        V.push(units * h.adj[gi] + cash); var ix = at(IX, dd[i]); VI.push(ix ? iu * ix : null); VC.push(cdv); VN.push(inv);
+      }
+      var fin = V[n - 1], ret = fin / inv - 1, fI = VI[n - 1], fC = VC[n - 1];
+      fl.push({ d: dd[n - 1], v: fin }); var ann = days(dd[0], dd[n - 1]) >= 365 ? xirr(fl) : null;
+      /* 수익률 흐름(넣은 돈 대비)으로 최고·최저·최대 낙폭 */
+      var best = { v: -Infinity, i: 0 }, worst = { v: Infinity, i: 0 }, peak = -Infinity, mdd = { v: 0, i: 0, p: 0 }, pk = 0;
+      for (i = 0; i < n; i++) { var rr = V[i] / VN[i]; if (rr > best.v) best = { v: rr, i: i }; if (rr < worst.v) worst = { v: rr, i: i }; if (rr > peak) { peak = rr; pk = i; } var ddn = rr / peak - 1; if (ddn < mdd.v) mdd = { v: ddn, i: i, p: pk }; }
+      var lastIx = IX.t[IX.t.length - 1], ixLag = lastIx < dd[n - 1] ? " · 지수는 " + dt(lastIx) + " 값까지" : "";
+      /* 화면 */
+      $("tmOut").hidden = false;
+      $("tmHero").innerHTML = '<div class="k">' + esc(o.name) + " · " + dt(dd[0]) + "(" + wd(dd[0]) + ")" + (mode === "dca" ? "부터 매달 " + krwS(amt) + "씩 " + k + "번 투자" : "에 한 번에 투자") + "</div>" +
+        '<div class="flow"><span class="from">' + krwS(inv) + '</span><span class="arr">→</span><span class="to" id="tmTo">' + krwS(0) + '</span><span class="pct ' + cls(ret) + '">' + sg(ret * 100, 1) + "%</span></div>" +
+        '<div class="sub">' + dt(dd[n - 1]) + " 종가 기준 평가금액 <b>" + krw(fin) + "</b> · 손익 <b class=\"" + cls(fin - inv) + "\">" + (fin - inv >= 0 ? "+" : "") + krw(fin - inv) + "</b><br>" +
+        (mode === "dca" ? "산 주식 " + fmt(shares) + "주(산 날 기준 수량)" : "산 주식 " + fmt(shares) + "주 · 1주 " + fmt(h.raw[i0]) + "원 · 남은 현금 " + krw(inv - shares * h.raw[i0])) +
+        (Adj.list(o.code, dd[0], dd[n - 1]).length ? "<br>그 사이 기준가 조정(액면분할 등)이 있어 주식 수와 값을 그 비율대로 고쳐 계산했습니다." : "") + (note ? "<br>" + note : "") + "</div>" +
+        (fI ? '<div class="verdict' + (fin >= fI ? "" : " lose") + '">' + (fin >= fI ? ixName + "에 넣었을 때보다 " + krwS(fin - fI) + " 더 벌었습니다." : ixName + "에 넣었을 때보다 " + krwS(fI - fin) + " 덜 벌었습니다.") + "</div>" : ""); // verify-xss: 확인(종목명 esc, 나머지 숫자)
+      countUp($("tmTo"), fin, krwS);
+      var rows = [[esc(o.name), fin, true], [ixName + " 그대로", fI], ["CD 91일 금리로 굴렸다면", fC], ["그냥 넣어 둔 돈", inv]];
+      $("tmVs").innerHTML = '<table class="vs"><tr><th class="l">넣은 곳</th><th>평가금액</th><th>수익률</th></tr>' + rows.map(function (r) { return "<tr" + (r[2] ? ' class="me"' : "") + '><td class="l">' + r[0] + "</td><td>" + krwS(r[1]) + '</td><td class="' + cls(r[1] / inv - 1) + '">' + (r[1] === null ? "-" : sg((r[1] / inv - 1) * 100, 1) + "%") + "</td></tr>"; }).join("") + "</table>"; // verify-xss: 확인(종목명 esc)
+      var kp = [["연 환산 수익률", ann === null ? "-" : sg(ann * 100, 1) + "%", ann === null ? "기간이 1년 미만이라 연 환산하지 않음" : "돈을 넣은 날짜를 반영한 내부수익률"],
+        ["보유 기간", fmt(days(dd[0], dd[n - 1])) + "일", fmt(n) + "거래일"],
+        ["가장 많이 올랐을 때", sg((best.v - 1) * 100, 1) + "%", dt(dd[best.i])],
+        ["가장 많이 빠졌을 때", sg((worst.v - 1) * 100, 1) + "%", dt(dd[worst.i])],
+        ["최대 낙폭(고점 대비)", mdd.v < 0 ? sg(mdd.v * 100, 1) + "%" : "없음", mdd.v < 0 ? dt(dd[mdd.p]) + " → " + dt(dd[mdd.i]) : "계속 올랐음"],
+        ["지금 1주 값", fmt(h.raw[h.d.length - 1]) + "원", "산 날 " + fmt(h.raw[i0]) + "원"]];
+      $("tmKp").innerHTML = kp.map(function (x) { return "<div><b>" + x[0] + "</b><span>" + x[1] + "</span><em>" + x[2] + "</em></div>"; }).join("");
+      var se = [{ n: o.name, v: V, c: "#102347", w: 2.4 }, { n: ixName, v: VI, c: "#9aa3b2", dash: "6 4", tc: "#cfd6e2" }, { n: "CD 91일 금리", v: VC, c: "#2a9d8f", dash: "2 3", tc: "#9fe0d6" }];
+      if (mode === "dca") se.push({ n: "넣은 돈", v: VN, c: "#b8c1cf", w: 1.4, tc: "#cfd6e2" });
+      chart($("tmCh"), dd, se, {});
+      $("tmLg").innerHTML = se.map(function (s) { return '<span><i style="border-color:' + s.c + (s.dash ? ";border-top-style:dashed" : "") + '"></i>' + esc(s.n) + "</span>"; }).join(""); // verify-xss: 확인(esc)
+      $("tmChN").textContent = dt(dd[0]) + " ~ " + dt(dd[n - 1]) + ixLag;
+      $("tmNote").textContent = "";
+      /* 기록 */
+      var rec = { code: o.code, name: o.name, d: start, m: mode, a: amt, r: ret, f: fin, at: dd[n - 1] };
+      ST.tm = ST.tm.filter(function (x) { return !(x.code === rec.code && x.d === rec.d && x.m === rec.m && x.a === rec.a); }); ST.tm.unshift(rec); ST.tm = ST.tm.slice(0, 12); save(); tmHist();
+      if (!fromHist) $("tmOut").scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function () { $("tmGo").disabled = false; $("tmNote").textContent = "주가 자료를 불러오지 못했습니다."; });
+  }
+  function tmHist() {
+    $("tmHistE").hidden = ST.tm.length > 0;
+    $("tmHist").innerHTML = ST.tm.map(function (x, i) { return '<li><a data-i="' + i + '">' + esc(x.name) + " · " + dt(x.d) + " · " + (x.m === "dca" ? "매달 " : "") + krwS(x.a) + '</a> → <b class="' + cls(x.r) + '">' + sg(x.r * 100, 1) + "%</b> <small class=\"note\">(" + dt(x.at) + " 기준 " + krwS(x.f) + ")</small></li>"; }).join(""); // verify-xss: 확인(esc)
+    Array.prototype.forEach.call($("tmHist").querySelectorAll("a[data-i]"), function (a) {
+      a.onclick = function () { var x = ST.tm[+a.getAttribute("data-i")], o = BY[x.code]; if (!o) return; tmPick(o); $("tmDate").value = toIso(x.d); $("tmAmt").value = fmt(x.a); Array.prototype.forEach.call($("tmMode").querySelectorAll("button"), function (b) { if (b.getAttribute("data-m") === x.m) b.onclick(); }); $("tmAmt").value = fmt(x.a); tmRun(); };
+    });
+  }
+
+  /* ══════════ 모의 계좌 ══════════ */
+  /* 거래를 순서대로 다시 계산: 현금·보유(수량·원가)·실현손익·비용 */
+  function replay(a, upto) {
+    var cash = a.cash0, pos = {}, real = 0, fee = 0, tax = 0;
+    a.trades.forEach(function (t) {
+      if (t.d > upto) return;
+      var p = pos[t.code] || (pos[t.code] = { q: 0, cost: 0, d: t.d, name: t.name });
+      if (p.q > 0) p.q *= F(t.code, p.d, t.d); p.d = t.d;
+      var amt = t.q * t.px;
+      if (t.s === "b") { cash -= amt + t.fee; p.q += t.q; p.cost += amt + t.fee; }
+      else { var part = p.q > 0 ? Math.min(1, t.q / p.q) : 1, c = p.cost * part; cash += amt - t.fee - t.tax; real += amt - t.fee - t.tax - c; p.cost -= c; p.q -= t.q; if (p.q < 1e-6) { p.q = 0; p.cost = 0; } }
+      fee += t.fee; tax += t.tax || 0;
+    });
+    Object.keys(pos).forEach(function (c) { var p = pos[c]; if (p.q > 0) { p.q *= F(c, p.d, upto); p.d = upto; } else delete pos[c]; });
+    return { cash: cash, pos: pos, real: real, fee: fee, tax: tax };
+  }
+  /* 날마다 자산(시작일 ~ 기준일) */
+  function curve(a, H) {
+    var now = nowOf(a), i0 = ge(CAL, a.start), i1 = lb(CAL, now); if (i0 < 0 || i1 < i0) return null;
+    var dates = CAL.slice(i0, i1 + 1), cash = a.cash0, q = {}, held = {}, ptr = {}, ev = {}, ti = 0, tr = a.trades.slice().filter(function (t) { return t.d <= now; });
+    var V = [], K = [], k0 = at(KOSPI, dates[0]), maxN = 0, maxHold = 0;
+    dates.forEach(function (d, j) {
+      Object.keys(q).forEach(function (c) { if (q[c] > 0) { var f = F(c, dates[j - 1] || d, d); if (j > 0 && f !== 1) q[c] *= f; } });
+      while (ti < tr.length && tr[ti].d === d) { var t = tr[ti++], amt = t.q * t.px; if (t.s === "b") { cash -= amt + t.fee; q[t.code] = (q[t.code] || 0) + t.q; if (!held[t.code]) held[t.code] = j; } else { cash += amt - t.fee - t.tax; q[t.code] = (q[t.code] || 0) - t.q; if (q[t.code] < 1e-6) { q[t.code] = 0; if (held[t.code] !== undefined) { maxHold = Math.max(maxHold, j - held[t.code]); delete held[t.code]; } } } }
+      var v = cash, nh = 0;
+      Object.keys(q).forEach(function (c) { if (q[c] > 0) { nh++; var h = H[c], px = h ? rawUpTo(h, d) : null; if (px) v += q[c] * px; } });
+      maxN = Math.max(maxN, nh); V.push(v); var kx = at(KOSPI, d); K.push(kx && k0 ? a.cash0 * kx / k0 : null);
+    });
+    Object.keys(held).forEach(function (c) { maxHold = Math.max(maxHold, dates.length - 1 - held[c]); });
+    return { d: dates, v: V, k: K, maxN: maxN, maxHold: maxHold };
+  }
+  function loadH(a) { var cs = {}; a.trades.forEach(function (t) { cs[t.code] = 1; }); var ks = Object.keys(cs); return Promise.all(ks.map(hist)).then(function (hs) { var H = {}; hs.forEach(function (h) { H[h.code] = h; }); return H; }); }
+  function badges(a, c, rp) {
+    var mx = -Infinity, rec = false, peak = -Infinity, dip = false;
+    if (c) c.v.forEach(function (v) { var r = v / a.cash0 - 1; mx = Math.max(mx, r); if (v > peak) { if (dip) rec = true; peak = v; dip = false; } else if (v / peak - 1 <= -0.15) dip = true; });
+    var n = c ? c.d.length : 0, ret = c ? c.v[n - 1] / a.cash0 - 1 : 0, kr = c && c.k[n - 1] ? c.k[n - 1] / a.cash0 - 1 : null;
+    return [
+      ["첫 거래", "주식을 한 번 이상 사고팔기", a.trades.length > 0],
+      ["나눠 담기", "서로 다른 종목 5개를 한꺼번에 보유", c && c.maxN >= 5],
+      ["수익률 +10%", "계좌 자산이 시작 금액보다 10% 이상 늘기", mx >= 0.1],
+      ["수익률 +30%", "계좌 자산이 시작 금액보다 30% 이상 늘기", mx >= 0.3],
+      ["두 배", "계좌 자산이 시작 금액의 두 배 이상", mx >= 1],
+      ["코스피 넘기", "20거래일 이상 운용하고 지금 수익률이 같은 기간 코스피보다 높기", n > 20 && kr !== null && ret > kr],
+      ["다시 일어서기", "고점보다 15% 이상 빠졌다가 고점을 되찾기", rec],
+      ["1년 보유", "한 종목을 팔지 않고 245거래일(약 1년) 이상 보유", c && c.maxHold >= 245]
+    ];
+  }
+
+  var OD = { o: null, h: null, side: "b", pend: null };
+  function newForm(box) {
+    var y1 = shiftY(LAST, 1), first = CAL[0];
+    box.innerHTML = '<div class="newacc"><div class="frm">' +
+      '<div class="fld"><label for="nNm">계좌 이름</label><input id="nNm" type="text" maxlength="20" value="모의 계좌 ' + (ST.acc.length + 1) + '"></div>' +
+      '<div class="fld"><span class="lb">방식</span><div class="seg" id="nMd"><button type="button" data-m="live" class="on">오늘부터</button><button type="button" data-m="past">과거로 돌아가기</button></div></div>' +
+      '<div class="fld"><label for="nCash">시작 금액(원)</label><input id="nCash" type="text" inputmode="numeric" value="100,000,000"></div>' +
+      '<div class="fld"><span class="lb">금액 빨리 고르기</span><div class="chipr" id="nCashC"><button type="button" data-a="10000000">1,000만</button><button type="button" data-a="50000000">5,000만</button><button type="button" data-a="100000000">1억</button><button type="button" data-a="1000000000">10억</button></div></div>' +
+      '<div class="fld" id="nDtF" hidden><label for="nDt">출발 날짜</label><input id="nDt" type="date" min="' + toIso(first) + '" max="' + toIso(CAL[CAL.length - 2]) + '" value="' + toIso(y1) + '"></div>' +
+      '<div class="fld" id="nDtC" hidden style="grid-column:span 3"><span class="lb">출발 날짜 빨리 고르기</span><div class="chipr"><button type="button" data-d="' + first + '">2020년 첫 거래일</button><button type="button" data-d="' + shiftY(LAST, 3) + '">3년 전</button><button type="button" data-d="' + y1 + '">1년 전</button><button type="button" data-d="rnd">무작위 날짜</button></div></div>' +
+      '</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="nGo">계좌 열기</button>' + (ST.acc.length ? '<button type="button" class="btn sub" id="nNo">닫기</button>' : "") + '<span class="note" id="nMsg"></span></div></div>'; // verify-xss: 확인(고정 글자·날짜)
+    var md = "live";
+    Array.prototype.forEach.call(box.querySelectorAll("#nMd button"), function (b) { b.onclick = function () { md = b.getAttribute("data-m"); Array.prototype.forEach.call(box.querySelectorAll("#nMd button"), function (x) { x.classList.toggle("on", x === b); }); $("nDtF").hidden = $("nDtC").hidden = md !== "past"; }; });
+    Array.prototype.forEach.call(box.querySelectorAll("#nCashC button"), function (b) { b.onclick = function () { $("nCash").value = fmt(+b.getAttribute("data-a")); }; });
+    Array.prototype.forEach.call(box.querySelectorAll("#nDtC button"), function (b) { b.onclick = function () { var d = b.getAttribute("data-d"); if (d === "rnd") { var hi = lb(CAL, shiftY(LAST, 1)); d = CAL[Math.floor(Math.random() * Math.max(1, hi))]; } $("nDt").value = toIso(d); }; });
+    moneyInput($("nCash"));
+    if ($("nNo")) $("nNo").onclick = function () { box.innerHTML = ""; };
+    $("nGo").onclick = function () {
+      var cash = Math.floor(num($("nCash").value)), nm = $("nNm").value.trim() || "모의 계좌";
+      if (cash < 100000) { $("nMsg").textContent = "시작 금액은 10만 원 이상으로 정하십시오."; return; }
+      var a = { id: "a" + Date.now().toString(36), name: nm.slice(0, 20), mode: md, cash0: cash, fee: FEE0, trades: [], done: false, made: LAST };
+      if (md === "past") { var s = fromIso($("nDt").value), i = ge(CAL, s); if (!s || i < 0 || i >= CAL.length - 1) { $("nMsg").textContent = dt(CAL[0]) + " ~ " + dt(CAL[CAL.length - 2]) + " 사이에서 고르십시오."; return; } a.start = CAL[i]; a.now = CAL[i]; }
+      else a.start = LAST;
+      ST.acc.push(a); ST.cur = a.id; save(); box.innerHTML = ""; OD = { o: null, h: null, side: "b", pend: null }; renderAcc();
+    };
+  }
+  $("aNew").onclick = function () { newForm($("newBox2")); $("aMgr").hidden = true; };
+  $("aSel").onchange = function () { ST.cur = this.value; save(); OD = { o: null, h: null, side: "b", pend: null }; renderAcc(); };
+  $("aMore").onclick = function () { var m = $("aMgr"); m.hidden = !m.hidden; if (!m.hidden) mgr(); };
+  function mgr() {
+    var a = curAcc(), m = $("aMgr"), lastT = a.trades[a.trades.length - 1], canUndo = lastT && lastT.d === nowOf(a) && !a.done;
+    m.innerHTML = '<div class="frm"><div class="fld"><label for="mNm">계좌 이름</label><input id="mNm" type="text" maxlength="20" value="' + esc(a.name) + '"></div>' +
+      '<div class="fld"><label for="mFee">수수료(%, 사고팔 때 각각)</label><input id="mFee" type="number" step="0.001" min="0" max="1" value="' + +(a.fee * 100).toFixed(4) + '"></div>' +
+      '<div class="fld" style="grid-column:span 2"><span class="lb">&nbsp;</span><div class="chipr"><button type="button" id="mSave">이름·수수료 저장</button>' + (canUndo ? '<button type="button" id="mUndo">마지막 거래 취소</button>' : "") + '<button type="button" id="mExp">모든 계좌 파일로 내려받기</button><button type="button" id="mImp">파일에서 불러오기</button><button type="button" id="mDel">이 계좌 지우기</button></div></div></div>' +
+      '<input type="file" id="mFile" accept="application/json,.json" hidden><div id="mCf"></div><p class="msg" id="mMsg"></p>'; // verify-xss: 확인(이름 esc)
+    $("mSave").onclick = function () { a.name = ($("mNm").value.trim() || a.name).slice(0, 20); var f = Number($("mFee").value); if (isFinite(f) && f >= 0 && f <= 1) a.fee = f / 100; save(); renderAcc(); $("aMgr").hidden = false; mgr(); $("mMsg").className = "msg ok"; $("mMsg").textContent = "저장했습니다."; };
+    if ($("mUndo")) $("mUndo").onclick = function () { a.trades.pop(); save(); renderAcc(); $("aMgr").hidden = false; mgr(); $("mMsg").className = "msg ok"; $("mMsg").textContent = "마지막 거래를 취소했습니다."; };
+    $("mExp").onclick = function () { var b = new Blob([JSON.stringify(ST, null, 1)], { type: "application/json" }), u = URL.createObjectURL(b), x = document.createElement("a"); x.href = u; x.download = "모의투자 계좌 " + LAST + ".json"; document.body.appendChild(x); x.click(); setTimeout(function () { URL.revokeObjectURL(u); x.remove(); }, 500); };
+    $("mImp").onclick = function () { $("mFile").click(); };
+    $("mFile").onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () { try { var s = JSON.parse(rd.result); if (!s || s.v !== 1 || !Array.isArray(s.acc)) throw 0; confirmBox($("mCf"), "지금 이 기기의 계좌·기록 " + ST.acc.length + "개를 파일의 계좌 " + s.acc.length + "개로 바꿉니다.", "바꾸기", function () { ST = s; ST.tm = ST.tm || []; save(); renderAcc(); }); } catch (e) { $("mMsg").className = "msg bad"; $("mMsg").textContent = "모의투자 계좌 파일이 아닙니다."; } };
+      rd.readAsText(f);
+    };
+    $("mDel").onclick = function () { confirmBox($("mCf"), "‘" + esc(a.name) + "’ 계좌와 거래 내역 " + a.trades.length + "건을 지웁니다. 되돌릴 수 없습니다.", "지우기", function () { ST.acc = ST.acc.filter(function (x) { return x.id !== a.id; }); ST.cur = ST.acc.length ? ST.acc[ST.acc.length - 1].id : null; save(); OD = { o: null, h: null, side: "b", pend: null }; renderAcc(); }); };
+  }
+  function confirmBox(box, text, ok, fn) {
+    box.innerHTML = '<div class="cf">' + text + '<div class="row"><button type="button" class="btn sm" data-ok>' + ok + '</button><button type="button" class="btn sub sm" data-no>취소</button></div></div>'; // verify-xss: 확인(호출하는 곳에서 esc)
+    box.querySelector("[data-ok]").onclick = function () { box.innerHTML = ""; fn(); };
+    box.querySelector("[data-no]").onclick = function () { box.innerHTML = ""; };
+  }
+
+  var RT = 0;
+  function renderAcc() {
+    if (!S) return;
+    var a = curAcc();
+    $("accNone").hidden = !!a; $("accMain").hidden = !a;
+    if (!a) { if (!$("newBox1").innerHTML) newForm($("newBox1")); return; }
+    $("newBox1").innerHTML = "";
+    ST.cur = a.id;
+    $("aSel").innerHTML = ST.acc.map(function (x) { return '<option value="' + x.id + '"' + (x.id === a.id ? " selected" : "") + ">" + esc(x.name) + (x.mode === "past" ? " · 과거 도전" : " · 오늘부터") + (x.done ? " · 마침" : "") + "</option>"; }).join(""); // verify-xss: 확인(esc)
+    $("aNm").textContent = a.name; $("aMd").textContent = a.mode === "past" ? (a.done ? "과거 도전 · 마침" : "과거 도전") : "오늘부터"; $("aMd").className = "md" + (a.mode === "past" ? " past" : "");
+    var now = nowOf(a), my = ++RT;
+    loadH(a).then(function (H) {
+      if (my !== RT) return;
+      var rp = replay(a, now), c = curve(a, H);
+      clock(a); board(a, rp, c, H); holdings(a, rp, H); trades(a);
+      if (c) { chart($("aCh"), c.d, [{ n: "내 계좌", v: c.v, c: "#102347", w: 2.4 }, { n: "같은 돈으로 코스피", v: c.k, c: "#9aa3b2", dash: "6 4", tc: "#cfd6e2" }], { base: a.cash0 }); $("aChN").textContent = dt(c.d[0]) + " ~ " + dt(c.d[c.d.length - 1]) + (c.d.length < 2 ? " · 거래일이 쌓이면 흐름이 그려집니다" : ""); }
+      orderBox(a, rp);
+      if (!$("aMgr").hidden) mgr();
+    });
+  }
+  function clock(a) {
+    var now = nowOf(a), el = $("aClock");
+    if (a.mode === "live") { el.innerHTML = '<div><div class="lbl">기준일</div><div class="dt">' + dt(now) + " (" + wd(now) + ') 종가</div></div><div class="note">계좌 연 날 ' + dt(a.start) + " · 종가가 매일 저녁 갱신되면 그날 값으로 다시 평가합니다.</div>"; return; }
+    var i0 = ge(CAL, a.start), i = lb(CAL, now), iE = CAL.length - 1, pct = iE > i0 ? (i - i0) / (iE - i0) * 100 : 100;
+    el.innerHTML = '<div><div class="lbl">지금 이 계좌의 날짜</div><div class="dt">' + dt(now) + " (" + wd(now) + ")</div></div>" +
+      '<div class="go">' + (a.done ? '<span class="note">도전을 마쳤습니다. 기록실에 남았습니다.</span>' :
+        (i < iE ? [[1, "다음 거래일"], [5, "1주 뒤"], [21, "1개월 뒤"], [63, "3개월 뒤"]].map(function (s) { return '<button type="button" class="btn sub sm" data-st="' + s[0] + '">' + s[1] + " →</button>"; }).join("") + '<button type="button" class="btn sm" data-st="end">마지막 날까지</button>' : '<button type="button" class="btn sm" id="cDone">도전 마치기</button>')) +
+      '</div><div style="flex-basis:100%"><div class="prog"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="note" style="margin-top:4px">' + dt(a.start) + " 출발 · 마지막 자료일 " + dt(CAL[iE]) + "까지 " + fmt(iE - i) + "거래일 남음 · 앞날의 주가는 날짜를 넘겨야 보입니다.</div></div>"; // verify-xss: 확인(숫자·날짜)
+    Array.prototype.forEach.call(el.querySelectorAll("[data-st]"), function (b) { b.onclick = function () { var s = b.getAttribute("data-st"), j = s === "end" ? iE : Math.min(iE, i + (+s)); a.now = CAL[j]; save(); OD.pend = null; renderAcc(); }; });
+    if ($("cDone")) $("cDone").onclick = function () {
+      loadH(a).then(function (H) { var c = curve(a, H), n = c.d.length; a.done = true; a.result = { v: c.v[n - 1], r: c.v[n - 1] / a.cash0 - 1, k: c.k[n - 1] ? c.k[n - 1] / a.cash0 - 1 : null, n: a.trades.length, end: c.d[n - 1] }; save(); renderAcc(); if (window.GB && GB.toast) GB.toast("도전을 마쳤습니다. 최종 수익률 " + sg(a.result.r * 100, 1) + "%"); });
+    };
+  }
+  function board(a, rp, c, H) {
+    var n = c ? c.d.length : 0, v = c ? c.v[n - 1] : a.cash0, r = v / a.cash0 - 1, k = c && c.k[n - 1] ? c.k[n - 1] / a.cash0 - 1 : null, ev = v - rp.cash, un = 0;
+    Object.keys(rp.pos).forEach(function (cd) { var p = rp.pos[cd], h = H[cd], px = h ? rawUpTo(h, nowOf(a)) : null; if (px) un += p.q * px - p.cost; });
+    var B = [["총자산", krwS(v), '<em class="' + cls(r) + '">' + sg(r * 100, 2) + "% · " + (v - a.cash0 >= 0 ? "+" : "") + krwS(v - a.cash0) + "</em>"],
+      ["같은 기간 코스피", k === null ? "-" : sg(k * 100, 2) + "%", k === null ? "<em>&nbsp;</em>" : '<em class="' + cls(r - k) + '">내 계좌가 ' + (r >= k ? "앞섬 " : "뒤짐 ") + sg((r - k) * 100, 2) + "%p</em>"],
+      ["현금", krwS(rp.cash), "<em>자산의 " + fmt(v > 0 ? rp.cash / v * 100 : 0, 1) + "% · 주식 " + krwS(ev) + "</em>"],
+      ["평가손익(보유 종목)", '<span class="' + cls(un) + '">' + (un >= 0 ? "+" : "") + krwS(un) + "</span>", '<em>판 종목의 실현손익 <b class="' + cls(rp.real) + '">' + (rp.real >= 0 ? "+" : "") + krwS(rp.real) + "</b><br>낸 수수료·세금 " + krwS(rp.fee + rp.tax) + "</em>"]];
+    $("aBoard").innerHTML = B.map(function (b) { return "<div><b>" + b[0] + "</b><span>" + b[1] + "</span>" + b[2] + "</div>"; }).join(""); // verify-xss: 확인(숫자)
+  }
+  function holdings(a, rp, H) {
+    var now = nowOf(a), cs = Object.keys(rp.pos), tot = 0;
+    $("hN").textContent = cs.length ? cs.length + "종목 · " + dt(now) + " 종가 기준" : "";
+    if (!cs.length) { $("hold").innerHTML = '<p class="note" style="margin:0">보유한 종목이 없습니다.</p>'; return; }
+    var rows = cs.map(function (cd) { var p = rp.pos[cd], h = H[cd], px = h ? rawUpTo(h, now) : null, val = px ? p.q * px : 0; tot += val; return { cd: cd, p: p, px: px, val: val, pl: val - p.cost, r: p.cost > 0 ? val / p.cost - 1 : 0, stale: h && px && rawOn(h, now) === null }; }).sort(function (x, y) { return y.val - x.val; });
+    $("hold").innerHTML = '<table class="pt"><tr><th class="l">종목</th><th>수량</th><th>평균 단가</th><th>현재가</th><th>평가금액</th><th>평가손익</th><th>수익률</th><th>비중</th></tr>' +
+      rows.map(function (x) { var q = Math.abs(x.p.q - Math.round(x.p.q)) < 1e-6 ? fmt(x.p.q) : fmt(x.p.q, 3); return '<tr class="rw" data-c="' + x.cd + '"><td class="l"><b>' + esc(x.p.name) + "</b> <small class=\"note\">" + x.cd + "</small></td><td>" + q + "주</td><td>" + fmt(x.p.cost / x.p.q) + "</td><td>" + (x.px ? fmt(x.px) : "-") + (x.stale ? "<small class=\"note\">*</small>" : "") + "</td><td>" + fmt(x.val) + '</td><td class="' + cls(x.pl) + '">' + sg(x.pl) + '</td><td class="' + cls(x.r) + '">' + sg(x.r * 100, 2) + "%</td><td>" + fmt(tot ? 0 : 0) + "</td></tr>"; }).join("") + "</table>" +
+      (rows.some(function (x) { return x.stale; }) ? '<p class="note">* 이 날 거래가 없어(거래정지 등) 그 전 마지막 종가로 평가했습니다.</p>' : "") + '<p class="note">평균 단가는 산 값에 수수료를 더한 원가 기준이며, 판 뒤에도 남은 주식의 평균 단가는 바뀌지 않습니다(이동평균법).</p>'; // verify-xss: 확인(종목명 esc)
+    var v = rp.cash + tot;
+    Array.prototype.forEach.call($("hold").querySelectorAll("tr.rw"), function (tr, i) { tr.lastElementChild.textContent = fmt(v > 0 ? rows[i].val / v * 100 : 0, 1) + "%"; tr.onclick = function () { var o = BY[tr.getAttribute("data-c")]; if (o) { orderPick(o); $("oQ").scrollIntoView({ behavior: "smooth", block: "center" }); } }; });
+  }
+  function trades(a) {
+    var T = a.trades.slice().reverse();
+    $("tN").textContent = T.length ? T.length + "건" : "";
+    $("trd").innerHTML = T.length ? '<table class="pt"><tr><th class="l">날짜</th><th class="l">종목</th><th>구분</th><th>수량</th><th>체결가</th><th>거래금액</th><th>수수료</th><th>세금</th></tr>' + T.map(function (t) { return '<tr><td class="l">' + dt(t.d) + '</td><td class="l">' + esc(t.name) + '</td><td class="' + (t.s === "b" ? "up" : "dn") + '">' + (t.s === "b" ? "매수" : "매도") + "</td><td>" + fmt(t.q) + "</td><td>" + fmt(t.px) + "</td><td>" + fmt(t.q * t.px) + "</td><td>" + fmt(t.fee) + "</td><td>" + fmt(t.tax || 0) + "</td></tr>"; }).join("") + "</table>" : '<p class="note" style="margin:0">아직 거래가 없습니다.</p>'; // verify-xss: 확인(종목명 esc)
+  }
+  /* 주문 */
+  function orderPick(o) { OD.o = o; OD.h = null; OD.pend = null; var a = curAcc(); $("oBox").innerHTML = '<p class="note" style="margin:10px 0 0">시세를 불러오는 중…</p>'; hist(o.code).then(function (h) { if (OD.o !== o) return; OD.h = h; orderBox(a, replay(a, nowOf(a))); }); }
+  function orderBox(a, rp) {
+    var now = nowOf(a); $("oAsof").textContent = dt(now) + " 종가로 체결";
+    if (!OD.o || !OD.h) return;
+    var o = OD.o, h = OD.h, px = rawOn(h, now), p = rp.pos[o.code], have = p ? p.q : 0, box = $("oBox");
+    var prev = rawUpTo(h, CAL[lb(CAL, now) - 1] || now), chg = px && prev ? px / prev - 1 : null;
+    var head = '<div class="quote"><span class="q1">' + esc(o.name) + ' <small class="note">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + '</small></span><span class="q2 ' + cls(chg) + '">' + (px ? fmt(px) + "원" : "-") + (chg !== null ? ' <small style="font-size:13px">' + sg(chg * 100, 2) + "%</small>" : "") + "</span></div>";
+    if (!px) { box.innerHTML = head + '<p class="msg bad">' + (h.d.length && now < h.d[0] ? "이 날에는 아직 상장 전이어서(주가 자료 없음) 살 수 없습니다." : "이 날 거래가 없어(거래정지 등) 주문할 수 없습니다.") + "</p>"; return; } // verify-xss: 확인(종목명 esc)
+    if (a.done) { box.innerHTML = head + '<p class="note">도전을 마친 계좌라 더 주문할 수 없습니다.</p>'; return; }
+    var maxB = Math.max(0, Math.floor(rp.cash / (px * (1 + a.fee)))), haveI = Math.floor(have + 1e-9);
+    box.innerHTML = head + '<p class="note" style="margin:0">보유 ' + fmt(haveI) + "주" + (p ? " · 평균 단가 " + fmt(p.cost / p.q) + "원" : "") + " · 살 수 있는 최대 " + fmt(maxB) + "주</p>" + // verify-xss: 확인(머리글의 종목명은 esc, 나머지 숫자)
+      '<div class="seg" id="oSide" style="margin-top:10px"><button type="button" data-s="b"' + (OD.side === "b" ? ' class="on"' : "") + '>사기</button><button type="button" data-s="s"' + (OD.side === "s" ? ' class="on"' : "") + ">팔기</button></div>" +
+      '<div class="ord"><div class="fld"><label for="oN">수량(주)</label><input id="oN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div><div class="fld"><label for="oA">또는 금액(원)</label><input id="oA" type="text" inputmode="numeric" placeholder="0"></div></div>' +
+      '<div class="chipr" id="oPct" style="margin-top:8px"><button type="button" data-p=".1">10%</button><button type="button" data-p=".25">25%</button><button type="button" data-p=".5">50%</button><button type="button" data-p="1">최대</button></div>' +
+      '<div class="prev" id="oPrev">수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다.</div><div style="margin-top:10px"><button type="button" class="btn ' + (OD.side === "b" ? "buy" : "sell") + '" id="oGo" disabled>' + (OD.side === "b" ? "사기" : "팔기") + '</button></div><div id="oCf"></div><p class="msg" id="oMsg"></p>'; // verify-xss: 확인(종목명 esc)
+    function calc() {
+      var q = Math.floor(Number($("oN").value) || 0), amt = q * px, fee = Math.floor(amt * a.fee), tax = OD.side === "s" ? Math.floor(amt * taxRate(now)) : 0, ok = q > 0, why = "";
+      if (OD.side === "b" && amt + fee > rp.cash + 1e-6) { ok = false; why = "현금이 모자랍니다(최대 " + fmt(maxB) + "주)."; }
+      if (OD.side === "s" && q > haveI) { ok = false; why = "보유 수량(" + fmt(haveI) + "주)보다 많이 팔 수 없습니다."; }
+      $("oPrev").innerHTML = q > 0 ? "거래금액 <b>" + fmt(amt) + "원</b> · 수수료 " + fmt(fee) + "원" + (OD.side === "s" ? " · 증권거래세(" + fmt(taxRate(now) * 100, 2) + "%) " + fmt(tax) + "원" : "") + "<br>" + (OD.side === "b" ? "내는 돈 <b>" + fmt(amt + fee) + "원</b> → 거래 뒤 현금 " + fmt(rp.cash - amt - fee) + "원" : "받는 돈 <b>" + fmt(amt - fee - tax) + "원</b> → 거래 뒤 현금 " + fmt(rp.cash + amt - fee - tax) + "원" + (p ? " · 예상 실현손익 <b class=\"" + cls(amt - fee - tax - p.cost * q / p.q) + "\">" + sg(amt - fee - tax - p.cost * q / p.q) + "원</b>" : "")) : "수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다."; // verify-xss: 확인(숫자)
+      $("oMsg").className = "msg bad"; $("oMsg").textContent = why; $("oGo").disabled = !ok; return { q: q, amt: amt, fee: fee, tax: tax };
+    }
+    Array.prototype.forEach.call(box.querySelectorAll("#oSide button"), function (b) { b.onclick = function () { OD.side = b.getAttribute("data-s"); orderBox(a, rp); }; });
+    $("oN").oninput = function () { $("oA").value = ""; $("oCf").innerHTML = ""; calc(); };
+    $("oA").oninput = function () { var v = num($("oA").value), q = OD.side === "b" ? Math.floor(v / (px * (1 + a.fee))) : Math.floor(v / px); $("oN").value = q > 0 ? q : ""; $("oCf").innerHTML = ""; calc(); };
+    moneyInput($("oA"));
+    Array.prototype.forEach.call(box.querySelectorAll("#oPct button"), function (b) { b.onclick = function () { var f = +b.getAttribute("data-p"), base = OD.side === "b" ? maxB : haveI; $("oN").value = Math.floor(base * f) || ""; $("oA").value = ""; $("oCf").innerHTML = ""; calc(); }; });
+    $("oGo").onclick = function () {
+      var c = calc(); if (!c.q) return;
+      confirmBox($("oCf"), "<b>" + esc(o.name) + "</b> " + fmt(c.q) + "주를 " + dt(now) + " 종가 " + fmt(px) + "원에 " + (OD.side === "b" ? "삽니다. 내는 돈 " + fmt(c.amt + c.fee) + "원" : "팝니다. 받는 돈 " + fmt(c.amt - c.fee - c.tax) + "원") + ".", OD.side === "b" ? "사기 확정" : "팔기 확정", function () {
+        a.trades.push({ d: now, code: o.code, name: o.name, s: OD.side, q: c.q, px: px, fee: c.fee, tax: c.tax });
+        save(); renderAcc(); setTimeout(function () { var m = $("oMsg"); if (m) { m.className = "msg ok"; m.textContent = (OD.side === "b" ? "샀습니다: " : "팔았습니다: ") + o.name + " " + fmt(c.q) + "주"; } }, 60);
+      });
+    };
+  }
+  finder($("oQ"), $("oDrop"), orderPick, { hidePrice: function () { var a = curAcc(); return a && a.mode === "past"; } });
+
+  /* ══════════ 기록실 ══════════ */
+  function renderFame() {
+    if (!S) return;
+    var a = curAcc();
+    if (!a) { $("lvl").innerHTML = ""; $("bdg").innerHTML = '<p class="note">모의 계좌를 열면 업적이 쌓입니다.</p>'; }
+    else loadH(a).then(function (H) {
+      var c = curve(a, H), b = badges(a, c, replay(a, nowOf(a))), got = b.filter(function (x) { return x[2]; }).length;
+      $("lvl").innerHTML = "<b>" + esc(a.name) + "</b> 레벨 " + (got + 1) + '<span class="bar"><i style="width:' + (got / b.length * 100).toFixed(0) + '%"></i></span>업적 ' + got + " / " + b.length; // verify-xss: 확인(esc)
+      $("bdg").innerHTML = b.map(function (x) { return '<div class="' + (x[2] ? "got" : "") + '"><b>' + x[0] + "</b><span>" + (x[2] ? "달성 · " : "") + x[1] + "</span></div>"; }).join("");
+    });
+    var done = ST.acc.filter(function (x) { return x.mode === "past" && x.done && x.result; }).sort(function (x, y) { return y.result.r - x.result.r; });
+    $("fame").innerHTML = done.length ? '<table class="pt"><tr><th>순위</th><th class="l">계좌</th><th class="l">기간</th><th>시작 금액</th><th>최종 자산</th><th>수익률</th><th>같은 기간 코스피</th><th>차이</th><th>거래</th></tr>' + done.map(function (x, i) { var r = x.result; return '<tr><td>' + (i + 1) + '</td><td class="l"><b>' + esc(x.name) + '</b></td><td class="l">' + dt(x.start) + " ~ " + dt(r.end) + "</td><td>" + krwS(x.cash0) + "</td><td>" + krwS(r.v) + '</td><td class="' + cls(r.r) + '">' + sg(r.r * 100, 2) + "%</td><td>" + (r.k === null ? "-" : sg(r.k * 100, 2) + "%") + '</td><td class="' + cls(r.k === null ? 0 : r.r - r.k) + '">' + (r.k === null ? "-" : sg((r.r - r.k) * 100, 2) + "%p") + "</td><td>" + fmt(r.n) + "건</td></tr>"; }).join("") + "</table>" : '<p class="note" style="margin:0">아직 끝까지 마친 과거 도전이 없습니다. 모의 계좌에서 ‘과거로 돌아가기’로 계좌를 열고 마지막 날까지 시간을 넘긴 뒤 ‘도전 마치기’를 누르면 여기에 남습니다.</p>'; // verify-xss: 확인(esc)
+    if (!ST.acc.length) { $("allAcc").innerHTML = '<p class="note" style="margin:0">모의 계좌가 없습니다.</p>'; return; }
+    Promise.all(ST.acc.map(function (x) { return loadH(x).then(function (H) { var c = curve(x, H), n = c ? c.d.length : 0; return { a: x, v: c ? c.v[n - 1] : x.cash0, k: c && c.k[n - 1] ? c.k[n - 1] / x.cash0 - 1 : null }; }); })).then(function (L) {
+      $("allAcc").innerHTML = '<table class="pt"><tr><th class="l">계좌</th><th class="l">방식</th><th class="l">기간</th><th>시작 금액</th><th>총자산</th><th>수익률</th><th>같은 기간 코스피</th><th>거래</th></tr>' + L.map(function (z) { var x = z.a, r = z.v / x.cash0 - 1; return '<tr class="rw" data-id="' + x.id + '"><td class="l"><b>' + esc(x.name) + '</b></td><td class="l">' + (x.mode === "past" ? "과거 도전" + (x.done ? " · 마침" : " · 진행 중") : "오늘부터") + '</td><td class="l">' + dt(x.start) + " ~ " + dt(nowOf(x)) + "</td><td>" + krwS(x.cash0) + "</td><td>" + krwS(z.v) + '</td><td class="' + cls(r) + '">' + sg(r * 100, 2) + "%</td><td>" + (z.k === null ? "-" : sg(z.k * 100, 2) + "%") + "</td><td>" + fmt(x.trades.length) + "건</td></tr>"; }).join("") + "</table>"; // verify-xss: 확인(esc)
+      Array.prototype.forEach.call($("allAcc").querySelectorAll("tr.rw"), function (tr) { tr.onclick = function () { ST.cur = tr.getAttribute("data-id"); save(); OD = { o: null, h: null, side: "b", pend: null }; setTab("acc"); }; });
+    });
+  }
+
+  /* ══════════ 시작 ══════════ */
+  load();
+  finder($("tmQ"), $("tmDrop"), tmPick);
+  Promise.all([J("data/market/stocks.json"), J("data/market/daily_long.json"), Adj.load()]).then(function (x) {
+    var s = x[0], dl = x[1].s;
+    var C = function (n) { return s.cols.indexOf(n); }, K = { code: C("종목코드"), name: C("종목명"), m: C("시장(0 유가증권·1 코스닥)"), close: C("종가(원)"), cap: C("시가총액(억 원)") };
+    R = s.rows.map(function (r) { var o = { code: r[K.code], name: r[K.name], m: String(r[K.m]), close: r[K.close], cap: r[K.cap] || 0 }; BY[o.code] = o; return o; });
+    KOSPI = ser(dl.kospi); KOSDAQ = ser(dl.kosdaq); CD = ser(dl.cd91);
+    var y1 = +String(s.meta.date).slice(0, 4); for (var y = 2020; y <= y1; y++) YEARS.push(y);
+    return Promise.all(YEARS.map(function (y) { return shardFile(y, 0); })).then(function (ps) {
+      var seen = {}; ps.forEach(function (j) { if (j && j.d) j.d.forEach(function (d) { if (!seen[d]) { seen[d] = 1; CAL.push(d); } }); });
+      CAL.sort(); CAL = CAL.filter(function (d) { return d <= s.meta.date; }); LAST = CAL[CAL.length - 1];
+      S = s;
+      asof(dt(LAST) + " 종가까지 · 상장 " + fmt(R.length) + "개 종목 · 계좌는 이 브라우저에만 저장");
+      tmPresets(); tmHist();
+      var q = new URLSearchParams(location.search).get("code"); if (q && BY[q]) tmPick(BY[q]);
+      var h = (location.hash || "").slice(1); setTab(h === "acc" || h === "fame" ? h : "tm");
+    });
+  }).catch(function () { asof("자료를 불러오지 못했습니다. 관리자 로그인을 확인하십시오."); });
+})();
