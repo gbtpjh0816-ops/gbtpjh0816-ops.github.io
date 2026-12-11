@@ -72,7 +72,7 @@ ch('이 사이트로 할 수 있는 일', f'''
 <ol><li>위쪽 분석 메뉴(휴대폰은 아래 ‘분석’ 탭)에서 <b>분석 화면</b>을 고릅니다.</li>
 <li>지도를 누르거나 선택 상자로 <b>지역</b>을 고릅니다.</li>
 <li><b>업종과 기간</b>을 바꿔 지표와 그래프를 봅니다.</li></ol>
-{tip('처음이라면 첫 화면과 ‘사용 안내’ 맨 위의 <b>소개 영상</b>(5분 6초, 음성·자막, 아나운서 여성·남성 선택)을 먼저 보시면 메뉴 전체를 실제 화면으로 빠르게 익힐 수 있습니다.')}
+{tip('처음이라면 첫 화면과 ‘사용 안내’ 맨 위의 <b>소개 영상</b>(5분 6초, 음성·자막)을 먼저 보시면 메뉴 전체를 실제 화면으로 빠르게 익힐 수 있습니다.')}
 {fig('home.jpg', '첫 화면(대표 기능인 스마트 분석은 메뉴와 단추를 금색으로 표시)')}
 ''')
 
@@ -487,7 +487,7 @@ HTML = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>박
 <div class="cover"><div class="band"><div class="kick">사용 매뉴얼</div><h1>박종혁의<br>지역산업·공간정보<br>스마트 분석</h1>
 <div class="sub">지역산업·경제·부동산 공공데이터를<br>입체 지도와 그래프로 읽고 보고서로 만드는 방법</div>
 <div class="bars"><i style="height:16mm"></i><i style="height:26mm"></i><i style="height:38mm"></i></div></div>
-<div class="base"><div class="who"><b>gbstatistics.kr</b><br>제5판 · 2026년 12월<br>운영 박종혁(개인 비영리)</div>
+<div class="base"><div class="who"><b>gbstatistics.kr</b><br>제6판 · 2026년 12월<br>운영 박종혁(개인 비영리)</div>
 <div class="qr"><img src="{IMG}qr.png" alt=""><span>휴대폰 카메라로 비추면<br>앱 설치 화면이 열립니다</span></div></div></div>
 <div class="toc"><h2>차례</h2><ol>{toc_rows}</ol>
 <div class="about"><h3>이 매뉴얼에 대하여</h3><ul>
@@ -495,7 +495,7 @@ HTML = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>박
 <li>화면 그림은 2026년 12월 PC 화면이며, 그림 속 수치는 그 시점의 공표 통계입니다. 새 통계가 공표되면 사이트의 수치는 자동으로 바뀝니다.</li>
 <li>휴대폰과 설치한 앱도 같은 방법으로 씁니다(휴대폰은 위쪽 메뉴 대신 화면 아래 탭). 같은 내용을 사이트의 ‘사용 안내’에서도 봅니다.</li></ul></div></div>
 {chapters}
-<div class="colophon"><b>박종혁의 지역산업·공간정보 스마트 분석 사용 매뉴얼</b> · 제5판 · 2026년 12월 · 누리집 gbstatistics.kr · 문의 gbtpjh0816@gmail.com<br>
+<div class="colophon"><b>박종혁의 지역산업·공간정보 스마트 분석 사용 매뉴얼</b> · 제6판 · 2026년 12월 · 누리집 gbstatistics.kr · 문의 gbtpjh0816@gmail.com<br>
 이 매뉴얼과 사이트의 글·그림·화면 구성의 저작권은 박종혁에게 있으며, 통계 원자료는 각 기관의 이용조건을 따릅니다. 내용은 관리자 개인의 견해이며 관련 기관의 공식 입장이 아닙니다.</div>
 </body></html>'''
 open(D + 'manual.html', 'w', encoding='utf-8').write(HTML)

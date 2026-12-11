@@ -3194,3 +3194,10 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .iv-search { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 8px 0 12px; }
 .iv-search label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; min-width: 0; }
 .iv-search .iv-q { width: 120px; }
+
+/* 휴대폰: 화면 머리 설명 세 줄 접기 */
+.sec-more { display: none; }
+@media (max-width: 560px) {
+  .sec-head > p.sec-clamp:not(.open) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .sec-more { display: inline-block; align-self: flex-start; justify-self: start; margin: -12px 0 0; padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+}

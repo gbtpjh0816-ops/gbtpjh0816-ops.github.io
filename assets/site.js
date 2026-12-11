@@ -25,6 +25,7 @@
     var v = el && el.closest ? el.closest('.view') : null;
     return v ? { view: v.getAttribute('data-view'), target: el } : { view: 'home' };
   }
+  var lastParam = null;
   function route() {
     if (typeof GBQ !== 'undefined' && GBQ && GBQ.vparse) GBQ.vparse(); // 공유 링크의 카드 보기(v=…)는 화면이 주소를 고치기 전에 읽어 둔다
     var c = current();
@@ -61,6 +62,18 @@
     } else if (!keepScroll) {
       window.scrollTo(0, 0);
     }
+    var tabView = /^(econ|realty|rmarket|sanhak)$/.test(c.view);
+    var seg0 = (c.param || '').split('/')[0], prevSeg0 = (lastParam || '').split('/')[0];
+    if (keepScroll && tabView && seg0 !== prevSeg0) { // 세부 탭을 바꾸면 보던 아래쪽에 머물지 않고 탭 줄(새 화면의 시작)로 올린다
+      requestAnimationFrame(function () {
+        var tb = document.querySelector('#' + c.view + ' .ec-tabs');
+        if (!tb) return;
+        var hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 0;
+        var top = tb.getBoundingClientRect().top + window.scrollY - hh - 8;
+        if (window.scrollY > top + 4) window.scrollTo(0, Math.max(0, top));
+      });
+    }
+    lastParam = c.param || '';
     // 화면별 모듈은 그 화면을 열 때 불러온다(assets/gb-core.js GB.need). 불러오는 동안 같은 화면이면 그때 그린다
     (window.GB && GB.need ? GB.need(c.view) : Promise.resolve()).then(function () {
       var cc = current(); if (cc.view !== c.view || (cc.param || '') !== (c.param || '')) return;
@@ -169,6 +182,17 @@
     });
   }
   window.addEventListener('hashchange', markSub); markSub();
+  /* 휴대폰: 화면 머리 설명이 길면 세 줄만 보이고 '설명 펼치기'로 연다(세부 탭마다 같은 설명이 길게 반복돼 내용이 아래로 밀리던 것) */
+  (function () {
+    $$('.view .sec-head > p').forEach(function (p) {
+      if ((p.textContent || '').length < 90) return;
+      p.classList.add('sec-clamp');
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sec-more'; b.textContent = '설명 펼치기'; b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', function () { var o = p.classList.toggle('open'); b.textContent = o ? '설명 접기' : '설명 펼치기'; b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+      p.parentNode.insertBefore(b, p.nextSibling);
+    });
+  })();
   /* 머리글 높이(메뉴 줄 수에 따라 바뀜)를 고정 요소 위치에 반영 */
   (function () {
     var head = document.querySelector('.site-head');
@@ -2428,11 +2452,11 @@
   })();
   window.GBQ = GBQ;
 
-  // 사이트 소개 영상: 아나운서(여성·남성)·배속 고르기, 좁은 화면(휴대폰)은 세로판. 판·아나운서가 바뀌면 보던 자리에서 이어 본다. 표지는 화면 가까이 왔을 때만 받는다.
+  // 사이트 소개 영상: 안내 아나운서 한 명(여성)·배속 고르기, 좁은 화면(휴대폰)은 세로판. 판·아나운서가 바뀌면 보던 자리에서 이어 본다. 표지는 화면 가까이 왔을 때만 받는다.
   (function () {
     var boxes = document.querySelectorAll('[data-gv]'); if (!boxes.length) return;
     var mq = window.matchMedia('(max-width: 860px)');
-    var rate = 1, who = 'f1', WHO = { f1: 1, m2: 1 };
+    var rate = 1, who = 'f1', WHO = { f1: 1 };
     try { var st = JSON.parse(localStorage.getItem('gb-gv') || 'null') || {}; rate = +st.rate || 1; if (WHO[st.who]) who = st.who; } catch (e) { /* 저장 못 해도 됨 */ }
     function save() { try { localStorage.setItem('gb-gv', JSON.stringify({ rate: rate, who: who })); } catch (e2) { /* 무시 */ } }
     var all = [], loaders = [];
@@ -2441,7 +2465,7 @@
       function press() { [].forEach.call(rb.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-rate') === rate)); });
         if (wb) [].forEach.call(wb.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-who') === who)); }); }
       function load(keep) {
-        var mob = mq.matches, m = mob ? 'mob' : 'pc', src = 'video/guide-' + m + '-' + who + '.mp4';
+        var mob = mq.matches, m = mob ? 'mob' : 'pc', src = 'video/guide-' + m + '-' + who + '.mp4?v=20261211';
         v.classList.toggle('is-mob', mob);
         if (near) v.poster = 'video/poster-' + m + (who === 'f1' ? '' : '-' + who) + '.jpg';
         if (v.getAttribute('data-cur') === src) { v.playbackRate = rate; return; }
