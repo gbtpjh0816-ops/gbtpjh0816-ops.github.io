@@ -2465,14 +2465,14 @@
       function press() { [].forEach.call(rb.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-rate') === rate)); });
         if (wb) [].forEach.call(wb.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-who') === who)); }); }
       function load(keep) {
-        var mob = mq.matches, m = mob ? 'mob' : 'pc', src = 'video/guide-' + m + '-' + who + '.mp4?v=20261211c';
+        var mob = mq.matches, m = mob ? 'mob' : 'pc', src = 'video/guide-' + m + '-' + who + '.mp4?v=20261211d';
         v.classList.toggle('is-mob', mob);
         if (near) v.poster = 'video/poster-' + m + (who === 'f1' ? '' : '-' + who) + '.jpg';
         if (v.getAttribute('data-cur') === src) { v.playbackRate = rate; return; }
         var t = keep ? v.currentTime : 0, playing = keep && !v.paused;
         v.setAttribute('data-cur', src);
         var tr = v.querySelector('track'); if (tr) v.removeChild(tr);
-        tr = document.createElement('track'); tr.kind = 'captions'; tr.srclang = 'ko'; tr.label = '한국어 자막'; tr.src = 'video/guide-' + m + '-' + who + '.vtt?v=20261211c';
+        tr = document.createElement('track'); tr.kind = 'captions'; tr.srclang = 'ko'; tr.label = '한국어 자막'; tr.src = 'video/guide-' + m + '-' + who + '.vtt?v=20261211d';
         v.src = src; v.appendChild(tr);
         if (keep && t > 0) { v.preload = 'auto'; v.addEventListener('loadedmetadata', function once() { v.removeEventListener('loadedmetadata', once); try { v.currentTime = t; } catch (e) { /* 무시 */ } v.playbackRate = rate; if (playing) v.play().catch(function () {}); }); v.load(); }
         v.playbackRate = rate;
