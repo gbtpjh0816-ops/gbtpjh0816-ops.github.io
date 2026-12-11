@@ -140,7 +140,7 @@ def step_only(rows):
 
 
 # 항목 코드를 미리 알 수 없는 환율(홍콩달러·베트남동): ECOS 항목 목록에서 이름으로 찾는다(모의투자 해외 종목 원화 환산용)
-FX_BY_NAME = [("hkd", "홍콩"), ("vnd", "베트남")]
+FX_BY_NAME = [("hkd", "홍콩달러"), ("vnd", "베트남동")]  # 이름 일부가 겹치는 다른 항목(예: 원/홍콩위안)이 잡히지 않게 통화 이름까지
 
 
 def ecos_items(stat):
@@ -158,7 +158,7 @@ def fx_extra():
         log["errors"].append("ECOS 환율 항목 목록: %s" % hide(e))
         return out
     for key, kw in FX_BY_NAME:
-        hit = [r for r in rows if kw in (r.get("ITEM_NAME") or "") and (r.get("CYCLE") or "D") == "D"]
+        hit = [r for r in rows if kw in (r.get("ITEM_NAME") or "").replace(" ", "") and (r.get("CYCLE") or "D") == "D"]
         if not hit:
             log["errors"].append("ECOS 환율 항목 %s(%s)을 찾지 못함" % (key, kw))
             continue
@@ -183,6 +183,10 @@ def fetch_ecos():
     per = {"jpy": 100}
     for x in extra:
         per[x[0]] = x[7]
+    found = {x[0] for x in extra}
+    for key, _kw in FX_BY_NAME:
+        if key not in found:
+            old.pop(key, None)
     for key, stat, code, name, unit, d, step in ECOS + [x[:7] for x in extra]:
         try:
             rows = ecos(stat, "D", LONG_FROM, TODAY, code)

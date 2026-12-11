@@ -630,7 +630,8 @@
     var C = function (n) { return s.cols.indexOf(n); }, K = { code: C("종목코드"), name: C("종목명"), m: C("시장(0 유가증권·1 코스닥)"), close: C("종가(원)"), cap: C("시가총액(억 원)"), rate: C("등락률(%)") };
     R = s.rows.map(function (r) { var o = { code: r[K.code], name: r[K.name], m: String(r[K.m]), close: r[K.close], cap: r[K.cap] || 0, rate: K.rate >= 0 ? r[K.rate] : null }; BY[o.code] = o; return o; });
     KOSPI = ser(dl.kospi); KOSDAQ = ser(dl.kosdaq); CD = ser(dl.cd91);
-    Object.keys(FXK).forEach(function (g) { var k = FXK[g], x = dl[k]; if (x && x.t && x.t.length) { FXS[g] = ser(x); PER[g] = x.per || (k === "jpy" || k === "vnd" ? 100 : 1); } });
+    var lastK = KOSPI.t[KOSPI.t.length - 1] || "";
+    Object.keys(FXK).forEach(function (g) { var k = FXK[g], x = dl[k]; if (x && x.t && x.t.length && /환율/.test(x.name || "") && lastK && days(x.t[x.t.length - 1], lastK) <= 30) { FXS[g] = ser(x); PER[g] = x.per || (k === "jpy" || k === "vnd" ? 100 : 1); } }); /* 최근 30일 안에 값이 있는 환율만 */
     var y1 = +String(s.meta.date).slice(0, 4); for (var y = 2020; y <= y1; y++) YEARS.push(y);
     var xp = J("data/market/world/summary.json").then(function (w) {
       var miss = {}, rk = {};
