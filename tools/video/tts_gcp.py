@@ -38,6 +38,8 @@ def main():
     ap.add_argument("--voice", default="")
     ap.add_argument("--scenes", default="1")
     ap.add_argument("--rate", type=float, default=1.0)
+    ap.add_argument("--takes", type=int, default=0, help="--text 한 문장을 빠르기별로 여러 번 만든다(고쳐 넣을 문장 후보)")
+    ap.add_argument("--rates", default="")
     a = ap.parse_args()
     if not KEY:
         sys.exit("GOOGLE_TTS_KEY 비밀값이 없습니다")
@@ -55,6 +57,15 @@ def main():
                 print("건너뜀", n, e)
         json.dump(rows, open("out/survey/voices.json", "w"), ensure_ascii=False, indent=1)
         print("음성 수", len(rows))
+        return
+    if a.takes:
+        os.makedirs("out/takes", exist_ok=True)
+        rates = [float(x) for x in a.rates.split(",")] if a.rates else [a.rate]
+        for r in rates:
+            for k in range(1, a.takes + 1):
+                synth(a.text, a.voice, f"out/takes/r{r:.2f}_{k:02d}.wav", r)
+        json.dump({"voice": a.voice, "text": a.text, "rates": rates, "takes": a.takes}, open("out/takes/info.json", "w"), ensure_ascii=False, indent=1)
+        print("후보", len(rates) * a.takes, "개 완료")
         return
     sc = json.load(open(os.path.join(HERE, "script.json"), encoding="utf-8"))
     want = None if a.scenes == "all" else {int(x) for x in a.scenes.split(",")}

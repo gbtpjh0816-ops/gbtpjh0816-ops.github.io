@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "survey(목소리 전체 시험) 또는 scenes(장면 음성)"
+        description: "survey(목소리 전체 시험), scenes(장면 음성), takes(한 문장 후보 여러 개)"
         default: "survey"
       voice:
         description: "scenes 때 쓸 목소리 이름(쉼표로 여러 개, 예: ko-KR-Chirp3-HD-Kore)"
@@ -12,8 +12,14 @@ on:
         description: "장면 번호(쉼표) 또는 all"
         default: "1"
       rate:
-        description: "말 빠르기(1.0 = 보통)"
+        description: "말 빠르기(1.0 = 보통). takes 때는 쉼표로 여러 개"
         default: "1.0"
+      text:
+        description: "takes 때 만들 문장"
+        default: ""
+      takes:
+        description: "takes 때 빠르기마다 만들 개수"
+        default: "4"
 permissions:
   contents: read
 jobs:
@@ -27,13 +33,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - if: inputs.mode != 'survey'
+      - if: inputs.mode == 'scenes'
         run: pip install -q faster-whisper
       - name: 음성 만들기
         env:
           GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          TEXT: ${{ inputs.text }}
         run: |
-          if [ "${{ inputs.mode }}" = "survey" ]; then
+          if [ "${{ inputs.mode }}" = "takes" ]; then
+            python3 -u tools/video/tts_gcp.py --voice "${{ inputs.voice }}" --text "$TEXT" --takes "${{ inputs.takes }}" --rates "${{ inputs.rate }}"
+          elif [ "${{ inputs.mode }}" = "survey" ]; then
             python3 -u tools/video/tts_gcp.py --survey --rate "${{ inputs.rate }}"
           else
             IFS=',' read -ra V <<< "${{ inputs.voice }}"
