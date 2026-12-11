@@ -39,7 +39,7 @@
     var h = "";
     if (S.fin) { $("score").innerHTML = '<p class="note">금융업(은행·보험·증권 등)은 예금·보험부채 때문에 아래 세 점수의 전제가 맞지 않아 계산하지 않습니다.</p>'; return; }
     var f = S.f, z = S.z, m = S.mb;
-    h += '<div class="sc"><div class="st">피오트로스키 F점수<small>재무 체력이 좋아지는 중인가</small></div>' + (f ? '<div class="sv">' + f.score + "<small> / " + f.n + "점</small></div>" + gauge(f.score / Math.max(1, f.n) * 9, 0, 9, [[0, 3, "#c9d8f1"], [3, 7, "#e3e6eb"], [7, 9, "#cfd9cf"]], f.score + "점") +
+    h += '<div class="sc"><div class="st">피오트로스키 F점수<small>재무 상태가 좋아지는 중인가</small></div>' + (f ? '<div class="sv">' + f.score + "<small> / " + f.n + "점</small></div>" + gauge(f.score / Math.max(1, f.n) * 9, 0, 9, [[0, 3, "#c9d8f1"], [3, 7, "#e3e6eb"], [7, 9, "#cfd9cf"]], f.score + "점") +
       '<ul class="ck">' + f.items.map(function (it, i) { return '<li class="' + (it[1] === true ? "y" : it[1] === false ? "n" : "u") + '"><b>' + (it[1] === true ? "✓" : it[1] === false ? "✗" : "–") + "</b>" + esc(FD[i]) + "</li>"; }).join("") + "</ul>" +
       '<p class="sx">9개 질문에 ‘예’가 몇 개인지 센 점수입니다. 피오트로스키(2000)는 주가순자산비율이 낮은 기업 중 8~9점을 고르면 성과가 좋았고 0~2점은 나빴다고 보고했습니다.</p>' : '<p class="note">두 해 이상 자료가 있어야 계산합니다.</p>') + "</div>";
     h += '<div class="sc"><div class="st">알트만 Z점수<small>부도 위험이 큰 쪽인가</small></div>' + (z ? '<div class="sv">' + fmt(z.z, 2) + '<small> · ' + esc(z.zone) + " 구간</small></div>" + gauge(z.z, 0, z.cut[1] * 1.8, [[0, z.cut[0], "#c9d8f1"], [z.cut[0], z.cut[1], "#e3e6eb"], [z.cut[1], z.cut[1] * 1.8, "#cfd9cf"]], fmt(z.z, 2)) +

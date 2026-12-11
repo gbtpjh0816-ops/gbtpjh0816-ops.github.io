@@ -17,7 +17,7 @@
     tem: "비관이 클 때, 자기 과거·시장·5년 뒤 이익에 비해 싼 좋은 회사를 사는가",
     dre: "시장에서 인기 없는 저PER 종목 가운데 재무가 튼튼하고 수익성·배당·성장이 시장 이상인 중견 이상 회사인가",
     one: "이익이 빠르게 늘고(C·A) 주가가 신고가 근처에서 시장을 이끄는(N·L) 성장 주도주인가",
-    pio: "흑자·현금·개선 9개 항목으로 본 재무 체력이 좋아지는 중인가"
+    pio: "흑자·현금·개선 9개 항목으로 본 재무 상태가 좋아지는 중인가"
   };
   function esc(t) { return window.GB && GB.escapeHtml ? GB.escapeHtml(t) : String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function J(u) { return window.GB && GB.json ? GB.json(u) : fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
