@@ -133,6 +133,10 @@ table.pt tr.rw{cursor:pointer}table.pt tr.rw:hover td{background:#f6f8fb}
 .lvl .bar i{display:block;height:100%;background:#102347}
 /* 새 계좌 */
 .newacc{border:1px solid #d6deeb;border-radius:12px;padding:14px 16px;background:#f8fafd;margin-top:12px}
+label.auto{display:flex;gap:7px;align-items:center;margin-top:10px;font-size:13.5px;color:#334155;cursor:pointer}
+label.auto input{width:17px;height:17px;accent-color:#102347}
+#hzSeg button{padding:6px 10px;font-size:13px}
+@media(max-width:560px){#hzSeg{margin-left:0!important;flex-wrap:wrap}}
 .dday{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:#102347;color:#fff;margin-right:4px}
 .alh{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px}
 .alh select,.alh input{font:inherit;font-size:13.5px;padding:7px 9px;border:1.5px solid #c9d3e2;border-radius:8px;background:#fff}
@@ -148,7 +152,7 @@ table.pt tr.rw{cursor:pointer}table.pt tr.rw:hover td{background:#f6f8fb}
 </head>
 <body>
 <script src="assets/gb-core.js?v=20261207h1"></script>
-<script src="assets/hall.js?v=20261212a1" data-page="mock" data-title="모의투자" data-desc="실제 돈 없이 해 보는 투자 연습입니다. ‘타임머신’은 지난날 그 종목을 샀다면 지금 얼마가 되었을지 계산하고, ‘모의 계좌’는 가상의 돈을 얼마든지 충전해 전 종목을 오늘 종가에 사 두고 2개월 뒤 얼마가 되었는지 확인하거나, 과거의 날짜로 돌아가 시간을 넘기며 매매해 볼 수 있습니다. 값은 거래일 종가 기준입니다."></script>
+<script src="assets/hall.js?v=20261212a1" data-page="mock" data-title="모의투자" data-desc="실제 돈 없이 해 보는 투자 연습입니다. ‘타임머신’은 지난날 그 종목을 샀다면 지금 얼마가 되었을지 계산하고, ‘모의 계좌’는 가상의 돈을 얼마든지 충전해 전 종목을 오늘 종가에 사 두고 놔두면 얼마가 되는지 기간 제한 없이 지켜보거나, 과거의 날짜로 돌아가 시간을 넘기며 매매해 볼 수 있습니다. 값은 거래일 종가 기준입니다."></script>
 <div class="hall-wrap">
 
 <div class="mtabs" role="tablist">
@@ -205,7 +209,7 @@ table.pt tr.rw{cursor:pointer}table.pt tr.rw:hover td{background:#f6f8fb}
 <div class="board" id="aBoard"></div>
 </div>
 
-<div class="card"><h2><span id="chkH">2개월 뒤 확인</span><small>산 날부터 정한 기간이 지나면 그 돈이 얼마가 되었는지 알려 줍니다</small><span class="seg" id="hzSeg" style="margin-left:auto"><button type="button" data-h="1">1개월</button><button type="button" data-h="2" class="on">2개월</button><button type="button" data-h="3">3개월</button><button type="button" data-h="6">6개월</button></span></h2>
+<div class="card"><h2><span id="chkH">산 뒤 지금까지</span><small>사 두고 놔두면 그 돈이 얼마가 되었는지 한 건씩 보여 줍니다</small><span class="seg" id="hzSeg" style="margin-left:auto"><button type="button" data-h="0" class="on">기간 없음</button><button type="button" data-h="1">1개월</button><button type="button" data-h="2">2개월</button><button type="button" data-h="3">3개월</button><button type="button" data-h="6">6개월</button><button type="button" data-h="12">1년</button></span></h2>
 <div class="board" id="chkSum" style="margin:0 0 12px"></div><div class="scroll" id="chk"></div></div>
 
 <div class="g2">
@@ -236,11 +240,11 @@ table.pt tr.rw{cursor:pointer}table.pt tr.rw:hover td{background:#f6f8fb}
 <b>자료와 계산</b><br>
 · 주가는 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)의 거래일 종가이며 실시간이 아닙니다. 지수는 한국은행 경제통계시스템(ECOS) 「주식시장(일)」, 금리는 같은 시스템 「시장금리(일별)」의 CD 91일물 금리입니다. 주가 자료가 2020년 1월부터라 그 전 날짜는 고를 수 없습니다.<br>
 · 타임머신: 고른 날의 종가로 살 수 있는 만큼 1주 단위로 사고 남은 돈은 현금으로 둡니다. 매달 적립은 고른 날부터 매달 그달의 첫 거래일에 같은 금액을 넣습니다. 그 뒤 평가는 수정주가(액면분할·무상증자 등으로 한국거래소가 기준가를 조정한 비율 반영)로 하며, 배당과 수수료·세금은 넣지 않았습니다. 비교한 지수도 배당을 넣지 않은 가격지수입니다. CD 금리는 그날의 연 금리를 날짜 수만큼 복리로 쌓았습니다.<br>
-· 모의 계좌: 주문은 그날 종가에 모두 체결된다고 봅니다. 충전은 횟수 제한 없이(한 번에 10조 원까지) 할 수 있고, 수익률은 시작 금액과 충전한 돈을 더한 ‘넣은 돈’ 대비로 셉니다. 코스피 비교는 돈을 넣은 날마다 같은 돈을 코스피 지수에 넣었다고 본 값입니다. ‘N개월 뒤 확인’은 산 한 건마다 산 날의 N개월 뒤 같은 날짜(휴장이면 다음 거래일) 종가로 평가합니다. 수수료는 사고팔 때 각각 거래금액의 0.015%(온라인 거래 가정, 계좌마다 바꿀 수 있음), 증권거래세는 팔 때 판 날의 세율(농어촌특별세 포함: 2020년 0.25%, 2021~2022년 0.23%, 2023년 0.20%, 2024년 0.18%, 2025년 0.15%, 2026년 0.20%)을 뗍니다. 액면분할 등으로 주식 수가 바뀌면 보유 수량을 같은 비율로 고칩니다. 배당은 넣지 않았습니다.<br>
+· 모의 계좌: 주문은 그날 종가에 모두 체결된다고 봅니다. 충전은 횟수 제한 없이(한 번에 1,000조 원까지, 브라우저 숫자 계산이 1원 단위까지 정확한 범위) 할 수 있고, 살 때 현금이 모자라면 모자란 만큼 자동으로 충전되게 할 수 있으며, 수익률은 시작 금액과 충전한 돈을 더한 ‘넣은 돈’ 대비로 셉니다. 코스피 비교는 돈을 넣은 날마다 같은 돈을 코스피 지수에 넣었다고 본 값입니다. ‘산 뒤 지금까지’는 산 한 건마다 산 날부터 최근 종가까지(기간 제한 없음), 기간을 고르면 산 날의 N개월 뒤 같은 날짜(휴장이면 다음 거래일) 종가로 평가합니다. 수수료는 사고팔 때 각각 거래금액의 0.015%(온라인 거래 가정, 계좌마다 바꿀 수 있음), 증권거래세는 팔 때 판 날의 세율(농어촌특별세 포함: 2020년 0.25%, 2021~2022년 0.23%, 2023년 0.20%, 2024년 0.18%, 2025년 0.15%, 2026년 0.20%)을 뗍니다. 액면분할 등으로 주식 수가 바뀌면 보유 수량을 같은 비율로 고칩니다. 배당은 넣지 않았습니다.<br>
 · 지금 상장된 종목만 고를 수 있어 그 사이 상장폐지된 회사는 빠져 있습니다. 계좌와 기록은 이 브라우저에만 저장되며 서버로 보내지 않습니다. 학습·연습용 가상 계산이며 실제 투자 결과나 매수·매도 권유가 아닙니다.
 </div>
 </div>
 <script src="assets/adj.js?v=20261207a1"></script>
-<script src="assets/mock-invest.js?v=20261212b1"></script>
+<script src="assets/mock-invest.js?v=20261212c1"></script>
 </body>
 </html>

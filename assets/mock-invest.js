@@ -327,7 +327,7 @@
     $("nGo").onclick = function () {
       var cash = Math.floor(num($("nCash").value)), nm = $("nNm").value.trim() || "모의 계좌";
       if (cash < 100000) { $("nMsg").textContent = "시작 금액은 10만 원 이상으로 정하십시오."; return; }
-      if (cash > 1e13) { $("nMsg").textContent = "한 번에 넣는 돈은 10조 원까지입니다. 더 필요하면 계좌를 연 뒤 충전하십시오."; return; }
+      if (cash > MAXD) { $("nMsg").textContent = "한 번에 넣는 돈은 1,000조 원까지입니다. 더 필요하면 계좌를 연 뒤 충전하십시오."; return; }
       var a = { id: "a" + Date.now().toString(36), name: nm.slice(0, 20), mode: md, cash0: cash, fee: FEE0, trades: [], done: false, made: LAST };
       if (md === "past") { var s = fromIso($("nDt").value), i = ge(CAL, s); if (!s || i < 0 || i >= CAL.length - 1) { $("nMsg").textContent = dt(CAL[0]) + " ~ " + dt(CAL[CAL.length - 2]) + " 사이에서 고르십시오."; return; } a.start = CAL[i]; a.now = CAL[i]; }
       else a.start = LAST;
@@ -338,20 +338,22 @@
   $("aSel").onchange = function () { ST.cur = this.value; save(); resetOD(); renderAcc(); };
   $("aMore").onclick = function () { var m = $("aMgr"); m.hidden = !m.hidden; $("aChg").hidden = true; if (!m.hidden) mgr(); };
   $("aCharge").onclick = function () { var c = $("aChg"); c.hidden = !c.hidden; $("aMgr").hidden = true; if (!c.hidden) charge(); };
-  /* 충전: 한도 없음(한 번에 10조 원까지, 몇 번이든) */
+  /* 충전: 횟수 제한 없음. 한 번에 1,000조 원까지(브라우저 숫자 계산이 1원 단위까지 정확한 범위를 넘지 않게) */
+  var MAXD = 1e15, MAXT = 9e15;
+  function canAdd(a, v) { return principal(a, "99999999") + v <= MAXT; }
   function charge() {
     var a = curAcc(), box = $("aChg"), now = nowOf(a);
     if (a.done) { box.innerHTML = '<p class="note" style="margin:0">도전을 마친 계좌에는 충전할 수 없습니다.</p>'; return; }
     box.innerHTML = '<div class="frm"><div class="fld"><label for="gAmt">충전할 금액(원)</label><input id="gAmt" type="text" inputmode="numeric" placeholder="0"></div>' +
-      '<div class="fld" style="grid-column:span 2"><span class="lb">금액 빨리 고르기</span><div class="chipr" id="gC"><button type="button" data-a="1000000">+100만</button><button type="button" data-a="10000000">+1,000만</button><button type="button" data-a="100000000">+1억</button><button type="button" data-a="1000000000">+10억</button><button type="button" data-a="10000000000">+100억</button></div></div>' +
+      '<div class="fld" style="grid-column:span 2"><span class="lb">금액 빨리 고르기</span><div class="chipr" id="gC"><button type="button" data-a="1000000">+100만</button><button type="button" data-a="10000000">+1,000만</button><button type="button" data-a="100000000">+1억</button><button type="button" data-a="1000000000">+10억</button><button type="button" data-a="10000000000">+100억</button><button type="button" data-a="1000000000000">+1조</button></div></div>' +
       '<div class="fld"><span class="lb">&nbsp;</span><button type="button" class="btn" id="gGo" disabled>충전하기</button></div></div>' +
-      '<p class="note" style="margin:8px 0 0">' + dt(now) + "에 현금으로 들어갑니다. 횟수 제한은 없습니다. 충전한 돈은 수익이 아니라 넣은 돈으로 셉니다. 지금까지 넣은 돈 " + krw(principal(a, now)) + '</p><p class="msg" id="gMsg"></p>'; // verify-xss: 확인(숫자·날짜)
+      '<p class="note" style="margin:8px 0 0">' + dt(now) + "에 현금으로 들어갑니다. 몇 번이든 넣을 수 있습니다. 충전한 돈은 수익이 아니라 넣은 돈으로 셉니다. 지금까지 넣은 돈 " + krw(principal(a, now)) + '</p><p class="msg" id="gMsg"></p>'; // verify-xss: 확인(숫자·날짜)
     moneyInput($("gAmt"));
-    function chk() { var v = Math.floor(num($("gAmt").value)); $("gGo").disabled = !(v >= 1000 && v <= 1e13); $("gMsg").className = "msg bad"; $("gMsg").textContent = v > 1e13 ? "한 번에 10조 원까지 넣을 수 있습니다. 나눠서 여러 번 충전하십시오." : ""; }
+    function chk() { var v = Math.floor(num($("gAmt").value)), big = v > MAXD, over = !big && !canAdd(a, v); $("gGo").disabled = !(v >= 1000 && !big && !over); $("gMsg").className = "msg bad"; $("gMsg").textContent = big ? "한 번에 1,000조 원까지 넣을 수 있습니다. 나눠서 여러 번 충전하십시오." : over ? "한 계좌에 넣은 돈이 9,000조 원을 넘으면 1원 단위 계산이 정확하지 않아 더 넣을 수 없습니다. 새 계좌를 여십시오." : ""; }
     $("gAmt").oninput = chk;
     Array.prototype.forEach.call(box.querySelectorAll("#gC button"), function (b) { b.onclick = function () { var v = Math.floor(num($("gAmt").value)) + (+b.getAttribute("data-a")); $("gAmt").value = fmt(v); chk(); }; });
     $("gGo").onclick = function () {
-      var v = Math.floor(num($("gAmt").value)); if (!(v >= 1000 && v <= 1e13)) return;
+      var v = Math.floor(num($("gAmt").value)); if (!(v >= 1000 && v <= MAXD && canAdd(a, v))) return;
       a.trades.push({ d: now, s: "d", v: v, name: "충전" }); save(); renderAcc();
       setTimeout(function () { $("aChg").hidden = false; charge(); $("gMsg").className = "msg ok"; $("gMsg").textContent = krw(v) + "을 충전했습니다."; }, 80);
     };
@@ -369,7 +371,8 @@
     if ($("mUndo")) $("mUndo").onclick = function () {
       var t = a.trades[a.trades.length - 1], rest = a.trades.slice(0, -1), cashAfter = replay({ cash0: a.cash0, trades: rest }, nowOf(a)).cash;
       if (t.s === "d" && cashAfter < -0.5) { mgrMsg("bad", "충전한 돈으로 이미 주식을 사서 이 충전은 취소할 수 없습니다. 먼저 그 매수를 취소하십시오."); return; }
-      a.trades.pop(); MMSG = ["ok", "마지막 " + (t.s === "d" ? "충전을" : "거래를") + " 취소했습니다."]; save(); $("aMgr").hidden = false; renderAcc();
+      a.trades.pop(); var pv = a.trades[a.trades.length - 1], both = t.s === "b" && pv && pv.auto && pv.d === t.d; if (both) a.trades.pop();
+      MMSG = ["ok", "마지막 " + (t.s === "d" ? "충전을" : both ? "거래와 그때 자동 충전한 돈을" : "거래를") + " 취소했습니다."]; save(); $("aMgr").hidden = false; renderAcc();
     };
     $("mExp").onclick = function () { var b = new Blob([JSON.stringify(ST, null, 1)], { type: "application/json" }), u = URL.createObjectURL(b), x = document.createElement("a"); x.href = u; x.download = "모의투자 계좌 " + LAST + ".json"; document.body.appendChild(x); x.click(); setTimeout(function () { URL.revokeObjectURL(u); x.remove(); }, 500); };
     $("mImp").onclick = function () { $("mFile").click(); };
@@ -415,7 +418,7 @@
   }
   function clock(a) {
     var now = nowOf(a), el = $("aClock");
-    if (a.mode === "live") { el.innerHTML = '<div><div class="lbl">기준일</div><div class="dt">' + dt(now) + " (" + wd(now) + ') 종가</div></div><div class="note">계좌 연 날 ' + dt(a.start) + " · 종가가 매일 저녁 갱신되면 그날 값으로 다시 평가합니다. 산 종목은 아래 ‘" + HZN() + " 뒤 확인’에서 결과일을 셉니다.</div>"; return; }
+    if (a.mode === "live") { el.innerHTML = '<div><div class="lbl">기준일</div><div class="dt">' + dt(now) + " (" + wd(now) + ') 종가</div></div><div class="note">계좌 연 날 ' + dt(a.start) + " · 종가가 매일 저녁 갱신되면 그날 값으로 다시 평가합니다. 기간 제한 없이 놔두고 아래 ‘" + (HZ() ? HZN() + " 뒤 확인" : "산 뒤 지금까지") + "’에서 얼마가 되었는지 보면 됩니다.</div>"; return; }
     var i0 = ge(CAL, a.start), i = lb(CAL, now), iE = CAL.length - 1, pct = iE > i0 ? (i - i0) / (iE - i0) * 100 : 100;
     var S6 = [["d1", "다음 거래일"], ["w1", "1주 뒤"], ["m1", "1개월 뒤"], ["m2", "2개월 뒤"], ["m3", "3개월 뒤"]];
     el.innerHTML = '<div><div class="lbl">지금 이 계좌의 날짜</div><div class="dt">' + dt(now) + " (" + wd(now) + ")</div></div>" +
@@ -443,38 +446,40 @@
     $("aBoard").innerHTML = B.map(function (b) { return "<div><b>" + b[0] + "</b><span>" + b[1] + "</span>" + b[2] + "</div>"; }).join(""); // verify-xss: 확인(숫자)
   }
   /* ── N개월 뒤 확인: 산 날 + N개월이 되는 첫 거래일 종가로 결과를 낸다(그 전에는 남은 날을 셈) ── */
-  function HZ() { return [1, 2, 3, 6].indexOf(ST.hz) >= 0 ? ST.hz : 2; }
-  function HZN() { return HZ() + "개월"; }
+  /* 기간: 0 = 정하지 않음(산 날부터 지금까지, 기본), 1·2·3·6·12 = 산 날부터 N개월 뒤 같은 날짜(휴장이면 다음 거래일) 종가 */
+  function HZ() { return [1, 2, 3, 6, 12].indexOf(ST.hz) >= 0 ? ST.hz : 0; }
+  function HZN() { var h = HZ(); return h === 12 ? "1년" : h + "개월"; }
   Array.prototype.forEach.call(document.querySelectorAll("#hzSeg button"), function (b) { b.onclick = function () { ST.hz = +b.getAttribute("data-h"); save(); renderAcc(); }; });
   function checks(a, H) {
     var hz = HZ(), now = nowOf(a), buys = a.trades.filter(function (t) { return t.s === "b"; });
     Array.prototype.forEach.call(document.querySelectorAll("#hzSeg button"), function (b) { b.classList.toggle("on", +b.getAttribute("data-h") === hz); });
-    $("chkH").textContent = HZN() + " 뒤 확인";
-    if (!buys.length) { $("chk").innerHTML = '<p class="note" style="margin:0">주식을 사면 산 날부터 ' + HZN() + " 뒤에 그 돈이 얼마가 되었는지 여기서 결과가 나옵니다." + (a.mode === "live" ? " 오늘 사 두고 " + HZN() + " 뒤에 다시 들어와 확인하십시오." : " ‘" + HZN() + " 뒤 →’ 단추로 시간을 넘기면 바로 확인할 수 있습니다.") + "</p>"; $("chkSum").innerHTML = ""; return; }
+    $("chkH").textContent = hz ? HZN() + " 뒤 확인" : "산 뒤 지금까지";
+    if (!buys.length) { $("chk").innerHTML = '<p class="note" style="margin:0">' + (hz ? "주식을 사면 산 날부터 " + HZN() + " 뒤에 그 돈이 얼마가 되었는지 여기서 결과가 나옵니다." : "주식을 사 두면 산 날부터 지금까지 그 돈이 얼마가 되었는지 여기서 한 건씩 보여 줍니다. 기간 제한 없이 놔두고 가끔 들어와 확인하십시오.") + (a.mode === "past" ? " 과거 도전 계좌는 위의 시간 넘기기 단추로 바로 확인할 수 있습니다." : "") + "</p>"; $("chkSum").innerHTML = ""; return; } // verify-xss: 확인(고정 글자)
     var done = [], wait = [];
     buys.slice().reverse().forEach(function (t) {
-      var h = H[t.code], target = addM(t.d, hz), ti = ge(CAL, target), td = ti >= 0 ? CAL[ti] : null, amt = t.q * t.px;
+      var h = H[t.code], amt = t.q * t.px, k0 = at(KOSPI, t.d);
       var nowPx = h ? rawUpTo(h, now) : null, nowV = nowPx ? t.q * F(t.code, t.d, now) * nowPx : null;
-      var k0 = at(KOSPI, t.d);
+      if (!hz) { var kn = at(KOSPI, now); done.push({ t: t, td: now, v: nowV, r: nowV !== null ? nowV / amt - 1 : null, k: k0 && kn ? kn / k0 - 1 : null, nowV: nowV }); return; }
+      var target = addM(t.d, hz), ti = ge(CAL, target), td = ti >= 0 ? CAL[ti] : null;
       if (td && td <= now && h) { var px = rawUpTo(h, td), v = px ? t.q * F(t.code, t.d, td) * px : null, k1 = at(KOSPI, td); done.push({ t: t, td: td, v: v, r: v !== null ? v / amt - 1 : null, k: k0 && k1 ? k1 / k0 - 1 : null, nowV: nowV }); }
       else wait.push({ t: t, target: td || target, dd: days(now, target), nowV: nowV, k: k0 ? at(KOSPI, now) / k0 - 1 : null });
     });
     var rows = done.map(function (x) {
-      var t = x.t, amt = t.q * t.px;
-      return '<tr><td class="l"><b>' + esc(t.name) + '</b></td><td class="l">' + dt(t.d) + "</td><td>" + fmt(t.q) + "주 · " + krwS(amt) + '</td><td class="l"><b>' + dt(x.td) + "</b> 확인</td><td><b>" + krwS(x.v) + '</b></td><td class="' + cls(x.r) + '"><b>' + sg(x.r * 100, 2) + "%</b> " + (x.v - amt >= 0 ? "+" : "") + krwS(x.v - amt) + "</td><td>" + (x.k === null ? "-" : sg(x.k * 100, 2) + "%") + '</td><td class="' + cls(x.nowV - amt) + '">' + (x.nowV === null ? "-" : sg((x.nowV / amt - 1) * 100, 2) + "%") + "</td></tr>";
+      var t = x.t, amt = t.q * t.px, gl = x.v === null ? null : x.v - amt;
+      return '<tr><td class="l"><b>' + esc(t.name) + '</b></td><td class="l">' + dt(t.d) + "</td><td>" + fmt(t.q) + "주 · " + krwS(amt) + '</td><td class="l">' + (hz ? "<b>" + dt(x.td) + "</b> 확인" : fmt(days(t.d, now)) + "일째") + "</td><td><b>" + krwS(x.v) + '</b></td><td class="' + cls(gl) + '"><b>' + sg(x.r * 100, 2) + "%</b> " + (gl === null ? "" : (gl >= 0 ? "+" : "") + krwS(gl)) + "</td><td>" + (x.k === null ? "-" : sg(x.k * 100, 2) + "%") + "</td>" + (hz ? '<td class="' + cls(x.nowV - amt) + '">' + (x.nowV === null ? "-" : sg((x.nowV / amt - 1) * 100, 2) + "%") + "</td>" : "") + "</tr>";
     }).concat(wait.map(function (x) {
       var t = x.t, amt = t.q * t.px;
       return '<tr><td class="l"><b>' + esc(t.name) + '</b></td><td class="l">' + dt(t.d) + "</td><td>" + fmt(t.q) + "주 · " + krwS(amt) + '</td><td class="l"><span class="dday">D-' + fmt(Math.max(0, x.dd)) + "</span> " + dt(x.target) + '</td><td class="note">기다리는 중</td><td class="note">-</td><td>' + (x.k === null ? "-" : '<span class="note">지금 ' + sg(x.k * 100, 2) + "%</span>") + '</td><td class="' + cls(x.nowV - amt) + '">' + (x.nowV === null ? "-" : sg((x.nowV / amt - 1) * 100, 2) + "%") + "</td></tr>";
     }));
-    $("chk").innerHTML = '<table class="pt"><tr><th class="l">종목</th><th class="l">산 날</th><th>산 수량·금액</th><th class="l">확인일</th><th>' + HZN() + " 뒤 평가</th><th>" + HZN() + " 뒤 손익</th><th>같은 기간 코스피</th><th>지금까지</th></tr>" + rows.join("") + "</table>" +
-      '<p class="note">산 한 건마다 그 주식을 계속 들고 있었다고 보고 셉니다(그 사이 팔았어도 주가 기준으로 결과를 냅니다). 확인일은 산 날의 ' + HZN() + " 뒤 같은 날짜(휴장이면 다음 거래일) 종가이며, D-날짜는 " + (a.mode === "live" ? "최근 자료일(" + dt(now) + ")" : "이 계좌의 날짜") + "부터 센 날수입니다.</p>"; // verify-xss: 확인(종목명 esc)
+    $("chk").innerHTML = '<table class="pt"><tr><th class="l">종목</th><th class="l">산 날</th><th>산 수량·금액</th><th class="l">' + (hz ? "확인일" : "들고 있은 날") + "</th><th>" + (hz ? HZN() + " 뒤 평가" : dt(now) + " 평가") + "</th><th>" + (hz ? HZN() + " 뒤 손익" : "손익") + "</th><th>같은 기간 코스피</th>" + (hz ? "<th>지금까지</th>" : "") + "</tr>" + rows.join("") + "</table>" +
+      '<p class="note">산 한 건마다 그 주식을 계속 들고 있었다고 보고 셉니다(그 사이 팔았어도 주가 기준으로 결과를 냅니다). ' + (hz ? "확인일은 산 날의 " + HZN() + " 뒤 같은 날짜(휴장이면 다음 거래일) 종가이며, D-날짜는 " + (a.mode === "live" ? "최근 자료일(" + dt(now) + ")" : "이 계좌의 날짜") + "부터 센 날수입니다." : "기간 제한 없이 " + dt(now) + " 종가로 평가하며, 종가가 갱신될 때마다 값이 바뀝니다.") + "</p>"; // verify-xss: 확인(종목명 esc)
     if (done.length) {
-      var up = done.filter(function (x) { return x.r > 0; }).length, beat = done.filter(function (x) { return x.k !== null && x.r > x.k; }).length, inv = 0, val = 0;
-      done.forEach(function (x) { inv += x.t.q * x.t.px; val += x.v; });
-      $("chkSum").innerHTML = '<div><b>확인 끝난 매수</b><span>' + done.length + "건</span><em>기다리는 중 " + wait.length + "건</em></div>" +
-        '<div><b>오른 종목</b><span>' + up + " / " + done.length + "</span><em>적중률 " + fmt(up / done.length * 100, 0) + "%</em></div>" +
-        '<div><b>코스피보다 나은 종목</b><span>' + beat + " / " + done.length + "</span><em>같은 기간 지수와 비교</em></div>" +
-        '<div><b>' + HZN() + ' 뒤 합계</b><span class="' + cls(val - inv) + '">' + sg((val / inv - 1) * 100, 2) + "%</span><em>" + krwS(inv) + " → " + krwS(val) + "</em></div>"; // verify-xss: 확인(숫자)
+      var ok = done.filter(function (x) { return x.v !== null; }), up = ok.filter(function (x) { return x.r > 0; }).length, beat = ok.filter(function (x) { return x.k !== null && x.r > x.k; }).length, inv = 0, val = 0;
+      ok.forEach(function (x) { inv += x.t.q * x.t.px; val += x.v; });
+      $("chkSum").innerHTML = '<div><b>' + (hz ? "확인 끝난 매수" : "산 건수") + "</b><span>" + done.length + "건</span><em>" + (hz ? "기다리는 중 " + wait.length + "건" : "산 돈 합계 " + krwS(inv)) + "</em></div>" +
+        '<div><b>오른 종목</b><span>' + up + " / " + ok.length + "</span><em>적중률 " + fmt(ok.length ? up / ok.length * 100 : 0, 0) + "%</em></div>" +
+        '<div><b>코스피보다 나은 종목</b><span>' + beat + " / " + ok.length + "</span><em>같은 기간 지수와 비교</em></div>" +
+        '<div><b>' + (hz ? HZN() + " 뒤 합계" : "지금 합계") + '</b><span class="' + cls(val - inv) + '">' + (inv ? sg((val / inv - 1) * 100, 2) + "%" : "-") + "</span><em>" + krwS(inv) + " → " + krwS(val) + "</em></div>"; // verify-xss: 확인(숫자)
     } else $("chkSum").innerHTML = '<div><b>확인 끝난 매수</b><span>0건</span><em>기다리는 중 ' + wait.length + "건</em></div>";
   }
   function holdings(a, rp, H) {
@@ -492,7 +497,7 @@
     var T = a.trades.slice().reverse(), nd = a.trades.length - nT(a);
     $("tN").textContent = T.length ? "거래 " + nT(a) + "건" + (nd ? " · 충전 " + nd + "건" : "") : "";
     $("trd").innerHTML = T.length ? '<table class="pt"><tr><th class="l">날짜</th><th class="l">종목</th><th>구분</th><th>수량</th><th>체결가</th><th>금액</th><th>수수료</th><th>세금</th></tr>' + T.map(function (t) {
-      if (t.s === "d") return '<tr><td class="l">' + dt(t.d) + '</td><td class="l">-</td><td><b>충전</b></td><td>-</td><td>-</td><td>+' + fmt(t.v) + "</td><td>-</td><td>-</td></tr>";
+      if (t.s === "d") return '<tr><td class="l">' + dt(t.d) + '</td><td class="l">-</td><td><b>' + (t.auto ? "자동 충전" : "충전") + '</b></td><td>-</td><td>-</td><td>+' + fmt(t.v) + "</td><td>-</td><td>-</td></tr>";
       return '<tr><td class="l">' + dt(t.d) + '</td><td class="l">' + esc(t.name) + '</td><td class="' + (t.s === "b" ? "up" : "dn") + '">' + (t.s === "b" ? "매수" : "매도") + "</td><td>" + fmt(t.q) + "</td><td>" + fmt(t.px) + "</td><td>" + fmt(t.q * t.px) + "</td><td>" + fmt(t.fee) + "</td><td>" + fmt(t.tax || 0) + "</td></tr>";
     }).join("") + "</table>" : '<p class="note" style="margin:0">아직 거래가 없습니다.</p>'; // verify-xss: 확인(종목명 esc)
   }
@@ -532,26 +537,32 @@
       '<div class="seg" id="oSide" style="margin-top:10px"><button type="button" data-s="b"' + (OD.side === "b" ? ' class="on"' : "") + '>사기</button><button type="button" data-s="s"' + (OD.side === "s" ? ' class="on"' : "") + ">팔기</button></div>" +
       '<div class="ord"><div class="fld"><label for="oN">수량(주)</label><input id="oN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div><div class="fld"><label for="oA">또는 금액(원)</label><input id="oA" type="text" inputmode="numeric" placeholder="0"></div></div>' +
       '<div class="chipr" id="oPct" style="margin-top:8px"><button type="button" data-p=".1">10%</button><button type="button" data-p=".25">25%</button><button type="button" data-p=".5">50%</button><button type="button" data-p="1">최대</button></div>' +
-      '<div class="prev" id="oPrev">수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다.</div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ' + (OD.side === "b" ? "buy" : "sell") + '" id="oGo" disabled>' + (OD.side === "b" ? "사기" : "팔기") + '</button><button type="button" class="btn sub sm" id="oChg" hidden>현금이 모자라면 충전하기</button></div><div id="oCf"></div><p class="msg" id="oMsg"></p>';
+      '<div class="prev" id="oPrev">수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다.</div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ' + (OD.side === "b" ? "buy" : "sell") + '" id="oGo" disabled>' + (OD.side === "b" ? "사기" : "팔기") + '</button><button type="button" class="btn sub sm" id="oChg" hidden>현금이 모자라면 충전하기</button></div>' + (OD.side === "b" ? '<label class="auto"><input type="checkbox" id="oAuto"' + (ST.auto !== false ? " checked" : "") + '> 현금이 모자라면 모자란 만큼 자동으로 충전하고 사기</label>' : "") + '<div id="oCf"></div><p class="msg" id="oMsg"></p>';
     function calc() {
-      var q = Math.floor(Number($("oN").value) || 0), amt = q * px, fee = Math.floor(amt * a.fee), tax = OD.side === "s" ? Math.floor(amt * taxRate(now)) : 0, ok = q > 0, why = "", short = false;
-      if (OD.side === "b" && amt + fee > rp.cash + 1e-6) { ok = false; short = true; why = "현금이 " + krwS(amt + fee - rp.cash) + " 모자랍니다(지금 현금으로 최대 " + fmt(maxB) + "주)."; }
+      var q = Math.floor(Number($("oN").value) || 0), amt = q * px, fee = Math.floor(amt * a.fee), tax = OD.side === "s" ? Math.floor(amt * taxRate(now)) : 0, ok = q > 0, why = "", short = false, auto = OD.side === "b" && ST.auto !== false, need = Math.ceil(amt + fee - rp.cash);
+      if (OD.side === "b" && need > 0) {
+        if (auto && need <= MAXD && canAdd(a, need)) { why = ""; }
+        else if (auto) { ok = false; why = "자동 충전 한도(한 번에 1,000조 원, 계좌 합계 9,000조 원)를 넘습니다. 수량을 줄이십시오."; }
+        else { ok = false; short = true; why = "현금이 " + krwS(need) + " 모자랍니다(지금 현금으로 최대 " + fmt(maxB) + "주)."; }
+      }
       if (OD.side === "s" && q > haveI) { ok = false; why = "보유 수량(" + fmt(haveI) + "주)보다 많이 팔 수 없습니다."; }
-      $("oPrev").innerHTML = q > 0 ? "거래금액 <b>" + fmt(amt) + "원</b> · 수수료 " + fmt(fee) + "원" + (OD.side === "s" ? " · 증권거래세(" + fmt(taxRate(now) * 100, 2) + "%) " + fmt(tax) + "원" : "") + "<br>" + (OD.side === "b" ? "내는 돈 <b>" + fmt(amt + fee) + "원</b> → 거래 뒤 현금 " + fmt(rp.cash - amt - fee) + "원" : "받는 돈 <b>" + fmt(amt - fee - tax) + "원</b> → 거래 뒤 현금 " + fmt(rp.cash + amt - fee - tax) + "원" + (p ? " · 예상 실현손익 <b class=\"" + cls(amt - fee - tax - p.cost * q / p.q) + "\">" + sg(amt - fee - tax - p.cost * q / p.q) + "원</b>" : "")) : "수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다."; // verify-xss: 확인(숫자)
-      $("oMsg").className = "msg bad"; $("oMsg").textContent = why; $("oGo").disabled = !ok; $("oChg").hidden = !short; return { q: q, amt: amt, fee: fee, tax: tax, need: amt + fee - rp.cash };
+      $("oPrev").innerHTML = q > 0 ? "거래금액 <b>" + fmt(amt) + "원</b> · 수수료 " + fmt(fee) + "원" + (OD.side === "s" ? " · 증권거래세(" + fmt(taxRate(now) * 100, 2) + "%) " + fmt(tax) + "원" : "") + "<br>" + (OD.side === "b" ? "내는 돈 <b>" + fmt(amt + fee) + "원</b> → " + (need > 0 && auto ? "모자란 <b>" + fmt(need) + "원</b>은 자동 충전 · 거래 뒤 현금 " + fmt(rp.cash + need - amt - fee) + "원" : "거래 뒤 현금 " + fmt(rp.cash - amt - fee) + "원") : "받는 돈 <b>" + fmt(amt - fee - tax) + "원</b> → 거래 뒤 현금 " + fmt(rp.cash + amt - fee - tax) + "원" + (p ? " · 예상 실현손익 <b class=\"" + cls(amt - fee - tax - p.cost * q / p.q) + "\">" + sg(amt - fee - tax - p.cost * q / p.q) + "원</b>" : "")) : "수량이나 금액을 넣으면 체결 금액과 비용을 미리 계산합니다."; // verify-xss: 확인(숫자)
+      $("oMsg").className = "msg bad"; $("oMsg").textContent = why; $("oGo").disabled = !ok; $("oChg").hidden = !short; return { q: q, amt: amt, fee: fee, tax: tax, need: need, auto: auto };
     }
     Array.prototype.forEach.call(box.querySelectorAll("#oSide button"), function (b) { b.onclick = function () { OD.side = b.getAttribute("data-s"); orderBox(a, rp); }; });
     $("oN").oninput = function () { $("oA").value = ""; $("oCf").innerHTML = ""; calc(); };
     $("oA").oninput = function () { var v = num($("oA").value), q = OD.side === "b" ? Math.floor(v / (px * (1 + a.fee))) : Math.floor(v / px); $("oN").value = q > 0 ? q : ""; $("oCf").innerHTML = ""; calc(); };
     moneyInput($("oA"));
     Array.prototype.forEach.call(box.querySelectorAll("#oPct button"), function (b) { b.onclick = function () { var f = +b.getAttribute("data-p"), base = OD.side === "b" ? maxB : haveI; $("oN").value = Math.floor(base * f) || ""; $("oA").value = ""; $("oCf").innerHTML = ""; calc(); }; });
-    $("oChg").onclick = function () { var c = calc(), need = Math.ceil(Math.max(0, c.need) / 10000) * 10000; $("aChg").hidden = false; $("aMgr").hidden = true; charge(); $("gAmt").value = fmt(need); $("gGo").disabled = !(need >= 1000 && need <= 1e13); $("aChg").scrollIntoView({ behavior: "smooth", block: "center" }); };
+    if ($("oAuto")) $("oAuto").onchange = function () { ST.auto = this.checked; save(); calc(); };
+    $("oChg").onclick = function () { var c = calc(), need = Math.ceil(Math.max(0, c.need) / 10000) * 10000; $("aChg").hidden = false; $("aMgr").hidden = true; charge(); $("gAmt").value = fmt(need); $("gGo").disabled = !(need >= 1000 && need <= MAXD); $("aChg").scrollIntoView({ behavior: "smooth", block: "center" }); };
     $("oGo").onclick = function () {
       var c = calc(); if (!c.q) return;
-      confirmBox($("oCf"), "<b>" + esc(o.name) + "</b> " + fmt(c.q) + "주를 " + dt(now) + " 종가 " + fmt(px) + "원에 " + (OD.side === "b" ? "삽니다. 내는 돈 " + fmt(c.amt + c.fee) + "원" : "팝니다. 받는 돈 " + fmt(c.amt - c.fee - c.tax) + "원") + ".", OD.side === "b" ? "사기 확정" : "팔기 확정", function () {
+      confirmBox($("oCf"), "<b>" + esc(o.name) + "</b> " + fmt(c.q) + "주를 " + dt(now) + " 종가 " + fmt(px) + "원에 " + (OD.side === "b" ? "삽니다. 내는 돈 " + fmt(c.amt + c.fee) + "원" + (c.auto && c.need > 0 ? "(모자란 " + fmt(c.need) + "원은 자동 충전)" : "") : "팝니다. 받는 돈 " + fmt(c.amt - c.fee - c.tax) + "원") + ".", OD.side === "b" ? "사기 확정" : "팔기 확정", function () {
         var sd = OD.side;
+        if (sd === "b" && c.auto && c.need > 0) a.trades.push({ d: now, s: "d", v: c.need, name: "자동 충전", auto: true });
         a.trades.push({ d: now, code: o.code, name: o.name, s: sd, q: c.q, px: px, fee: c.fee, tax: c.tax });
-        save(); renderAcc(); setTimeout(function () { var m = $("oMsg"); if (m) { m.className = "msg ok"; m.textContent = (sd === "b" ? "샀습니다: " : "팔았습니다: ") + o.name + " " + fmt(c.q) + "주" + (sd === "b" ? " · " + HZN() + " 뒤 확인일 " + dt(CAL[ge(CAL, addM(now, HZ()))] || addM(now, HZ())) : ""); } }, 60);
+        save(); renderAcc(); setTimeout(function () { var m = $("oMsg"); if (m) { m.className = "msg ok"; m.textContent = (sd === "b" ? "샀습니다: " : "팔았습니다: ") + o.name + " " + fmt(c.q) + "주" + (sd === "b" && c.auto && c.need > 0 ? " · " + krwS(c.need) + " 자동 충전" : "") + (sd === "b" && HZ() ? " · " + HZN() + " 뒤 확인일 " + dt(CAL[ge(CAL, addM(now, HZ()))] || addM(now, HZ())) : ""); } }, 60);
       });
     };
   }
