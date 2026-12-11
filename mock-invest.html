@@ -152,7 +152,7 @@ label.auto input{width:17px;height:17px;accent-color:#102347}
 </head>
 <body>
 <script src="assets/gb-core.js?v=20261207h1"></script>
-<script src="assets/hall.js?v=20261212a1" data-page="mock" data-title="모의투자" data-desc="실제 돈 없이 해 보는 투자 연습입니다. ‘타임머신’은 지난날 그 종목을 샀다면 지금 얼마가 되었을지 계산하고, ‘모의 계좌’는 가상의 돈을 얼마든지 충전해 전 종목을 오늘 종가에 사 두고 놔두면 얼마가 되는지 기간 제한 없이 지켜보거나, 과거의 날짜로 돌아가 시간을 넘기며 매매해 볼 수 있습니다. 값은 거래일 종가 기준입니다."></script>
+<script src="assets/hall.js?v=20261212a1" data-page="mock" data-title="모의투자" data-desc="실제 돈 없이 해 보는 국내·해외 주식 투자 연습입니다. ‘타임머신’은 지난날 그 종목을 샀다면 지금 얼마가 되었을지 계산하고, ‘모의 계좌’는 가상의 돈을 얼마든지 충전해 국내 전 종목과 미국·일본·중국 등 해외 주요 종목을 최근 종가에 사 두고 놔두면 얼마가 되는지 기간 제한 없이 지켜보거나, 과거의 날짜로 돌아가 시간을 넘기며 매매해 볼 수 있습니다. 값은 거래일 종가 기준입니다."></script>
 <div class="hall-wrap">
 
 <div class="mtabs" role="tablist">
@@ -167,7 +167,7 @@ label.auto input{width:17px;height:17px;accent-color:#102347}
 <h2>타임머신<small>지난날 산 값으로 지금 평가합니다</small></h2>
 <div class="frm">
 <div class="fld" style="grid-column:span 2"><label for="tmQ">종목</label>
-<div class="srch"><input id="tmQ" type="search" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" autocomplete="off"><div class="drop" id="tmDrop" hidden></div></div>
+<div class="srch"><input id="tmQ" type="search" placeholder="국내·해외 종목명 또는 코드 (예: 삼성전자, 005930, 애플, AAPL)" autocomplete="off"><div class="drop" id="tmDrop" hidden></div></div>
 <div class="pick" id="tmPick">종목을 고르십시오.</div></div>
 <div class="fld"><label for="tmDate">산 날짜</label><input id="tmDate" type="date"></div>
 <div class="fld"><span class="lb">투자 방식</span><div class="seg" id="tmMode"><button type="button" data-m="lump" class="on">한 번에</button><button type="button" data-m="dca">매달 적립</button></div></div>
@@ -214,7 +214,7 @@ label.auto input{width:17px;height:17px;accent-color:#102347}
 
 <div class="g2">
 <div class="card"><h2>주문<small id="oAsof"></small></h2>
-<div class="srch"><input id="oQ" type="search" placeholder="종목명 또는 종목코드" autocomplete="off" style="width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid #c9d3e2;border-radius:9px"><div class="drop" id="oDrop" hidden></div></div>
+<div class="srch"><input id="oQ" type="search" placeholder="국내·해외 종목명 또는 코드 (예: 삼성전자, 애플, AAPL)" autocomplete="off" style="width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid #c9d3e2;border-radius:9px"><div class="drop" id="oDrop" hidden></div></div>
 <div style="margin-top:8px"><button type="button" class="btn sub sm" id="oAllB">전 종목 목록에서 고르기</button></div>
 <div id="oAll" hidden></div>
 <div id="oBox"><p class="note" style="margin:10px 0 0">사거나 팔 종목을 고르십시오. 전 종목 목록이나 보유 종목 표의 줄을 눌러도 됩니다.</p></div>
@@ -238,13 +238,13 @@ label.auto input{width:17px;height:17px;accent-color:#102347}
 
 <div class="card foot">
 <b>자료와 계산</b><br>
-· 주가는 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)의 거래일 종가이며 실시간이 아닙니다. 지수는 한국은행 경제통계시스템(ECOS) 「주식시장(일)」, 금리는 같은 시스템 「시장금리(일별)」의 CD 91일물 금리입니다. 주가 자료가 2020년 1월부터라 그 전 날짜는 고를 수 없습니다.<br>
+· 주가는 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)의 거래일 종가이며 실시간이 아닙니다. 지수는 한국은행 경제통계시스템(ECOS) 「주식시장(일)」, 금리는 같은 시스템 「시장금리(일별)」의 CD 91일물 금리입니다. 주가 자료가 2020년 1월부터라 그 전 날짜는 고를 수 없습니다. 해외 주식은 한국투자증권 오픈API 「해외주식 기간별시세」(수정주가)의 현지 거래일 종가로, 거래소별 시가총액 상위 종목(미국 나스닥·뉴욕·아멕스, 일본 도쿄, 홍콩, 중국 상해·심천, 베트남 호치민)만 있습니다. 원화 환산은 한국은행 경제통계시스템 「주요국 통화의 대원화 환율」 매매기준율이며, 환율 자료가 없는 나라의 종목은 열리지 않습니다.<br>
 · 타임머신: 고른 날의 종가로 살 수 있는 만큼 1주 단위로 사고 남은 돈은 현금으로 둡니다. 매달 적립은 고른 날부터 매달 그달의 첫 거래일에 같은 금액을 넣습니다. 그 뒤 평가는 수정주가(액면분할·무상증자 등으로 한국거래소가 기준가를 조정한 비율 반영)로 하며, 배당과 수수료·세금은 넣지 않았습니다. 비교한 지수도 배당을 넣지 않은 가격지수입니다. CD 금리는 그날의 연 금리를 날짜 수만큼 복리로 쌓았습니다.<br>
-· 모의 계좌: 주문은 그날 종가에 모두 체결된다고 봅니다. 충전은 횟수 제한 없이(한 번에 1,000조 원까지, 브라우저 숫자 계산이 1원 단위까지 정확한 범위) 할 수 있고, 살 때 현금이 모자라면 모자란 만큼 자동으로 충전되게 할 수 있으며, 수익률은 시작 금액과 충전한 돈을 더한 ‘넣은 돈’ 대비로 셉니다. 코스피 비교는 돈을 넣은 날마다 같은 돈을 코스피 지수에 넣었다고 본 값입니다. ‘산 뒤 지금까지’는 산 한 건마다 산 날부터 최근 종가까지(기간 제한 없음), 기간을 고르면 산 날의 N개월 뒤 같은 날짜(휴장이면 다음 거래일) 종가로 평가합니다. 수수료는 사고팔 때 각각 거래금액의 0.015%(온라인 거래 가정, 계좌마다 바꿀 수 있음), 증권거래세는 팔 때 판 날의 세율(농어촌특별세 포함: 2020년 0.25%, 2021~2022년 0.23%, 2023년 0.20%, 2024년 0.18%, 2025년 0.15%, 2026년 0.20%)을 뗍니다. 액면분할 등으로 주식 수가 바뀌면 보유 수량을 같은 비율로 고칩니다. 배당은 넣지 않았습니다.<br>
+· 모의 계좌: 주문은 그날 종가에 모두 체결된다고 봅니다. 충전은 횟수 제한 없이(한 번에 1,000조 원까지, 브라우저 숫자 계산이 1원 단위까지 정확한 범위) 할 수 있고, 살 때 현금이 모자라면 모자란 만큼 자동으로 충전되게 할 수 있으며, 수익률은 시작 금액과 충전한 돈을 더한 ‘넣은 돈’ 대비로 셉니다. 코스피 비교는 돈을 넣은 날마다 같은 돈을 코스피 지수에 넣었다고 본 값입니다. ‘산 뒤 지금까지’는 산 한 건마다 산 날부터 최근 종가까지(기간 제한 없음), 기간을 고르면 산 날의 N개월 뒤 같은 날짜(휴장이면 다음 거래일) 종가로 평가합니다. 수수료는 사고팔 때 각각 거래금액의 0.015%(온라인 거래 가정, 계좌마다 바꿀 수 있음), 증권거래세는 팔 때 판 날의 세율(농어촌특별세 포함: 2020년 0.25%, 2021~2022년 0.23%, 2023년 0.20%, 2024년 0.18%, 2025년 0.15%, 2026년 0.20%)을 뗍니다. 액면분할 등으로 주식 수가 바뀌면 보유 수량을 같은 비율로 고칩니다. 배당은 넣지 않았습니다. 해외 주식은 그날 현지 최근 종가와 그날 환율로 원화로 사고팔며(수수료는 사고팔 때 각각 0.25% 가정, 계좌마다 바꿀 수 있음), 해외 거래세·환전 수수료·양도소득세는 넣지 않았습니다.<br>
 · 지금 상장된 종목만 고를 수 있어 그 사이 상장폐지된 회사는 빠져 있습니다. 계좌와 기록은 이 브라우저에만 저장되며 서버로 보내지 않습니다. 학습·연습용 가상 계산이며 실제 투자 결과나 매수·매도 권유가 아닙니다.
 </div>
 </div>
 <script src="assets/adj.js?v=20261207a1"></script>
-<script src="assets/mock-invest.js?v=20261212c1"></script>
+<script src="assets/mock-invest.js?v=20261212d1"></script>
 </body>
 </html>

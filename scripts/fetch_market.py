@@ -2,7 +2,7 @@
 
 1) 한국은행 경제통계시스템(ECOS) 일별 통계(인증키: 저장소 비밀값 ECOS_API_KEY)
    - 802Y001 「주식시장(일)」: 코스피·코스닥 지수, 시장별 거래대금·외국인 순매수, 유가증권시장 시가총액
-   - 731Y001 「주요국 통화의 대원화 환율」(일): 원/달러·원/100엔·원/유로·원/위안(매매기준율)
+   - 731Y001 「주요국 통화의 대원화 환율」(일): 원/달러·원/100엔·원/유로·원/위안·원/홍콩달러·원/베트남동(매매기준율)
    - 817Y002 「시장금리(일별)」: 국고채 3년·10년, 회사채 3년(AA-·BBB-), CD 91일, 콜금리(1일)
    - 722Y001 「한국은행 기준금리 및 여수신금리」(일): 한국은행 기준금리
 2) 금융위원회 「주식시세정보」(공공데이터포털 오픈API 15094808, 원자료 한국거래소; 인증키: 저장소 비밀값 DATA_GO_KR_KEY)
@@ -139,6 +139,38 @@ def step_only(rows):
     return out
 
 
+# 항목 코드를 미리 알 수 없는 환율(홍콩달러·베트남동): ECOS 항목 목록에서 이름으로 찾는다(모의투자 해외 종목 원화 환산용)
+FX_BY_NAME = [("hkd", "홍콩"), ("vnd", "베트남")]
+
+
+def ecos_items(stat):
+    url = "https://ecos.bok.or.kr/api/StatisticItemList/%s/json/kr/1/1000/%s" % (ECOS_KEY or "sample", stat)
+    d = json.loads(http(url))
+    return d.get("StatisticItemList", {}).get("row", [])
+
+
+def fx_extra():
+    """[(키, 표, 항목 코드, 이름, 단위, 소수, 계단식, 단위 통화 수)] — 일별(D) 항목만. 못 찾으면 빈 목록."""
+    out = []
+    try:
+        rows = ecos_items("731Y001")
+    except Exception as e:  # noqa: BLE001
+        log["errors"].append("ECOS 환율 항목 목록: %s" % hide(e))
+        return out
+    for key, kw in FX_BY_NAME:
+        hit = [r for r in rows if kw in (r.get("ITEM_NAME") or "") and (r.get("CYCLE") or "D") == "D"]
+        if not hit:
+            log["errors"].append("ECOS 환율 항목 %s(%s)을 찾지 못함" % (key, kw))
+            continue
+        r = hit[0]
+        nm = (r.get("ITEM_NAME") or "").strip()
+        per = 100 if "100" in nm else 1
+        cur = "홍콩달러" if key == "hkd" else "동"
+        out.append((key, "731Y001", r["ITEM_CODE"], "원/%s%s 환율(매매기준율)" % ("100" if per == 100 else "", cur), "원", 2, False, per, nm))
+        log["notes"].append("ECOS 환율 항목 %s = %s %s" % (key, r["ITEM_CODE"], nm))
+    return out
+
+
 def fetch_ecos():
     if not ECOS_KEY:
         raise RuntimeError("ECOS_API_KEY 없음")
@@ -147,7 +179,11 @@ def fetch_ecos():
     if p.exists():
         old = json.loads(p.read_text(encoding="utf-8")).get("s", {})
     series = {}
-    for key, stat, code, name, unit, d, step in ECOS:
+    extra = fx_extra()
+    per = {"jpy": 100}
+    for x in extra:
+        per[x[0]] = x[7]
+    for key, stat, code, name, unit, d, step in ECOS + [x[:7] for x in extra]:
         try:
             rows = ecos(stat, "D", LONG_FROM, TODAY, code)
         except Exception as e:  # noqa: BLE001 — 이 계열만 지난 자료로
@@ -162,6 +198,8 @@ def fetch_ecos():
             continue
         series[key] = {"name": name, "unit": unit, "d": d, "step": step, "src": "%s 「%s」(%s)" % (SRC_BOK, TABLE[stat], stat),
                        "t": [t for t, _ in rows], "v": [num(v) for _, v in rows]}
+        if key in per:
+            series[key]["per"] = per[key]  # 원화 값이 외화 몇 단위 기준인지(엔·동은 100)
         log["notes"].append("ECOS %s %d일, 마지막 %s" % (key, len(rows), rows[-1][0] if rows else "-"))
     return series
 
