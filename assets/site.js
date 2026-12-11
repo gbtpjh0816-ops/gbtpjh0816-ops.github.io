@@ -2404,7 +2404,7 @@
         var key = o.at === 'grp' ? o.grp : o.at === 'sg' && o.sg ? o.sd + '|' + o.sg.name : o.at === 'sd' ? o.sd : null, rs = key ? refsOf(key) : [];
         if (rs.length) {
           var rb = el('div', 'rgp-ref'); nav.appendChild(rb);
-          rb.appendChild(el('span', 'rgp-kl', '이 지역을 다룬 연구자료'));
+          rb.appendChild(el('span', 'rgp-kl', '이 지역을 다룬 저서'));
           var rest = [];
           rs.forEach(function (r, i) { var a = el('a', 'rgp-rf'); a.href = '#' + r[0]; a.appendChild(el('span', null, r[1])); a.appendChild(el('small', null, r[2])); rb.appendChild(a); if (rs.length > 3 && i >= 2) { a.hidden = true; rest.push(a); } });
           if (rest.length) { // 많으면 둘만 보이고 나머지는 「더 보기」
