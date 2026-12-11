@@ -89,7 +89,7 @@ if (STAGE >= 5) {
 // 7) 빠른 시작·빠른 이동(TASK-06), 링크 복사(TASK-07)
 if (STAGE >= 6) {
   const i = read("index.html");
-  ["gb-qs", "지역 경기·거시경제", "25종 산업 경쟁력 지표", "GIS 공간·부동산 분석", "스마트 보고서 생성"].forEach((k) => i.includes(k) ? ok("빠른 시작 " + k) : bad("index.html 에 " + k + " 없음"));
+  ["gb-qs", "우리 동네는 어떤가요?", "data-town", "업무·연구용 분석", "스마트 분석 보고서", "산업 경쟁력 지표 25종", "home-q.js"].forEach((k) => i.includes(k) ? ok("빠른 시작 " + k) : bad("index.html 에 " + k + " 없음"));
   const c = read("assets/gb-core.js");
   ["GB.QuickNav", "ctrlKey", "metaKey", "Escape", "ArrowDown"].forEach((k) => c.includes(k) ? ok("빠른 이동 " + k) : bad("빠른 이동 " + k + " 없음"));
   const ind = read("assets/indicators.js");

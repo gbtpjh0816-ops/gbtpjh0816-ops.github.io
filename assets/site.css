@@ -3093,7 +3093,34 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
 .gb-qs-c > span:not(.ic) { font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
 .gb-qs-smart { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 @media (max-width: 1279px) { .gb-qs-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 767px) { .gb-qs-g { grid-template-columns: minmax(0, 1fr); } .gb-qs { padding-block: 14px 0; } .gb-qs-kb { display: none; } }
+/* 첫 화면: 우리 동네 고르기 + 업무·연구용 분석 줄 */
+.gb-town { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin: 0 0 12px; padding: 16px 18px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; }
+.gb-town-tx { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 340px; }
+.gb-town-tx .ic { flex: none; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #fff; }
+.gb-town-tx .ic svg { width: 22px; height: 22px; }
+.gb-town-tx b { display: block; font-size: 1.08rem; line-height: 1.3; color: var(--ink); }
+.gb-town-tx span:not(.ic) { display: block; font-size: 0.84rem; line-height: 1.5; color: var(--muted); margin-top: 2px; }
+.gb-town-f { display: flex; align-items: flex-end; gap: 8px; flex: 0 1 auto; }
+.gb-town-f label { display: grid; gap: 3px; font-size: 0.74rem; color: var(--muted); }
+.gb-town-f select { min-width: 150px; height: 40px; padding: 0 10px; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--bg, #fff); border: 1px solid var(--line); border-radius: 8px; }
+.gb-town-f select:disabled { opacity: .6; }
+.gb-town-f .btn { height: 40px; padding: 0 20px; }
+.gb-pro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.gb-pro-h { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 0.84rem; color: var(--ink); }
+.gb-pro-h .gb-qs-kb { font-size: 0.74rem; color: var(--muted); }
+.gb-pro-h kbd { font: inherit; font-size: 0.72rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+.gb-pro-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.gb-pro-l a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; font-size: 0.82rem; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.gb-pro-l a:hover { border-color: var(--accent); color: var(--accent); }
+.gb-pro-l svg { width: 15px; height: 15px; color: var(--accent); }
+.gb-pro-l small { font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 767px) {
+  .gb-qs-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .gb-qs { padding-block: 14px 0; } .gb-qs-kb { display: none; }
+  .gb-qs-c { grid-template-columns: minmax(0, 1fr); padding: 12px; row-gap: 4px; }
+  .gb-qs-c .ic { grid-row: auto; width: 32px; height: 32px; } .gb-qs-c .ic svg { width: 18px; height: 18px; }
+  .gb-qs-c b { font-size: 0.92rem; } .gb-qs-c > span:not(.ic) { font-size: 0.76rem; }
+  .gb-town { padding: 14px; } .gb-town-f { width: 100%; } .gb-town-f label { flex: 1 1 0; min-width: 0; } .gb-town-f select { min-width: 0; width: 100%; }
+}
 @media (prefers-reduced-motion: reduce) { .gb-qs-c { transition: none; } .gb-qs-c:hover { transform: none; } }
 
 /* 주요 경제지표: 찾기·분류 칩 */

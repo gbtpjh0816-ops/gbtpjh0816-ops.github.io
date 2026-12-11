@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261211b1">
+<link rel="stylesheet" href="assets/site.css?v=20261212a1">
 <link rel="stylesheet" href="assets/notice.css?v=20261206m1">
 <link rel="stylesheet" href="assets/explorer.css?v=20261205s1">
 <link rel="stylesheet" href="assets/masthead.css?v=20261207k4">
@@ -273,14 +273,40 @@
 <main>
 <!-- ───────────── 홈 ───────────── -->
 <div class="view" id="home" data-view="home">
-  <section class="gb-qs" aria-label="목적별 빠른 시작">
+  <section class="gb-qs" aria-labelledby="gb-qs-t">
     <div class="wrap">
-      <h2 class="gb-qs-h">무엇을 하시겠습니까? <small>목적별 빠른 시작<span class="gb-qs-kb"> · 어디서나 <kbd>Ctrl</kbd>+<kbd>K</kbd>로 메뉴·지표 바로 가기</span></small></h2>
+      <h2 class="gb-qs-h" id="gb-qs-t">무엇이 궁금하세요? <small>궁금한 것을 고르면 알맞은 화면으로 바로 갑니다</small></h2>
+      <form class="gb-town" data-town action="#analysis" aria-labelledby="gb-town-t">
+        <div class="gb-town-tx">
+          <span class="ic"><svg aria-hidden="true"><use href="#i-home"/></svg></span>
+          <div><b id="gb-town-t">우리 동네는 어떤가요?</b><span>시군구를 고르면 사업체·일자리·주력 업종·인구 흐름을 전국·시도와 견주어 보여 드립니다.</span></div>
+        </div>
+        <div class="gb-town-f">
+          <label><span>시도</span><select data-town-sido aria-label="시도 고르기"><option value="">시도 고르기</option></select></label>
+          <label><span>시군구</span><select data-town-sgg aria-label="시군구 고르기" disabled><option value="">시군구 고르기</option></select></label>
+          <button type="submit" class="btn primary">보기</button>
+        </div>
+      </form>
       <div class="gb-qs-g">
-        <a class="gb-qs-c" href="#econ"><span class="ic"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><b>지역 경기·거시경제</b><span>경기 기상도·물가·금리·환율·수출입</span></a>
-        <a class="gb-qs-c" href="#indicators"><span class="ic"><svg aria-hidden="true"><use href="#i-formula"/></svg></span><b>25종 산업 경쟁력 지표</b><span>입지계수(LQ)·연평균 증가율(CAGR) 등 뜻·계산법·계산기</span></a>
-        <a class="gb-qs-c" href="land/"><span class="ic"><svg aria-hidden="true"><use href="#i-pin"/></svg></span><b>GIS 공간·부동산 분석</b><span>카카오맵 지역 비교·필지·실거래·생활시설</span></a>
-        <a class="gb-qs-c gb-qs-smart" href="#analysis/smart"><span class="ic"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><b>스마트 보고서 생성</b><span>지역·업종을 고르면 한글(HWPX)·엑셀 즉시 출력</span></a>
+        <a class="gb-qs-c" href="#realty/apt"><span class="ic"><svg aria-hidden="true"><use href="#i-region"/></svg></span><b>집값이 궁금해요</b><span>아파트 실거래가와 거래량을 시군구별로</span></a>
+        <a class="gb-qs-c" href="#realty/rent"><span class="ic"><svg aria-hidden="true"><use href="#i-home"/></svg></span><b>전세·월세는 얼마쯤일까요?</b><span>주택 유형별 전세 보증금과 월세 실거래</span></a>
+        <a class="gb-qs-c" href="#realty/bunyang"><span class="ic"><svg aria-hidden="true"><use href="#i-doc"/></svg></span><b>청약·임대 공고를 보고 싶어요</b><span>지금 접수 중인 분양·공공임대 공고</span></a>
+        <a class="gb-qs-c" href="#taxcalc"><span class="ic"><svg aria-hidden="true"><use href="#i-formula"/></svg></span><b>집 살 때 세금은 얼마일까요?</b><span>취득세·양도세·재산세·중개보수 계산</span></a>
+        <a class="gb-qs-c" href="#econ"><span class="ic"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><b>요즘 경제, 한눈에 보고 싶어요</b><span>물가·금리·환율·수출을 그래프로</span></a>
+        <a class="gb-qs-c" href="#econ/calc"><span class="ic"><svg aria-hidden="true"><use href="#i-compare"/></svg></span><b>그때 그 돈, 지금은 얼마일까요?</b><span>물가 상승을 반영한 돈의 가치 계산</span></a>
+        <a class="gb-qs-c" href="#analysis/pop"><span class="ic"><svg aria-hidden="true"><use href="#i-user"/></svg></span><b>우리 지역 인구가 줄고 있나요?</b><span>인구 증감·고령화·지역소멸 위험</span></a>
+        <a class="gb-qs-c" href="place/"><span class="ic"><svg aria-hidden="true"><use href="#i-pin"/></svg></span><b>공장·사업장 자리를 찾아요</b><span>전국 산업단지 위치와 분양·입주 현황</span></a>
+      </div>
+      <div class="gb-pro">
+        <p class="gb-pro-h"><b>업무·연구용 분석</b><span class="gb-qs-kb">어디서나 <kbd>Ctrl</kbd>+<kbd>K</kbd>로 메뉴·지표 바로 가기</span></p>
+        <div class="gb-pro-l">
+          <a href="#analysis/smart"><svg aria-hidden="true"><use href="#i-spark"/></svg>스마트 분석 보고서<small>한글·엑셀</small></a>
+          <a href="#analysis/ksic"><svg aria-hidden="true"><use href="#i-tree"/></svg>산업분류별 지역 순위</a>
+          <a href="#analysis/vs-sgg"><svg aria-hidden="true"><use href="#i-compare"/></svg>시군 비교분석</a>
+          <a href="#indicators"><svg aria-hidden="true"><use href="#i-formula"/></svg>산업 경쟁력 지표 25종</a>
+          <a href="#explorer"><svg aria-hidden="true"><use href="#i-data"/></svg>데이터 탐색기</a>
+          <a href="land/"><svg aria-hidden="true"><use href="#i-pin"/></svg>부동산·필지 지도</a>
+        </div>
       </div>
     </div>
   </section>
@@ -1431,6 +1457,7 @@
 <script src="assets/insight.js?v=20261205s1" defer></script>
 <script src="assets/share.js?v=20261205s1" defer></script>
 <script src="assets/site.js?v=20261211d1" defer></script>
+<script src="assets/home-q.js?v=20261212a1" defer></script>
 <script src="assets/hero-ai.js?v=20261207k3" defer></script>
 <script src="assets/notice.js?v=20261208a1" defer></script>
 <script src="assets/numinfo.js?v=20261205s1" defer></script>
