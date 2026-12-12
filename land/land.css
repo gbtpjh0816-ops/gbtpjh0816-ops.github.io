@@ -897,3 +897,8 @@ table.rgt.cmp tbody th { color: var(--muted); font-weight: 600; background: colo
   .ld-legend { max-height: calc(100% - 40px); bottom: 12px; }
   .ld-zoom { bottom: 12px; }
 }
+
+/* iPhone(사파리)은 16px 미만 입력칸을 누르면 화면을 저절로 확대하므로 iPhone에서만 입력칸 글자를 16px로 */
+@supports (-webkit-touch-callout: none) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}

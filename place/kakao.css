@@ -162,3 +162,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-body); fon
 .pv-qst::before { content: ""; width: 17px; height: 17px; flex: none; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat; }
 @media (max-width: 560px) { .pv-go { flex: 1 1 100%; width: 100%; margin-left: 0; min-height: 46px; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .pv-go { transition: none; } }
+
+/* iPhone(사파리)은 16px 미만 입력칸을 누르면 화면을 저절로 확대하므로 iPhone에서만 입력칸 글자를 16px로 */
+@supports (-webkit-touch-callout: none) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}

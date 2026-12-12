@@ -3228,3 +3228,38 @@ html[data-rx="own"] .rx-pick:not(.tm-pick), html[data-rx="own"] .rx-pick:not(.tm
   .sec-head > p.sec-clamp:not(.open) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .sec-more { display: inline-block; align-self: flex-start; justify-self: start; margin: -12px 0 0; padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 }
+
+/* ===== 휴대폰 화면 다듬기(2026.12) =====
+   ① 입력칸·선택칸 글자 16px: iPhone은 16px 미만 입력칸을 누르면 화면을 저절로 확대한다.
+   ② 손가락으로 누르는 단추·링크·펼침 줄은 높이 36px 이상.
+   ③ 화면 위 여백을 줄여 첫 화면에 내용이 더 보이게 하고, 읽는 글자는 12px 이상. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]), select, textarea { font-size: 16px !important; }
+  details > summary { min-height: 36px; padding-block: 6px; box-sizing: border-box; }
+  .sec-more { min-height: 36px; padding-block: 6px; display: inline-flex; align-items: center; }
+  .rgp-a { min-width: 40px; justify-content: center; }
+  .rgp-c { min-height: 36px; }
+  .cmp-bar.go { min-height: 34px; }
+  .gp-clr, .fc-sn, .po-fn, .mk-strip-h a, .ip-go, .x5-chip, .chips a, .rx-jump a, .btn.lnk, button.lnk { min-height: 36px; display: inline-flex; align-items: center; }
+  input[type=range] { min-height: 32px; }
+  /* 글자를 16px로 키운 입력칸 때문에 표·카드가 화면 밖으로 밀리지 않게 */
+  .ec-body > *, .ec-grid > *, .ind-atlas > *, .rt-ctl, .ia-filter { min-width: 0; }
+}
+@media (max-width: 767px) {
+  section.block { padding-block: 30px 40px; }
+  .hero { padding-block: 30px 36px; }
+  #analysis > section.block { padding-block: 18px 48px; }
+  .sec-head { gap: 12px; margin-bottom: 24px; }
+  .sec-head h2 { font-size: 1.5rem; }
+  .sec-more { margin-top: 0; }
+  .brand b { font-size: max(12px, calc(0.74rem / var(--tz, 1))); }
+  .stat .d, .ro-c .s, .mk-chip-t, .seg .m-1, .seg .m-2, .x5-tag, .x5-tl-top .t, .fc-g, .fc-sh, .fc-k, .fc-ch span, .j65-c, .j65-ci span, .po-tag { font-size: 12px; }
+  /* 첫 화면 「우리 동네」: 시도·시군구는 반씩, 보기 단추는 아래 한 줄 */
+  .gb-town-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .gb-town-f .btn { grid-column: 1 / -1; width: 100%; height: 44px; font-size: 1rem; }
+  .gb-town-f select { height: 44px; }
+  .gb-qs-c { min-height: 0; }
+  .stat.ni-on .d, #rx-hhi .d, table th.j65-c, .fc-cc b, .x5-tl-top span.t { font-size: 12px; }
+  .rx-jump a { min-width: 40px; justify-content: center; }
+  #sf-q { min-height: 40px; }
+}
