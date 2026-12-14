@@ -2,17 +2,17 @@
  "type": "nrg",
  "name": "상업업무용 매매",
  "mode": "full",
- "run": "2026-12-13T06:47:12.368057+09:00",
+ "run": "2026-12-14T19:27:05.929155+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "calls": 129,
+ "pairs_done": 128,
+ "rows_new": 710,
  "errors": [],
  "stopped": null,
- "pairs_todo": 0,
+ "pairs_todo": 128,
  "pairs_all": 64801,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 64801,
   "complete": true
  },
- "finished": "2026-12-13T06:47:13.632181+09:00"
+ "finished": "2026-12-14T19:34:05.667073+09:00"
 }
