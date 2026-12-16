@@ -1,154 +1,154 @@
 {
- "run": "2026-12-14T18:42:09+09:00",
- "finished": "2026-12-14T20:15:33+09:00",
+ "run": "2026-12-16T18:37:58+09:00",
+ "finished": "2026-12-16T20:33:41+09:00",
  "days": 400,
  "files": {
-  "ch_apt": 413,
-  "ch_apt_mdl": 2134,
-  "ch_apt_cmpet": 7818,
-  "ch_apt_score": 4130,
-  "ch_apt_spsply": 1773,
-  "ch_urbty": 117,
-  "ch_urbty_mdl": 522,
-  "ch_urbty_cmpet": 512,
-  "ch_remndr": 428,
-  "ch_remndr_mdl": 1034,
-  "ch_remndr_cmpet": 932,
+  "ch_apt": 411,
+  "ch_apt_mdl": 2128,
+  "ch_apt_cmpet": 7810,
+  "ch_apt_score": 4118,
+  "ch_apt_spsply": 1786,
+  "ch_urbty": 116,
+  "ch_urbty_mdl": 517,
+  "ch_urbty_cmpet": 508,
+  "ch_remndr": 425,
+  "ch_remndr_mdl": 1029,
+  "ch_remndr_cmpet": 943,
   "ch_canc_cmpet": 85,
-  "ch_pvtrent": 58,
-  "ch_pvtrent_mdl": 240,
+  "ch_pvtrent": 59,
+  "ch_pvtrent_mdl": 242,
   "ch_pvtrent_cmpet": 960,
-  "ch_opt": 298,
-  "ch_opt_mdl": 881,
-  "ch_opt_cmpet": 875,
-  "lh_list": 3440,
-  "lh_dtl": 6509,
-  "lh_spl": 3450
+  "ch_opt": 297,
+  "ch_opt_mdl": 878,
+  "ch_opt_cmpet": 878,
+  "lh_list": 3458,
+  "lh_dtl": 6529,
+  "lh_spl": 2511
  },
  "calls": {
   "ApplyhomeInfoDetailSvc": 13,
-  "ApplyhomeInfoCmpetRtSvc": 24,
+  "ApplyhomeInfoCmpetRtSvc": 22,
   "lhLeaseNoticeInfo1": 8,
-  "lhLeaseNoticeDtlInfo1": 1720,
+  "lhLeaseNoticeDtlInfo1": 1746,
   "lhLeaseNoticeSplInfo1": 625
  },
  "detail": {
   "ch": {
    "getAPTLttotPblancDetail": {
-    "since": "2025-11-09",
-    "rows": 413,
-    "match": 413,
+    "since": "2025-11-11",
+    "rows": 411,
+    "match": 411,
     "total": 2979,
     "pages": 1
    },
    "getAPTLttotPblancMdl": {
-    "rows": 2134,
+    "rows": 2128,
     "pages": 3,
     "total": 15203,
-    "want": 413,
-    "found_by_paging": 413,
+    "want": 411,
+    "found_by_paging": 411,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getAPTLttotPblancCmpet": {
-    "rows": 7818,
-    "pages": 10,
-    "total": 56694,
-    "want": 413,
-    "found_by_paging": 355,
-    "missing_after_paging": 58,
+    "rows": 7810,
+    "pages": 9,
+    "total": 56710,
+    "want": 411,
+    "found_by_paging": 354,
+    "missing_after_paging": 57,
     "single_calls": 0
    },
    "getAptLttotPblancScore": {
-    "rows": 4130,
-    "pages": 6,
+    "rows": 4118,
+    "pages": 5,
     "total": 30697,
-    "want": 413,
-    "found_by_paging": 371,
+    "want": 411,
+    "found_by_paging": 369,
     "missing_after_paging": 42,
     "single_calls": 0
    },
    "getAPTSpsplyReqstStus": {
-    "rows": 1773,
+    "rows": 1786,
     "pages": 3,
-    "total": 12738,
-    "want": 413,
-    "found_by_paging": 328,
-    "missing_after_paging": 85,
+    "total": 12751,
+    "want": 411,
+    "found_by_paging": 331,
+    "missing_after_paging": 80,
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancDetail": {
-    "since": "2025-11-09",
-    "rows": 117,
-    "match": 117,
+    "since": "2025-11-11",
+    "rows": 116,
+    "match": 116,
     "total": 640,
     "pages": 1
    },
    "getUrbtyOfctlLttotPblancMdl": {
-    "rows": 522,
+    "rows": 517,
     "pages": 1,
     "total": 3307,
-    "want": 117,
-    "found_by_paging": 117,
+    "want": 116,
+    "found_by_paging": 116,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getUrbtyOfctlLttotPblancCmpet": {
-    "rows": 512,
+    "rows": 508,
     "pages": 1,
-    "total": 2854,
-    "want": 117,
+    "total": 2855,
+    "want": 116,
     "found_by_paging": 116,
-    "missing_after_paging": 1,
+    "missing_after_paging": 0,
     "single_calls": 0
    },
    "getRemndrLttotPblancDetail": {
-    "since": "2025-11-09",
-    "rows": 428,
-    "match": 428,
+    "since": "2025-11-11",
+    "rows": 425,
+    "match": 425,
     "total": 1783,
     "pages": 1
    },
    "getRemndrLttotPblancMdl": {
-    "rows": 1034,
+    "rows": 1029,
     "pages": 2,
     "total": 4935,
-    "want": 428,
-    "found_by_paging": 428,
+    "want": 425,
+    "found_by_paging": 425,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getRemndrLttotPblancCmpet": {
-    "rows": 932,
+    "rows": 943,
     "pages": 1,
-    "total": 4448,
-    "want": 428,
-    "found_by_paging": 364,
-    "missing_after_paging": 64,
+    "total": 4464,
+    "want": 425,
+    "found_by_paging": 367,
+    "missing_after_paging": 58,
     "single_calls": 0
    },
    "getCancResplLttotPblancCmpet": {
     "rows": 85,
     "pages": 1,
     "total": 470,
-    "want": 428,
+    "want": 425,
     "found_by_paging": 57,
-    "missing_after_paging": 371,
+    "missing_after_paging": 368,
     "single_calls": 0
    },
    "getPblPvtRentLttotPblancDetail": {
-    "since": "20251109",
-    "rows": 58,
-    "match": 58,
-    "total": 195,
+    "since": "20251111",
+    "rows": 59,
+    "match": 59,
+    "total": 196,
     "pages": 1
    },
    "getPblPvtRentLttotPblancMdl": {
-    "rows": 240,
+    "rows": 242,
     "pages": 1,
-    "total": 1046,
-    "want": 58,
-    "found_by_paging": 58,
+    "total": 1048,
+    "want": 59,
+    "found_by_paging": 59,
     "missing_after_paging": 0,
     "single_calls": 0
    },
@@ -156,40 +156,40 @@
     "rows": 960,
     "pages": 1,
     "total": 4184,
-    "want": 58,
+    "want": 59,
     "found_by_paging": 58,
-    "missing_after_paging": 0,
+    "missing_after_paging": 1,
     "single_calls": 0
    },
    "getOPTLttotPblancDetail": {
-    "since": "20251109",
-    "rows": 298,
-    "match": 298,
+    "since": "20251111",
+    "rows": 297,
+    "match": 297,
     "total": 723,
     "pages": 1
    },
    "getOPTLttotPblancMdl": {
-    "rows": 881,
+    "rows": 878,
     "pages": 1,
     "total": 2275,
-    "want": 298,
-    "found_by_paging": 298,
+    "want": 297,
+    "found_by_paging": 297,
     "missing_after_paging": 0,
     "single_calls": 0
    },
    "getOPTLttotPblancCmpet": {
-    "rows": 875,
+    "rows": 878,
     "pages": 1,
-    "total": 2269,
-    "want": 298,
-    "found_by_paging": 294,
-    "missing_after_paging": 4,
+    "total": 2275,
+    "want": 297,
+    "found_by_paging": 297,
+    "missing_after_paging": 0,
     "single_calls": 0
    }
   },
   "lh": {
    "list": {
-    "rows": 3440,
+    "rows": 3458,
     "queries": [
      [
       "recent p1",
@@ -208,8 +208,8 @@
      ],
      [
       "recent p4",
-      397,
-      397
+      415,
+      415
      ],
      [
       "old clsg>=today (got 29)",
@@ -233,33 +233,58 @@
      ]
     ]
    },
-   "candidates": 1720,
+   "candidates": 1746,
    "live": 625,
-   "dtl_rows": 6509,
-   "spl_rows": 3450,
+   "dtl_rows": 6529,
+   "spl_rows": 2511,
    "errors": [
     [
-     "BN-0008254",
-     "dtl",
-     "HTTP 503 {\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"SERVICETIMEOUT_ERROR\",\n      \"returnAuthMsg\": \"서비스 연결실패 에러\",\n      \"returnReaso"
-    ],
-    [
-     "2015122300021192",
+     "2015122300021219",
      "dtl",
      "Remote end closed connection without response"
     ],
     [
-     "2015122300021186",
+     "2015122300021199",
      "spl",
      "Remote end closed connection without response"
     ],
     [
-     "2015122300021176",
+     "BN-0008262",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "0000061233",
      "spl",
      "Remote end closed connection without response"
     ],
     [
-     "2015122300021196",
+     "LN-0002927",
+     "dtl",
+     "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)>"
+    ],
+    [
+     "2015122300021193",
+     "spl",
+     "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)>"
+    ],
+    [
+     "2015122300021187",
+     "dtl",
+     "<urlopen error _ssl.c:994: The handshake operation timed out>"
+    ],
+    [
+     "2015122300021183",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "BN-0008234",
+     "spl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "LN-0002921",
      "dtl",
      "Remote end closed connection without response"
     ],
@@ -269,23 +294,33 @@
      "Remote end closed connection without response"
     ],
     [
-     "2015122300021157",
+     "2015122300021169",
      "spl",
      "Remote end closed connection without response"
     ],
     [
-     "BN-0008205",
-     "spl",
-     "<urlopen error _ssl.c:994: The handshake operation timed out>"
-    ],
-    [
-     "0000061223",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021145",
+     "2015122300021156",
      "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "BN-0001358",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "BN-0008224",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "LN-0002915",
+     "dtl",
+     "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)>"
+    ],
+    [
+     "2015122300021148",
+     "spl",
      "Remote end closed connection without response"
     ],
     [
@@ -294,102 +329,67 @@
      "Remote end closed connection without response"
     ],
     [
-     "BN-0008210",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021133",
+     "BN-0008209",
      "spl",
      "Remote end closed connection without response"
     ],
     [
-     "2015122300021124",
+     "LN-0002914",
+     "dtl",
+     "<urlopen error _ssl.c:994: The handshake operation timed out>"
+    ],
+    [
+     "BN-0008197",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "BN-0008195",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021115",
+     "spl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021114",
+     "spl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021112",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021080",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021081",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021111",
+     "dtl",
+     "Remote end closed connection without response"
+    ],
+    [
+     "2015122300021106",
      "spl",
      "<urlopen error _ssl.c:994: The handshake operation timed out>"
     ],
     [
-     "2015122300021074",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021100",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "0000061212",
+     "LN-0002911",
      "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021034",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021003",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021064",
-     "dtl",
-     "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)>"
-    ],
-    [
-     "2015122300021035",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021020",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "0000061211",
-     "spl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021060",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "BN-0001353",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021018",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "BN-0008160",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "BN-0008162",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "2015122300021006",
-     "dtl",
-     "Remote end closed connection without response"
-    ],
-    [
-     "0000061204",
-     "spl",
      "Remote end closed connection without response"
     ]
    ],
-   "n_err": 135
+   "n_err": 209
   }
  }
 }
