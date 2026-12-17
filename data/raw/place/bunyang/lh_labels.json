@@ -600,8 +600,13 @@
 "PAN_DTL_CTS": "공고내용"
 },
 "dtl:22-38:dsEtcInfo": {
-"ETC_CTS": "기타정보내용",
-"PAN_ETC_INF_CD_NM": "기타정보구분"
+"ATTN_FCTS": "유의사항",
+"CRC_RSN": "정정/취소사유",
+"CTRT_PS_PPR_CTS": "계약시구비서류",
+"MBZ_PSB_BZTP_CTS": "영업가능업종",
+"MSH_SLC_MD_CTS": "입점자선정방법",
+"RQS_PS_PPR_CTS": "신청시구비서류",
+"RQS_QF_CTS": "신청자격"
 },
 "dtl:22-38:dsSbd": {
 "HSH_CNT": "총세대수",
@@ -964,6 +969,16 @@
 "RFE": "월임대료(원)",
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
+},
+"spl:13-17:dsList01": {
+"CNP_NM": "지역본부",
+"COP_RSDC_SPL_QOM": "공동거주공급물량",
+"EMPT_PPRT_OPE_SPL_QOM": "취업준비생공급물량",
+"SBD_LGO_NM": "지역(지자체)",
+"STDT_CS_NM": "학생분류",
+"TOT_RSDC_SPL_QOM": "총공급물량",
+"UST_SPL_QOM": "대학생공급물량",
+"YT_OPE_SPL_QOM": "청년공급물량"
 },
 "spl:13-26:dsList01": {
 "DNG_HS_ADR": "주택정보",
