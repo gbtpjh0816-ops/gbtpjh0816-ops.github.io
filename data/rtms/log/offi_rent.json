@@ -2,7 +2,7 @@
  "type": "offi_rent",
  "name": "오피스텔 전월세",
  "mode": "full",
- "run": "2026-12-17T10:38:59.864956+09:00",
+ "run": "2026-12-18T08:54:19.768934+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
@@ -11,14 +11,7 @@
  "pairs_done": 0,
  "rows_new": 0,
  "errors": [],
- "stopped": null,
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
  "pairs_todo": 0,
- "pairs_all": 49376,
- "kept_old": [],
- "coverage": {
-  "done": 49376,
-  "all": 49376,
-  "complete": true
- },
- "finished": "2026-12-17T10:39:01.097410+09:00"
+ "pairs_all": 49376
 }
