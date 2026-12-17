@@ -2,7 +2,7 @@
  "type": "apt",
  "name": "아파트 매매",
  "mode": "full",
- "run": "2026-12-17T10:38:20.239208+09:00",
+ "run": "2026-12-18T08:53:34.395440+09:00",
  "first": "200509",
  "last": "202612",
  "page_rows": 1000,
@@ -11,7 +11,14 @@
  "pairs_done": 0,
  "rows_new": 0,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+ "stopped": null,
  "pairs_todo": 0,
- "pairs_all": 65829
+ "pairs_all": 65829,
+ "kept_old": [],
+ "coverage": {
+  "done": 65829,
+  "all": 65829,
+  "complete": true
+ },
+ "finished": "2026-12-18T08:53:35.414510+09:00"
 }
