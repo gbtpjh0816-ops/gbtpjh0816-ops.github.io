@@ -2,7 +2,7 @@
  "type": "apt_silv",
  "name": "아파트 분양권전매",
  "mode": "full",
- "run": "2026-12-18T08:52:28.675674+09:00",
+ "run": "2026-12-19T08:53:29.961427+09:00",
  "first": "200706",
  "last": "202612",
  "page_rows": 1000,
@@ -11,14 +11,7 @@
  "pairs_done": 0,
  "rows_new": 0,
  "errors": [],
- "stopped": null,
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
  "pairs_todo": 0,
- "pairs_all": 60430,
- "kept_old": [],
- "coverage": {
-  "done": 60430,
-  "all": 60430,
-  "complete": true
- },
- "finished": "2026-12-18T08:52:29.611706+09:00"
+ "pairs_all": 60430
 }
