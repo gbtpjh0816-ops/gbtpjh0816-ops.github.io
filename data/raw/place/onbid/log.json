@@ -1,5 +1,5 @@
 {
- "run": "2026-12-18T09:47:29.653239+09:00",
+ "run": "2026-12-19T09:41:13.805637+09:00",
  "parts": [
   "rank",
   "pbanc",
@@ -26,26 +26,31 @@
   "run": "2026-12-14T18:34:11.271929+09:00"
  },
  "calls": {
-  "rank_v": 4,
-  "rank_i": 4,
-  "rank_d": 4,
-  "pb": 4,
-  "st_rg": 4,
-  "st_us": 4,
-  "rslt": 4,
-  "dtl": 4
+  "rank_v": 1,
+  "rank_i": 1,
+  "rank_d": 1,
+  "pb": 12,
+  "st_rg": 25,
+  "st_us": 25,
+  "rslt": 35,
+  "dtl": 950
  },
- "stopped": {},
- "finished": "2026-12-18T11:35:54.836447+09:00",
+ "stopped": {
+  "dtl": "호출 한도(950번)"
+ },
+ "finished": "2026-12-19T10:44:46.539216+09:00",
  "rank": {
-  "rank_v": "실패: <urlopen error timed out>",
-  "rank_i": "실패: <urlopen error timed out>",
-  "rank_d": "실패: <urlopen error timed out>"
+  "rank_v": 20,
+  "rank_i": 20,
+  "rank_d": 20
  },
  "pbanc": {
-  "from": "20261118",
-  "to": "20270318",
-  "error": "<urlopen error timed out>"
+  "from": "20261119",
+  "to": "20270319",
+  "total": 11513,
+  "rows": 11513,
+  "full": true,
+  "fetched": "2026-12-19"
  },
  "gov": {
   "counts": 108,
@@ -215,30 +220,33 @@
  },
  "st_rg": {
   "calls0": 0,
-  "error": "<urlopen error timed out>",
-  "rows": 34383,
-  "new": 0,
-  "calls": 4
+  "rows": 34758,
+  "new": 375,
+  "calls": 25
  },
  "st_us": {
   "calls0": 0,
-  "error": "<urlopen error timed out>",
-  "rows": 25776,
-  "new": 0,
-  "calls": 4
+  "rows": 26046,
+  "new": 270,
+  "calls": 25
  },
  "rslt": {
   "calls0": 0,
-  "months": [],
-  "error": "<urlopen error timed out>",
-  "calls": 4,
+  "months": [
+   [
+    "202612",
+    34124,
+    1266
+   ]
+  ],
+  "calls": 35,
   "months_done": 300,
   "first_done": "200201"
  },
  "dtl": {
   "todo": 12931,
-  "got": 0,
-  "error": "<urlopen error timed out>",
-  "rows": 8444
+  "got": 695,
+  "stopped": "호출 한도(950번)",
+  "rows": 9139
  }
 }
