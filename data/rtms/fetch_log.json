@@ -1,11 +1,11 @@
 {
- "finished": "2026-12-18T10:26:32.502428+09:00",
+ "finished": "2026-12-19T08:57:20.022104+09:00",
  "types": {
   "apt": {
    "type": "apt",
    "name": "아파트 매매",
    "mode": "full",
-   "run": "2026-12-18T08:53:34.395440+09:00",
+   "run": "2026-12-19T08:54:27.248861+09:00",
    "first": "200509",
    "last": "202612",
    "page_rows": 1000,
@@ -23,13 +23,13 @@
     "all": 65829,
     "complete": true
    },
-   "finished": "2026-12-18T08:53:35.414510+09:00"
+   "finished": "2026-12-19T08:54:28.354722+09:00"
   },
   "apt_rent": {
    "type": "apt_rent",
    "name": "아파트 전월세",
    "mode": "full",
-   "run": "2026-12-18T08:53:41.274430+09:00",
+   "run": "2026-12-19T08:54:54.020837+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 5000,
@@ -47,165 +47,14 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-18T08:53:42.797715+09:00"
+   "finished": "2026-12-19T08:54:55.343396+09:00"
   },
   "apt_silv": {
    "type": "apt_silv",
    "name": "아파트 분양권전매",
    "mode": "full",
-   "run": "2026-12-18T08:52:28.675674+09:00",
+   "run": "2026-12-19T08:53:29.961427+09:00",
    "first": "200706",
-   "last": "202612",
-   "page_rows": 1000,
-   "sgg": 256,
-   "calls": 1,
-   "pairs_done": 0,
-   "rows_new": 0,
-   "errors": [],
-   "stopped": null,
-   "pairs_todo": 0,
-   "pairs_all": 60430,
-   "kept_old": [],
-   "coverage": {
-    "done": 60430,
-    "all": 60430,
-    "complete": true
-   },
-   "finished": "2026-12-18T08:52:29.611706+09:00"
-  },
-  "indu": {
-   "type": "indu",
-   "name": "공장·창고 등 매매",
-   "mode": "full",
-   "run": "2026-12-18T08:55:54.001146+09:00",
-   "first": "200601",
-   "last": "202612",
-   "page_rows": 1000,
-   "sgg": 256,
-   "calls": 1,
-   "pairs_done": 0,
-   "rows_new": 0,
-   "errors": [],
-   "stopped": null,
-   "pairs_todo": 0,
-   "pairs_all": 64801,
-   "kept_old": [],
-   "coverage": {
-    "done": 64801,
-    "all": 64801,
-    "complete": true
-   },
-   "finished": "2026-12-18T08:55:55.311264+09:00"
-  },
-  "land": {
-   "type": "land",
-   "name": "토지 매매",
-   "mode": "full",
-   "run": "2026-12-18T08:54:16.217283+09:00",
-   "first": "200601",
-   "last": "202612",
-   "page_rows": 1000,
-   "sgg": 256,
-   "calls": 1030,
-   "pairs_done": 977,
-   "rows_new": 221588,
-   "errors": [
-    "44133 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44150 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44180 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44200 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44210 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44230 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44250 202201 결과코드 HTTP Remote end closed connection without response",
-    "44270 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44710 202201 결과코드 HTTP Remote end closed connection without response",
-    "44760 202201 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
-    "44770 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44790 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44800 202201 결과코드 HTTP Remote end closed connection without response",
-    "44810 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "44825 202201 결과코드 HTTP Remote end closed connection without response",
-    "47111 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47113 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47130 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47150 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47170 202201 결과코드 HTTP Remote end closed connection without response",
-    "47190 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47210 202201 결과코드 HTTP Remote end closed connection without response",
-    "47230 202201 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
-    "47250 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47280 202201 결과코드 HTTP Remote end closed connection without response",
-    "47290 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47720 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47730 202201 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "47750 202201 결과코드 HTTP Remote end closed connection without response",
-    "47760 202201 결과코드 HTTP <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)>"
-   ],
-   "stopped": "연속 30번 실패 — 다음 실행 때 이어 받음",
-   "pairs_todo": 50430,
-   "pairs_all": 64801,
-   "kept_old": [],
-   "coverage": {
-    "done": 15348,
-    "all": 64801,
-    "complete": false
-   },
-   "finished": "2026-12-18T10:26:32.502428+09:00"
-  },
-  "nrg": {
-   "type": "nrg",
-   "name": "상업업무용 매매",
-   "mode": "full",
-   "run": "2026-12-18T08:54:46.778738+09:00",
-   "first": "200601",
-   "last": "202612",
-   "page_rows": 1000,
-   "sgg": 256,
-   "calls": 1,
-   "pairs_done": 0,
-   "rows_new": 0,
-   "errors": [],
-   "stopped": null,
-   "pairs_todo": 0,
-   "pairs_all": 64801,
-   "kept_old": [],
-   "coverage": {
-    "done": 64801,
-    "all": 64801,
-    "complete": true
-   },
-   "finished": "2026-12-18T08:54:48.498043+09:00"
-  },
-  "offi": {
-   "type": "offi",
-   "name": "오피스텔 매매",
-   "mode": "full",
-   "run": "2026-12-18T08:53:41.197818+09:00",
-   "first": "200601",
-   "last": "202612",
-   "page_rows": 1000,
-   "sgg": 256,
-   "calls": 1,
-   "pairs_done": 0,
-   "rows_new": 0,
-   "errors": [],
-   "stopped": null,
-   "pairs_todo": 0,
-   "pairs_all": 64801,
-   "kept_old": [],
-   "coverage": {
-    "done": 64801,
-    "all": 64801,
-    "complete": true
-   },
-   "finished": "2026-12-18T08:53:42.921126+09:00"
-  },
-  "offi_rent": {
-   "type": "offi_rent",
-   "name": "오피스텔 전월세",
-   "mode": "full",
-   "run": "2026-12-18T08:54:19.768934+09:00",
-   "first": "201101",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
@@ -215,13 +64,13 @@
    "errors": [],
    "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
    "pairs_todo": 0,
-   "pairs_all": 49376
+   "pairs_all": 60430
   },
-  "rh": {
-   "type": "rh",
-   "name": "연립다세대 매매",
+  "indu": {
+   "type": "indu",
+   "name": "공장·창고 등 매매",
    "mode": "full",
-   "run": "2026-12-18T08:52:38.782913+09:00",
+   "run": "2026-12-19T08:57:16.939761+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
@@ -239,13 +88,71 @@
     "all": 64801,
     "complete": true
    },
-   "finished": "2026-12-18T08:52:40.124449+09:00"
+   "finished": "2026-12-19T08:57:18.464969+09:00"
   },
-  "rh_rent": {
-   "type": "rh_rent",
-   "name": "연립다세대 전월세",
+  "land": {
+   "type": "land",
+   "name": "토지 매매",
    "mode": "full",
-   "run": "2026-12-18T08:52:41.666862+09:00",
+   "run": "2026-12-19T08:56:48.904776+09:00",
+   "first": "200601",
+   "last": "202612",
+   "page_rows": 1000,
+   "sgg": 256,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
+   "errors": [],
+   "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+   "pairs_todo": 49453,
+   "pairs_all": 64801
+  },
+  "nrg": {
+   "type": "nrg",
+   "name": "상업업무용 매매",
+   "mode": "full",
+   "run": "2026-12-19T08:57:18.651308+09:00",
+   "first": "200601",
+   "last": "202612",
+   "page_rows": 1000,
+   "sgg": 256,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
+   "errors": [],
+   "stopped": null,
+   "pairs_todo": 0,
+   "pairs_all": 64801,
+   "kept_old": [],
+   "coverage": {
+    "done": 64801,
+    "all": 64801,
+    "complete": true
+   },
+   "finished": "2026-12-19T08:57:20.022104+09:00"
+  },
+  "offi": {
+   "type": "offi",
+   "name": "오피스텔 매매",
+   "mode": "full",
+   "run": "2026-12-19T08:55:10.209945+09:00",
+   "first": "200601",
+   "last": "202612",
+   "page_rows": 1000,
+   "sgg": 256,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
+   "errors": [],
+   "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+   "pairs_todo": 0,
+   "pairs_all": 64801
+  },
+  "offi_rent": {
+   "type": "offi_rent",
+   "name": "오피스텔 전월세",
+   "mode": "full",
+   "run": "2026-12-19T08:55:13.233764+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 1000,
@@ -263,13 +170,61 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-18T08:52:43.007405+09:00"
+   "finished": "2026-12-19T08:55:14.682797+09:00"
+  },
+  "rh": {
+   "type": "rh",
+   "name": "연립다세대 매매",
+   "mode": "full",
+   "run": "2026-12-19T08:53:35.986697+09:00",
+   "first": "200601",
+   "last": "202612",
+   "page_rows": 1000,
+   "sgg": 256,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
+   "errors": [],
+   "stopped": null,
+   "pairs_todo": 0,
+   "pairs_all": 64801,
+   "kept_old": [],
+   "coverage": {
+    "done": 64801,
+    "all": 64801,
+    "complete": true
+   },
+   "finished": "2026-12-19T08:53:37.598612+09:00"
+  },
+  "rh_rent": {
+   "type": "rh_rent",
+   "name": "연립다세대 전월세",
+   "mode": "full",
+   "run": "2026-12-19T08:53:40.118698+09:00",
+   "first": "201101",
+   "last": "202612",
+   "page_rows": 1000,
+   "sgg": 256,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
+   "errors": [],
+   "stopped": null,
+   "pairs_todo": 0,
+   "pairs_all": 49376,
+   "kept_old": [],
+   "coverage": {
+    "done": 49376,
+    "all": 49376,
+    "complete": true
+   },
+   "finished": "2026-12-19T08:53:41.707375+09:00"
   },
   "sh": {
    "type": "sh",
    "name": "단독/다가구 매매",
    "mode": "full",
-   "run": "2026-12-18T08:52:32.959345+09:00",
+   "run": "2026-12-19T08:53:36.338756+09:00",
    "first": "200511",
    "last": "202612",
    "page_rows": 1000,
@@ -287,13 +242,13 @@
     "all": 65315,
     "complete": true
    },
-   "finished": "2026-12-18T08:52:34.436033+09:00"
+   "finished": "2026-12-19T08:53:37.867759+09:00"
   },
   "sh_rent": {
    "type": "sh_rent",
    "name": "단독/다가구 전월세",
    "mode": "full",
-   "run": "2026-12-18T08:54:06.178971+09:00",
+   "run": "2026-12-19T08:55:33.635282+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 1000,
@@ -311,7 +266,7 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-18T08:54:07.367127+09:00"
+   "finished": "2026-12-19T08:55:34.884605+09:00"
   }
  }
 }
