@@ -2,7 +2,7 @@
  "type": "rh_rent",
  "name": "연립다세대 전월세",
  "mode": "full",
- "run": "2026-12-19T08:53:40.118698+09:00",
+ "run": "2026-12-20T08:29:19.631788+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
@@ -11,14 +11,7 @@
  "pairs_done": 0,
  "rows_new": 0,
  "errors": [],
- "stopped": null,
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
  "pairs_todo": 0,
- "pairs_all": 49376,
- "kept_old": [],
- "coverage": {
-  "done": 49376,
-  "all": 49376,
-  "complete": true
- },
- "finished": "2026-12-19T08:53:41.707375+09:00"
+ "pairs_all": 49376
 }
