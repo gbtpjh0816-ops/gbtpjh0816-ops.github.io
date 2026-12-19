@@ -119,9 +119,9 @@
   "explorer/s=cpi.J_2231~37~/x=yoy/v=map",
   "explorer/s=trade.0~37~85!trade.0~37~72!trade.0~37~87!trade.0~37~84!trade.0~37~90/p=p0"
  ],
- "sentences": 8700,
+ "sentences": 8696,
  "verified": 7577,
- "unchecked": 1123,
+ "unchecked": 1119,
  "fail": [],
  "warn": [
   {
@@ -152,6 +152,6 @@
  ],
  "no_reading": [],
  "views": 2381,
- "checked_at": "2026-12-18 11:11",
+ "checked_at": "2026-12-19 10:04",
  "ok": true
 }
