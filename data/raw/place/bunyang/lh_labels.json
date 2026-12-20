@@ -312,41 +312,47 @@
 "dtl:06-40:dsCtrtPlc": {
 "CTRT_PLC_ADR": "접수처소재지주소",
 "CTRT_PLC_DTL_ADR": "접수처소재지상세주소",
+"SIL_OFC_BCLS_DT": "운영기간종료일시",
+"SIL_OFC_DT": "운영기간",
 "SIL_OFC_GUD_FCTS": "접수처안내사항",
+"SIL_OFC_OPEN_DT": "운영기간시작일시",
 "SIL_OFC_TLNO": "전화번호",
-"TSK_ED_DTTM": "운영기간종료일시",
-"TSK_ST_DTTM": "운영기간시작일시"
+"TSK_SCD_CTS": "일정내용"
 },
 "dtl:06-40:dsEtcInfo": {
-"CRC_RSN": "정정/취소사유",
-"ETC_CTS": "기타사항"
+"ETC_FCTS": "기타사항",
+"PAN_DTL_CTS": "공고내용"
 },
 "dtl:06-40:dsSbd": {
-"DDO_AR": "전용면적",
-"HSH_CNT": "총세대수",
-"HTN_FMLA_DESC": "난방방식",
-"LCC_NT_NM": "단지명",
-"LGDN_ADR": "단지주소",
-"LGDN_DTL_ADR": "단지상세주소",
+"BZDT_NM": "단지명",
+"CVN_FCL_CTS": "편의시설",
+"EDC_FCL_CTS": "교육환경",
+"HTN_FMLA_DS_CD_NM": "난방방식",
+"IDT_FCL_CTS": "부대시설",
+"LCT_ARA_ADR": "단지주소",
+"LCT_ARA_DTL_ADR": "단지상세주소",
+"MIN_MAX_RSDN_DDO_AR": "전용면적",
 "MVIN_XPC_YM": "입주예정월",
-"SPL_INF_GUD_FCTS": "안내사항"
+"SPL_INF_GUD_FCTS": "안내사항",
+"SUM_TOT_HSH_CNT": "총세대수",
+"TFFC_FCL_CTS": "교통여건"
 },
 "dtl:06-40:dsSbdAhfl": {
 "AHFL_URL": "다운로드",
+"BZDT_NM": "단지명",
 "CMN_AHFL_NM": "첨부파일명",
-"LCC_NT_NM": "단지명",
-"LS_SPL_INF_UPL_FL_DS_CD_NM": "파일구분명"
+"SL_PAN_AHFL_DS_CD_NM": "파일구분명"
 },
 "dtl:06-40:dsSplScdl": {
-"CTRT_ED_DT": "계약기간종료일",
-"CTRT_ST_DT": "계약기간시작일",
-"PPR_ACP_CLSG_DT": "서류접수기간종료일",
-"PPR_ACP_ST_DT": "서류접수기간시작일",
-"PPR_SBM_OPE_ANC_DT": "서류제출대상자발표일",
-"PZWR_ANC_DT": "당첨자발표일",
-"SBD_LGO_NM": "단지명",
-"SBSC_ACP_CLSG_DT": "접수기간종료일",
-"SBSC_ACP_ST_DT": "접수기간시작일"
+"ACP_DTTM": "신청일시",
+"CTRT_ED_DT": "계약체결기간종료일",
+"CTRT_ST_DT": "계약체결기간시작일",
+"HS_SBSC_ACP_TRG_CD_NM": "구분",
+"PZWR_ANC_DT": "당첨자발표일자",
+"PZWR_PPR_SBM_ED_DT": "당첨자서류제출기간종료일",
+"PZWR_PPR_SBM_ST_DT": "당첨자서류제출기간시작일",
+"RMK": "신청방법",
+"SPL_SCD_GUD_FCTS": "공급일정안내사항"
 },
 "dtl:06-48:dsAhflInfo": {
 "AHFL_URL": "다운로드",
@@ -465,6 +471,11 @@
 "PZWR_ANC_DT": "당첨자발표일",
 "SBSC_ACP_CLSG_DT": "접수기간종료일",
 "SBSC_ACP_ST_DT": "접수기간시작일"
+},
+"dtl:13-36:dsAhflInfo": {
+"AHFL_URL": "다운로드",
+"CMN_AHFL_NM": "첨부파일명",
+"SL_PAN_AHFL_DS_CD_NM": "파일구분명"
 },
 "dtl:13-36:dsCtrtPlc": {
 "CTRT_PLC_ADR": "접수처소재지주소",
@@ -910,16 +921,6 @@
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
 },
-"spl:06-11:dsList01": {
-"DDO_AR": "전용면적(㎡)",
-"HSH_CNT": "세대수",
-"HTY_NNA": "주택형",
-"LS_GMY": "임대보증금(원)",
-"NOW_HSH_CNT": "금회공급 세대수",
-"RFE": "월임대료(원)",
-"SBD_LGO_NM": "단지명",
-"SPL_AR": "공급면적"
-},
 "spl:06-40:dsList01": {
 "DDO_AR": "전용면적(㎡)",
 "HSH_CNT": "세대수",
@@ -939,16 +940,6 @@
 "RFE": "월임대료(원)",
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
-},
-"spl:13-17:dsList01": {
-"CNP_NM": "지역본부",
-"COP_RSDC_SPL_QOM": "공동거주공급물량",
-"EMPT_PPRT_OPE_SPL_QOM": "취업준비생공급물량",
-"SBD_LGO_NM": "지역(지자체)",
-"STDT_CS_NM": "학생분류",
-"TOT_RSDC_SPL_QOM": "총공급물량",
-"UST_SPL_QOM": "대학생공급물량",
-"YT_OPE_SPL_QOM": "청년공급물량"
 },
 "spl:13-26:dsList01": {
 "DNG_HS_ADR": "주택정보",
