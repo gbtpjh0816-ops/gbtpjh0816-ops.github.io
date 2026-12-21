@@ -921,7 +921,7 @@
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
 },
-"spl:06-40:dsList01": {
+"spl:06-11:dsList01": {
 "DDO_AR": "전용면적(㎡)",
 "HSH_CNT": "세대수",
 "HTY_NNA": "주택형",
@@ -930,6 +930,35 @@
 "RFE": "월임대료(원)",
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
+},
+"spl:06-40:dsList01": {
+"BZDT_NM": "단지명",
+"HTY_NM": "주택형",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_AMT": "평균분양가격(원)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
+},
+"spl:06-40:dsList02": {
+"BZDT_NM": "단지명",
+"HTY_NM": "주택형",
+"LS_GMY": "임대보증금(원)",
+"MM_RFE": "월임대료(원)",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
+},
+"spl:06-40:dsList03": {
+"BZDT_NM": "단지명",
+"ELY_DSU_AMT": "초기분납금(원)",
+"HTY_NM": "주택형",
+"MM_RFE": "월임대료(원)",
+"RSDN_DDO_AR": "전용면적(㎡)",
+"SIL_HSH_CNT": "금회공급세대수",
+"SPL_AR": "공급면적",
+"TOT_HSH_CNT": "세대수"
 },
 "spl:06-48:dsList01": {
 "DDO_AR": "전용면적(㎡)",
@@ -940,6 +969,16 @@
 "RFE": "월임대료(원)",
 "SBD_LGO_NM": "단지명",
 "SPL_AR": "공급면적"
+},
+"spl:13-17:dsList01": {
+"CNP_NM": "지역본부",
+"COP_RSDC_SPL_QOM": "공동거주공급물량",
+"EMPT_PPRT_OPE_SPL_QOM": "취업준비생공급물량",
+"SBD_LGO_NM": "지역(지자체)",
+"STDT_CS_NM": "학생분류",
+"TOT_RSDC_SPL_QOM": "총공급물량",
+"UST_SPL_QOM": "대학생공급물량",
+"YT_OPE_SPL_QOM": "청년공급물량"
 },
 "spl:13-26:dsList01": {
 "DNG_HS_ADR": "주택정보",
