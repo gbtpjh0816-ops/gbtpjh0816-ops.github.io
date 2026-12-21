@@ -1,8 +1,11 @@
 {
- "run": "2026-12-20T08:55:40.095610+09:00",
+ "run": "2026-12-21T09:31:07.917533+09:00",
  "parts": [
+  "items",
   "rank",
   "pbanc",
+  "gov",
+  "files",
   "stats",
   "rslt",
   "dtl"
@@ -10,51 +13,55 @@
  "items": {
   "q": {
    "N": {
-    "total": 33941,
-    "got": 33941,
+    "total": 27608,
+    "got": 27608,
     "full": true
    },
    "Y": {
-    "total": 16835,
-    "got": 16835,
+    "total": 17167,
+    "got": 17167,
     "full": true
    }
   },
-  "rows": 50776,
-  "items": 21375,
+  "rows": 44762,
+  "items": 20457,
   "saved": true,
-  "run": "2026-12-14T18:34:11.271929+09:00"
+  "run": "2026-12-21T09:31:07.917533+09:00"
  },
  "calls": {
+  "list": 46,
   "rank_v": 1,
   "rank_i": 1,
   "rank_d": 1,
-  "pb": 12,
+  "pb": 11,
+  "gov_k": 168,
+  "gov_j": 18,
+  "gov_p": 18,
   "st_rg": 25,
   "st_us": 25,
-  "rslt": 35,
+  "rslt": 81,
   "dtl": 950
  },
  "stopped": {
   "dtl": "호출 한도(950번)"
  },
- "finished": "2026-12-20T10:08:06.285742+09:00",
+ "finished": "2026-12-21T11:21:51.687744+09:00",
  "rank": {
   "rank_v": 20,
   "rank_i": 20,
   "rank_d": 20
  },
  "pbanc": {
-  "from": "20261120",
-  "to": "20270320",
-  "total": 11136,
-  "rows": 11136,
+  "from": "20261121",
+  "to": "20270321",
+  "total": 10948,
+  "rows": 10948,
   "full": true,
-  "fetched": "2026-12-20"
+  "fetched": "2026-12-21"
  },
  "gov": {
   "counts": 108,
-  "rows": 34834,
+  "rows": 34870,
   "rows_j": 826,
   "gov_p": [
    {
@@ -148,7 +155,7 @@
     "n": 0
    }
   ],
-  "fetched": "2026-12-14"
+  "fetched": "2026-12-21"
  },
  "files": {
   "kamco_region_m": {
@@ -203,7 +210,15 @@
    "rows": 299
   },
   "kamco_bidder_m": {
-   "error": "Remote end closed connection without response"
+   "file": "한국자산관리공사_온비드 월별 입찰참가자 현황_20251231",
+   "uddi": "uddi:82278a97-b58a-4295-8ef4-efebef33ce7b",
+   "head": [
+    "연월",
+    "캠코공매물건 입찰참가자 수",
+    "이용기관공매물건 입찰참가자 수",
+    "합계"
+   ],
+   "rows": 156
   },
   "kamco_usage_code": {
    "file": "한국자산관리공사_온비드 용도별 코드정보_20231231",
@@ -235,18 +250,23 @@
   "months": [
    [
     "202612",
-    34124,
+    34133,
     1275
+   ],
+   [
+    "202611",
+    45386,
+    2111
    ]
   ],
-  "calls": 35,
+  "calls": 81,
   "months_done": 300,
   "first_done": "200201"
  },
  "dtl": {
-  "todo": 12236,
-  "got": 574,
+  "todo": 11418,
+  "got": 946,
   "stopped": "호출 한도(950번)",
-  "rows": 9713
+  "rows": 9985
  }
 }
