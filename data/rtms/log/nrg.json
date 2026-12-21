@@ -2,7 +2,7 @@
  "type": "nrg",
  "name": "상업업무용 매매",
  "mode": "full",
- "run": "2026-12-20T08:32:52.491942+09:00",
+ "run": "2026-12-21T09:17:11.307440+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
@@ -11,14 +11,7 @@
  "pairs_done": 0,
  "rows_new": 0,
  "errors": [],
- "stopped": null,
- "pairs_todo": 0,
- "pairs_all": 64801,
- "kept_old": [],
- "coverage": {
-  "done": 64801,
-  "all": 64801,
-  "complete": true
- },
- "finished": "2026-12-20T08:32:53.957973+09:00"
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+ "pairs_todo": 128,
+ "pairs_all": 64801
 }
