@@ -1,9 +1,9 @@
 {
- "built": "2026-12-06T13:35:30.080Z",
- "indexInitialJs": 533687,
- "indexLazyJs": 1864015,
- "jsFiles": 58,
- "jsBytes": 3598581,
+ "built": "2026-12-22T08:28:04.835Z",
+ "indexInitialJs": 555739,
+ "indexLazyJs": 1949068,
+ "jsFiles": 65,
+ "jsBytes": 3828368,
  "largest": [
   "assets/explore.js",
   766129
@@ -15,11 +15,11 @@
   ],
   [
    "land/land.js",
-   373459
+   373660
   ],
   [
    "assets/site.js",
-   212786
+   213477
   ],
   [
    "assets/econ.js",
@@ -31,5 +31,5 @@
   ]
  ],
  "maps": 0,
- "html": 22
+ "html": 24
 }

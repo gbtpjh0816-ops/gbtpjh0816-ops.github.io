@@ -46,6 +46,34 @@
     } catch (e) { /* 이미 있으면 그대로 */ }
   }
 
+  /* ── 무단 복제(미러링) 막기: 허용한 주소가 아닌 곳에서 이 파일이 실행되면 화면을 가리고 원래 사이트의 같은 화면으로 보낸다 ──
+   * 허용: 본 사이트, 예비 사이트(Cloudflare Pages), 저장소 기본 주소, 내 컴퓨터 점검용, 구글 번역으로 본 화면.
+   * 브라우저 쪽 장치라 코드를 고쳐서 옮기는 복제까지 막지는 못한다(근본 대책은 저장소 비공개 전환). */
+  GB.hostAllowed = function (h) {
+    h = String(h || "").toLowerCase().replace(/\.$/, "");
+    return h === "" || /^(www\.)?gbstatistics\.kr$/.test(h) || /^([a-z0-9-]+\.)?gbstatistics\.pages\.dev$/.test(h) || h === "gbtpjh0816-ops.github.io" ||
+      h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /^(www-)?gbstatistics-kr\.translate\.goog$/.test(h);
+  };
+  if (doc && root.location && /^https?:$/.test(root.location.protocol) && !GB.hostAllowed(root.location.hostname)) {
+    doc.documentElement.style.visibility = "hidden";
+    var here = root.location;
+    here.replace("https://gbstatistics.kr" + here.pathname.replace(/^\/+/, "/") + here.search + here.hash);
+    return;
+  }
+
+  /* ── 화면 캡처 출처 표시: 캡처해 가도 사이트 이름이 남도록 아주 옅은 글자를 화면 전체에 깐다(누르기·글자 읽기에는 영향 없음) ── */
+  GB.watermark = function () {
+    if (!doc || !doc.body || doc.getElementById("gb-wm")) return;
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='340' height='220'><text x='30' y='130' transform='rotate(-24 170 110)' font-family='sans-serif' font-size='20' font-weight='700' fill='#808a99'>gbstatistics.kr</text></svg>";
+    var d = doc.createElement("div");
+    d.id = "gb-wm";
+    d.setAttribute("aria-hidden", "true");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:.13;background-repeat:repeat";
+    d.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, "%27") + '")';
+    doc.body.appendChild(d);
+  };
+  if (doc) { if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", GB.watermark); else GB.watermark(); }
+
   /* ── 무단 끼워 넣기(iframe) 막기: 서버 헤더(X-Frame-Options·frame-ancestors)를 못 쓰는 호스팅에서도 동작 ── */
   if (doc && root.top !== root.self) {
     var allowFrame = false;
