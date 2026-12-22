@@ -2,23 +2,16 @@
  "type": "sh",
  "name": "단독/다가구 매매",
  "mode": "full",
- "run": "2026-12-21T08:50:21.313570+09:00",
+ "run": "2026-12-22T11:25:01.245905+09:00",
  "first": "200511",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 1025,
- "pairs_done": 1024,
- "rows_new": 11282,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
- "stopped": null,
- "pairs_todo": 1024,
- "pairs_all": 65315,
- "kept_old": [],
- "coverage": {
-  "done": 65315,
-  "all": 65315,
-  "complete": true
- },
- "finished": "2026-12-21T10:02:24.810643+09:00"
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+ "pairs_todo": 0,
+ "pairs_all": 65315
 }
