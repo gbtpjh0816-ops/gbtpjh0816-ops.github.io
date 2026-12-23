@@ -2,16 +2,23 @@
  "type": "rh",
  "name": "연립다세대 매매",
  "mode": "full",
- "run": "2026-12-22T11:25:07.718189+09:00",
+ "run": "2026-12-23T09:45:08.730310+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "calls": 257,
+ "pairs_done": 256,
+ "rows_new": 2674,
  "errors": [],
- "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
- "pairs_todo": 0,
- "pairs_all": 64801
+ "stopped": null,
+ "pairs_todo": 256,
+ "pairs_all": 64801,
+ "kept_old": [],
+ "coverage": {
+  "done": 64801,
+  "all": 64801,
+  "complete": true
+ },
+ "finished": "2026-12-23T10:02:27.968018+09:00"
 }
