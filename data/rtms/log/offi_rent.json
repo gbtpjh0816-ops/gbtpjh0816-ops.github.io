@@ -2,17 +2,17 @@
  "type": "offi_rent",
  "name": "오피스텔 전월세",
  "mode": "full",
- "run": "2026-12-22T11:31:16.238620+09:00",
+ "run": "2026-12-23T09:54:44.372647+09:00",
  "first": "201101",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 1,
- "pairs_done": 0,
- "rows_new": 0,
+ "calls": 257,
+ "pairs_done": 256,
+ "rows_new": 11337,
  "errors": [],
  "stopped": null,
- "pairs_todo": 0,
+ "pairs_todo": 256,
  "pairs_all": 49376,
  "kept_old": [],
  "coverage": {
@@ -20,5 +20,5 @@
   "all": 49376,
   "complete": true
  },
- "finished": "2026-12-22T11:31:17.600552+09:00"
+ "finished": "2026-12-23T10:14:29.937592+09:00"
 }
