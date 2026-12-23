@@ -2,23 +2,16 @@
  "type": "nrg",
  "name": "상업업무용 매매",
  "mode": "full",
- "run": "2026-12-22T11:32:05.453227+09:00",
+ "run": "2026-12-23T10:02:42.051906+09:00",
  "first": "200601",
  "last": "202612",
  "page_rows": 1000,
  "sgg": 256,
- "calls": 129,
- "pairs_done": 128,
- "rows_new": 720,
+ "calls": 1,
+ "pairs_done": 0,
+ "rows_new": 0,
  "errors": [],
- "stopped": null,
- "pairs_todo": 128,
- "pairs_all": 64801,
- "kept_old": [],
- "coverage": {
-  "done": 64801,
-  "all": 64801,
-  "complete": true
- },
- "finished": "2026-12-22T11:38:38.181381+09:00"
+ "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+ "pairs_todo": 1152,
+ "pairs_all": 64801
 }
