@@ -120,8 +120,8 @@
   "explorer/s=trade.0~37~85!trade.0~37~72!trade.0~37~87!trade.0~37~84!trade.0~37~90/p=p0"
  ],
  "sentences": 8707,
- "verified": 7581,
- "unchecked": 1126,
+ "verified": 7578,
+ "unchecked": 1129,
  "fail": [],
  "warn": [
   {
@@ -152,6 +152,6 @@
  ],
  "no_reading": [],
  "views": 2381,
- "checked_at": "2026-12-24 12:33",
+ "checked_at": "2026-12-25 11:41",
  "ok": true
 }
