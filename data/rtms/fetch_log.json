@@ -1,28 +1,35 @@
 {
- "finished": "2026-12-24T11:27:15.011242+09:00",
+ "finished": "2026-12-25T10:33:39.793502+09:00",
  "types": {
   "apt": {
    "type": "apt",
    "name": "아파트 매매",
    "mode": "full",
-   "run": "2026-12-24T09:48:51.977169+09:00",
+   "run": "2026-12-25T09:43:13.409510+09:00",
    "first": "200509",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
-   "calls": 1,
-   "pairs_done": 0,
-   "rows_new": 0,
+   "calls": 257,
+   "pairs_done": 256,
+   "rows_new": 18525,
    "errors": [],
-   "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+   "stopped": null,
    "pairs_todo": 256,
-   "pairs_all": 65829
+   "pairs_all": 65829,
+   "kept_old": [],
+   "coverage": {
+    "done": 65829,
+    "all": 65829,
+    "complete": true
+   },
+   "finished": "2026-12-25T09:58:45.726355+09:00"
   },
   "apt_rent": {
    "type": "apt_rent",
    "name": "아파트 전월세",
    "mode": "full",
-   "run": "2026-12-24T09:48:58.458345+09:00",
+   "run": "2026-12-25T09:43:31.422909+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 5000,
@@ -40,37 +47,30 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-24T09:48:59.567339+09:00"
+   "finished": "2026-12-25T09:43:32.601963+09:00"
   },
   "apt_silv": {
    "type": "apt_silv",
    "name": "아파트 분양권전매",
    "mode": "full",
-   "run": "2026-12-24T09:47:05.489161+09:00",
+   "run": "2026-12-25T09:41:39.046924+09:00",
    "first": "200706",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
-   "calls": 257,
-   "pairs_done": 256,
-   "rows_new": 1147,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
    "errors": [],
-   "stopped": null,
-   "pairs_todo": 256,
-   "pairs_all": 60430,
-   "kept_old": [],
-   "coverage": {
-    "done": 60430,
-    "all": 60430,
-    "complete": true
-   },
-   "finished": "2026-12-24T10:03:42.917262+09:00"
+   "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+   "pairs_todo": 0,
+   "pairs_all": 60430
   },
   "indu": {
    "type": "indu",
    "name": "공장·창고 등 매매",
    "mode": "full",
-   "run": "2026-12-24T09:56:28.658696+09:00",
+   "run": "2026-12-25T09:46:32.902796+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
@@ -88,78 +88,78 @@
     "all": 64801,
     "complete": true
    },
-   "finished": "2026-12-24T09:56:30.172242+09:00"
+   "finished": "2026-12-25T09:46:34.017828+09:00"
   },
   "land": {
    "type": "land",
    "name": "토지 매매",
    "mode": "full",
-   "run": "2026-12-24T09:51:53.788187+09:00",
+   "run": "2026-12-25T09:44:59.931438+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
    "calls": 1030,
-   "pairs_done": 998,
-   "rows_new": 88727,
+   "pairs_done": 951,
+   "rows_new": 266234,
    "errors": [
-    "28177 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "28185 202608 결과코드 HTTP Remote end closed connection without response",
-    "28200 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "28237 202608 결과코드 HTTP Remote end closed connection without response",
-    "28245 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "28275 202608 결과코드 HTTP Remote end closed connection without response",
-    "28290 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "28710 202608 결과코드 HTTP Remote end closed connection without response",
-    "28720 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "30110 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "30140 202608 결과코드 HTTP Remote end closed connection without response",
-    "30170 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "30200 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "30230 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "31110 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "31140 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "31170 202608 결과코드 HTTP Remote end closed connection without response",
-    "31200 202608 결과코드 HTTP Remote end closed connection without response",
-    "31710 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "36110 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41111 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41113 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41115 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41117 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41131 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41133 202608 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
-    "41135 202608 결과코드 HTTP <urlopen error _ssl.c:994: The handshake operation timed out>",
-    "41150 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41171 202608 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
-    "41173 202608 결과코드 HTTP Remote end closed connection without response"
+    "47750 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47760 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47770 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47820 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47830 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47840 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47850 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47900 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47920 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47930 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "47940 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48121 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48123 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48125 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48127 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48129 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48170 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48220 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48240 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48250 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48270 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48310 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48330 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48720 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48730 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48740 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48820 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48840 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48850 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg",
+    "48860 202103 결과코드 HTTP HTTP 429 <?xml version=\"1.0\" encoding=\"UTF-8\"?> <OpenAPI_ServiceResponse> <cmmMsgHeader>   <errMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</errMsg>   <returnAuthMsg>일일 서비스 요청제한 횟수 초과 에러</returnAuthMsg"
    ],
    "stopped": "연속 30번 실패 — 다음 실행 때 이어 받음",
-   "pairs_todo": 48804,
+   "pairs_todo": 47806,
    "pairs_all": 64801,
    "kept_old": [],
    "coverage": {
-    "done": 17149,
+    "done": 17946,
     "all": 64801,
     "complete": false
    },
-   "finished": "2026-12-24T11:27:15.011242+09:00"
+   "finished": "2026-12-25T10:33:39.793502+09:00"
   },
   "nrg": {
    "type": "nrg",
    "name": "상업업무용 매매",
    "mode": "full",
-   "run": "2026-12-24T09:52:33.273917+09:00",
+   "run": "2026-12-25T09:46:29.431430+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
-   "calls": 1153,
-   "pairs_done": 1152,
-   "rows_new": 16149,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
    "errors": [],
    "stopped": null,
-   "pairs_todo": 1152,
+   "pairs_todo": 0,
    "pairs_all": 64801,
    "kept_old": [],
    "coverage": {
@@ -167,37 +167,30 @@
     "all": 64801,
     "complete": true
    },
-   "finished": "2026-12-24T11:16:39.891948+09:00"
+   "finished": "2026-12-25T09:46:30.439184+09:00"
   },
   "offi": {
    "type": "offi",
    "name": "오피스텔 매매",
    "mode": "full",
-   "run": "2026-12-24T09:48:41.568180+09:00",
+   "run": "2026-12-25T09:43:57.661871+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
-   "calls": 257,
-   "pairs_done": 256,
-   "rows_new": 2301,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
    "errors": [],
-   "stopped": null,
-   "pairs_todo": 256,
-   "pairs_all": 64801,
-   "kept_old": [],
-   "coverage": {
-    "done": 64801,
-    "all": 64801,
-    "complete": true
-   },
-   "finished": "2026-12-24T10:05:50.420685+09:00"
+   "stopped": "인증키 확인 실패: 결과코드 HTTP <urlopen error timed out>",
+   "pairs_todo": 0,
+   "pairs_all": 64801
   },
   "offi_rent": {
    "type": "offi_rent",
    "name": "오피스텔 전월세",
    "mode": "full",
-   "run": "2026-12-24T09:51:03.105081+09:00",
+   "run": "2026-12-25T09:43:38.201676+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 1000,
@@ -215,13 +208,13 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-24T09:51:04.466615+09:00"
+   "finished": "2026-12-25T09:43:39.291213+09:00"
   },
   "rh": {
    "type": "rh",
    "name": "연립다세대 매매",
    "mode": "full",
-   "run": "2026-12-24T09:47:23.004523+09:00",
+   "run": "2026-12-25T09:42:01.868237+09:00",
    "first": "200601",
    "last": "202612",
    "page_rows": 1000,
@@ -239,23 +232,23 @@
     "all": 64801,
     "complete": true
    },
-   "finished": "2026-12-24T09:47:24.007043+09:00"
+   "finished": "2026-12-25T09:42:03.475234+09:00"
   },
   "rh_rent": {
    "type": "rh_rent",
    "name": "연립다세대 전월세",
    "mode": "full",
-   "run": "2026-12-24T09:47:25.819879+09:00",
+   "run": "2026-12-25T09:41:55.801319+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 1000,
    "sgg": 256,
-   "calls": 257,
-   "pairs_done": 256,
-   "rows_new": 9740,
+   "calls": 1,
+   "pairs_done": 0,
+   "rows_new": 0,
    "errors": [],
    "stopped": null,
-   "pairs_todo": 256,
+   "pairs_todo": 0,
    "pairs_all": 49376,
    "kept_old": [],
    "coverage": {
@@ -263,13 +256,13 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-24T10:02:15.517344+09:00"
+   "finished": "2026-12-25T09:41:57.459372+09:00"
   },
   "sh": {
    "type": "sh",
    "name": "단독/다가구 매매",
    "mode": "full",
-   "run": "2026-12-24T09:47:05.625377+09:00",
+   "run": "2026-12-25T09:42:15.111599+09:00",
    "first": "200511",
    "last": "202612",
    "page_rows": 1000,
@@ -287,13 +280,13 @@
     "all": 65315,
     "complete": true
    },
-   "finished": "2026-12-24T09:47:06.828758+09:00"
+   "finished": "2026-12-25T09:42:16.417332+09:00"
   },
   "sh_rent": {
    "type": "sh_rent",
    "name": "단독/다가구 전월세",
    "mode": "full",
-   "run": "2026-12-24T09:48:37.029148+09:00",
+   "run": "2026-12-25T09:44:11.901862+09:00",
    "first": "201101",
    "last": "202612",
    "page_rows": 1000,
@@ -311,7 +304,7 @@
     "all": 49376,
     "complete": true
    },
-   "finished": "2026-12-24T09:48:38.402701+09:00"
+   "finished": "2026-12-25T09:44:13.047770+09:00"
   }
  }
 }
