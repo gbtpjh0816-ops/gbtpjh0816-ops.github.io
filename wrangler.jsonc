@@ -1,4 +1,5 @@
-// gbstatistics.kr 사이트 배포 설정(Cloudflare Workers). 배포는 .github/workflows/deploy-site.yml 이 자동으로 한다.
+// gbstatistics.kr 사이트 배포 설정(Cloudflare Workers). Cloudflare Workers Builds(GitHub 연동)가 main 변경 때마다
+// 빌드 명령 `bash deploy/build.sh`, 배포 명령 `bash deploy/deploy.sh` 로 자동 배포한다.
 // 공공 API 중계(workers/wrangler.toml, gbstatistics-api)와는 별개의 Worker 다.
 {
   "name": "gbstatistics-site",
