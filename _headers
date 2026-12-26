@@ -1,0 +1,18 @@
+# Cloudflare Pages 응답 헤더(GitHub Pages 는 이 파일을 읽지 않는다 — 그때는 각 화면의 <meta> 보안 정책과 assets/gb-core.js 의 끼워 넣기 차단이 대신한다)
+# 허용 주소는 실제로 쓰는 것만: 카카오 지도·주소 검색(dapi.kakao.com, *.kakaocdn.net, *.daumcdn.net, *.kakao.com, *.daum.net),
+# 브이월드 지도(api.vworld.kr, 부동산 지도), 방문자 집계(gbstatistics.goatcounter.com), 글꼴(fonts.googleapis.com, fonts.gstatic.com)
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://dapi.kakao.com https://*.kakaocdn.net https://*.daumcdn.net https://api.vworld.kr; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.kakaocdn.net https://*.daumcdn.net https://*.kakao.com https://*.daum.net https://api.vworld.kr https://gbstatistics.goatcounter.com; connect-src 'self' https://dapi.kakao.com https://*.kakao.com https://*.daumcdn.net https://*.kakaocdn.net https://api.vworld.kr https://gbstatistics.goatcounter.com; frame-src https://*.kakao.com https://*.daum.net; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.kakao.com; frame-ancestors 'none'; upgrade-insecure-requests
+
+/data/*
+  Access-Control-Allow-Origin: https://gbstatistics.kr
+  Cache-Control: public, max-age=600, stale-while-revalidate=3600
+
+/assets/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

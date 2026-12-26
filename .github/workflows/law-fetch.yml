@@ -1,0 +1,37 @@
+name: 법령 원문 받기
+
+# 국가법령정보센터(law.go.kr) 원문·별표 파일을 받아 작업 보관 파일(3일)로 남긴다. 세금 계산기 법령 점검(tools/tax/check_law.md)에서 쓴다.
+# 국가법령정보센터는 GitHub 작업 환경에서만 접속되므로 이 방법으로 받는다. 저장소에는 아무것도 올리지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "받을 주소(띄어 적기, law.go.kr 만)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 받기
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          mkdir -p law
+          i=0
+          for u in $URLS; do
+            case "$u" in https://www.law.go.kr/*|https://law.go.kr/*) ;; *) echo "건너뜀(law.go.kr 아님): $u"; continue;; esac
+            i=$((i+1))
+            curl -sSL -m 60 -A "Mozilla/5.0" -D "law/$i.headers" -o "law/$i.bin" "$u" || echo "실패: $u"
+            echo "$i $u" >> law/list.txt
+          done
+          ls -la law
+      - uses: actions/upload-artifact@v4
+        with:
+          name: law-${{ github.run_id }}
+          path: law
+          retention-days: 3

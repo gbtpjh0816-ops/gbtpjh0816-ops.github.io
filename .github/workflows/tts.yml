@@ -1,0 +1,38 @@
+name: 안내영상 해설 음성(Gemini)
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "목소리(쉼표로 여러 개, 예: Aoede,Charon)"
+        default: "Aoede"
+      scenes:
+        description: "장면 번호(쉼표) 또는 all"
+        default: "1"
+      model:
+        description: "음성 모델"
+        default: "gemini-2.5-flash-preview-tts"
+permissions:
+  contents: read
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/video
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q faster-whisper
+      - name: 음성 만들기·받아쓰기 확인
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          IFS=',' read -ra V <<< "${{ inputs.voices }}"
+          for v in "${V[@]}"; do python -u tools/video/tts_gemini.py --voice "$v" --scenes "${{ inputs.scenes }}" --model "${{ inputs.model }}"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tts-audio
+          path: out/
+          retention-days: 7

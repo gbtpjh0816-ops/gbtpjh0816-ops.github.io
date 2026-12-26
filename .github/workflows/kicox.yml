@@ -1,0 +1,32 @@
+name: 산업단지 현황 받기
+
+# 한국산업단지공단 「전국산업단지현황통계」 분기별 단지 자료를 받는다(매월 정기 갱신에도 들어 있음).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kicox
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 산업단지 현황 내려받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python -u scripts/fetch_kicox.py
+      - name: 바뀐 자료 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw
+          if git diff --cached --quiet; then echo "변경 없음"; else git commit -m "산업단지 현황 자동 갱신 $(date -u +%Y-%m-%d)" && git pull --rebase origin main && git push; fi

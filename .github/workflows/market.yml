@@ -1,0 +1,101 @@
+name: 증시·환율·금리 매일 갱신
+
+# 한국은행 경제통계시스템(ECOS) 일별 통계(코스피·코스닥 지수, 거래대금, 외국인 순매수, 환율, 시장금리, 기준금리)와
+# 금융위원회 「주식시세정보」(공공데이터포털, 원자료 한국거래소)의 유가증권·코스닥 전 종목 시세를 받아 data/market 에 저장한다(scripts/fetch_market.py).
+# 기관 공표 시각이 자료마다 달라(한국은행 주가지수는 다음 날 아침, 종목 시세는 다음 영업일 오후 1시 무렵) 평일 하루 네 번 확인하고, 바뀐 것만 올린다.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily(기본) · backfill(빠진 과거 종가 채우기) · probe(접속·항목 확인만)"
+        required: false
+        default: "daily"
+      hist_from:
+        description: "종가 채우기 시작일(YYYYMMDD, auto면 기관이 주는 가장 이른 날)"
+        required: false
+        default: "auto"
+      budget_min:
+        description: "종가 채우기에 쓸 시간(분, 비우면 backfill 290·daily 45)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "35 23 * * 0-5"   # 월~토 08:35(한국 시각): 전날 주가지수·환율·금리
+    - cron: "41 4 * * 1-5"    # 월~금 13:41: 전 영업일 종목 시세
+    - cron: "41 6 * * 1-5"    # 월~금 15:41: 종목 시세가 늦게 나온 날 대비
+    - cron: "37 10 * * 1-5"   # 월~금 19:37: 그날 환율·금리
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기(시세 원문이 필요한 계산용, 저장소에는 올리지 않음)
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
+      - name: 증시·환율·금리·종목 시세 받기
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          MODE: ${{ inputs.mode }}
+          HIST_FROM: ${{ inputs.hist_from }}
+          BUDGET_MIN: ${{ inputs.budget_min }}
+        run: python -u scripts/fetch_market.py
+      - name: 업종·본사 지역 지수 계산
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_group_indices.py
+      - name: 거래일별 전 종목 종가(기간 조회용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_day_snapshots.py
+      - name: 전 종목 일별 시가·고가·저가·거래량(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          OHLCV_MINUTES: "20"
+        run: python3 -u scripts/fetch_ohlcv.py daily
+      - name: 지수·ETF·ETN·ELW 일별(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KRX_MINUTES: "15"
+        run: python3 -u scripts/fetch_krx_more.py daily
+      - name: 종목 정밀 진단 자료(관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        run: python3 scripts/build_diag.py
+      - name: 심층 재무·대가 기준 점수(그날 시가총액 반영, 과거 시점 채점 포함, 관리자 전용)
+        if: ${{ inputs.mode != 'probe' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          python3 scripts/fetch_guru_caps.py || echo "과거 시점 시가총액 받기 실패(다음 실행에서 다시)"
+          python3 scripts/build_deepfin.py && python3 scripts/build_guru.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        if: ${{ inputs.mode != 'probe' }}
+        run: python -u scripts/guard_raw.py data/market
+      - name: 관리자 금고 잠그기(시세 원문은 암호문으로만 올림)
+        if: ${{ inputs.mode != 'probe' }}
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py lock
+      - name: 받은 자료 저장
+        if: ${{ inputs.mode != 'probe' }}
+        run: bash scripts/push_data.sh "증시·환율·금리 갱신 $(date -u +%Y-%m-%d)" data/market data/mv .gitignore

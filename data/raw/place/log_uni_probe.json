@@ -1,0 +1,37 @@
+{
+ "start": "2026-11-29T12:34:33.807435+00:00",
+ "found": {
+  "uni_basic": {
+   "spec": true,
+   "urls": 3,
+   "func": 0,
+   "calls": 10
+  },
+  "uni_faculty": {
+   "spec": true,
+   "urls": 3,
+   "func": 0,
+   "calls": 22
+  },
+  "uni_finance": {
+   "spec": true,
+   "urls": 3,
+   "func": 0,
+   "calls": 10
+  },
+  "uni_edu": {
+   "spec": true,
+   "urls": 3,
+   "func": 0,
+   "calls": 12
+  },
+  "uni_coop": {
+   "spec": true,
+   "urls": 3,
+   "func": 0,
+   "calls": 7
+  }
+ },
+ "ok": true,
+ "finished": "2026-11-29T12:40:33.318744+00:00"
+}
