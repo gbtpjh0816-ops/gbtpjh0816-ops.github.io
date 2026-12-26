@@ -38,3 +38,7 @@ data/market/deepfin.json
 data/market/deepfin/
 data/market/guru.json
 data/market/guru/
+
+# Cloudflare 배포용 사본(자동 생성)
+_site/
+.wrangler/
