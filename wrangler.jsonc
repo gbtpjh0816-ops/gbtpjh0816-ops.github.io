@@ -1,0 +1,20 @@
+// gbstatistics.kr 사이트 배포 설정(Cloudflare Workers). 배포는 .github/workflows/deploy-site.yml 이 자동으로 한다.
+// 공공 API 중계(workers/wrangler.toml, gbstatistics-api)와는 별개의 Worker 다.
+{
+  "name": "gbstatistics-site",
+  "main": "site-worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    // .html 주소(map.html 등)는 GitHub Pages 때처럼 돌려보내기(307) 없이 바로 내준다: Worker 가 먼저 받아 처리
+    "run_worker_first": ["/*.html"]
+  },
+  "r2_buckets": [
+    { "binding": "DATA", "bucket_name": "gbstatistics-data" }
+  ],
+  "observability": { "enabled": true }
+}
