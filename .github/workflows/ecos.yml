@@ -1,0 +1,44 @@
+name: 한국은행 경제통계 갱신
+
+# 한국은행 경제통계시스템(ECOS) Open API에서 물가·금리·환율·경기·지역 금융 자료를 받아 data/ecos/econ.json 으로 저장한다.
+# 인증키는 저장소 비밀값 ECOS_API_KEY 에서 읽는다(기록에 남기지 않음). 평일 매일 아침, 또는 직접 실행(새 달 자료가 나오는 날이 통계마다 달라 날마다 확인해 공표 다음 날 반영).
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "1이면 금·원유·원자재 관련 통계표와 항목만 찾아 기록에 적고 저장하지 않음"
+        required: false
+        default: ""
+  schedule:
+    - cron: "23 22 * * 0-4"   # 월~금 07:23(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ecos-econ
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 한국은행 자료 받기
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          PROBE: ${{ inputs.probe }}
+        run: python -u scripts/fetch_ecos_econ.py
+      - name: 크게 줄어든 자료는 지난 파일로
+        if: ${{ !inputs.probe }}
+        run: python -u scripts/guard_raw.py data/ecos
+      - name: 내려받기용 표와 원자료 목록 다시 만들기
+        if: ${{ !inputs.probe }}
+        run: python -u scripts/build_raw_manifest.py
+      - name: 받은 자료 저장
+        if: ${{ !inputs.probe }}
+        run: bash scripts/push_data.sh "한국은행 경제통계 갱신 $(date -u +%Y-%m-%d)" data/ecos data/region/raw-files.json

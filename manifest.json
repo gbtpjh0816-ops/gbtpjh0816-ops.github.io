@@ -1,0 +1,88 @@
+{
+  "name": "박종혁의 지역산업·공간정보 스마트 분석",
+  "short_name": "지역산업·공간정보",
+  "description": "공공데이터로 지역산업을 분석하고 지표의 뜻과 계산법을 풀어 쓰는 비영리 사이트",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F6F8",
+  "theme_color": "#1D5674",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "business",
+    "education",
+    "government"
+  ],
+  "shortcuts": [
+    {
+      "name": "지역통계 분석",
+      "short_name": "지역통계",
+      "description": "전국·시도·시군구 산업 분석",
+      "url": "/#analysis/00",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "경제지표·동향",
+      "short_name": "경제지표",
+      "description": "물가·금리·환율·수출과 지역 경기",
+      "url": "/#econ",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "부동산 지도",
+      "short_name": "부동산 지도",
+      "description": "실거래·평균지가·공매·분양을 지도에서",
+      "url": "/land/",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "스마트 분석",
+      "short_name": "스마트",
+      "description": "지역·업종을 골라 보고서 만들기",
+      "url": "/#analysis/smart",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

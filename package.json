@@ -1,0 +1,13 @@
+{
+  "name": "gbstatistics-kr",
+  "version": "3.0.0",
+  "private": true,
+  "description": "gbstatistics.kr 정적 사이트(표준 자바스크립트, 번들러 없음) — 점검용 명령만 담는다",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify-overhaul.mjs",
+    "test": "node scripts/build.mjs && node scripts/verify-overhaul.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

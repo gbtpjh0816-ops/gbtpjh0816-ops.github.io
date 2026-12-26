@@ -1,0 +1,39 @@
+{
+ "start": "2026-11-29T14:42:32.813649+00:00",
+ "result": {
+  "calls": {
+   "list": 4,
+   "dtl": 2,
+   "bid": 1,
+   "rslt": 4,
+   "rsltd": 1,
+   "pb": 1,
+   "pbc": 1,
+   "pbd": 1,
+   "pbb": 1,
+   "pbr": 1,
+   "pbrd": 1,
+   "st_rg": 13,
+   "st_us": 13,
+   "code": 4
+  },
+  "ok": {
+   "list": 4,
+   "dtl": 2,
+   "bid": 1,
+   "rslt": 4,
+   "rsltd": 1,
+   "pb": 1,
+   "pbc": 1,
+   "pbd": 1,
+   "pbb": 1,
+   "pbr": 1,
+   "pbrd": 1,
+   "st_rg": 13,
+   "st_us": 13,
+   "code": 4
+  }
+ },
+ "ok": true,
+ "finished": "2026-11-29T14:49:42.371226+00:00"
+}

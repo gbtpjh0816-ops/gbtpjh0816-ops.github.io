@@ -1,0 +1,48 @@
+name: 분양·임대 공고(청약홈·LH) 갱신
+
+# 한국부동산원 청약홈 분양정보·경쟁률(공공데이터포털 15098547·15098905)과 한국토지주택공사 분양임대공고문·공고별 상세정보·공급정보(15058530·15057999·15056765)를
+# 매일 받아 data/raw/place/bunyang 에 두고(scripts/fetch_bunyang.py), 지도·공고 화면 자료(data/rtms/bunyang.json, tools/bunyang/build.py)를 만든다.
+# 인증키는 저장소 비밀값 DATA_GO_KR_KEY. 받기에 실패하면 지난 자료를 그대로 둔다. main 이 아닌 가지에서 돌리면 결과는 작업 보관 파일로만 남긴다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 21 * * *"   # 매일 06:40(한국 시각)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bunyang
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 공고 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: BUNYANG=run python -u scripts/fetch_bunyang.py
+      - name: 화면 자료 만들기
+        run: python -u tools/bunyang/build.py
+      - name: 받은 자료 보관(작업 결과물)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunyang-${{ github.run_id }}
+          path: |
+            data/raw/place/bunyang
+            data/rtms/bunyang.json
+            data/rtms/bunyang
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: 저장
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          python -u scripts/build_raw_manifest.py || true
+          bash scripts/push_data.sh "분양·임대 공고(청약홈·LH) $(date -u +%Y-%m-%d)" data/raw/place/bunyang data/rtms/bunyang.json data/rtms/bunyang data/region/raw-files.json

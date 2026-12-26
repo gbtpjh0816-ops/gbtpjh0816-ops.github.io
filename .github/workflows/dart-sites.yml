@@ -1,0 +1,37 @@
+name: DART 사업장 소재지
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe(시험)·full(후보 회사 전체)·size-probe·size(기업 규모)"
+        default: "probe"
+      code:
+        description: "probe 때 종목코드"
+        default: "005930"
+concurrency:
+  group: dart-sites
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  sites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 관리자 금고 열기(시세 원문이 필요한 계산용, 저장소에는 올리지 않음)
+        env:
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: pip install -q cryptography && python3 scripts/vault.py open
+      - name: 사업보고서 원문 확인
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DART_MINUTES: "85"
+        run: python3 -u scripts/fetch_dart_sites.py "${{ inputs.mode }}" "${{ inputs.code }}"
+      - name: 올리기
+        if: ${{ always() && (inputs.mode == 'full' || inputs.mode == 'size') }}
+        run: bash scripts/push_data.sh "DART 사업보고서 확인 $(date -u +%Y-%m-%d)" data/dart/sites.json data/dart/size.json
