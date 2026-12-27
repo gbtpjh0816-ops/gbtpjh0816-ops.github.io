@@ -42,3 +42,9 @@ data/market/guru/
 # Cloudflare 배포용 사본(자동 생성)
 _site/
 .wrangler/
+
+# 큰 자료: GitHub 용량 한도(1GB) 때문에 Cloudflare R2 저장소(gbstatistics-data)에 둔다.
+# 자동 갱신 작업은 scripts/r2.sh 로 주고받고, 화면은 자료 전달 Worker 주소에서 받는다(assets/data-origin.js).
+/data/rtms/
+/data/mv/
+/data/raw/

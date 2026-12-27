@@ -20,12 +20,18 @@ concurrency:
   group: onbid
   cancel-in-progress: false
 
+env:
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+      - name: 큰 자료 받기(Cloudflare R2)
+        run: bash scripts/r2.sh pull rtms raw
       - name: main 의 자료 가져오기(이어 받기)
         if: ${{ github.ref == 'refs/heads/main' }}
         run: git fetch -q --depth=1 origin main && (git checkout origin/main -- data/raw/place/onbid data/rtms 2>/dev/null || true)

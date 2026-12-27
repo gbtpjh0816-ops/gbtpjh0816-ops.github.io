@@ -4,6 +4,19 @@
 # 쓰는 법: bash scripts/push_data.sh "커밋 메시지" 경로1 경로2 ...
 set -u
 msg="$1"; shift
+# 큰 자료(data/rtms·data/mv·data/raw)는 GitHub이 아니라 Cloudflare R2에 올린다(scripts/r2.sh). 나머지만 main 에 올린다.
+r2=(); rest=()
+for p in "$@"; do
+  case "${p#./}" in
+    data/rtms|data/rtms/*|data/mv|data/mv/*|data/raw|data/raw/*) r2+=("$p") ;;
+    *) rest+=("$p") ;;
+  esac
+done
+if [ ${#r2[@]} -gt 0 ]; then
+  bash "$(dirname "$0")/r2.sh" push "${r2[@]}" || { echo "R2에 올리지 못함"; exit 1; }
+fi
+if [ ${#rest[@]} -eq 0 ]; then echo "GitHub에 올릴 자료 없음"; exit 0; fi
+set -- "${rest[@]}"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 keep=$(mktemp -d)
