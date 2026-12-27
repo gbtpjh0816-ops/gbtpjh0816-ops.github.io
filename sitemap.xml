@@ -45,9 +45,9 @@
     <video:video>
       <video:thumbnail_loc>https://gbstatistics.kr/video/poster-charming-park-global.jpg</video:thumbnail_loc>
       <video:title>Charming Park Global Project | One Musician, Four Minds</video:title>
-      <video:description>차밍박 글로벌 프로젝트 소개 영상. 한 사람의 창작자와 세 AI가 함께 만드는 뮤지션, 작사와 최종 검토는 사람이 맡고, 세계 모두가 함께 노래하고 춤추고 웃는 세계 평화를 꿈꿉니다.</video:description>
-      <video:content_loc>https://gbstatistics.kr/video/charming-park-global.mp4</video:content_loc>
-      <video:duration>57</video:duration>
+      <video:description>차밍박 글로벌 프로젝트 소개 영상. 한 사람의 창작자와 세 AI가 함께 만드는 뮤지션, 작사와 최종 검토는 사람이 맡고, 전 세계 사람들이 함께 노래하고 춤추고 웃는 세계 평화를 꿈꿉니다.</video:description>
+      <video:content_loc>https://gbstatistics.kr/video/charming-park-global-v3.mp4</video:content_loc>
+      <video:duration>59</video:duration>
       <video:publication_date>2026-12-28T09:00:00+09:00</video:publication_date>
       <video:family_friendly>yes</video:family_friendly>
     </video:video>
