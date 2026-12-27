@@ -8,12 +8,18 @@ on:
 permissions:
   contents: read
 
+env:
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: 큰 자료 받기(Cloudflare R2)
+        run: bash scripts/r2.sh pull mv
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

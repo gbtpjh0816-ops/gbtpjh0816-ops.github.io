@@ -2,7 +2,8 @@
  * gbstatistics.kr 사이트 Worker (Cloudflare Workers 유료 플랜)
  *  - 화면·자료 파일은 정적 자산(assets)으로 먼저 내준다. 이 코드는 자산에 없는 주소일 때만 실행된다.
  *  - 정적 자산 한 파일 한도(25MiB)를 넘거나 자주 바뀌는 큰 자료는 R2 저장소(binding: DATA)에 두고 여기서 내준다.
- *    지금 R2에서 내주는 경로: /video/ (사용 안내 영상)
+ *    지금 R2에서 내주는 경로: /video/ (사용 안내 영상), /data/rtms/·/data/mv/·/data/raw/ (큰 자료)
+ *  - gbstatistics.kr 화면(GitHub)은 큰 자료를 이 Worker 주소에서 받는다(assets/data-origin.js). 그래서 그 주소에만 교차 출처 읽기를 허락한다.
  *  - 영상 구간 재생(Range)·조건부 요청(If-None-Match 등)을 지원한다.
  */
 const R2_PREFIXES = ["video/", "data/rtms/", "data/mv/", "data/raw/"];
@@ -12,6 +13,18 @@ const TYPES = {
   json: "application/json; charset=utf-8", geojson: "application/geo+json", csv: "text/csv; charset=utf-8",
   gz: "application/gzip", enc: "application/octet-stream", txt: "text/plain; charset=utf-8",
 };
+
+const ALLOW_ORIGINS = ["https://gbstatistics.kr", "https://www.gbstatistics.kr", "http://localhost:8765"];
+
+function cors(request, h) {
+  const o = request.headers.get("Origin");
+  if (o && ALLOW_ORIGINS.includes(o)) {
+    h.set("Access-Control-Allow-Origin", o);
+    h.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, ETag");
+    h.append("Vary", "Origin");
+  }
+  return h;
+}
 
 function typeOf(key) {
   const ext = key.split(".").pop().toLowerCase();
@@ -38,6 +51,14 @@ export default {
     try { key = decodeURIComponent(url.pathname.replace(/^\/+/, "")); } catch { key = ""; }
     const fromR2 = env.DATA && key && !key.includes("..") && R2_PREFIXES.some((p) => key.startsWith(p));
 
+    if (fromR2 && request.method === "OPTIONS") {
+      const h = cors(request, new Headers());
+      h.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+      h.set("Access-Control-Allow-Headers", request.headers.get("Access-Control-Request-Headers") || "*");
+      h.set("Access-Control-Max-Age", "86400");
+      return new Response(null, { status: 204, headers: h });
+    }
+
     if (fromR2 && (request.method === "GET" || request.method === "HEAD")) {
       const obj = await env.DATA.get(key, { range: request.headers, onlyIf: request.headers });
       if (obj) {
@@ -48,7 +69,7 @@ export default {
         h.set("Accept-Ranges", "bytes");
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Cache-Control", key.startsWith("video/") ? "public, max-age=86400" : "public, max-age=600, stale-while-revalidate=3600");
-        if (key.startsWith("data/")) h.set("Access-Control-Allow-Origin", "https://gbstatistics.kr");
+        if (key.startsWith("data/")) cors(request, h);
         if (!("body" in obj)) return new Response(null, { status: 304, headers: h });
         let status = 200;
         if (obj.range && request.headers.has("Range")) {
@@ -62,7 +83,10 @@ export default {
         return new Response(request.method === "HEAD" ? null : obj.body, { status, headers: h });
       }
     }
-    // 자산에도 R2에도 없으면 정적 자산의 기본 응답(404)을 돌려준다.
-    return env.ASSETS.fetch(request);
+    // 자산에도 R2에도 없으면 정적 자산의 기본 응답(404)을 돌려준다. 큰 자료 경로는 화면이 404를 알아보게 교차 출처 허락을 붙인다.
+    const res = await env.ASSETS.fetch(request);
+    if (!fromR2) return res;
+    const h = cors(request, new Headers(res.headers));
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   },
 };
