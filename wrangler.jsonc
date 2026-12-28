@@ -13,7 +13,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
     // .html 주소(map.html 등)는 GitHub Pages 때처럼 돌려보내기(307) 없이 바로 내준다: Worker 가 먼저 받아 처리
-    "run_worker_first": ["/*.html"]
+    "run_worker_first": ["/*.html", "/assets/data-origin.js"]
   },
   "r2_buckets": [
     { "binding": "DATA", "bucket_name": "gbstatistics-data" }
