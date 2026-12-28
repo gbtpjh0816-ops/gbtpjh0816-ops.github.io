@@ -1,0 +1,51 @@
+# 백업: Cloudflare R2에 있는 큰 자료(data/rtms·data/mv·data/raw)를 매주 GitHub 릴리스 첨부파일로 보관한다.
+# - 사이트 운영은 Cloudflare(Worker + R2), GitHub은 원본 코드와 자료 백업을 맡는다.
+# - 릴리스 이름: data-backup-YYYYMMDD, 최근 4개만 남기고 오래된 것은 지운다.
+# - 첨부파일 하나는 2GB 아래여야 해서 1.9GB 단위로 나눈다. 되살리기: cat 파일.part-* | tar -xzf -
+name: 큰 자료 백업(GitHub 릴리스)
+
+on:
+  schedule:
+    - cron: "17 18 * * 0"   # 매주 월요일 03:17(한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: r2-backup
+  cancel-in-progress: false
+
+env:
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: 큰 자료 받기(Cloudflare R2)
+        run: bash scripts/r2.sh pull rtms mv raw
+      - name: 묶기
+        run: |
+          D=$(TZ=Asia/Seoul date +%Y%m%d)
+          echo "D=$D" >> "$GITHUB_ENV"
+          mkdir -p /tmp/bk
+          for d in rtms mv raw; do
+            tar -czf - -C . "data/$d" | split -b 1900m -d -a 2 - "/tmp/bk/gbstat-$d-$D.tar.gz.part-"
+          done
+          (cd /tmp/bk && sha256sum * > "SHA256SUMS-$D.txt")
+          ls -la /tmp/bk
+      - name: 릴리스에 올리기
+        run: |
+          TAG="data-backup-$D"
+          gh release view "$TAG" >/dev/null 2>&1 && gh release delete "$TAG" -y --cleanup-tag
+          gh release create "$TAG" /tmp/bk/* --title "큰 자료 백업 $D" \
+            --notes "Cloudflare R2(gbstatistics-data)의 data/rtms·data/mv·data/raw 주간 백업. 되살리기: cat 파일.part-* | tar -xzf -" --latest=false
+      - name: 오래된 백업 지우기(최근 4개 남김)
+        run: |
+          gh release list --limit 100 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("data-backup-"))] | sort_by(.createdAt) | reverse | .[4:] | .[].tagName' |
+            while read -r t; do gh release delete "$t" -y --cleanup-tag; echo "지움: $t"; done

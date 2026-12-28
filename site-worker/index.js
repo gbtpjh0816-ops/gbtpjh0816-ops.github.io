@@ -3,7 +3,7 @@
  *  - 화면·자료 파일은 정적 자산(assets)으로 먼저 내준다. 이 코드는 자산에 없는 주소일 때만 실행된다.
  *  - 정적 자산 한 파일 한도(25MiB)를 넘거나 자주 바뀌는 큰 자료는 R2 저장소(binding: DATA)에 두고 여기서 내준다.
  *    지금 R2에서 내주는 경로: /video/ (사용 안내 영상), /data/rtms/·/data/mv/·/data/raw/ (큰 자료)
- *  - gbstatistics.kr 화면(GitHub)은 큰 자료를 이 Worker 주소에서 받는다(assets/data-origin.js). 그래서 그 주소에만 교차 출처 읽기를 허락한다.
+ *  - gbstatistics.kr 은 이 Worker가 내준다. GitHub Pages(백업 사이트)로 열 때는 큰 자료를 이 Worker 주소에서 받으므로(assets/data-origin.js) 교차 출처 읽기를 허락한다.
  *  - 영상 구간 재생(Range)·조건부 요청(If-None-Match 등)을 지원한다.
  */
 const R2_PREFIXES = ["video/", "data/rtms/", "data/mv/", "data/raw/"];
@@ -14,7 +14,7 @@ const TYPES = {
   gz: "application/gzip", enc: "application/octet-stream", txt: "text/plain; charset=utf-8",
 };
 
-const ALLOW_ORIGINS = ["https://gbstatistics.kr", "https://www.gbstatistics.kr", "http://localhost:8765"];
+const ALLOW_ORIGINS = ["https://gbstatistics.kr", "https://www.gbstatistics.kr", "https://gbtpjh0816-ops.github.io", "http://localhost:8765"];
 
 function cors(request, h) {
   const o = request.headers.get("Origin");
@@ -44,6 +44,13 @@ async function serveHtml(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 이 Worker가 화면과 큰 자료를 같은 주소에서 함께 내주므로, 자료 주소를 바꾸는 스크립트는 빈 스크립트로 대신한다.
+    // (GitHub 백업 사이트에서는 원래 파일이 그대로 쓰여 큰 자료를 이 Worker 주소에서 받는다.)
+    if (url.pathname === "/assets/data-origin.js") {
+      return new Response("/* Cloudflare에서 화면과 큰 자료를 같은 주소로 내줌 */\nwindow.gbDataUrl=function(u){return u};\n", {
+        headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" },
+      });
+    }
     if (url.pathname.endsWith(".html") && (request.method === "GET" || request.method === "HEAD")) {
       return serveHtml(request, env, url);
     }
