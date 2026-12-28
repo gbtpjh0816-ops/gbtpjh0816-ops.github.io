@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://gbstatistics.kr"
 SITE_NAME = "박종혁의 지역산업·공간정보 스마트 분석"
 BOARD_DIR = os.path.join(ROOT, "board")
-VER = "20261228a"
+VER = "20261228b"
 
 e = lambda s: html.escape(str(s), quote=True)
 
@@ -77,6 +77,7 @@ def head(title, desc, canonical, depth, og_image, extra="", jsonld=None):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{up}board/board.css?v={VER}">
+<script src="{up}assets/gb-core.js?v=20261207h1"></script>
 <script src="{up}board/board.js?v={VER}" defer></script>
 {ld}</head>
 <body>
@@ -98,7 +99,7 @@ def head(title, desc, canonical, depth, og_image, extra="", jsonld=None):
 
 
 FOOT = """<footer class="bd-foot">
-  <div class="bd-wrap">
+  <div class="bd-wrap wrap">
     <p>운영 박종혁(비영리) · 게시판의 글과 영상은 관리자 개인의 활동 소개이며 관련 기관의 공식 입장이 아닙니다.</p>
   </div>
 </footer>
