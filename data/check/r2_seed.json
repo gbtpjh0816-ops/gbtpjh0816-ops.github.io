@@ -1,0 +1,22 @@
+{
+ "checked_at": "2026-12-28T10:01:57+09:00",
+ "source_commit": "b97298d09b2898cafd8bdb989ed66e0ef63e8a30",
+ "files": {
+  "data/rtms": 9414,
+  "data/mv": 3745,
+  "data/raw": 419
+ },
+ "same": true,
+ "check_tail": [
+  "열쇠 형식 확인: ID 32자(정상), 비밀 키 64자",
+  "<5>NOTICE: Config file \"/home/runner/.config/rclone/rclone.conf\" not found - using defaults",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/rtms: 0 differences found",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/rtms: 9414 matching files",
+  "<5>NOTICE: Config file \"/home/runner/.config/rclone/rclone.conf\" not found - using defaults",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/mv: 0 differences found",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/mv: 3745 matching files",
+  "<5>NOTICE: Config file \"/home/runner/.config/rclone/rclone.conf\" not found - using defaults",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/raw: 0 differences found",
+  "<5>NOTICE: S3 bucket gbstatistics-data path data/raw: 419 matching files"
+ ]
+}
