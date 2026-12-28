@@ -8,8 +8,10 @@
   'use strict';
   var DATA_ORIGIN = 'https://gbstatistics-site.gbtpjh0816.workers.dev';
   var MOVED = /^\/data\/(rtms|mv|raw)\//;
-  // 자료 전달 주소에서 화면을 열었을 때는 같은 곳에 자료가 있으므로 바꾸지 않는다.
-  if (location.origin === DATA_ORIGIN) return;
+  // gbstatistics.kr 은 Cloudflare Worker가 화면과 큰 자료를 같은 주소로 내준다(2026.12.28. 전환).
+  // GitHub Pages 백업 주소(github.io)에서 열었을 때만 큰 자료를 자료 전달 주소로 보낸다.
+  window.gbDataUrl = function (u) { return u; };
+  if (!/\.github\.io$/.test(location.hostname)) return;
 
   function remap(u) {
     try {
