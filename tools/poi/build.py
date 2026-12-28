@@ -1185,10 +1185,11 @@ def run_check():
                 errs.append("좌표 범위 밖 %s %s" % (p, r[:3]))
             if not r[c["name"]]:
                 errs.append("이름 없음 %s" % p)
-        if p.name == "all.json":
+        base = p.name[:-8] if p.name.endswith(".json.gz") else p.name[:-5]  # 압축 파일(48730.json.gz)도 시군구 코드로 읽음
+        if base == "all":
             seen[cat] += len(d["rows"])
         else:
-            n = idx["sgg"].get(p.stem, {}).get(cat)
+            n = idx["sgg"].get(base, {}).get(cat)
             if n != len(d["rows"]):
                 errs.append("개수 다름 %s 색인 %s 파일 %d" % (p, n, len(d["rows"])))
             seen[cat] += len(d["rows"])
@@ -1198,7 +1199,7 @@ def run_check():
             errs.append("전국 합계 다름 %s 색인 %s 시군구 합 %s 파일 %s" % (cat, ci.get("n"), s, seen[cat]))
         if ci["files"] == "sgg":
             for g, v in idx["sgg"].items():
-                if v.get(cat) and not (OUT / cat / (g + ".json")).exists():
+                if v.get(cat) and not ((OUT / cat / (g + ".json")).exists() or (OUT / cat / (g + ".json.gz")).exists()):
                     errs.append("파일 없음 %s/%s" % (cat, g))
     # 다시 만들어 같은지(같은 원자료면 같은 파일)
     blobs, _t, st = main(check=True)
@@ -1209,7 +1210,7 @@ def run_check():
             a.pop("built"); b.pop("built")
             if a != b:
                 errs.append("다시 만든 index.json 이 다름")
-        elif not p.exists() or p.read_text(encoding="utf-8") != v:
+        elif not (p.exists() or gzjson.gz_path(p).exists()) or gzjson.read_text(p) != v:  # 분류별 파일은 압축본(.json.gz)과 대조
             errs.append("다시 만든 파일이 다름 %s" % k)
     # 이름 있는 곳 좌표 확인(원자료 행과 지도 파일의 점이 같은 자리인지, 시군구가 맞는지)
     spots = [("subway", "강남역", "11680"), ("subway", "동대구역", "27140"), ("subway", "서울역", "11140"), ("subway", "부산역", "26170"),

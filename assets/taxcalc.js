@@ -395,7 +395,7 @@
       '.tx-lead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:2px 2px 0}',
       '.tx-lead h3{margin:0;font-family:var(--f-display);font-size:1.32rem;letter-spacing:.01em}',
       '.tx-lead p{margin:0;color:var(--muted);font-size:.9rem}',
-      '.tx-basis{font-size:.8rem;color:var(--muted);white-space:nowrap}',
+      '.tx-basis{font-size:0.8125rem;color:var(--muted);white-space:nowrap}',
       '.tx-basis b{color:var(--accent);font-weight:600}',
       '.tx-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}',
       '.tx-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;min-width:0}',
@@ -403,15 +403,15 @@
       '.tx-form .wide{grid-column:1/-1}',
       '.tx-f{display:grid;gap:5px;align-content:start;font-size:.84rem;color:var(--muted);min-width:0}',
       '.tx-f>span{font-weight:600;color:var(--ink)}',
-      '.tx-f small{font-size:.76rem;color:var(--muted);line-height:1.45}',
+      '.tx-f small{font-size:0.8125rem;color:var(--muted);line-height:1.45}',
       '.tx-f input,.tx-f select,.tx-f textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;min-width:0}',
       '.tx-f input:focus,.tx-f select:focus,.tx-f textarea:focus{outline:2px solid var(--accent);outline-offset:1px}',
-      '.tx-f .tx-eok{font-size:.76rem;color:var(--accent);min-height:1em}',
+      '.tx-f .tx-eok{font-size:0.8125rem;color:var(--accent);min-height:1em}',
       '.tx-f.bad input{border-color:#c0392b}',
       '.tx-chk{display:flex;gap:9px;align-items:flex-start;font-size:.86rem;color:var(--ink);line-height:1.45;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}',
       '.tx-chk input{margin:2px 0 0;width:17px;height:17px;flex:0 0 auto;accent-color:var(--accent)}',
-      '.tx-chk small{display:block;color:var(--muted);font-size:.76rem}',
-      '.tx-sep{grid-column:1/-1;margin:6px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-size:.8rem;font-weight:700;letter-spacing:.03em;color:var(--accent)}',
+      '.tx-chk small{display:block;color:var(--muted);font-size:0.8125rem}',
+      '.tx-sep{grid-column:1/-1;margin:6px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-size:0.8125rem;font-weight:700;letter-spacing:.03em;color:var(--accent)}',
       '.tx-out{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}','.tx-out>*{min-width:0}',
       '.tx-total{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent-soft) 85%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line))}',
       '.tx-total span{font-size:.84rem;color:var(--muted);font-weight:600}',
@@ -419,14 +419,14 @@
       '.tx-total em{font-style:normal;font-size:.86rem;color:var(--accent)}',
       '.tx-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}',
       '.tx-items div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}',
-      '.tx-items span{display:block;font-size:.76rem;color:var(--muted)}',
+      '.tx-items span{display:block;font-size:0.8125rem;color:var(--muted)}',
       '.tx-items b{font-size:1.02rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}',
       '.tx-steps{width:100%;border-collapse:collapse;font-size:.86rem}',
-      '.tx-steps th{text-align:left;font-size:.76rem;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}',
+      '.tx-steps th{text-align:left;font-size:0.8125rem;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}',
       '.tx-steps td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}',
       '.tx-steps td.k{font-weight:600;white-space:nowrap}',
       '.tx-steps td.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}',
-      '.tx-steps td.b{color:var(--muted);font-size:.78rem}',
+      '.tx-steps td.b{color:var(--muted);font-size:0.8125rem}',
       '.tx-steps td.f{color:var(--ink);overflow-wrap:anywhere}',
       '.tx-steps tr.sum td{border-bottom:0;border-top:2px solid var(--ink);font-size:.95rem}',
       '.tx-notes{margin:0;padding:0;list-style:none;display:grid;gap:6px}',
@@ -438,15 +438,15 @@
       '.tx-disc{margin:0;font-size:.82rem;color:var(--muted);line-height:1.55;padding:10px 14px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 10px 10px 0;text-wrap:pretty}',
       '.tx-law h4{margin:0 0 6px;font-size:1rem}',
       '.tx-lawt{width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed}','.tx-lawt td{overflow-wrap:anywhere}','.tx-lawt td:first-child{white-space:normal;font-weight:500}',
-      '.tx-lawt th{text-align:left;font-size:.74rem;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}',
+      '.tx-lawt th{text-align:left;font-size:0.8125rem;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}',
       '.tx-lawt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}',
       '.tx-lawt td.val{font-variant-numeric:tabular-nums}',
-      '.tx-lawt td.ok{color:var(--muted);font-size:.76rem}',
+      '.tx-lawt td.ok{color:var(--muted);font-size:0.8125rem}',
       '.tx-lawt .grp td{background:var(--accent-soft);font-weight:700;color:var(--ink)}',
       '.tx-laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:0 0 14px}',
       '.tx-laws a{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--bg);color:var(--ink)}',
       '.tx-laws a b{font-size:.88rem}',
-      '.tx-laws a span{font-size:.76rem;color:var(--muted)}',
+      '.tx-laws a span{font-size:0.8125rem;color:var(--muted)}',
       '.tx-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;flex-wrap:wrap}',
       '.tx-card-top h4{margin:0;font-size:1rem}',
       '.tx-pend{margin:12px 0 0;padding:0 0 0 18px;font-size:.82rem;color:var(--muted);line-height:1.6}',
@@ -458,7 +458,7 @@
       '.tx-steps tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}',
       '.tx-steps td.k{white-space:normal}.tx-steps td{border:0;padding:0}.tx-steps td.k{grid-column:1}.tx-steps td.v{grid-column:2;grid-row:1}.tx-steps td.f,.tx-steps td.b{grid-column:1/-1}',
       '.tx-steps tr.sum{border-top:2px solid var(--ink);border-bottom:0}.tx-steps tr.sum td{border:0}',
-      '.tx-lawt thead{display:none}.tx-lawt,.tx-lawt tbody,.tx-lawt tr,.tx-lawt td{display:block;width:100%;box-sizing:border-box}.tx-lawt tr{padding:8px 0;border-bottom:1px solid var(--line)}.tx-lawt td{border:0;padding:2px 0}.tx-lawt .grp td{padding:6px 8px;border-radius:8px}.tx-lawt td[data-h]::before{content:attr(data-h) " · ";color:var(--muted);font-size:.74rem}}'
+      '.tx-lawt thead{display:none}.tx-lawt,.tx-lawt tbody,.tx-lawt tr,.tx-lawt td{display:block;width:100%;box-sizing:border-box}.tx-lawt tr{padding:8px 0;border-bottom:1px solid var(--line)}.tx-lawt td{border:0;padding:2px 0}.tx-lawt .grp td{padding:6px 8px;border-radius:8px}.tx-lawt td[data-h]::before{content:attr(data-h) " · ";color:var(--muted);font-size:0.8125rem}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -543,7 +543,7 @@
     var L = ['[' + title + '] 법령 기준일 ' + dot(R.meta.basis)];
     if (inputs) inputs.forEach(function (x) { L.push('· ' + x[0] + ': ' + x[1]); });
     L.push('');
-    r.steps.forEach(function (s) { L.push(s.k + ': ' + stepVal(s) + ' — ' + s.f + (s.b ? ' [' + s.b + ']' : '')); });
+    r.steps.forEach(function (s) { L.push(s.k + ': ' + stepVal(s) + ': ' + s.f + (s.b ? ' [' + s.b + ']' : '')); });
     (r.notes || []).forEach(function (x) { L.push('※ ' + x); });
     L.push(''); L.push(R.meta.notice);
     L.push('박종혁의 지역산업·공간정보 스마트 분석 · ' + location.origin + location.pathname + '#taxcalc/' + cur);

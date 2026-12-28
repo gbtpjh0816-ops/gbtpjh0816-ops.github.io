@@ -68,7 +68,7 @@
       h += '<tr class="rw" data-k="' + esc(x[0] + "#" + x[1]) + '"><td class="l"><b>' + esc(p.nm) + '</b></td><td class="l">' + esc((SD[x[0].slice(0, 2)] || "") + " " + (SGGN[x[0]] || x[0])) + '</td><td class="l">' + esc(p.dong + " " + p.jb) +
         "</td><td>" + (x[2] || "–") + "</td><td>" + fmt(x[3]) + "</td><td>" + (x[4] == null ? "–" : esc(TYPES[x[4]])) + "</td></tr>";
     });
-    $("hits").innerHTML = L.length ? h + "</table>" + (more ? '<p class="note">' + (L.length >= 400 ? "400곳 넘게" : fmt(L.length) + "곳이") + " 찾아졌습니다. 평당가가 높은 앞의 60곳만 보입니다 — 낱말을 더 넣어 좁혀 주십시오.</p>" : "") : '<p class="empty">찾은 단지가 없습니다. 낱말을 줄이거나 띄어 써 보십시오.</p>'; // verify-xss: 확인(이스케이프된 값·숫자)
+    $("hits").innerHTML = L.length ? h + "</table>" + (more ? '<p class="note">' + (L.length >= 400 ? "400곳 넘게" : fmt(L.length) + "곳이") + " 찾아졌습니다. 평당가가 높은 앞의 60곳만 보입니다, 낱말을 더 넣어 좁혀 주십시오.</p>" : "") : '<p class="empty">찾은 단지가 없습니다. 낱말을 줄이거나 띄어 써 보십시오.</p>'; // verify-xss: 확인(이스케이프된 값·숫자)
   }
 
   /* ── 정밀분석 ── */
@@ -115,11 +115,11 @@
     it("시도 안 순위", rkt(g[8]), null, null, "같은 시도 아파트 단지 평당가 순위");
     it("시군구 안 순위", rkt(g[9]), null, null, "같은 시군구 아파트 단지 평당가 순위");
     it("법정동 안 순위", rkt(g[10]), null, null, "같은 법정동 아파트 단지 평당가 순위");
-    it("같은 연식 — 전국", rkt(g[13]), null, null, "준공연도대(5년) " + (g[3] || "") + " 단지끼리");
-    it("같은 연식 — 시도", rkt(g[11]), null, null, "같은 준공연도대·같은 시도 단지끼리");
-    it("같은 연식 — 시군구", rkt(g[12]), null, null, "같은 준공연도대·같은 시군구 단지끼리");
+    it("같은 연식: 전국", rkt(g[13]), null, null, "준공연도대(5년) " + (g[3] || "") + " 단지끼리");
+    it("같은 연식: 시도", rkt(g[11]), null, null, "같은 준공연도대·같은 시도 단지끼리");
+    it("같은 연식: 시군구", rkt(g[12]), null, null, "같은 준공연도대·같은 시군구 단지끼리");
     it("시도 급지 / 연식 보정 급지", gd(g[14]) + " / " + gd(g[15]), null, null, "시도 안 평당가 상위 %, 같은 연식 시도 상위 %로 S 10·A 30·B 70·C 90·D 100%", 1);
-    it("연식 보정 입지 점수", ok(g[16]) ? fmt(g[16], 1) + " / 100" : "–", null, null, "같은 연식대 시도 백분위(높을수록 비쌈) — 오래된 단지도 비싸게 거래되면 높음", 1);
+    it("연식 보정 입지 점수", ok(g[16]) ? fmt(g[16], 1) + " / 100" : "–", null, null, "같은 연식대 시도 백분위(높을수록 비쌈): 오래된 단지도 비싸게 거래되면 높음", 1);
     it("법정동 급지(가격 / 연식 보정)", gd(dg.t) + " / " + gd(dg.tl), null, null, "시도 안 법정동 아파트 평당가·연식 보정 입지 점수 순위");
     grp("2. 가격 추이");
     it("앞 12개월 대비(㎡당)", pc(g[6]), rn.chg, rs.chg, "최근 12개월 ㎡당 중위 ÷ 앞 12개월 − 1", 1);
@@ -135,7 +135,7 @@
     it("거래 증감", pc(v.dn), rn.dn, rs.dn, "최근 12개월 건수 ÷ 앞 12개월 − 1(앞 12개월 3건 이상)");
     var fl = rw.fl || {}, fk = ["1~3층", "4~10층", "11~20층", "21층 이상"].filter(function (k) { return fl[k]; });
     var mo = ext.mo || [], mt = mo.filter(function (m) { return ok(m[1]); }).sort(function (a, b) { return b[1] - a[1]; });
-    it("이사철 — 거래가 많은 달(시군구)", mt.length ? mt.slice(0, 3).map(function (m) { return m[0] + "월 " + fmt(m[1], 1) + "%"; }).join(" · ") : "–", null, null, "마지막 완결 5개 해 달별 아파트 매매 비중(12달 합 100%)");
+    it("이사철: 거래가 많은 달(시군구)", mt.length ? mt.slice(0, 3).map(function (m) { return m[0] + "월 " + fmt(m[1], 1) + "%"; }).join(" · ") : "–", null, null, "마지막 완결 5개 해 달별 아파트 매매 비중(12달 합 100%)");
     it("법인·개인 매수(시군구)", ext.by ? Object.keys(ext.by).map(function (k) { var tot = 0; Object.keys(ext.by).forEach(function (z) { tot += ext.by[z]; }); return esc(k) + " " + fmt(ext.by[k] / tot * 100, 1) + "%"; }).join(" · ") : "–", null, null, "최근 12개월 아파트 매매 매수자 구분");
     it("등기 미완료 비율(시군구)", ext.rg && ext.rg[0] ? fmt(ext.rg[1] / ext.rg[0] * 100, 1) + '% <small class="note">(' + fmt(ext.rg[1]) + " / " + fmt(ext.rg[0]) + "건)</small>" : "–", null, null, "계약 뒤 3개월 넘은 매매 가운데 등기일이 비어 있는 거래");
     it("층별 가격 차이", fk.length ? fk.map(function (k) { return esc(k) + " " + pc(fl[k][1], 1) + '<small class="note">(' + fl[k][0] + "건)</small>"; }).join(" · ") : "–", null, null, "같은 단지·면적대(거래 5건 이상) ㎡당 중위 대비 층 묶음별 차이의 중위(최근 24개월)");
@@ -153,10 +153,10 @@
     it("준공연도", (g[1] || "–") + "년 · " + esc(g[3] || "–"), rn.by, rs.by, "값이 클수록 신축(상위 %가 작을수록 새 단지)", 1);
     var bands = Object.keys(c.b || {}).filter(function (k) { return k !== "전체"; });
     it("면적대 구성(최근 12개월 매매)", bands.length ? bands.map(function (k) { var b = c.b[k]; return esc(k) + "㎡ " + fmt(b.s ? b.s[0] : 0) + "건"; }).join(" · ") : "–", null, null, "전용면적 기준");
-    grp("6. 지역 현황·역량분석 — " + nmSg + " / " + p.dong);
+    grp("6. 지역 현황·역량분석: " + nmSg + " / " + p.dong);
     var P = function (k, get) { return sgTop(k, get)[code]; };
-    it("시군구 급지(전국 / 권역)", gd(sg.tn && sg.tn[0]) + " / " + gd(sg.tr && sg.tr[0]) + ' <small class="note">점수 ' + fmt(sg.sc, 1) + "</small>", P("sc", function (o) { return o.sc; }), null, "가격 수준 75(매매 2 : 전세 1) + 연식 보정 입지 25 — 전국 시군구 순위", 1);
-    it("시군구 아파트 평당가(매매 / 전세)", (ok(sx.su) ? fmt(sx.su * PY, 0) : "–") + " / " + (ok(sx.ju) ? fmt(sx.ju * PY, 0) : "–") + "만 원", P("su", function (o) { return o.x && o.x.su; }), null, "시군구 최근 12개월 ㎡당 중위 × 3.3058(10건 이상) — 전국 순위는 매매 기준");
+    it("시군구 급지(전국 / 권역)", gd(sg.tn && sg.tn[0]) + " / " + gd(sg.tr && sg.tr[0]) + ' <small class="note">점수 ' + fmt(sg.sc, 1) + "</small>", P("sc", function (o) { return o.sc; }), null, "가격 수준 75(매매 2 : 전세 1) + 연식 보정 입지 25, 전국 시군구 순위", 1);
+    it("시군구 아파트 평당가(매매 / 전세)", (ok(sx.su) ? fmt(sx.su * PY, 0) : "–") + " / " + (ok(sx.ju) ? fmt(sx.ju * PY, 0) : "–") + "만 원", P("su", function (o) { return o.x && o.x.su; }), null, "시군구 최근 12개월 ㎡당 중위 × 3.3058(10건 이상): 전국 순위는 매매 기준");
     it("수요 역량 점수", ok(sg.pw) ? fmt(sg.pw, 1) + " / 100" : "–", P("pw", function (o) { return o.pw; }), null, "거래·인구·일자리 백분위 평균", 1);
     it("하락 방어 점수", ok(sg.pt && sg.pt.def) ? fmt(sg.pt.def, 1) + " / 100" : "–", P("def", function (o) { return o.pt && o.pt.def; }), null, "직전 고점 대비·변동성 백분위 평균");
     it("시군구 직전 고점 대비 / 변동성", pc(sx.dd) + " / " + (ok(sx.vol) ? fmt(sx.vol, 2) : "–"), null, null, "아파트 매매가격지수(없으면 실거래) 직전 고점 대비, 월 변화 표준편차");
@@ -166,7 +166,7 @@
     it("지가 누적 1·3·5·10년", [1, 3, 5, 10].map(function (k) { return pc(sx["l" + k], 2); }).join(" · "), P("l5", function (o) { return o.x && o.x.l5; }), null, "한국부동산원 지가변동률 누적(전국 순위는 5년 기준)");
     it("인구 10년 변화", pc(sx.g10), P("g10", function (o) { return o.x && o.x.g10; }), null, "행정안전부 주민등록인구", 1);
     it("종사자 5년 연평균 증감", pc(sx.c5, 2), P("c5", function (o) { return o.x && o.x.c5; }), null, "국가데이터처 전국사업체조사");
-    it("국민연금 가입자 순증(한 달)", pc(sx.netp, 2), P("netp", function (o) { return o.x && o.x.netp; }), null, "국민연금공단 가입 사업장 내역 — (신규 취득 − 상실 가입자) ÷ 가입자 수, 최근 공표 달");
+    it("국민연금 가입자 순증(한 달)", pc(sx.netp, 2), P("netp", function (o) { return o.x && o.x.netp; }), null, "국민연금공단 가입 사업장 내역: (신규 취득 − 상실 가입자) ÷ 가입자 수, 최근 공표 달");
     it("인구 1천 명당 매매 / 거래 증감", (ok(sx.dpk) ? fmt(sx.dpk, 2) + "건" : "–") + " / " + pc(sx.dch), P("dpk", function (o) { return o.x && o.x.dpk; }), null, "최근 12개월 아파트 매매 ÷ 인구 × 1,000, 앞 12개월 대비");
     it("법정동 같은 단지 변화(앞 12개월 · 1 · 3 · 5년)", [dg.chg, dg.y1, dg.y3, dg.y5].map(function (x) { return pc(x); }).join(" · "), null, null, "법정동 안 단지별 변화의 중앙값(새 단지 편입 효과 제외)");
     it("신고가 · 직거래 비율 / 해제 신고(시군구)", [ext.nh, ext.dt].map(function (a) { return a && a[1] ? fmt(a[0] / a[1] * 100, 1) + "%" : "–"; }).join(" · ") + (ext.cx ? " / " + fmt(ext.cx[0]) + '건 <small class="note">(유효 ' + fmt(ext.cx[1]) + "건)</small>" : ""), null, null, "최근 12개월 아파트 매매: 같은 단지·면적대 앞선 최고가를 넘은 거래, 중개 없이 신고된 거래, 계약 뒤 해제된 거래");

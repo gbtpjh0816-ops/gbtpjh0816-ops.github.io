@@ -156,23 +156,23 @@
     Array.prototype.forEach.call(document.querySelectorAll("body table"), function (tb) {
       if (!vis(tb) || tb.classList.contains("noxl") || tb.closest(".hall-top, .gb-adm, .hn-ov")) return;
       var hd = tb.closest("div") && tb.closest("div").querySelector(":scope > h3"), nm = hd ? txt(hd) : near(tb);
-      var rows = tableRows(tb); if (rows.length > 1) { out.push(sheet(sheetName(nm, used), nm + (subj ? " — " + subj : ""), rows)); seenT.push(tb); }
+      var rows = tableRows(tb); if (rows.length > 1) { out.push(sheet(sheetName(nm, used), nm + (subj ? ": " + subj : ""), rows)); seenT.push(tb); }
     });
     var kc = Array.prototype.filter.call(document.querySelectorAll(".kc"), vis);
-    if (kc.length) { var rr = [["묶음", "지표", "값", "업종 비교", "뜻", "읽는 법"]]; kc.forEach(function (c) { var g = c.closest(".kg"), gh = g && g.querySelector("h3"); var q = function (sel) { var e = c.querySelector(sel); return e ? txt(e) : ""; }; var v = q(".kn"), n = num(v.split(" · ")[0]); rr.push([gh ? headText(gh) : "", q(".kt"), n ? n.v : v, q(".km"), q(".kd"), q(".kh").replace(/^읽는 법/, "")]); }); out.splice(0, 0, sheet(sheetName("지표 카드", used), "지표 카드" + (subj ? " — " + subj : ""), rr, { viz: false })); }
+    if (kc.length) { var rr = [["묶음", "지표", "값", "업종 비교", "뜻", "읽는 법"]]; kc.forEach(function (c) { var g = c.closest(".kg"), gh = g && g.querySelector("h3"); var q = function (sel) { var e = c.querySelector(sel); return e ? txt(e) : ""; }; var v = q(".kn"), n = num(v.split(" · ")[0]); rr.push([gh ? headText(gh) : "", q(".kt"), n ? n.v : v, q(".km"), q(".kd"), q(".kh").replace(/^읽는 법/, "")]); }); out.splice(0, 0, sheet(sheetName("지표 카드", used), "지표 카드" + (subj ? ": " + subj : ""), rr, { viz: false })); }
     var tl = Array.prototype.filter.call(document.querySelectorAll(".tile"), vis);
-    if (tl.length) { var tr = [["관점", "원래 이름·상태", "지금 상태", "쉬운 설명"]]; tl.forEach(function (c) { var q = function (sel) { var e = c.querySelector(sel); return e ? txt(e) : ""; }; tr.push([q(".tq"), q(".tn"), q(".ts"), q(".tp")]); }); var sm = document.getElementById("boardSum"); if (sm) tr.push(["한 줄 요약", "", "", txt(sm)]); out.splice(0, 0, sheet(sheetName("현황판", used), "이론별 현황판" + (subj ? " — " + subj : ""), tr, { viz: false })); }
+    if (tl.length) { var tr = [["관점", "원래 이름·상태", "지금 상태", "쉬운 설명"]]; tl.forEach(function (c) { var q = function (sel) { var e = c.querySelector(sel); return e ? txt(e) : ""; }; tr.push([q(".tq"), q(".tn"), q(".ts"), q(".tp")]); }); var sm = document.getElementById("boardSum"); if (sm) tr.push(["한 줄 요약", "", "", txt(sm)]); out.splice(0, 0, sheet(sheetName("현황판", used), "이론별 현황판" + (subj ? ": " + subj : ""), tr, { viz: false })); }
     var kv = Array.prototype.filter.call(document.querySelectorAll(".kv"), function (e) { return !e.closest(".hall-top") && (e.closest("details") || vis(e)); });
-    if (kv.length) { var kr = [["항목", "값"]]; kv.forEach(function (e) { var b = e.querySelector("b"), k = b ? txt(b) : "", v = txt(e).slice(k.length).trim(), n = num(v); kr.push([k, n ? n.v : v]); }); out.push(sheet(sheetName("지표 값", used), "지표 값" + (subj ? " — " + subj : ""), kr, { viz: false })); }
+    if (kv.length) { var kr = [["항목", "값"]]; kv.forEach(function (e) { var b = e.querySelector("b"), k = b ? txt(b) : "", v = txt(e).slice(k.length).trim(), n = num(v); kr.push([k, n ? n.v : v]); }); out.push(sheet(sheetName("지표 값", used), "지표 값" + (subj ? ": " + subj : ""), kr, { viz: false })); }
     Array.prototype.forEach.call(document.querySelectorAll(".dbox"), function (pn) {
       if (!vis(pn)) return; var pt = headText(pn.querySelector("h3")) || title;
       var li = Array.prototype.filter.call(pn.querySelectorAll("li, p.ezq, .terms p, p.d5x"), vis);
       if (li.length) { var dr = window.__hallDet = window.__hallDet || []; li.forEach(function (e) { dr.push([pt, txt(e)]); }); }
     });
-    if (window.__hallDet && window.__hallDet.length) { out.push(sheet(sheetName("해석", used), "상세 해석" + (subj ? " — " + subj : ""), [["구분", "내용"]].concat(window.__hallDet), { viz: false, widths: [24, 120] })); window.__hallDet = null; }
+    if (window.__hallDet && window.__hallDet.length) { out.push(sheet(sheetName("해석", used), "상세 해석" + (subj ? ": " + subj : ""), [["구분", "내용"]].concat(window.__hallDet), { viz: false, widths: [24, 120] })); window.__hallDet = null; }
     Object.keys(window.HALL_EXTRA).forEach(function (k) { try { var x = window.HALL_EXTRA[k](); if (x && x.rows && x.rows.length > 1) out.push(sheet(sheetName(x.name, used), x.title || x.name, x.rows, x.opt)); } catch (e) { /* 그 묶음만 건너뜀 */ } });
     var ft = document.querySelector(".hall-wrap .foot"), src = ft ? txt(ft) : "";
-    var ov = sheet("개요", title + " — 결과 모음", [["항목", "내용"], ["화면", title], ["대상", subj || "-"], ["기준", asof || "-"], ["받은 때", new Date().toLocaleString("ko-KR")], ["화면 주소", location.href], ["담긴 시트", out.map(function (x) { return x.name; }).join(", ")], ["이용", "관리자 내부 연구용입니다. 한국거래소 원자료(공공누리 제4유형)·증권사 고객용 자료가 포함되어 있어 제3자에게 제공하거나 재배포하지 않습니다. 투자 권유가 아닙니다."]], { viz: false, widths: [14, 110] });
+    var ov = sheet("개요", title + ": 결과 모음", [["항목", "내용"], ["화면", title], ["대상", subj || "-"], ["기준", asof || "-"], ["받은 때", new Date().toLocaleString("ko-KR")], ["화면 주소", location.href], ["담긴 시트", out.map(function (x) { return x.name; }).join(", ")], ["이용", "관리자 내부 연구용입니다. 한국거래소 원자료(공공누리 제4유형)·증권사 고객용 자료가 포함되어 있어 제3자에게 제공하거나 재배포하지 않습니다. 투자 권유가 아닙니다."]], { viz: false, widths: [14, 110] });
     var sr = sheet("출처·방법", "출처와 계산 방법", [["항목", "내용"]].concat(src ? src.split(/\s*·\s+/).filter(Boolean).map(function (l, i) { return [i ? "" : "설명", l]; }) : []).concat([["출처", (src.match(/출처\s*(.*)$/) || [0, ""])[1] || "화면 아래 ‘자료와 계산’ 참조"]]), { viz: false, widths: [12, 120] });
     return [ov].concat(out, [sr]);
   }

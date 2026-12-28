@@ -124,7 +124,7 @@
     $("facH").firstChild.nodeValue = scope + " 공장과 본사 ";
     box.innerHTML = '<p class="stat">' + scope + '에 등록공장이 있는 상장기업 <b>' + fmt(nfirm) + "곳</b>, 공장 <b>" + fmt(nf) + "곳</b> (" + (FM.base ? FM.base.replace(/-/g, ".") + " 기준" : "") + ") · 위 지역 범위로 공장 소재지를 고릅니다</p>" +
       '<div class="fsg"><div><h3>본사 소재 권역별</h3><table><tr><th class="l">본사</th><th>기업</th><th>공장</th><th>시가총액</th></tr>' + K.map(function (k) { var x = byK[k]; return '<tr><td class="l">' + k + "</td><td>" + x.f + "</td><td>" + x.n + "</td><td>" + eok(x.cap) + "</td></tr>"; }).join("") + "</table></div>" +
-      '<div><h3>공장 소재 ' + (lev === "all" || lev === "kw" ? "시도" : "시군구") + '별</h3><table><tr><th class="l">' + (lev === "all" || lev === "kw" ? "시도" : "시군구") + '</th><th>공장</th><th>본사 다른 시도</th><th class="l">기업(일부)</th></tr>' + A.map(function (a) { var y = byA[a], nm = Object.keys(y.firms); return '<tr><td class="l">' + a + "</td><td>" + fmt(y.n) + "</td><td>" + Math.round(y.out / y.n * 100) + '%</td><td class="l" style="white-space:normal;font-size:12px;color:#5d6778">' + nm.slice(0, 5).join(", ") + (nm.length > 5 ? " 외 " + (nm.length - 5) : "") + "</td></tr>"; }).join("") + "</table></div></div>";
+      '<div><h3>공장 소재 ' + (lev === "all" || lev === "kw" ? "시도" : "시군구") + '별</h3><table><tr><th class="l">' + (lev === "all" || lev === "kw" ? "시도" : "시군구") + '</th><th>공장</th><th>본사 다른 시도</th><th class="l">기업(일부)</th></tr>' + A.map(function (a) { var y = byA[a], nm = Object.keys(y.firms); return '<tr><td class="l">' + a + "</td><td>" + fmt(y.n) + "</td><td>" + Math.round(y.out / y.n * 100) + '%</td><td class="l" style="white-space:normal;font-size:0.8125rem;color:#5d6778">' + nm.slice(0, 5).join(", ") + (nm.length > 5 ? " 외 " + (nm.length - 5) : "") + "</td></tr>"; }).join("") + "</table></div></div>";
   }
 
   function list(L) {
@@ -135,9 +135,9 @@
   }
   function pick(o) {
     lines(o);
-    $("info").innerHTML = '<div class="nm">' + GB.escapeHtml(o.name) + ' <small style="font-size:12px;color:#5d6778">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></div>" + // verify-xss: 확인(자료 글자는 GB.escapeHtml)
+    $("info").innerHTML = '<div class="nm">' + GB.escapeHtml(o.name) + ' <small style="font-size:0.8125rem;color:#5d6778">' + o.code + " · " + (o.m === "0" ? "코스피" : "코스닥") + "</small></div>" + // verify-xss: 확인(자료 글자는 GB.escapeHtml)
       [["본사", (o.addr || KW53.sido[o.sido] + " " + o.sgg) + ""], ["권역", KW53.name(KW53.of(o.sido))], ["업종", SHORT[o.ind2] || o.ind], ["종가", fmt(o.close) + "원"], ["등락률", '<b class="' + cls(o.rate) + '">' + sg(o.rate, 2) + "%</b>"], ["시가총액", eok(o.cap) + " 원"], ["1개월 · 1년", '<span class="' + cls(o.r1m) + '">' + sg(o.r1m, 1) + '%</span> · <span class="' + cls(o.r1y) + '">' + sg(o.r1y, 1) + "%</span>"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
-      (FAC[o.code] ? '<div class="r" style="display:block"><span>등록공장 ' + FAC[o.code].length + '곳 <small style="color:#5d6778">(점선: 본사와 연결)</small></span>' + FAC[o.code].slice(0, 15).map(function (f) { return '<div style="margin-top:5px;font-size:12.5px;line-height:1.5"><b>' + f.ad.replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, a) { return (KW53.sido[SDN[a]] || a) + " "; }) + "</b>" + (f.dj ? ' <span style="color:#5d6778">· ' + f.dj + "</span>" : "") + (f.pr ? '<br><span style="color:#5d6778">' + f.pr + "</span>" : "") + "</div>"; }).join("") + (FAC[o.code].length > 15 ? '<div style="margin-top:5px;font-size:12px;color:#5d6778">외 ' + (FAC[o.code].length - 15) + "곳</div>" : "") + "</div>" : "") +
+      (FAC[o.code] ? '<div class="r" style="display:block"><span>등록공장 ' + FAC[o.code].length + '곳 <small style="color:#5d6778">(점선: 본사와 연결)</small></span>' + FAC[o.code].slice(0, 15).map(function (f) { return '<div style="margin-top:5px;font-size:0.8125rem;line-height:1.5"><b>' + f.ad.replace(/^(\S+(특별시|광역시|특별자치시|특별자치도|도)) /, function (m, a) { return (KW53.sido[SDN[a]] || a) + " "; }) + "</b>" + (f.dj ? ' <span style="color:#5d6778">· ' + f.dj + "</span>" : "") + (f.pr ? '<br><span style="color:#5d6778">' + f.pr + "</span>" : "") + "</div>"; }).join("") + (FAC[o.code].length > 15 ? '<div style="margin-top:5px;font-size:0.8125rem;color:#5d6778">외 ' + (FAC[o.code].length - 15) + "곳</div>" : "") + "</div>" : "") +
       '<div class="go"><a class="p" href="stock-lookup.html?code=' + o.code + '">종목 정보</a><a href="compare.html?codes=' + o.code + '">비교 차트</a><a href="' + dartUrl(o.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a></div>';
   }
   function area(x, mode) {
@@ -165,7 +165,7 @@
     var seen = {}, Q = []; todo.forEach(function (o) { var k = o.crno || o.code; if (!seen[k]) { seen[k] = []; Q.push(k); } seen[k].push(o); });
     if (!admin && Q.length > 120) return;
     var gc = new kakao.maps.services.Geocoder(), out = {}, i = 0, ok = 0, bad = 0, box = null;
-    if (admin) { box = document.createElement("div"); box.className = "card"; box.innerHTML = '<h2>관리: 본사 주소 전체 좌표 검색</h2><p class="stat" id="gP"></p><textarea id="gOut" style="width:100%;height:120px;font-size:11px"></textarea>'; document.querySelector(".hall-wrap").insertBefore(box, document.querySelector(".lay")); }
+    if (admin) { box = document.createElement("div"); box.className = "card"; box.innerHTML = '<h2>관리: 본사 주소 전체 좌표 검색</h2><p class="stat" id="gP"></p><textarea id="gOut" style="width:100%;height:120px;font-size:0.8125rem"></textarea>'; document.querySelector(".hall-wrap").insertBefore(box, document.querySelector(".lay")); }
     function sidoOk(o, n1) { var s = KW53.sido[o.sido] || ""; if (!n1) return true; if (n1.indexOf(s) === 0) return true; var full = { "충북": "충청북", "충남": "충청남", "전북": "전", "전남": "전라남", "경북": "경상북", "경남": "경상남" }[s]; if (full && n1.indexOf(full) === 0) return true; return (o.sido === "24" || o.sido === "36") && /광주|전남|전라남/.test(n1); }
     function next() {
       if (i >= Q.length) { done(); return; }

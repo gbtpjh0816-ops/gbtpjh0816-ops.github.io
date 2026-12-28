@@ -47,7 +47,7 @@
     segBind("xSeg", "data-x", function (x) { xMode = x; matrix(); });
     loadScope(false); method();
     if (window.hallZoom) { hallZoom($("aH"), $("lineBox"), "업종 지수 비교", function () { setTimeout(line, 30); }); hallZoom($("rH"), $("rrg").parentNode, "업종 상대순환 그래프", null); hallZoom($("mH"), $("mapBox"), "본사 지역별 주가 지도", null); }
-    xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx); xlBtn("sdH", sdXlsx); (function () { var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.style.cssText = "margin-left:6px;border:1px solid #cfd7e4;background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer"; b.onclick = function () { sdK = null; $("sdCard").hidden = true; }; $("sdH").appendChild(b); })();
+    xlBtn("yH", yearXlsx); xlBtn("xH", matrixXlsx); xlBtn("sdH", sdXlsx); (function () { var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.style.cssText = "margin-left:6px;border:1px solid #cfd7e4;background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:0.8125rem;cursor:pointer"; b.onclick = function () { sdK = null; $("sdCard").hidden = true; }; $("sdH").appendChild(b); })();
   }).catch(function (e) { hallFail(e); console.error(e); });
 
   function scopeLab() { return RegionFilter.level() === "all" ? "" : RegionFilter.label(true); }
@@ -235,7 +235,7 @@
     var cell = function (v, d) { return '<span class="' + (v > 0 ? "up" : v < 0 ? "dn" : "") + '">' + sg(v, d) + "%</span>"; };
     var cols = [{ id: "name", h: "종목", l: 1, v: function (o) { return o.name; }, f: function (o) { return '<a href="stock-lookup.html?code=' + o.code + '">' + o.name + '</a> <small style="color:#8a93a3">' + o.code + "</small>"; } },
       { id: "m", h: "시장", l: 1, v: function (o) { return o.m; }, f: function (o) { return o.m === "0" ? "코스피" : "코스닥"; } },
-      { id: "sub", h: "세부 업종", l: 1, v: function (o) { return o.sub; }, f: function (o) { return '<span style="font-size:12px">' + (o.sub || o.ind) + "</span>"; } },
+      { id: "sub", h: "세부 업종", l: 1, v: function (o) { return o.sub; }, f: function (o) { return '<span style="font-size:0.8125rem">' + (o.sub || o.ind) + "</span>"; } },
       { id: "loc", h: "본사", l: 1, v: function (o) { return (SIDO[o.sd] || "") + o.sgg; }, f: function (o) { return (SIDO[o.sd] || "-") + " " + o.sgg; } },
       { id: "close", h: "종가(원)", v: function (o) { return o.close; }, f: function (o) { return fmt(o.close); } },
       { id: "cap", h: "시가총액", v: function (o) { return o.cap; }, f: function (o) { return eok(o.cap); } },
@@ -253,17 +253,17 @@
   function sdXlsx() {
     if (!SD) return;
     var hd = ["종목코드", "종목명", "시장", "업종 코드", "세부 업종", "본사 시도", "본사 시군구", "종가(원)", "시가총액(억 원)", "업종 내 비중(%)", "1일(%)", "1개월(%)", "3개월(%)", "1년(%)", "올해(%)", "1년 최고가 대비(%)", "거래대금(억 원)"];
-    var rows = [[nm(sdK) + " 업종 상장기업 — " + (scopeLab() ? scopeLab() + " 본사 · " : "") + (mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피" : "코스닥")], [dt(S.meta.date) + " 종가 기준 · 업종: 금융감독원 전자공시 기업개황(한국표준산업분류)"], [], hd];
+    var rows = [[nm(sdK) + " 업종 상장기업: " + (scopeLab() ? scopeLab() + " 본사 · " : "") + (mkt === "all" ? "전체 시장" : mkt === "0" ? "코스피" : "코스닥")], [dt(S.meta.date) + " 종가 기준 · 업종: 금융감독원 전자공시 기업개황(한국표준산업분류)"], [], hd];
     SD.slice().sort(function (a, b) { return b.cap - a.cap; }).forEach(function (o) { rows.push([o.code, o.name, o.m === "0" ? "코스피" : "코스닥", o.ind, o.sub, SIDO[o.sd] || "", o.sgg, o.close, Math.round(o.cap), o.w, o.rate, o.r1m, o.r3m, o.r1y, o.ytd, o.dd, Math.round(o.amt)].map(function (v) { return v === null || v === undefined ? "" : v; })); });
     XLSX_LITE.download(nm(sdK).replace(/[·\/ ]+/g, "_") + "_업종_기업현황_" + S.meta.date + ".xlsx", [{ name: "업종 기업 현황", head: 3, freeze: 4, widths: [9, 18, 8, 9, 26, 8, 10, 10, 12, 10, 8, 8, 8, 8, 8, 10, 10], rows: rows }, srcSheet()]);
   }
   function yearXlsx() {
     var ys = G.meta.years, hd = ["업종 코드", "업종", "종목 수", "시가총액(억 원)"].concat(ys.map(function (y) { return y + "년 수익률(%)"; })).concat(["2020년 첫 거래일 이후 누적(%)"]);
-    var rows = [["업종별 연도 수익률 — " + (scopeLab() ? scopeLab() + " 본사 상장기업" : mkt === "all" ? "전체" : mkt === "0" ? "코스피" : "코스닥") + " (이 사이트 산출 업종 지수)"], [dt(G.meta.date) + " 종가까지 · " + G.meta.method], [], hd];
+    var rows = [["업종별 연도 수익률: " + (scopeLab() ? scopeLab() + " 본사 상장기업" : mkt === "all" ? "전체" : mkt === "0" ? "코스피" : "코스닥") + " (이 사이트 산출 업종 지수)"], [dt(G.meta.date) + " 종가까지 · " + G.meta.method], [], hd];
     yearRows().forEach(function (o) { rows.push([o.k, o.nm, o.n, o.cap].concat(ys.map(function (y) { return o.yr[y]; })).concat([o.cum])); });
     XLSX_LITE.download((scopeLab() ? scopeLab().replace(/[ ›]+/g, "_") + "_" : "") + "업종별_연도수익률_" + G.meta.date + ".xlsx", [{ name: "업종별 연도 수익률", head: 3, freeze: 4, widths: [9, 24, 8, 14, 11, 11, 11, 11, 11, 11, 11, 14], rows: rows }, srcSheet()]);
   }
-  function srcSheet() { return { name: "출처·방법", head: 0, widths: [16, 110], rows: [["항목", "내용"], ["출처", G.meta.src + " (공공데이터포털)"], ["이용허락범위", "주식시세정보: 공공누리 제4유형(출처표시·비영리·변경금지), 한국거래소 권리 포함"], ["산출 방법", G.meta.method + " — 이 사이트가 산출한 값이며 공식 지수가 아님"], ["검증", "유가증권시장 전체 산출 지수와 코스피(한국은행 ECOS) 일별 수익률 상관계수 " + G.meta.check.corr + ", 연간 추적오차 " + G.meta.check.te_annual_pct + "%"], ["한계", "현재 상장 종목만 포함(상장폐지 종목 제외)하여 생존 편향이 있음, 상장주식수는 현재 값"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] }; }
+  function srcSheet() { return { name: "출처·방법", head: 0, widths: [16, 110], rows: [["항목", "내용"], ["출처", G.meta.src + " (공공데이터포털)"], ["이용허락범위", "주식시세정보: 공공누리 제4유형(출처표시·비영리·변경금지), 한국거래소 권리 포함"], ["산출 방법", G.meta.method + ": 이 사이트가 산출한 값이며 공식 지수가 아님"], ["검증", "유가증권시장 전체 산출 지수와 코스피(한국은행 ECOS) 일별 수익률 상관계수 " + G.meta.check.corr + ", 연간 추적오차 " + G.meta.check.te_annual_pct + "%"], ["한계", "현재 상장 종목만 포함(상장폐지 종목 제외)하여 생존 편향이 있음, 상장주식수는 현재 값"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr): 비영리, 투자 권유 아님"]] }; }
 
   /* 지역: 범위의 다음 단계(전국→권역 또는 시도, 권역→시도·시군구, 시도→시군구, 시군구→자기·시도·권역) */
   function regRet(o) {
@@ -390,7 +390,7 @@
   }
   function matrixXlsx() {
     var M = matrixData(), kn = kidName(), hd = [kn, "시가총액 합계(억 원)"].concat(M.cols.map(nm)), L = scopeLab();
-    var a = [[(L ? L + " " : "") + kn + "별 상장기업의 업종 구성 — 시가총액(억 원)"], [dt(S.meta.date) + " 종가 기준" + (L ? " · 지역 범위 " + L : "") + " · " + KW53.src], [], hd], b = [["지역 안 비중(%)"], [], [], hd], c = [["입지계수(LQ)" + (L ? " — " + L + " 전체 = 1" : " — 전국 = 1")], [], [], hd];
+    var a = [[(L ? L + " " : "") + kn + "별 상장기업의 업종 구성: 시가총액(억 원)"], [dt(S.meta.date) + " 종가 기준" + (L ? " · 지역 범위 " + L : "") + " · " + KW53.src], [], hd], b = [["지역 안 비중(%)"], [], [], hd], c = [["입지계수(LQ)" + (L ? ": " + L + " 전체 = 1" : ": 전국 = 1")], [], [], hd];
     M.rows.forEach(function (s) { var v = M.cols.map(function (k) { return M.cell[s + "#" + k] || 0; }); a.push([rowName(s), M.rowT[s]].concat(v)); b.push([rowName(s), M.rowT[s]].concat(v.map(function (x) { return x / M.rowT[s] * 100; }))); c.push([rowName(s), M.rowT[s]].concat(v.map(function (x, i) { return x ? (x / M.rowT[s]) / (M.colT[M.cols[i]] / M.tot) : 0; }))); });
     var wd = [16, 16].concat(M.cols.map(function () { return 13; }));
     XLSX_LITE.download((L ? L.replace(/[ ›]+/g, "_") + "_" : "") + kn + "별_업종구성_" + S.meta.date + ".xlsx", [{ name: "시가총액", head: 3, freeze: 4, widths: wd, rows: a, heat: { c0: 2, c1: 1 + M.cols.length }, chart: false }, { name: "지역 안 비중", head: 3, freeze: 4, widths: wd, rows: b, heat: { c0: 2, c1: 1 + M.cols.length }, chart: false }, { name: "입지계수", head: 3, freeze: 4, widths: wd, rows: c, heat: { c0: 2, c1: 1 + M.cols.length, mid: 1 }, chart: false }, srcSheet()]);

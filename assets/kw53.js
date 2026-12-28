@@ -15,6 +15,6 @@
   L.forEach(function (x) { BY[x.k] = x; x.s.forEach(function (c) { OF[c] = x.k; }); });
   var SIDO = {"11":"서울","21":"부산","22":"대구","23":"인천","24":"광주","25":"대전","26":"울산","29":"세종","31":"경기","32":"강원","33":"충북","34":"충남","35":"전북","36":"전남","37":"경북","38":"경남","39":"제주"};
   root.KW53 = { sido: SIDO, list: L, by: BY, of: function (sido) { return OF[sido] || ""; }, name: function (k) { return BY[k] ? BY[k].nm : ""; }, short: function (k) { return BY[k] ? (BY[k].sh || BY[k].nm) : ""; },
-    src: "권역 구분: 지방시대위원회 「5극3특 국가균형성장 추진전략」(2025.9.30) — 5극(수도권·동남권·대경권·중부권·호남권), 3특(강원·전북·제주 특별자치도)" };
+    src: "권역 구분: 지방시대위원회 「5극3특 국가균형성장 추진전략」(2025.9.30): 5극(수도권·동남권·대경권·중부권·호남권), 3특(강원·전북·제주 특별자치도)" };
   if (typeof module !== "undefined") module.exports = root.KW53;
 })(typeof window !== "undefined" ? window : globalThis);

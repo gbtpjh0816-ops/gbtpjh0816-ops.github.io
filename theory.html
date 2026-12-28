@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>투자 이론·대가 해설 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -19,7 +19,7 @@ h3{font-size:16px;color:#1b3561;margin:18px 0 6px}
 p,li{font-size:14px;line-height:1.8;color:#273247}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:820px){.two{grid-template-columns:1fr}}
-.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:6px;background:#eaf0f8;color:#1b3561;margin-right:6px}
+.pill{display:inline-block;font-size:0.8125rem;font-weight:700;padding:1px 8px;border-radius:6px;background:#eaf0f8;color:#1b3561;margin-right:6px}
 /* 연표 */
 .tl{position:relative;margin:6px 0 4px;padding:4px 0 4px 0}
 .tl ol{list-style:none;margin:0;padding:0 0 0 22px;border-left:2px solid #c9d5e8}
@@ -28,29 +28,29 @@ p,li{font-size:14px;line-height:1.8;color:#273247}
 .tl li.t-tech::before{border-color:#b58a2a}.tl li.t-mkt::before{border-color:#6b7280}
 .tl b{color:#102347;font-variant-numeric:tabular-nums;margin-right:8px}
 .tl small{color:#5d6778}
-.legend{font-size:12px;color:#5d6778;margin:0 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid;margin:0 4px 0 10px;vertical-align:-1px}
+.legend{font-size:0.8125rem;color:#5d6778;margin:0 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid;margin:0 4px 0 10px;vertical-align:-1px}
 /* 대가 카드 */
 .masters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px}
 .m{border:1px solid #dde2ea;border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
 .m-hd{padding:14px 16px 12px;background:linear-gradient(160deg,#0f2144,#1d3a6a);color:#fff}
 .m-hd .nm{font-family:"Noto Serif KR",serif;font-size:19px;font-weight:700}
-.m-hd .en{font-size:12px;color:#b9c7de;margin-left:6px}
-.m-hd .yr{font-size:12px;color:#c9d4e6;margin-top:2px}
-.m-hd .tg{display:inline-block;margin-top:8px;font-size:11.5px;padding:1px 8px;border-radius:999px;background:rgba(231,200,115,.18);color:#f1d98e;border:1px solid rgba(231,200,115,.4)}
+.m-hd .en{font-size:0.8125rem;color:#b9c7de;margin-left:6px}
+.m-hd .yr{font-size:0.8125rem;color:#c9d4e6;margin-top:2px}
+.m-hd .tg{display:inline-block;margin-top:8px;font-size:0.8125rem;padding:1px 8px;border-radius:999px;background:rgba(231,200,115,.18);color:#f1d98e;border:1px solid rgba(231,200,115,.4)}
 .m-bd{padding:12px 16px 14px;flex:1}
 .m-bd h4{font-size:13px;color:#1b3561;margin:10px 0 4px}
 .m-bd ul{margin:0;padding-left:18px}
 .m-bd li{font-size:13.5px;line-height:1.7}
-.m-ft{border-top:1px solid #eef1f6;padding:10px 16px;font-size:12.5px;background:#f8fafd}
+.m-ft{border-top:1px solid #eef1f6;padding:10px 16px;font-size:0.8125rem;background:#f8fafd}
 .m-ft a{color:#1b3561;font-weight:bold}
-.bk{font-size:12.5px;color:#4a5568}
+.bk{font-size:0.8125rem;color:#4a5568}
 table.cmp{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
 table.cmp th,table.cmp td{border:1px solid #dde2ea;padding:8px 10px;vertical-align:top;text-align:left;line-height:1.65}
 table.cmp th{background:#f2f5fa;color:#1b3561;white-space:nowrap}
 .scroll{overflow-x:auto}
 tr:target td,h3:target{background:#fff4d6;transition:background 1s}
 [id^="t-"]{scroll-margin-top:20px}
-.cite{font-size:12px;color:#5d6778;border-top:1px dashed #d6deeb;margin-top:12px;padding-top:8px;line-height:1.75}
+.cite{font-size:0.8125rem;color:#5d6778;border-top:1px dashed #d6deeb;margin-top:12px;padding-top:8px;line-height:1.75}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="assets/hall.css?v=20261207a2">
@@ -68,26 +68,26 @@ tr:target td,h3:target{background:#fff4d6;transition:background 1s}
 <p class="lead">주가를 설명하려는 시도는 크게 세 갈래로 발전했습니다. 가격과 거래의 흐름 자체에서 규칙성을 찾는 <b>기술적 분석</b>, 기업이 벌어들일 이익과 자산에서 적정 가치를 따지는 <b>기본적 분석</b>, 그리고 시장 가격이 정보를 얼마나 빨리, 얼마나 정확히 반영하는지를 따지는 <b>금융경제학의 시장 이론</b>입니다. 세 갈래는 서로를 비판하며 함께 발전해 왔습니다.</p>
 <p class="legend">연표 <i style="border-color:#b58a2a"></i>기술적 분석 <i style="border-color:#2c5aa0"></i>기본적 분석·투자 대가 <i style="border-color:#6b7280"></i>시장 이론</p>
 <div class="tl"><ol>
-<li class="t-tech"><b>1899~1902</b>찰스 다우, 월스트리트저널 사설에서 시장 추세에 관한 생각을 밝힘 <small>— 뒤에 해밀턴(1922)·레아(1932)가 ‘다우 이론’으로 정리</small></li>
-<li><b>1934</b>벤저민 그레이엄·데이비드 도드, 『증권분석(Security Analysis)』 <small>— 내재가치와 기본적 분석의 체계화</small></li>
-<li><b>1949</b>그레이엄, 『현명한 투자자(The Intelligent Investor)』 <small>— 안전마진, 미스터 마켓, 방어적 투자자의 기준</small></li>
-<li class="t-mkt"><b>1952</b>해리 마코위츠, 「포트폴리오 선택」 <small>— 분산투자의 수학적 근거(1990년 노벨경제학상)</small></li>
-<li><b>1958</b>필립 피셔, 『위대한 기업에 투자하라(Common Stocks and Uncommon Profits)』 <small>— 성장 기업을 고르는 15가지 질문</small></li>
-<li class="t-mkt"><b>1964</b>윌리엄 샤프, 자본자산가격결정모형(CAPM) <small>— 위험과 기대수익의 관계(1990년 노벨경제학상)</small></li>
-<li><b>1965</b>워런 버핏, 버크셔 해서웨이 경영권 확보 <small>— 이후 해마다 주주서한으로 투자 원칙을 공개</small></li>
-<li class="t-mkt"><b>1970</b>유진 파마, 「효율적 자본시장」 <small>— 효율적 시장가설의 약형·준강형·강형 구분(2013년 노벨경제학상)</small></li>
-<li><b>1975~1976</b>존 보글, 뱅가드 설립과 개인투자자용 첫 인덱스펀드 <small>— 시장 전체를 낮은 비용으로 사는 방식</small></li>
+<li class="t-tech"><b>1899~1902</b>찰스 다우, 월스트리트저널 사설에서 시장 추세에 관한 생각을 밝힘 <small>(뒤에 해밀턴(1922)·레아(1932)가 ‘다우 이론’으로 정리)</small></li>
+<li><b>1934</b>벤저민 그레이엄·데이비드 도드, 『증권분석(Security Analysis)』 <small>(내재가치와 기본적 분석의 체계화)</small></li>
+<li><b>1949</b>그레이엄, 『현명한 투자자(The Intelligent Investor)』 <small>(안전마진, 미스터 마켓, 방어적 투자자의 기준)</small></li>
+<li class="t-mkt"><b>1952</b>해리 마코위츠, 「포트폴리오 선택」 <small>(분산투자의 수학적 근거(1990년 노벨경제학상))</small></li>
+<li><b>1958</b>필립 피셔, 『위대한 기업에 투자하라(Common Stocks and Uncommon Profits)』 <small>(성장 기업을 고르는 15가지 질문)</small></li>
+<li class="t-mkt"><b>1964</b>윌리엄 샤프, 자본자산가격결정모형(CAPM) <small>(위험과 기대수익의 관계(1990년 노벨경제학상))</small></li>
+<li><b>1965</b>워런 버핏, 버크셔 해서웨이 경영권 확보 <small>(이후 해마다 주주서한으로 투자 원칙을 공개)</small></li>
+<li class="t-mkt"><b>1970</b>유진 파마, 「효율적 자본시장」 <small>(효율적 시장가설의 약형·준강형·강형 구분(2013년 노벨경제학상))</small></li>
+<li><b>1975~1976</b>존 보글, 뱅가드 설립과 개인투자자용 첫 인덱스펀드 <small>(시장 전체를 낮은 비용으로 사는 방식)</small></li>
 <li class="t-tech"><b>1970년대 후반</b>제럴드 아펠, MACD 고안</li>
-<li class="t-tech"><b>1978</b>J. 웰스 와일더, 『New Concepts in Technical Trading Systems』 <small>— RSI 등 발표</small></li>
-<li class="t-mkt"><b>1979</b>대니얼 카너먼·아모스 트버스키, 전망이론 <small>— 행동재무학의 출발(2002년 노벨경제학상)</small></li>
-<li class="t-mkt"><b>1981</b>로버트 실러, 주가의 과도한 변동성 연구 <small>— 효율적 시장가설에 대한 실증적 반론(2013년 노벨경제학상)</small></li>
+<li class="t-tech"><b>1978</b>J. 웰스 와일더, 『New Concepts in Technical Trading Systems』 <small>(RSI 등 발표)</small></li>
+<li class="t-mkt"><b>1979</b>대니얼 카너먼·아모스 트버스키, 전망이론 <small>(행동재무학의 출발(2002년 노벨경제학상))</small></li>
+<li class="t-mkt"><b>1981</b>로버트 실러, 주가의 과도한 변동성 연구 <small>(효율적 시장가설에 대한 실증적 반론(2013년 노벨경제학상))</small></li>
 <li class="t-tech"><b>1980년대</b>존 볼린저, 볼린저밴드 고안</li>
-<li><b>1989</b>피터 린치, 『월가의 영웅(One Up on Wall Street)』 <small>— 여섯 가지 종목 유형, 성장 대비 주가</small></li>
+<li><b>1989</b>피터 린치, 『월가의 영웅(One Up on Wall Street)』 <small>(여섯 가지 종목 유형, 성장 대비 주가)</small></li>
 </ol></div>
 </section>
 
 <section class="sec" id="tech">
-<h2>기술적 분석 — 가격과 거래에 남은 흔적을 읽는다</h2>
+<h2>기술적 분석: 가격과 거래에 남은 흔적을 읽는다</h2>
 <p class="lead">기술적 분석은 가격에 이미 모든 정보가 반영되어 있고, 가격은 추세를 이루며 움직이고, 비슷한 흐름이 되풀이된다는 세 가지 전제에서 출발합니다. 기업의 가치를 묻지 않고 시장 참여자들의 행동이 남긴 가격·거래량의 흔적에서 현재 상태를 읽습니다.</p>
 <h3 id="t-dow">다우 이론의 여섯 원칙</h3>
 <div class="two"><div><ol>
@@ -112,7 +112,7 @@ tr:target td,h3:target{background:#fff4d6;transition:background 1s}
 </section>
 
 <section class="sec" id="fund">
-<h2>기본적 분석과 가치투자 — 가격이 아니라 가치를 묻는다</h2>
+<h2>기본적 분석과 가치투자: 가격이 아니라 가치를 묻는다</h2>
 <p class="lead">기본적 분석은 주식을 기업 소유권의 일부로 보고, 그 기업이 앞으로 벌어들일 이익과 지금 가진 자산에서 적정 가치(내재가치)를 추정합니다. 시장 가격이 이 가치보다 충분히 낮을 때 사고, 높을 때 경계하는 것이 가치투자의 뼈대입니다.</p>
 <div class="two">
 <div><h3>내재가치와 안전마진</h3>
@@ -166,7 +166,7 @@ tr:target td,h3:target{background:#fff4d6;transition:background 1s}
 </section>
 
 <section class="sec" id="market">
-<h2>시장 이론 — 시장은 얼마나 효율적인가</h2>
+<h2>시장 이론: 시장은 얼마나 효율적인가</h2>
 <p class="lead">기술적 분석과 가치투자가 모두 ‘시장 가격이 틀릴 때가 있다’는 전제에 서 있다면, 금융경제학은 그 전제를 실증으로 검증해 왔습니다. 2013년 노벨경제학상이 효율적 시장가설의 유진 파마와 그 반론을 편 로버트 실러에게 함께 돌아간 것은 이 논쟁이 아직 끝나지 않았음을 보여 줍니다.</p>
 <div class="two">
 <div><h3><span class="pill">1952·1964</span>포트폴리오 이론과 CAPM</h3><p>마코위츠는 여러 자산을 섞으면 같은 기대수익에서 위험을 줄일 수 있음을 수학으로 보였습니다. 샤프의 자본자산가격결정모형은 분산으로 없앨 수 없는 시장 위험(베타)만이 보상받는다고 설명합니다. 이 특별관의 연환산 변동성은 이 위험 개념의 가장 기본적인 척도입니다.</p></div>
@@ -185,7 +185,7 @@ tr:target td,h3:target{background:#fff4d6;transition:background 1s}
 <tr><td><a href="sector-region.html">업종·지역 흐름</a></td><td>상대강도, 업종 순환, 입지계수</td><td>이 사이트가 산출한 업종·본사 지역 지수, 상대순환 국면, 연도별 성과, 시도 지도</td><td>업종·지역의 다음 국면 예측</td></tr>
 <tr><td><a href="tech-analysis.html">기술적 분석</a></td><td>다우 이론, 와일더·아펠·볼린저의 지표</td><td>지표 값과 그 상태를 정해진 규칙으로 서술</td><td>매수·매도 신호, 목표 주가</td></tr>
 <tr><td><a href="value-analysis.html">재무·가치 분석</a></td><td>그레이엄·피셔·버핏·린치, 듀퐁 분석</td><td>공시 재무로 계산한 지표와 원전 기준의 기준별 대조</td><td>합산 점수, 종합 판정, 종목 추천</td></tr>
-<tr><td><a href="stock-lookup.html">종목 정보</a></td><td>—</td><td>종가·기간 수익률·시가총액·본사 소재지</td><td>실시간 시세(외부 사이트로 안내)</td></tr>
+<tr><td><a href="stock-lookup.html">종목 정보</a></td><td>-</td><td>종가·기간 수익률·시가총액·본사 소재지</td><td>실시간 시세(외부 사이트로 안내)</td></tr>
 </table></div>
 <p style="margin-top:12px">효율적 시장가설이 옳다면 이 특별관의 어떤 화면도 꾸준한 초과수익을 약속하지 못하며, 실제로 그런 약속을 하지 않습니다. 이 화면들은 시장과 기업의 현재 상태를 공개 자료로 정확히 서술하고, 각 이론이 무엇을 보라고 했는지 원전대로 대조해 보는 도구입니다. 본 자료는 정보 제공용이며 투자 권유가 아닙니다.</p>
 </section>

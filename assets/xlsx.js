@@ -426,7 +426,7 @@
     var vw = 9; per.forEach(function (p) { vw = Math.max(vw, tw(p) + 2); });
     for (var c = 0; c < K; c++) widths.push(Math.min(16, Math.max(vw, 11)));
     var lastCol = colL(nL + K - 1), lastRow = R0 + nS - 1;
-    var title = clean(f.stat) + (sub ? ' — ' + sub : '');
+    var title = clean(f.stat) + (sub ? ': ' + sub : '');
     var commonTxt = L.common.map(function (c) { return c[0] + ' = ' + c[1]; }).join(' · ');
     var note1 = '시점(' + PER_WORD[L.pt] + ')이 옆으로, 분류·항목이 아래로 가게 펼친 표입니다. 값은 원자료 그대로입니다.' + (commonTxt ? ' 모든 줄 공통: ' + commonTxt + '.' : '');
     var note2 = L.cut ? '칸이 많아 최근 ' + fmtN(K) + '개 ' + PER_WORD[L.pt] + '(' + per[0] + '~' + per[K - 1] + ')만 담았습니다. 앞선 ' + fmtN(L.cut) + '개 시점(' + perLabel(pv.plist[L.all[0]], L.pt) + '부터)은 원본 CSV에 있습니다.' : '';
@@ -464,7 +464,7 @@
       });
       if (L.common.length) ctx.facts.push(['모든 줄 공통', commonTxt]);
       ctx.facts.push(['표 크기', '원자료 ' + fmtN(pv.rows) + '줄 → 표 ' + fmtN(nS) + '줄 × ' + fmtN(K) + '개 시점']);
-      if (syms.length) ctx.facts.push(['숫자가 아닌 칸', syms.slice(0, 8).map(function (s) { return '「' + s + '」'; }).join(', ') + ' — 원자료 표기 그대로(값이 없거나 공표하지 않은 칸)']);
+      if (syms.length) ctx.facts.push(['숫자가 아닌 칸', syms.slice(0, 8).map(function (s) { return '「' + s + '」'; }).join(', ') + ': 원자료 표기 그대로(값이 없거나 공표하지 않은 칸)']);
       ctx.sheetGuide.push([name, '시점이 옆으로(열), ' + L.vis.map(function (v) { return v.label; }).join('·') + '이(가) 아래로(줄) 놓인 표입니다. 4번째 줄의 거르기(▼) 단추로 원하는 줄만 골라 보세요.']);
       pivotCharts(ctx, pv, L, per);
     } else ctx.sheetGuide.push([name, sub + '만 따로 펼친 표입니다(모양은 첫 표와 같음).']);
@@ -629,7 +629,7 @@
     }
     ctx.drain = async function () { if (tooBig || !drained) { if (tooBig) ctx.prog('자료 읽는 중…'); for await (var _ of feed()) { /* 집계만 */ } } }; // eslint-disable-line no-unused-vars
     ctx.after = function () { // 목록을 다 읽은 뒤: 사실·요약·그래프
-      ctx.facts.push(['줄 수', fmtN(nRows) + '줄' + (tooBig ? ' — 칸이 많아(' + fmtN(nRows * cols.length) + '칸) 엑셀에는 요약만 담고 목록 전체는 원본 CSV로 받으세요' : '')]);
+      ctx.facts.push(['줄 수', fmtN(nRows) + '줄' + (tooBig ? ': 칸이 많아(' + fmtN(nRows * cols.length) + '칸) 엑셀에는 요약만 담고 목록 전체는 원본 CSV로 받으세요' : '')]);
       ctx.facts.push(['열(항목)', cols.length + '개: ' + cols.map(function (c) { return c.label; }).join(', ')]);
       var rn = cols.filter(function (c) { return c.label !== c.raw; });
       if (rn.length) ctx.facts.push(['열 이름 바꿈', '원자료 이름 → 이 파일의 이름: ' + rn.map(function (c) { return c.raw + ' → ' + c.label; }).join(', ') + '. 나머지 열은 원자료 이름 그대로입니다.']);
@@ -646,7 +646,7 @@
         list.forEach(function (o) { tot.n += o.n; o.m.forEach(function (v, j) { tot.m[j] += v; }); o.cat.forEach(function (v, k) { tot.cat.set(k, (tot.cat.get(k) || 0) + v); }); });
         sumSheet.gen = async function* () {
           var w = heads.map(function (hh, i) { if (i >= lab.length) return Math.max(10, Math.min(22, tw(hh) + 2)); var m = Math.max(8, tw(hh) + 2); list.forEach(function (o) { m = Math.max(m, tw(o.k[i]) + 2); }); return Math.min(40, m); });
-          var x0 = sheetHead({ freeze: { x: lab.length, y: 4 }, cols: w }) + rowXml(1, cS(1, 0, sst.id(clean(f.stat) + ' — ' + sumSheet.name + ' 요약'), S.title), 22) +
+          var x0 = sheetHead({ freeze: { x: lab.length, y: 4 }, cols: w }) + rowXml(1, cS(1, 0, sst.id(clean(f.stat) + ': ' + sumSheet.name + ' 요약'), S.title), 22) +
             rowXml(2, cS(2, 0, sst.id('목록의 줄을 ' + lab.join('·') + '마다 세고 더한 표입니다' + (useCat ? '(오른쪽은 ' + (ren[sums.cat] || sums.cat) + '별 개수)' : '') + '. 맨 위 줄은 전체 합계입니다.'), S.note));
           var hx = ''; heads.forEach(function (hh, i) { hx += cS(4, i, sst.id(hh), i < lab.length ? S.hl : S.hc); });
           x0 += rowXml(4, hx, 30);
@@ -713,7 +713,7 @@
     rows.push({ t: 'kv', a: '통계·자료 이름', b: clean(f.stat) });
     if (f.url) rows.push({ t: 'link', a: '원 사이트', b: f.url });
     if (f.lic) rows.push({ t: 'kv', a: '이용 조건', b: f.lic });
-    rows.push({ t: 'kv', a: '원본 파일', b: (f.name || '') + '.csv — 같은 카드의 「CSV 원본」 단추로 받을 수 있습니다(기관이 공개한 값 그대로, 한 줄에 값 하나인 꼴 포함).' });
+    rows.push({ t: 'kv', a: '원본 파일', b: (f.name || '') + '.csv: 같은 카드의 「CSV 원본」 단추로 받을 수 있습니다(기관이 공개한 값 그대로, 한 줄에 값 하나인 꼴 포함).' });
     rows.push({ t: 'kv', a: '정리한 곳', b: '박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr). 이 엑셀은 원본 CSV의 값을 바꾸지 않고 보기 쉽게 배치·서식만 바꾼 것입니다. 인용할 때는 원 작성 기관을 출처로 적어 주세요.' });
     var sh = { name: '설명', primary: false, links: links };
     sh.gen = async function* () {

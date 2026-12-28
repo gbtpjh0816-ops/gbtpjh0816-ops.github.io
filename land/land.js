@@ -2019,7 +2019,7 @@
         var arr = grp[g[0]]; if (!arr.length) return;
         arr.sort(function (p, q) { return (ZONE_ORDER.test(q.prposAreaDstrcCodeNm) ? 1 : 0) - (ZONE_ORDER.test(p.prposAreaDstrcCodeNm) ? 1 : 0); });
         b.hold.appendChild(el('p', 'near-g', g[0] + ' ' + arr.length + '건'));
-        var pl = el('div', 'pills'); arr.forEach(function (r) { var p = el('span', 'pill'); p.appendChild(el('i', g[1], g[0])); p.appendChild(document.createTextNode(r.prposAreaDstrcCodeNm || '명칭 미제공 지정')); if (!r.prposAreaDstrcCodeNm && r.prposAreaDstrcCode) p.title = '원자료에 명칭 없이 지정 코드(' + r.prposAreaDstrcCode + ')만 있음 — 토지이음에서 확인'; if (ZONE_ORDER.test(r.prposAreaDstrcCodeNm)) p.style.fontWeight = '700'; pl.appendChild(p); }); b.hold.appendChild(pl);
+        var pl = el('div', 'pills'); arr.forEach(function (r) { var p = el('span', 'pill'); p.appendChild(el('i', g[1], g[0])); p.appendChild(document.createTextNode(r.prposAreaDstrcCodeNm || '명칭 미제공 지정')); if (!r.prposAreaDstrcCodeNm && r.prposAreaDstrcCode) p.title = '원자료에 명칭 없이 지정 코드(' + r.prposAreaDstrcCode + ')만 있음: 토지이음에서 확인'; if (ZONE_ORDER.test(r.prposAreaDstrcCodeNm)) p.style.fontWeight = '700'; pl.appendChild(p); }); b.hold.appendChild(pl);
       });
       if (other.length) { var pl2 = el('div', 'pills'); other.forEach(function (r) { pl2.appendChild(el('span', 'pill', r.prposAreaDstrcCodeNm || '')); }); b.hold.appendChild(pl2); }
       b.sec.appendChild(el('p', 'src', '자료: 국토교통부 브이월드 「토지이용계획정보」 · 포함=필지 전체가 들어감, 저촉=필지 일부가 걸침, 접함=맞닿음 · 법적 효력은 토지이용계획확인서(토지이음)로 확인'));
@@ -2146,7 +2146,7 @@
         var hp = x[2] ? vwRows(x[2]).map(function (r) { return { y: +r.stdrYear, v: num(r.housePc) }; }).filter(function (r) { return r.y && r.v; }).sort(function (p, q) { return p.y - q.y; }) : [];
         if (hp.length) { any = true; var c3 = el('div', 'card'), L3 = hp[hp.length - 1]; c3.appendChild(el('h4', null, '개별주택가격')); var bv3 = el('div', 'bigv', wonL(L3.v)); bv3.appendChild(el('small', null, L3.y + '년 기준')); c3.appendChild(bv3); if (hp.length > 1) c3.appendChild(el('p', 'note', hp.slice(-6).map(function (r) { return r.y + '년 ' + wonL(r.v); }).join(' · '))); a.hold.appendChild(c3); }
         if (!any) a.hold.appendChild(el('p', 'note', '브이월드에 이 필지의 공시가격 자료가 없습니다.'));
-        a.sec.appendChild(el('p', 'src', '자료: 공시가격(국토교통부) — 브이월드 「개별공시지가정보」·「공동주택가격정보」·「개별주택가격정보」 · 매년 1월 1일 기준 공시'));
+        a.sec.appendChild(el('p', 'src', '자료: 공시가격(국토교통부): 브이월드 「개별공시지가정보」·「공동주택가격정보」·「개별주택가격정보」 · 매년 1월 1일 기준 공시'));
       });
     }
     // (나) 실거래 기준 참고가
@@ -2362,7 +2362,7 @@
         var srcs = {}; cats.forEach(function (k) { var ci = catInfo(k); if (ci.src) srcs[ci.src + (ci.asof ? '(' + ci.asof + ' 기준)' : '')] = 1; });
         hold.appendChild(el('p', 'src', '자료: ' + Object.keys(srcs).join(' · ') + ' · 거리는 두 점 사이 직선거리(걷는 길이 아님)'));
         var notes = cats.map(function (k) { var c2 = PIX.cats[k] || {}; return c2.note ? catInfo(k).nm + ': ' + c2.note : ''; }).filter(Boolean);
-        if (notes.length) hold.appendChild(el('p', 'src', '참고 — ' + notes.join(' / ')));
+        if (notes.length) hold.appendChild(el('p', 'src', '참고: ' + notes.join(' / ')));
       });
     });
   }

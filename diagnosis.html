@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>종목 진단서 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -14,17 +14,17 @@ body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#222;
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
 .panel{background:#fff;border:1px solid #d5d8de;padding:16px;margin-bottom:14px}
 .panel h2{font-size:15px;color:#1d3557;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #d5d8de}
-.panel h2 small{font-weight:normal;color:#666;font-size:12px;margin-left:6px}
+.panel h2 small{font-weight:normal;color:#666;font-size:0.8125rem;margin-left:6px}
 .sel input{width:100%;padding:8px 10px;border:1px solid #9aa0aa;font:inherit;font-size:14px}
 #hits{margin-top:6px;font-size:14px}
 #hits a{display:inline-block;margin:2px 10px 2px 0;color:#1d3557;cursor:pointer;text-decoration:underline}
 .head{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:8px}
 .head .nm{font-size:20px;font-weight:bold;color:#1d3557}
-.note{font-size:12px;color:#666}
+.note{font-size:0.8125rem;color:#666}
 .warn{background:#f1f2f4;border-left:3px solid #1d3557;padding:8px 10px;font-size:13px;margin:8px 0}
 .two{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:760px){.two{grid-template-columns:1fr}}
-table{border-collapse:collapse;width:100%;font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:0.8125rem}
 th,td{border:1px solid #d5d8de;padding:5px 7px;text-align:right;vertical-align:middle}
 th{background:#eceef1;color:#1d3557;text-align:center}
 td.l,th.l{text-align:left}
@@ -33,21 +33,21 @@ tr.grp td{background:#f6f7f9;color:#1d3557;font-weight:bold;text-align:left}
 .bar{position:relative;height:14px;background:#eceef1;min-width:90px}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:#1d3557}
 .bar.g i{background:#8d96a3}
-.bar b{position:absolute;right:4px;top:-1px;font-size:11px;color:#222;font-weight:normal}
+.bar b{position:absolute;right:4px;top:-1px;font-size:0.8125rem;color:#222;font-weight:normal}
 .bar.lt b{color:#fff;left:4px;right:auto}
 .up{color:#c0392b}.dn{color:#1f5fa8}
 svg{width:100%;height:auto;display:block}
-.lg{font-size:12px;color:#444;margin:4px 0 0}
+.lg{font-size:0.8125rem;color:#444;margin:4px 0 0}
 .lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
-.src{font-size:12px;color:#555;margin-top:8px}
-.foot{font-size:12px;color:#555;line-height:1.7}
+.src{font-size:0.8125rem;color:#555;margin-top:8px}
+.foot{font-size:0.8125rem;color:#555;line-height:1.7}
 .links a{font-size:13px;color:#1d3557;margin-right:14px}
 .ax td:first-child{white-space:normal;min-width:170px}
-small.ad{color:#666;font-size:11.5px;font-weight:normal;line-height:1.45}
-small.gd{display:block;font-size:11px;color:#444;margin-top:2px}
+small.ad{color:#666;font-size:0.8125rem;font-weight:normal;line-height:1.45}
+small.gd{display:block;font-size:0.8125rem;color:#444;margin-top:2px}
 .sum{font-size:15px;line-height:1.8;margin:0 0 8px;color:#222}
 .sum .sg{color:#1d3557;font-weight:bold}.sum .sw{color:#555;font-weight:bold;text-decoration:underline;text-decoration-color:#bbb}
-.sum small{display:block;font-size:12px;color:#666}
+.sum small{display:block;font-size:0.8125rem;color:#666}
 .guide{font-size:13px}.guide summary{cursor:pointer;font-weight:bold;color:#1d3557}
 .guide ol{margin:8px 0 0 18px;padding:0;line-height:1.75}
 </style>
@@ -75,7 +75,7 @@ small.gd{display:block;font-size:11px;color:#444;margin-top:2px}
 
 <div class="panel"><h2>한눈에 요약</h2>
 <p class="sum" id="sum"></p>
-<details class="guide"><summary>처음 보시는 분께 — 점수(0~100)는 이렇게 읽습니다</summary>
+<details class="guide"><summary>처음 보시는 분께: 점수(0~100)는 이렇게 읽습니다</summary>
 <ol><li>이 진단서의 점수는 <b>시험 점수가 아니라 줄 세운 자리</b>입니다(백분위). 상장사 100곳을 그 지표로 줄 세웠을 때 <b>80점이면 이 회사보다 못한 회사가 80곳</b>, 곧 상위 20%라는 뜻입니다. 50점은 딱 가운데입니다.</li>
 <li>부채비율·주가 출렁임처럼 <b>낮을수록 좋은 지표는 거꾸로</b> 줄 세워, 언제나 <b>점수가 높을수록 그 갈래에서 좋은 쪽</b>이 되게 맞췄습니다.</li>
 <li><b>남색 막대</b>는 전체 상장사 안의 자리, <b>회색 막대</b>는 같은 업종(예: 전자부품 제조업) 안의 자리입니다. 업종마다 보통 수준이 크게 다르므로 둘을 함께 봅니다.</li>

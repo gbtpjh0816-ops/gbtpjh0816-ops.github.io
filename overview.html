@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한눈에 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,17 +12,17 @@
 *{box-sizing:border-box}
 .card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 18px;margin-bottom:14px;min-width:0}
 .card h2{font-size:15.5px;color:#102347;margin:0 0 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.card h2 small{font-weight:normal;color:#5d6778;font-size:12.5px}
+.card h2 small{font-weight:normal;color:#5d6778;font-size:0.8125rem}
 .card h2 a.go{margin-left:auto;font-size:13px;font-weight:700;color:#1b3561;text-decoration:none}
 .card h2 a.go:hover{text-decoration:underline}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 @media(max-width:980px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kp{grid-template-columns:1fr}}
 .kp .card{margin:0;padding:14px 16px}
-.kp .nm{font-size:12.5px;color:#5d6778;font-weight:600}
+.kp .nm{font-size:0.8125rem;color:#5d6778;font-weight:600}
 .kp .v{font-size:27px;font-weight:800;letter-spacing:-.5px;color:#102347;margin-top:2px;font-variant-numeric:tabular-nums}
 .kp .c{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.kp .s{font-size:12px;color:#5d6778;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.kp .s{font-size:0.8125rem;color:#5d6778;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
 .kp svg{width:100%;height:46px;display:block;margin-top:6px}
 .up{color:#c8291f}.dn{color:#1f5fbf}
 .g2{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);gap:14px}
@@ -33,14 +33,14 @@
 .tmp .row b{font-size:13.5px;color:#102347}
 .tmp .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 4px;background:#eef1f6}
 .tmp .bar i{display:block;height:100%}
-.tmp .lab{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums;color:#4b5563}
+.tmp .lab{display:flex;justify-content:space-between;font-size:0.8125rem;font-variant-numeric:tabular-nums;color:#4b5563}
 .tmp .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tmp .chips div{border:1px solid #e3e8f0;border-radius:10px;padding:8px 10px;background:#fbfcfe}
-.tmp .chips span{display:block;font-size:11.5px;color:#5d6778}
+.tmp .chips span{display:block;font-size:0.8125rem;color:#5d6778}
 .tmp .chips em{font-style:normal;font-size:18px;font-weight:800;color:#172033;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.tmp .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 표 */
-table.t{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.t{border-collapse:collapse;width:100%;font-size:0.8125rem;font-variant-numeric:tabular-nums}
 table.t th{background:#f2f5fa;color:#334155;padding:7px 5px;text-align:right;border-top:2px solid #1b3561;white-space:nowrap}
 table.t td{padding:7px 5px;text-align:right;border-bottom:1px solid #edf0f4;white-space:nowrap}
 table.t .l{text-align:left}
@@ -49,9 +49,9 @@ table.t td span.h{display:inline-block;min-width:54px;border-radius:5px;padding:
 .scroll{overflow-x:auto}
 /* 업종 막대 */
 .seg{display:inline-flex;gap:3px;background:#eef1f6;border-radius:9px;padding:3px}
-.seg button{border:0;background:transparent;padding:5px 11px;font:inherit;font-size:12.5px;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
+.seg button{border:0;background:transparent;padding:5px 11px;font:inherit;font-size:0.8125rem;border-radius:7px;cursor:pointer;color:#374151;font-weight:600}
 .seg button.on{background:#102347;color:#fff}
-.sb{display:grid;grid-template-columns:118px minmax(0,1fr) 64px;gap:4px 8px;align-items:center;font-size:12.5px}
+.sb{display:grid;grid-template-columns:118px minmax(0,1fr) 64px;gap:4px 8px;align-items:center;font-size:0.8125rem}
 .sb .n{color:#273247;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb .ln{position:relative;height:16px}
 .sb .ln .z{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#9aa3b2}
@@ -66,16 +66,16 @@ table.t td span.h{display:inline-block;min-width:54px;border-radius:5px;padding:
 .kw a.hl{border:2px solid #1b3561}
 .kw .k{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .kw .k b{font-size:15px;color:#102347}
-.kw .k small{font-size:11px;color:#5d6778;font-weight:700}
-.kw .m{font-size:12px;color:#5d6778;margin:2px 0 6px}
+.kw .k small{font-size:0.8125rem;color:#5d6778;font-weight:700}
+.kw .m{font-size:0.8125rem;color:#5d6778;margin:2px 0 6px}
 .kw .w{height:6px;border-radius:3px;background:#eef1f6;overflow:hidden;margin-bottom:6px}.kw .w i{display:block;height:100%;background:#35557f}
-.kw .r{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums}
+.kw .r{display:flex;justify-content:space-between;font-size:0.8125rem;font-variant-numeric:tabular-nums}
 /* 밸류에이션 */
 .val{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .val .box{border:1px solid #e3e8f0;border-radius:11px;padding:12px 14px;background:#fbfcfe}
 .val .box h3{margin:0 0 8px;font-size:14px;color:#102347}
 .val dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
-.val dt{font-size:11.5px;color:#5d6778}.val dd{margin:0;font-size:19px;font-weight:800;color:#172033;font-variant-numeric:tabular-nums}
+.val dt{font-size:0.8125rem;color:#5d6778}.val dd{margin:0;font-size:19px;font-weight:800;color:#172033;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.val{grid-template-columns:1fr}}
 /* 바로가기 */
 .mn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -83,8 +83,8 @@ table.t td span.h{display:inline-block;min-width:54px;border-radius:5px;padding:
 @media(max-width:520px){.mn{grid-template-columns:1fr}}
 .mn a{display:block;border:1px solid #dde3ec;border-radius:11px;padding:12px 14px;text-decoration:none;background:#fff;transition:border-color .15s,box-shadow .15s}
 .mn a:hover{border-color:#1b3561;box-shadow:0 10px 24px -18px rgba(16,35,71,.7)}
-.mn b{display:block;color:#102347;font-size:14.5px}.mn span{display:block;color:#5d6778;font-size:12.5px;line-height:1.55;margin-top:3px}
-.note{font-size:12.5px;color:#5d6778;line-height:1.7;margin:8px 0 0}
+.mn b{display:block;color:#102347;font-size:14.5px}.mn span{display:block;color:#5d6778;font-size:0.8125rem;line-height:1.55;margin-top:3px}
+.note{font-size:0.8125rem;color:#5d6778;line-height:1.7;margin:8px 0 0}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/hall.css?v=20261207a2">

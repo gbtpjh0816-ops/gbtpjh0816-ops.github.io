@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://gbstatistics-site.gbtpjh0816.workers.dev https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>시가총액 지도 · 증시·상장기업 분석 | 박종혁의 지역산업·공간정보 스마트 분석</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <style>
 *{box-sizing:border-box}
 .ctl{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.ctl label{font-size:12px;color:#5d6778;font-weight:700;margin-right:4px}
+.ctl label{font-size:0.8125rem;color:#5d6778;font-weight:700;margin-right:4px}
 .ctl .g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .seg{display:inline-flex;gap:2px;background:#eef1f6;border-radius:9px;padding:3px;flex-wrap:wrap}
 .seg button{border:0;background:transparent;padding:5px 10px;font:inherit;font-size:13px;border-radius:7px;cursor:pointer;color:#374151}
@@ -26,11 +26,11 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 #tm .t{position:absolute;overflow:hidden;color:#fff;line-height:1.2;padding:3px 4px;border:1px solid #1a1d22;cursor:pointer}
 #tm .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tm .t:hover{outline:2px solid #fff;z-index:3}
-#tm .h{position:absolute;background:#15181d;color:#d7dde8;font-size:12px;font-weight:700;padding:1px 5px;white-space:nowrap;overflow:hidden;cursor:pointer;z-index:2}
+#tm .h{position:absolute;background:#15181d;color:#d7dde8;font-size:0.8125rem;font-weight:700;padding:1px 5px;white-space:nowrap;overflow:hidden;cursor:pointer;z-index:2}
 #tm .h:hover{background:#2c3442;color:#fff}
 #tm .gb{position:absolute;border:2px solid #0f1115;pointer-events:none;z-index:1}
-.tip{position:fixed;background:rgba(16,35,71,.95);color:#fff;border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.6;pointer-events:none;z-index:50;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
-.leg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#5d6778;flex-wrap:wrap}
+.tip{position:fixed;background:rgba(16,35,71,.95);color:#fff;border-radius:8px;padding:8px 11px;font-size:0.8125rem;line-height:1.6;pointer-events:none;z-index:50;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
+.leg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:0.8125rem;color:#5d6778;flex-wrap:wrap}
 .leg .bar{display:flex;height:12px;border-radius:3px;overflow:hidden}.leg .bar i{display:block;width:30px}
 .gl{margin-top:12px;background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:12px 14px}
 .gl h2{font-size:15px;color:#102347;margin:0 0 8px}
@@ -40,7 +40,7 @@ select{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;f
 .gl .l{text-align:left}.gl a{color:#102347;font-weight:700;cursor:pointer;text-decoration:underline}
 .up{color:#c0261f}.dn{color:#1f5fbf}
 .scroll{overflow-x:auto}
-.note{font-size:12.5px;color:#5d6778;margin-top:8px;line-height:1.7}
+.note{font-size:0.8125rem;color:#5d6778;margin-top:8px;line-height:1.7}
 .dt{padding:5px 8px;border:1px solid #b8c1cf;border-radius:8px;font:inherit;font-size:13px}.go2{border:0;background:#102347;color:#fff;border-radius:8px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap">

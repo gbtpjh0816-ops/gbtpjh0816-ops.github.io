@@ -35,7 +35,7 @@
     if (li) desc = clean(li.textContent);
     if (!desc) { var m = document.querySelector('meta[name="description"], meta[property="og:description"]'); desc = m ? m.getAttribute('content') : ''; }
     if (desc.length > 110) desc = desc.slice(0, 108) + '…';
-    if (title !== SITE) desc = desc ? desc + ' — ' + SITE : SITE;
+    if (title !== SITE) desc = desc ? desc + ': ' + SITE : SITE;
     return { title: title, desc: desc, url: location.href, img: location.origin + '/og-image.png?v=2' };
   }
 

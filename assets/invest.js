@@ -231,15 +231,15 @@
       var mk = function (n2, a, t) { var e = document.createElementNS('http://www.w3.org/2000/svg', n2); for (var q in a) e.setAttribute(q, a[q]); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
       var col = { 1: '#2ea064', 0: '#d5dae1', '-1': '#d68c14' };
       HSK.forEach(function (k, j) {
-        mk('text', { x: 0, y: j * 22 + 15, 'font-size': 12, fill: '#333' }, VIEW[k].no + ' ' + VIEW[k].t);
+        mk('text', { x: 0, y: j * 22 + 15, 'font-size': 13, fill: '#333' }, VIEW[k].no + ' ' + VIEW[k].t);
         d.hs[k].forEach(function (v, i) { mk('rect', { x: 120 + i * cw, y: j * 22 + 3, width: Math.max(1, cw - 0.6), height: 16, fill: v == null ? '#fff' : col[v], stroke: v == null ? '#e3e6ea' : 'none' }); });
       });
-      for (var i = 0; i < n; i++) { var t = K.tOf(m0 + i); if (t.slice(4) === '01') mk('text', { x: 120 + i * cw, y: H - 6, 'font-size': 11, fill: '#666' }, t.slice(0, 4)); }
+      for (var i = 0; i < n; i++) { var t = K.tOf(m0 + i); if (t.slice(4) === '01') mk('text', { x: 120 + i * cw, y: H - 6, 'font-size': 13, fill: '#666' }, t.slice(0, 4)); }
       hold.appendChild(svg);
-      var lgd = el('p', 'iv-kh'); lgd.textContent = '색: 초록 긍정 · 회색 중립 · 주황 주의 · 빈칸 자료 없음' + (d.kind === 'idx' ? '' : ' (가격지수가 없어 실거래 ㎡당 중위로 계산 — 변화가 거칠 수 있음)'); hold.appendChild(lgd);
+      var lgd = el('p', 'iv-kh'); lgd.textContent = '색: 초록 긍정 · 회색 중립 · 주황 주의 · 빈칸 자료 없음' + (d.kind === 'idx' ? '' : ' (가격지수가 없어 실거래 ㎡당 중위로 계산, 변화가 거칠 수 있음)'); hold.appendChild(lgd);
       var rows2 = [];
       HSK.forEach(function (k) { [1, 0, -1].forEach(function (cd) { var xs = []; d.hs[k].forEach(function (v, i) { if (v === cd && d.hs.f12[i] != null) xs.push(d.hs.f12[i]); }); if (!xs.length) return; var av = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length; rows2.push([VIEW[k].no + ' ' + VIEW[k].t + ' · ' + HSL[cd], fmt(xs.length) + '달', sg(av, 2) + '%', fmt(xs.filter(function (x) { return x > 0; }).length / xs.length * 100, 1) + '%']); }); });
-      if (rows2.length) { hold.appendChild(el('p', 'iv-kh', title(o) + ' — 신호가 난 달 이후 12개월 가격 변화')); hold.appendChild(table(['신호', '달 수', '12개월 뒤 평균 변화', '오른 비율'], rows2, 'nosort')); }
+      if (rows2.length) { hold.appendChild(el('p', 'iv-kh', title(o) + ': 신호가 난 달 이후 12개월 가격 변화')); hold.appendChild(table(['신호', '달 수', '12개월 뒤 평균 변화', '오른 비율'], rows2, 'nosort')); }
       else hold.appendChild(el('p', 'iv-note', '※ 12개월 뒤 가격이 있는 달이 없습니다.'));
     });
   }

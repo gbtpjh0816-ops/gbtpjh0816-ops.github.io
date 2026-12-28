@@ -95,7 +95,7 @@ function show(code){
     var g='<table><tr><th class="l">기준</th><th class="l">원전의 내용</th><th>이 종목</th><th>대조</th><th class="l">비고</th></tr>';
     A.graham.forEach(function(x){g+='<tr><td class="l">'+x.k+'</td><td class="l">'+x.std+"</td><td>"+x.val+"</td><td>"+res(x.res)+'</td><td class="l">'+(x.why||"")+"</td></tr>";});
     $("graham").innerHTML=g+"</table>";
-    var l='<p><span class="type">'+A.lynchType+"</span> <span class=\"note\">— "+A.lynchBasis+(A.assetTag?" · 자산형 참고(PBR "+fmt(A.pbr,2)+"배)":"")+"</span></p>";
+    var l='<p><span class="type">'+A.lynchType+"</span> <span class=\"note\">"+A.lynchBasis+(A.assetTag?" · 자산형 참고(PBR "+fmt(A.pbr,2)+"배)":"")+"</span></p>";
     l+='<table><tr><th class="l">항목</th><th>이 종목</th><th class="l">린치의 설명(제13장)</th></tr>';
     l+='<tr><td class="l">PER ÷ 순이익 연평균 증가율(PEG)</td><td>'+(A.peg!==null?fmt(A.peg,2):"-")+'</td><td class="l">적정 가격 기업의 PER은 이익 증가율과 비슷함. 증가율의 절반이면 매우 긍정적, 두 배면 매우 부정적인 신호로 봄</td></tr>';
     l+='<tr><td class="l">(증가율 + 배당수익률) ÷ PER</td><td>'+(A.lynchRatio!==null?fmt(A.lynchRatio,2):"-")+'</td><td class="l">1 미만은 부족, 1.5는 보통, 2 이상이 찾는 수준이라고 설명함</td></tr>';

@@ -187,7 +187,7 @@
   function pickF(f) {
     lines(f);
     var mine = F.filter(function (x) { return x.code === f.code; });
-    $("info").innerHTML = '<div class="nm">' + esc(f.name) + ' <small style="font-size:12px;color:#5d6778">' + f.code + " · " + (f.m === "0" ? "코스피" : "코스닥") + "</small></div>" +
+    $("info").innerHTML = '<div class="nm">' + esc(f.name) + ' <small style="font-size:0.8125rem;color:#5d6778">' + f.code + " · " + (f.m === "0" ? "코스피" : "코스닥") + "</small></div>" +
       [["기업 규모", '<span class="zt" style="background:' + SZ[f.z].c + '">' + SZ[f.z].n + "</span>"], ["공장 소재지", esc(shortAd(f.ad))], ["산업단지", esc(f.dj || "개별입지")], ["생산품", esc(f.pr || "-")], ["확인 근거", WHY[f.why] || "-"], ["본사", esc((KW53.sido[f.hs] || "") + " " + f.hg)], ["업종", SHORT[f.ind2] || "-"], ["시가총액", eok(f.cap) + " 원"], ["이 회사 등록공장", mine.length + "곳 (점선: 본사와 연결)"]].map(function (r) { return '<div class="r"><span>' + r[0] + '</span><span style="text-align:right">' + r[1] + "</span></div>"; }).join("") +
       '<div class="go"><a class="p" href="stock-lookup.html?code=' + f.code + '">종목 정보</a><a href="hq-map.html">본사 위치 지도</a><a href="' + dartUrl(f.code) + '" target="_blank" rel="noopener">DART 공시 ↗</a></div>';
   }
@@ -259,7 +259,7 @@
   function tAllXlsx() {
     var T = tAllRows(), rows = [[RegionFilter.label(true) + " 지역별 등록공장 현황"], ["기준: " + (AM.base || "").replace(/-/g, ".") + " · 상장·비상장 전체"], [], ["지역", "등록공장", "법인", "법인 비율(%)", "산업단지 입주", "입주 비율(%)", "개별입지", "상장사 공장", "상장사 비중(%)", "주요 산업단지"]];
     T.forEach(function (x) { rows.push([x.nm, x.n, x.corp, Math.round(x.corp / x.n * 1000) / 10, x.cx, Math.round(x.cx / x.n * 1000) / 10, x.n - x.cx, x.lc, Math.round(x.lc / x.n * 10000) / 100, x.top]); });
-    XLSX_LITE.download(fname("지역별_등록공장"), [{ name: "지역별 등록공장", head: 3, freeze: 4, widths: [22, 10, 9, 10, 11, 10, 9, 10, 11, 60], rows: rows }, { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["원자료", AM.src || ""], ["집계 방법", AM.method || ""], ["주소 미상", "공장주소로 시군구를 알 수 없는 " + fmt(AM.noaddr || 0) + "곳은 집계에서 뺌(전체 " + fmt(AM.n || 0) + "곳)"], ["상장사 공장", "이 사이트 상장사 공장 지도 기준(상장사 법인 명의 공장 가운데 사업보고서 등으로 확인한 공장)"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리"]] }]);
+    XLSX_LITE.download(fname("지역별_등록공장"), [{ name: "지역별 등록공장", head: 3, freeze: 4, widths: [22, 10, 9, 10, 11, 10, 9, 10, 11, 60], rows: rows }, { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["원자료", AM.src || ""], ["집계 방법", AM.method || ""], ["주소 미상", "공장주소로 시군구를 알 수 없는 " + fmt(AM.noaddr || 0) + "곳은 집계에서 뺌(전체 " + fmt(AM.n || 0) + "곳)"], ["상장사 공장", "이 사이트 상장사 공장 지도 기준(상장사 법인 명의 공장 가운데 사업보고서 등으로 확인한 공장)"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr): 비영리"]] }]);
   }
 
   /* 산업단지별 */
@@ -353,7 +353,7 @@
       XLSX_LITE.download(fname("등록공장목록"), [{ name: "등록공장 목록", head: 3, freeze: 4, widths: [24, 12, 14, 26, 34, 50], rows: rows }, allSrc()]);
     });
   }
-  function allSrc() { return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["원자료", AM.src || ""], ["집계 방법", AM.method || ""], ["입지 유형", "단지명으로 구분: 국가산업단지·일반산업단지(지방산업단지 포함)·농공단지·도시첨단산업단지·기타 단지(연구개발특구·자유무역지역·외국인투자지역 등), 단지명이 없으면 개별입지"], ["개인사업자", "회사명은 싣지 않고 주소는 도로·읍면동까지만 표시"], ["상장사 공장", "이 사이트 상장사 공장 지도 기준(상장사 법인 명의 공장 가운데 사업보고서 등으로 확인한 공장)"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리"]] }; }
+  function allSrc() { return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["원자료", AM.src || ""], ["집계 방법", AM.method || ""], ["입지 유형", "단지명으로 구분: 국가산업단지·일반산업단지(지방산업단지 포함)·농공단지·도시첨단산업단지·기타 단지(연구개발특구·자유무역지역·외국인투자지역 등), 단지명이 없으면 개별입지"], ["개인사업자", "회사명은 싣지 않고 주소는 도로·읍면동까지만 표시"], ["상장사 공장", "이 사이트 상장사 공장 지도 기준(상장사 법인 명의 공장 가운데 사업보고서 등으로 확인한 공장)"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr): 비영리"]] }; }
   function legend() {
     if (st.v === "cx" && MODE === "all") { $("lg").innerHTML = [1, 2, 3, 4, 5].map(function (t) { return '<span><i class="sw" style="background:' + CXC[t] + '"></i>' + TY[t] + "</span>"; }).join("") + '<span style="margin-left:10px">원 크기 = 공장 수 · 작은 단지는 원에 마우스를 올리면 이름이 보입니다</span>'; return; }
     if (MODE === "all") { $("lg").innerHTML = '<span><i class="sw" style="background:#1b3561"></i>등록공장(상장·비상장 전체)</span><span style="margin-left:10px">원 크기 = 공장 수 · 괄호 = 그중 상장사 공장</span>'; return; }
@@ -419,7 +419,7 @@
   }
   function fname(t) { return (RegionFilter.label(false) + "_" + t + "_" + (FM.base || "").replace(/-/g, "") + ".xlsx").replace(/[ ›·\/]+/g, "_"); }
   function srcSheet() {
-    return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["공장", "한국산업단지공단 「전국등록공장현황」(공공데이터포털, " + (FM.base || "") + " 기준) 공장주소·산업단지·생산품"], ["공장 선정", FM.method || ""], ["기업 규모", (ZM.meta && ZM.meta.method) || "사업보고서 회사의 개요 기준"], ["좌표", "카카오 지도 주소 검색"], ["종목", PX ? "금융위원회 「주식시세정보」(원자료 한국거래소) " + (S.meta && S.meta.date ? dt(S.meta.date) : "") + " 종가 기준 시가총액(관리자 전용), 업종: 금융감독원 전자공시 기업개황" : "상장 종목 목록(종목코드·이름·시장), 업종·본사: 금융감독원 전자공시 기업개황"], ["한계", "상장사 법인 명의로 등록된 공장만 포함(자회사·협력사 명의 공장, 연구소·지사 제외). 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr) — 비영리, 투자 권유 아님"]] };
+    return { name: "출처·방법", head: 0, widths: [16, 120], rows: [["항목", "내용"], ["공장", "한국산업단지공단 「전국등록공장현황」(공공데이터포털, " + (FM.base || "") + " 기준) 공장주소·산업단지·생산품"], ["공장 선정", FM.method || ""], ["기업 규모", (ZM.meta && ZM.meta.method) || "사업보고서 회사의 개요 기준"], ["좌표", "카카오 지도 주소 검색"], ["종목", PX ? "금융위원회 「주식시세정보」(원자료 한국거래소) " + (S.meta && S.meta.date ? dt(S.meta.date) : "") + " 종가 기준 시가총액(관리자 전용), 업종: 금융감독원 전자공시 기업개황" : "상장 종목 목록(종목코드·이름·시장), 업종·본사: 금융감독원 전자공시 기업개황"], ["한계", "상장사 법인 명의로 등록된 공장만 포함(자회사·협력사 명의 공장, 연구소·지사 제외). 등록공장은 공장등록 대상(제조시설 500㎡ 이상 등)만 포함"], ["작성", "박종혁의 지역산업·공간정보 스마트 분석(gbstatistics.kr): 비영리, 투자 권유 아님"]] };
   }
   function tXlsx() {
     if (st.tu === "cx") return cxXlsx();

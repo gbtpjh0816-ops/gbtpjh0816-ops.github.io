@@ -125,7 +125,7 @@
     window.addEventListener('resize', run); window.addEventListener('gbthemechange', run); window.addEventListener('load', run);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   })();
-  /* 방문 수: 화면(주소의 # 뒤까지)마다 한 번 세고, 오늘·누적 방문자 수를 아래쪽에 보여 준다(개인정보 없음, GoatCounter) */
+  /* 방문 수: 화면(주소의 # 뒤까지)마다 한 번 세고, 화면에는 누적 방문자 수만 보여 준다(일별·화면별 통계는 관리자만 GoatCounter·Cloudflare에서 봄, 개인정보 없음) */
   (function () {
     var last = null, tries = 0;
     function count() {
@@ -138,10 +138,9 @@
     window.addEventListener('load', function () { setTimeout(count, 300); });
     var box = document.querySelector('[data-visits]'); if (!box) return;
     var base = 'https://gbstatistics.goatcounter.com/counter/TOTAL.json';
-    var d = new Date(Date.now() + 9 * 3600e3), today = d.toISOString().slice(0, 10); // 한국 날짜
     function num(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.count_unique || j.count || '0'; }); }
-    Promise.all([num(base + '?start=' + today), num(base)]).then(function (v) {
-      box.querySelector('[data-v="today"]').textContent = v[0]; box.querySelector('[data-v="total"]').textContent = v[1]; box.hidden = false;
+    num(base).then(function (v) {
+      box.querySelector('[data-v="total"]').textContent = v; box.hidden = false;
     }).catch(function () { /* 숫자를 못 받으면 칸을 숨긴 채로 둔다 */ });
   })();
   /* 내려받기 횟수: 어떤 자료를 몇 번 받았는지만 센다(누가 받았는지는 남기지 않음, GoatCounter 이벤트) */
@@ -822,7 +821,7 @@
         var p2 = $('#src-fresh') || el('p', 'src-note'); p2.id = 'src-fresh';
         var late = f.items.filter(function (x) { return x.stale; });
         p2.textContent = '자료 갱신 자동 점검(매일 아침): 마지막 점검 ' + String(f.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 자동 갱신 작업 ' + f.items.length + '개 가운데 ' +
-          (late.length ? '늦어진 작업 ' + late.length + '개(' + late.map(function (x) { return x.name; }).join(', ') + ') — 관리자에게 알림이 갔습니다.' : '모두 정해진 주기 안에 받았습니다.');
+          (late.length ? '늦어진 작업 ' + late.length + '개(' + late.map(function (x) { return x.name; }).join(', ') + '): 관리자에게 알림이 갔습니다.' : '모두 정해진 주기 안에 받았습니다.');
         if (!p2.parentNode) pv.parentNode.insertBefore(p2, pv.nextSibling);
       }).catch(function () {});
       // 원자료 전수 대조 결과(tools/check/raw_vs_site.py, 매일 아침 해설 검증과 함께)
@@ -831,7 +830,7 @@
         var p3 = $('#src-raw') || el('p', 'src-note'); p3.id = 'src-raw';
         var bad = (c.mismatch || 0) + (c.null_mismatch || 0);
         p3.textContent = '원자료 전수 대조(매일 아침): 마지막 대조 ' + String(c.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 기관 원자료 ' + fmt(c.cells) + '칸과 사이트 자료를 칸마다 맞춰 본 결과 ' +
-          (bad ? '다른 칸 ' + fmt(bad) + '개 — 관리자에게 알림이 갔습니다.' : '모두 같습니다(비공개 칸 처리 포함).');
+          (bad ? '다른 칸 ' + fmt(bad) + '개: 관리자에게 알림이 갔습니다.' : '모두 같습니다(비공개 칸 처리 포함).');
         var after = $('#src-fresh') || pv; after.parentNode.insertBefore(p3, after.nextSibling);
       }).catch(function () {});
       // 조합 계산 검증 결과(tools/check/combo_check.py, 매일 아침): 화면 계산 엔진 ↔ 지역 자료를 따로 읽어 다시 계산한 값
@@ -840,7 +839,7 @@
         var p4 = $('#src-combo') || el('p', 'src-note'); p4.id = 'src-combo';
         var bad = (c.fail || 0) + (c.cmp_fail || 0);
         p4.textContent = '계산 검증(매일 아침): 마지막 검증 ' + String(c.checked_at || '').replace('T', ' ').slice(0, 16) + ' · 지역·업종 묶음·기간·통계를 조합한 ' + fmt(c.computed || c.combos) + '건과 비교 지역 ' + fmt(c.cmp) + '건을 별도 프로그램으로 다시 계산해 화면 계산과 맞춰 본 결과 ' +
-          (bad ? '다른 값 ' + fmt(bad) + '건 — 관리자에게 알림이 갔습니다.' : '모두 같습니다.');
+          (bad ? '다른 값 ' + fmt(bad) + '건: 관리자에게 알림이 갔습니다.' : '모두 같습니다.');
         var after = $('#src-raw') || $('#src-fresh') || pv; after.parentNode.insertBefore(p4, after.nextSibling);
       }).catch(function () {});
       var cy = $('#src-cycle tbody');
@@ -865,7 +864,7 @@
           return zf.reduce(function (p, f) {
             return p.then(function () { return f.parts && f.parts.length > 1 ? rawBlob(f).then(function (b) { return b.text(); }) : rawText(f.path); }).then(function (t) { // 여러 조각 자료는 한 CSV로 이어서
               z.file(f.name + '.csv', t); done++; setT('받는 중… ' + done + '/' + zf.length);
-              readme.push(f.name + '.csv — ' + f.org + ' 「' + f.stat + '」 · ' + f.scope + ' · ' + (f.period || '') + ' · ' + fmt(f.rows) + '행');
+              readme.push(f.name + '.csv: ' + f.org + ' 「' + f.stat + '」 · ' + f.scope + ' · ' + (f.period || '') + ' · ' + fmt(f.rows) + '행');
             });
           }, Promise.resolve()).then(function () {
             readme.push('', '값은 각 기관이 공개한 그대로이며, 비공개 칸은 비워 두었습니다. 원 기관의 이용 조건을 따릅니다.');

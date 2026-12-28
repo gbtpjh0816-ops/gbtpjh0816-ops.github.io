@@ -15,7 +15,7 @@
   function table(head, rows) { var w = el('div', 'iv-scroll'), t = el('table', 'wt nosort'), hr = el('tr'); head.forEach(function (h, i) { hr.appendChild(el('th', i === 0 ? 'l' : null, h)); }); t.appendChild(hr); rows.forEach(function (r) { var tr = el('tr'); r.forEach(function (v, i) { var td = el('td', i === 0 ? 'l' : null); if (v && v.nodeType) td.appendChild(v); else td.textContent = v == null ? '–' : v; tr.appendChild(td); }); t.appendChild(tr); }); w.appendChild(t); return w; }
   function tb(t) { if (!t) return el('span', null, '–'); var s = el('b', 'gd gd-' + t[0], t[0]); var w = el('span'); w.appendChild(s); w.appendChild(document.createTextNode(' 상위 ' + fmt(t[1], 1) + '%')); return w; }
   function chips(vals, cur, on) { var w = el('div', 'chips'); vals.forEach(function (v) { var b = el('button', v[0] === cur ? 'on' : null, v[1]); b.type = 'button'; b.onclick = function () { Array.prototype.forEach.call(w.children, function (x) { x.className = ''; }); b.className = 'on'; on(v[0]); }; w.appendChild(b); }); return w; }
-  var NOTE = '급지 S·A·B·C·D = 상위 10·20·40·20·10%(상위 % = (순위 − 0.5) ÷ 대상 수, 같은 값은 가운데 순위 — 백분위 순위 표준식이라 대상이 적은 대구 구·군 8곳에서도 1위가 S가 될 수 있음). 급지 점수 = 가격 수준 75%(아파트 전용 ㎡당 매매 중위 2 : 전세 중위 1, 최근 12개월 실거래) + 연식 보정 입지 25%(단지마다 같은 준공연도대 시도 안 백분위의 평균). 하락 방어(직전 고점 대비·변동성)와 수요 역량(거래·인구·일자리)은 급지와 따로 매긴 점수(0~100, 시군구 백분위)입니다. 연구용 분류이며 투자 권유가 아닙니다.';
+  var NOTE = '급지 S·A·B·C·D = 상위 10·20·40·20·10%(상위 % = (순위 − 0.5) ÷ 대상 수, 같은 값은 가운데 순위, 백분위 순위 표준식이라 대상이 적은 대구 구·군 8곳에서도 1위가 S가 될 수 있음). 급지 점수 = 가격 수준 75%(아파트 전용 ㎡당 매매 중위 2 : 전세 중위 1, 최근 12개월 실거래) + 연식 보정 입지 25%(단지마다 같은 준공연도대 시도 안 백분위의 평균). 하락 방어(직전 고점 대비·변동성)와 수요 역량(거래·인구·일자리)은 급지와 따로 매긴 점수(0~100, 시군구 백분위)입니다. 연구용 분류이며 투자 권유가 아닙니다.';
 
   // ── 이 시군구 ──
   function card1(box, code) {
@@ -26,7 +26,7 @@
       hold.appendChild(table(['구분', '급지', '점수'], [
         ['전국 기준', tb(s.tn), fmt(s.sc, 1)], [s.rg + ' 안', tb(s.tr), fmt(s.sc, 1)], [s.sd + ' 안 연식 보정 입지', tb(s.tl), fmt(x.loc, 1)],
         ['하락 방어(따로)', '–', fmt(s.pt.def, 1)], ['수요 역량(따로)', '–', fmt(s.pw, 1)]]));
-      if (s.traits.length) { var ul = el('ul', 'iv-traits'); s.traits.forEach(function (t) { var li = el('li'); li.appendChild(el('b', null, t[0])); li.appendChild(document.createTextNode(' — ' + t[1])); ul.appendChild(li); }); hold.appendChild(ul); }
+      if (s.traits.length) { var ul = el('ul', 'iv-traits'); s.traits.forEach(function (t) { var li = el('li'); li.appendChild(el('b', null, t[0])); li.appendChild(document.createTextNode(': ' + t[1])); ul.appendChild(li); }); hold.appendChild(ul); }
       hold.appendChild(el('p', 'iv-kh', '기간별 변화'));
       var Y = [1, 2, 3, 5, 10];
       hold.appendChild(table(['항목'].concat(Y.map(function (y) { return y + '년'; })), [
@@ -55,7 +55,7 @@
       // 법정동
       var dg = g.dong[code] || {}, ks = Object.keys(dg).sort(function (a, b) { return (dg[b].py || 0) - (dg[a].py || 0); });
       if (ks.length) {
-        hold.appendChild(el('p', 'iv-kh', '법정동 — ' + s.sd + ' 안 급지(아파트 평당가 기준 · 연식 보정)'));
+        hold.appendChild(el('p', 'iv-kh', '법정동: ' + s.sd + ' 안 급지(아파트 평당가 기준 · 연식 보정)'));
         hold.appendChild(table(['법정동', '급지(가격)', '급지(연식 보정)', '아파트 평당가', '거래', '앞 12개월 대비(같은 단지)', '1년', '3년', '5년', '단지 수', '20년 넘은 단지 중 같은 연식 상위 20%', '연립·다세대 평당', '단독·다가구 대지 평당(준공연도대: 시도 같은 연식 상위 %)', '성격'], ks.map(function (k) {
           var e = dg[k];
           var sh = Object.keys(e.sh || {}).sort().map(function (b) { var v = e.sh[b]; return b + ' ' + fmt(v[1]) + '만(' + v[0] + '건' + (v[0] < g.meta.thin ? '※' : '') + ', 상위 ' + fmt(v[4], 1) + '%)'; }).join(' · ');

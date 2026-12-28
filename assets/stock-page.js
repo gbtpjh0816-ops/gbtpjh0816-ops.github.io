@@ -79,7 +79,7 @@
       CR = null; H = { d: d, c: c, m20: sma(c, 20), m60: sma(c, 60), map: d.map(function (x) { return idxAt(IX.d, x); }) };
       var jumps = []; for (var i = 1; i < c.length; i++) if (Math.abs(c[i] / c[i - 1] - 1) > 0.305) jumps.push(d[i]);
       var ev = Adj.list(code, d[0], d[d.length - 1]);
-      $("warn").innerHTML = (ev.length ? '<div class="note" style="margin-top:8px">수정주가로 그렸습니다. 기준가 조정일: ' + ev.map(function (x) { return dt(x[0]) + "(×" + fmt(x[1], x[1] < 1 ? 4 : 2) + ")"; }).join(", ") + " — 그 전 종가에 조정 비율을 곱했습니다.</div>" : "") +
+      $("warn").innerHTML = (ev.length ? '<div class="note" style="margin-top:8px">수정주가로 그렸습니다. 기준가 조정일: ' + ev.map(function (x) { return dt(x[0]) + "(×" + fmt(x[1], x[1] < 1 ? 4 : 2) + ")"; }).join(", ") + ": 그 전 종가에 조정 비율을 곱했습니다.</div>" : "") +
         (jumps.length ? '<div class="warn">' + jumps.map(dt).join(", ") + " 수정주가로도 하루 변동이 ±30%를 넘습니다. 기준가 조정 정보가 빠졌을 수 있어 그 전후 가격과 수익률을 직접 비교할 때 주의하십시오.</div>" : "");
       buildRange(); draw();
     });

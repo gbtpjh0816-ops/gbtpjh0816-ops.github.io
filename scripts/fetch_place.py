@@ -690,29 +690,55 @@ def cus_call(path, prm):
 
 
 def job_customs_food():
+    """시도별 HS 4단위(01~24장) 수출입. 한 번 호출이 수 초 걸려(17개 시도 × 연도 × 24장) 4시간을 넘기던 문제를 고침:
+    - 시도 4곳을 동시에 받음(공공데이터포털 하루 호출 한도 안)
+    - 이미 받은 파일이 있으면 확정된 지난해 이전 자료는 그대로 쓰고 최근 2년만 다시 받음"""
+    from concurrent.futures import ThreadPoolExecutor
     y1 = datetime.now(timezone.utc).year - 1
     years = list(range(2020, y1 + 1))
-    rows4, errs, used = [], [], {}
-    for sc, sn, cands in CUS_SIDO:
-        for y in years:
+    old4 = []
+    p4 = OUT / "customs_food_hs4.csv.gz"
+    if p4.exists():
+        with gzip.open(p4, "rt", encoding="utf-8") as f:
+            rd = csv.reader(f)
+            next(rd, None)
+            old4 = [r for r in rd if r and r[0].isdigit() and int(r[0]) < y1 - 1]
+    have = {int(r[0]) for r in old4}
+    fetch_years = [y for y in years if y not in have or y >= y1 - 1]
+    errs, used = [], {}
+
+    def one_sido(arg):
+        sc, sn, cands = arg
+        rows, er, code = [], [], None
+        for y in fetch_years:
             for ch in range(1, 25):
                 hs = "%02d" % ch
                 got = None
-                for c in ([used[sc]] if sc in used else cands):
+                for c in ([code] if code else cands):
                     try:
                         it = cus_call("sidoitemtrade/getSidoitemtradeList", {"strtYymm": "%d01" % y, "endYymm": "%d12" % y, "sidoCd": c, "hsSgn": hs})
                     except Exception as e:  # noqa: BLE001
-                        errs.append("%s %d %s: %s" % (sn, y, hs, safe(e)))
+                        er.append("%s %d %s: %s" % (sn, y, hs, safe(e)))
                         continue
                     if it:
-                        used[sc] = c
+                        code = c
                         got = it
                         break
                 for i in got or []:
                     h = i.get("hsSgn", "")
                     if len(h) == 4:
-                        rows4.append([y, sc, sn, h, i.get("korePrlstNm", ""), cus_num(i.get("expUsdAmt")), cus_num(i.get("impUsdAmt")), cus_num(i.get("expLnCnt"))])
-        print("  hs4", sn, len(rows4), flush=True)
+                        rows.append([y, sc, sn, h, i.get("korePrlstNm", ""), cus_num(i.get("expUsdAmt")), cus_num(i.get("impUsdAmt")), cus_num(i.get("expLnCnt"))])
+        print("  hs4", sn, len(rows), flush=True)
+        return sc, code, rows, er
+
+    rows4 = [[int(r[0]), r[1], r[2], r[3], r[4], cus_num(r[5]), cus_num(r[6]), cus_num(r[7])] for r in old4]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for sc, code, rows, er in ex.map(one_sido, CUS_SIDO):
+            if code:
+                used[sc] = code
+            rows4 += rows
+            errs += er
+    rows4.sort(key=lambda r: (r[0], r[1], r[3]))
     save_csv("customs_food_hs4", ["연도", "시도코드", "시도", "HS4", "품목", "수출(천달러)", "수입(천달러)", "수출건수"], rows4)
     # 경북·대구 6단위(첫해·최근 2년)
     rows6 = []
