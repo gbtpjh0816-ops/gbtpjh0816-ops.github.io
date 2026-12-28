@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-28T10:01:57+09:00",
- "source_commit": "b97298d09b2898cafd8bdb989ed66e0ef63e8a30",
+ "checked_at": "2026-12-28T10:04:53+09:00",
+ "source_commit": "54d3ba234043336e3c29e245459ae96d78bbb074",
  "files": {
   "data/rtms": 9414,
   "data/mv": 3745,
