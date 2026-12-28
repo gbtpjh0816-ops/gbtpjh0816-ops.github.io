@@ -15,6 +15,16 @@ ACCOUNT_ID="${R2_ACCOUNT_ID:-9f7b09279b5c7e311d1e91123a7d59db}"
 BUCKET="${R2_BUCKET:-gbstatistics-data}"
 : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID 비밀값이 없습니다}"
 : "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY 비밀값이 없습니다}"
+# 붙여 넣을 때 섞인 공백·줄바꿈을 지운다.
+R2_ACCESS_KEY_ID="$(printf %s "$R2_ACCESS_KEY_ID" | tr -d '[:space:]')"
+R2_SECRET_ACCESS_KEY="$(printf %s "$R2_SECRET_ACCESS_KEY" | tr -d '[:space:]')"
+# Cloudflare 토큰 값(cfat_… 등)을 넣은 경우: S3 비밀 키는 토큰 값의 SHA-256 이므로 바꿔서 쓴다.
+if ! [[ "$R2_SECRET_ACCESS_KEY" =~ ^[0-9a-f]{64}$ ]]; then
+  R2_SECRET_ACCESS_KEY="$(printf %s "$R2_SECRET_ACCESS_KEY" | sha256sum | cut -d' ' -f1)"
+  echo "참고: 비밀 키가 64자리 형식이 아니어서 토큰 값으로 보고 변환했습니다."
+fi
+# 값은 찍지 않고 형식만 확인한다.
+echo "열쇠 형식 확인: ID ${#R2_ACCESS_KEY_ID}자$([[ "$R2_ACCESS_KEY_ID" =~ ^[0-9a-f]{32}$ ]] && echo '(정상)' || echo '(형식 다름)'), 비밀 키 ${#R2_SECRET_ACCESS_KEY}자"
 
 if ! command -v rclone >/dev/null 2>&1; then
   (sudo apt-get update -qq && sudo apt-get install -y -qq rclone) >/dev/null
