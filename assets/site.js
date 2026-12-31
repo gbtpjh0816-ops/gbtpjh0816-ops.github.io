@@ -2351,7 +2351,8 @@
     var REFS = [ // 지역을 다룬 저서(저서 화면의 책 id) — at: 시도 코드, 권역 id, '시도|시군구 이름'. 앞에 둔 것부터 보인다
       ['bk-mobility', '미래모빌리티 부품 특화 지역의 도약(경북·대구 자동차부품산업)', '저서', ['daegyeong', '22', '37']],
       ['bk-auto20', '통계로 읽는 자동차산업 20년(경상북도와 대경권에서 바라본 전국)', '저서', ['daegyeong', '37']],
-      ['bk-food', '경상북도 식품산업 20년의 변화와 과제', '저서', ['37']]];
+      ['bk-food', '경상북도 식품산업 20년의 변화와 과제', '저서', ['37']],
+      ['bk-cagr', '연평균 성장률로 읽는 대한민국 지역 20년(시도·5극3특 권역·시군구 성장 분석)', '저서', ['sudo', 'dongnam', 'daegyeong', 'jungbu', 'honam', '3t', '37']]];
     function refsOf(key) { return REFS.filter(function (r) { return r[3].indexOf(key) >= 0; }); }
     function path(host, o) {
       if (!host || GHOST) return null;
