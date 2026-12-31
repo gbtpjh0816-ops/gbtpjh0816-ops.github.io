@@ -1,0 +1,165 @@
+/* 머리글·첫 화면: 관제센터형(짙은 남색 + 원근 격자 + 지평선 빛) — 2026.12. 개편
+   - 첫인상을 정하는 머리글과 첫 화면만 어둡게, 표·숫자가 있는 본문은 밝게 유지(가독성)
+   - 두 영역에 어두운 화면 색 체계를 그대로 적용해 버튼·메뉴가 깨지지 않게 함
+   - 움직임 줄이기 설정, 인쇄·PDF에서는 효과를 끈다 */
+
+.site-head, .hero, .greet-band {
+  --bg: #0E141A; --surface: #151D25; --ink: #EEF2F6; --muted: #BAC5D0; --line: #27323C;
+  --accent: #86B9D6; --accent-soft: #19293A; --ochre: #E2AE55; --ochre-soft: #2A2215;
+  --cover-ink: #F2EFE7; --cover-1: #1C3A52; --cover-2: #24494D; --cover-3: #3B4730; --cover-4: #1B4A72; --cover-5: #2E4A63;
+  --viz-a: #C98A1E; --viz-b: #3F8FDB; --viz-muted: #3A4652; --viz-grid: #24303B; --viz-axis: #6F7C88;
+  --ch-n3: #8cc0f0; --ch-n2: #3f8fdb; --ch-n1: #1f3d5e; --ch-mid: #2b333b; --ch-p1: #5a4213; --ch-p2: #b07816; --ch-p3: #f0b95a;
+  --ch-s1: #16304f; --ch-s2: #1b4f8a; --ch-s3: #2370cd; --ch-s4: #519ced; --ch-s5: #9dc8f7; --ch-na: #1c242c;
+  --g-1: #338ced; --g-2: #e76624; --g-3: #00a888; --g-4: #d28e05; --g-5: #e24d8b; --g-6: #0aac23; --g-7: #9887ef; --g-8: #eb6263;
+  --map-side: #05080b; --map-side-up: #000; --map-shadow: rgba(0, 0, 0, 0.55);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -14px rgba(0, 0, 0, 0.7); --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 48px -18px rgba(0, 0, 0, 0.8);
+  --nav-tray: linear-gradient(180deg, #1C2631 0%, #131B23 100%); --nav-hl: rgba(255, 255, 255, 0.07); --nav-drop: 0 1px 1px rgba(0, 0, 0, 0.5), 0 10px 22px -10px rgba(0, 0, 0, 0.85);
+  --nav-raise: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px -4px rgba(0, 0, 0, 0.7); --nav-act: linear-gradient(180deg, #A4CDE6 0%, #86B9D6 58%, #6EA2C1 100%);
+  --nav-act-sh: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(134, 185, 214, 0.5); --nav-act-ink: #0E141A;
+  --nav-gold: linear-gradient(180deg, #352A18 0%, #261E11 100%); --nav-gold-act: linear-gradient(180deg, #F0C474 0%, #E2AE55 58%, #C8933B 100%); --nav-gold-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(226, 174, 85, 0.45);
+  --estate: linear-gradient(180deg, #8FD3B9 0%, #6FBB9F 60%, #5AA88B 100%); --estate-ink: #0E141A; --estate-c: #7CC8AC; --estate-soft: rgba(124, 200, 172, 0.12);
+  --estate-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 14px -6px rgba(124, 200, 172, 0.45);
+  --stock: linear-gradient(180deg, #A9C2E8 0%, #8DAADA 60%, #7896CC 100%); --stock-ink: #0E141A; --stock-c: #9DB8E2; --stock-soft: rgba(157, 184, 226, 0.12);
+  --bn: #EC6A9A; --bn-ink: #0E141A;
+  --mk-up: #F07A74; --mk-dn: #74A9F0;
+  --bg: #08121F; --surface: #0F1B2B; --line: rgba(255, 255, 255, 0.10);
+  --accent: #8CC8E0; --accent-soft: rgba(140, 200, 224, 0.12);
+  color: var(--ink);
+}
+
+/* 머리글: 짙은 남색 유리 */
+body::before { background: #07101C; }
+.site-head {
+  background: linear-gradient(180deg, rgba(6, 14, 25, 0.97) 0%, rgba(8, 18, 31, 0.97) 100%);
+  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid rgba(140, 200, 224, 0.14);
+}
+
+/* 첫 화면 바탕 */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding-block: 92px 150px;
+  background:
+    radial-gradient(60% 55% at 50% 100%, rgba(76, 195, 217, 0.22), transparent 70%),
+    radial-gradient(45% 60% at 8% 0%, rgba(45, 95, 180, 0.30), transparent 70%),
+    radial-gradient(40% 50% at 100% 10%, rgba(30, 70, 140, 0.25), transparent 70%),
+    linear-gradient(180deg, #07101C 0%, #0A1729 55%, #0B1C31 100%);
+}
+/* 윗하늘: 옅은 점 */
+.hero::before {
+  content: ""; position: absolute; inset: 0 0 45% 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.8px, transparent 1.3px);
+  background-size: 34px 34px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.55), transparent);
+          mask-image: linear-gradient(180deg, rgba(0,0,0,0.55), transparent);
+}
+/* 바닥: 원근 격자 + 지평선 빛 */
+.hero::after {
+  content: ""; position: absolute; left: -60%; right: -60%; bottom: -2%; height: 34%; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(110, 205, 228, 0.24) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 205, 228, 0.24) 1px, transparent 1px);
+  background-size: 72px 72px;
+  transform: perspective(520px) rotateX(64deg); transform-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%);
+  box-shadow: 0 -1px 0 rgba(150, 230, 245, 0.55), 0 -10px 40px rgba(76, 195, 217, 0.35);
+  animation: mh-flow 7s linear infinite;
+}
+@keyframes mh-flow { from { background-position: 0 0, 0 0; } to { background-position: 0 72px, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
+
+/* 움직이는 배경: 초지능(회전하는 신경망 구체)·첨단산업(반도체 회로 배선) — assets/hero-ai.js 가 그림
+   외부 영상·사진 없이 코드로만 그려 용량이 작고, 다른 탭을 보면 멈추며, 움직임 줄이기 설정이면 정지 화면 */
+.hero-ai { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: block; }
+
+/* 큰 제목: 굵은 고딕, 흰색 + 청록 빛 */
+.hero h1 {
+  font-family: var(--f-body); font-weight: 700; color: #F4F7FA;
+  font-size: clamp(2.1rem, 5vw, 4.1rem); line-height: 1.14; letter-spacing: -0.035em;
+}
+.hero h1 em { color: #A6DCEA; }
+.hero .eyebrow { color: #9AD3EA; font-size: 0.9rem; }
+.hero .lead { color: #D6DEE6; font-size: 1.1rem; line-height: 1.75; max-width: 36em; text-wrap: pretty; }
+.hero .hero-note { color: #AEBBC8; font-size: 0.88rem; text-wrap: pretty; }
+
+/* 오른쪽 칸: 움직이는 구체(초지능 코어) 자리 — 입지계수 카드 대신 */
+.hero .hero-orb { min-height: 460px; }
+@media (max-width: 820px) { .hero .hero-orb { min-height: 0; aspect-ratio: 1 / 0.9; max-height: 400px; margin-top: -8px; } }
+
+@media (max-width: 760px) {
+  .hero { padding-block: 44px 96px; }
+  .hero::after { height: 18%; }
+}
+
+
+/* 인사말: 첫 화면과 같은 짙은 남색 바탕 + 여백에 움직이는 구체·신경망·회로 배선
+   - 배경 그림은 화면 높이만큼만 그려 스크롤을 따라오고(가볍게), 편지는 반투명 유리 카드 */
+.greet-band {
+  position: relative; isolation: isolate; overflow: clip; border-top: 0;
+  background:
+    radial-gradient(50% 45% at 100% 55%, rgba(45, 95, 180, 0.26), transparent 70%),
+    radial-gradient(45% 50% at 0% 0%, rgba(45, 95, 180, 0.22), transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgba(76, 195, 217, 0.14), transparent 70%),
+    linear-gradient(180deg, #07101C 0%, #0A1729 50%, #0B1C31 100%);
+}
+.greet-band::before {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.8px, transparent 1.3px); background-size: 34px 34px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.15));
+          mask-image: linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.15));
+}
+.greet-band .gr-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.greet-band .gr-ai { position: sticky; top: 0; display: block; width: 100%; height: 100vh; height: 100svh; }
+.greet-band .greet-side h2 { color: #F4F7FA; }
+.greet-band .eyebrow { color: #8CC8E0; }
+.greet-band .greet-letter {
+  background: rgba(9, 18, 31, 0.86);
+  backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%);
+  border-color: rgba(140, 200, 224, 0.26); color: #F1F4F8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 30px 60px -24px rgba(0, 0, 0, 0.7), 0 0 50px -16px rgba(76, 195, 217, 0.30);
+}
+.greet-band .greet-keys li, .greet-band .greet-menu a {
+  background: rgba(11, 21, 35, 0.84); border-color: rgba(140, 200, 224, 0.22);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.greet-band .greet-keys li { border-left-color: #8CC8E0; }
+.greet-band .greet-menu a:hover { border-color: #8CC8E0; }
+.greet-band a { color: #8CC8E0; }
+.greet-band .greet-menu a { color: #EEF2F6; }
+.greet-band .greet-menu a.sp b { color: #8CC8E0; }
+
+
+/* 시인성 보강(어르신 등): 어두운 바탕 위 글자를 더 밝고 크게, 글 뒤 움직임은 가리기
+   - 본문 카드는 거의 불투명하게 해 글자 뒤로 선이 비치지 않게 함
+   - 보기 설정에서 '크게·아주 크게'를 고르면 카드는 완전히 불투명, 움직이는 배경은 더 흐리게(hero-ai.js) */
+.greet-band .greet-letter { font-size: 1.08rem; line-height: 2; }
+.greet-band .greet-letter p, .greet-band .greet-keys li { text-wrap: pretty; }
+.greet-band .greet-keys li { color: #C9D3DC; font-size: 0.92rem; }
+.greet-band .greet-menu a span { color: #BAC5D0; font-size: 0.84rem; }
+.greet-band .greet-note, .greet-band .greet-sign span { color: #B4BFCA; font-size: 0.86rem; }
+.greet-band .eyebrow { font-size: 0.9rem; }
+html[data-fs] .greet-band .greet-letter,
+html[data-fs] .greet-band .greet-keys li,
+html[data-fs] .greet-band .greet-menu a { background: #0B1626; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-fs] .hero .lead { color: #E6ECF2; }
+
+
+/* 인사말: 현대적 타이포(명조 대신 굵은 고딕) + 짙은 유리 카드(불투명에 가깝게, 글자 또렷하게) */
+.greet-band .greet-side h2 { font-family: var(--f-body); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.28; letter-spacing: -0.035em; }
+.greet-band .greet-letter {
+  background: linear-gradient(180deg, rgba(17, 31, 52, 0.94) 0%, rgba(9, 18, 31, 0.94) 100%);
+  border-color: rgba(140, 200, 224, 0.28); color: #EEF2F6;
+}
+.greet-band .greet-letter > p:first-child { font-family: var(--f-body); font-weight: 700; font-size: 1.32rem; line-height: 1.6; letter-spacing: -0.02em; color: #FFFFFF; }
+.greet-band .greet-sign b { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF; }
+html[data-fs] .greet-band .greet-letter { background: #0B1626; }
+
+/* 인쇄·PDF: 흰 바탕으로 */
+@media print {
+  .hero::before, .hero::after, .hero-ai, .greet-band::before, .greet-band .gr-bg { display: none !important; }
+  .hero, .site-head, .greet-band { background: #FFFFFF !important; color: #16202A !important; }
+  .greet-band .greet-letter, .greet-band .greet-keys li, .greet-band .greet-menu a { background: #FFFFFF !important; color: #16202A !important; box-shadow: none !important; }
+  .greet-band .greet-side h2 { color: #16202A !important; }
+  .hero h1, .hero h1 em { color: #16202A !important; background: none !important; }
+}

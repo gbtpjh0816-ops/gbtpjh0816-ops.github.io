@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /data/
+
+Sitemap: https://gbstatistics.kr/sitemap.xml
+#DaumWebMasterTool:94e677e07a76a6a680306c6b824aa61baceca7e6a778006b1499f8304cf31d47:4ifXcm0XH92IVHgVY28gPA==

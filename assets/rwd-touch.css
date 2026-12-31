@@ -1,0 +1,70 @@
+/* 휴대폰·태블릿(손가락 터치) 보정 — 2026.12.28
+   1) 누르는 단추·링크는 높이 44px 이상(손가락 크기 기준, 기존 36px에서 상향)
+   2) 휴대폰 화면의 작은 글씨는 13px 이상
+   3) 좁은 화면에서 잘리던 큰 숫자는 줄바꿈 허용
+   다른 스타일 파일보다 뒤에 불러오며, 기존 규칙보다 우선하도록 html body를 앞에 붙임 */
+
+@media (pointer: coarse) {
+  html body .m-find-btn, html body .m-disp-btn, html body .m-menu-btn { width: 44px; height: 44px; }
+
+  html body .qp-chip, html body .ec-chip, html body .ia-chip, html body .rgp-c, html body .rgp-a,
+  html body .sec-more, html body .sf-chip, html body .sf-y, html body .wz-c, html body .csv,
+  html body .chip-x, html body .qc-t, html body .qv-t, html body .ex-add, html body .ex-page,
+  html body .rm-kpi-go, html body .rt-map, html body .th-sort, html body .lnk, html body .btn.lnk,
+  html body button.lnk, html body .chip-btn, html body .calc-chip, html body .png-btn,
+  html body .rx-seg button, html body .sf-act a, html body .sf-act .btn, html body .nav-ic,
+  html body .gb-pro-l a, html body .ld-go, html body #copy-email, html body .copy,
+  html body .gp-clr, html body .fc-sn, html body .po-fn, html body .ip-go, html body .x5-chip,
+  html body .chips a, html body .tbl-more, html body .cmp-bar.go {
+    min-height: 44px;
+  }
+  html body .th-sort { box-sizing: border-box; }
+
+  html body .qc:has(> .qv-t) > .qc-t, html body .qc > .qv-t.qv-t { min-height: 44px; }
+  /* ※ 설명 단추는 모양은 그대로 두고 누르는 범위만 넓힘 */
+  html body .xm { position: relative; }
+  html body .xm::after { content: ""; position: absolute; inset: -13px; }
+
+  /* 블록으로 놓인 링크는 높이를 키우면 글자가 위로 붙으므로 가운데 정렬 */
+  html body .nav-col a, html body .sf-y, html body .sf-try a, html body a.rgp-c,
+  html body .mk-strip-h a, html body .rx-jump a {
+    min-height: 44px; display: inline-flex; align-items: center;
+  }
+  html body .nav-col a, html body .sf-y { display: flex; }
+
+  /* 접고 펴는 제목줄 */
+  html body details > summary, html body .sf-note summary, html body .sf-years summary,
+  html body .tview summary, html body .ip-ev summary, html body .rx-one-rule summary {
+    min-height: 44px; padding-block: 10px; box-sizing: border-box;
+  }
+
+  /* 바닥글 링크 */
+  html body footer .wrap a { display: inline-block; padding-block: 10px; }
+
+  html body select, html body input[type="text"], html body input[type="search"],
+  html body input[type="number"], html body input:not([type]) { min-height: 44px; }
+}
+
+/* 좁은 휴대폰(400px 이하): 머리글 제목이 잘리지 않게 단추 폭은 40px로 두고 높이만 44px */
+@media (pointer: coarse) and (max-width: 400px) {
+  html body .m-find-btn, html body .m-disp-btn, html body .m-menu-btn { width: 40px; height: 44px; }
+  html body .site-head .wrap { column-gap: 4px; }
+}
+
+@media (max-width: 600px) {
+  html body .rgp-l, html body .rgp-d, html body .rgp-kl, html body .rgp-gn, html body .rgp-c,
+  html body .ec-eyebrow, html body .ec-kpi-t, html body .ec-kpi-s, html body .ec-kpi-d, html body .ec-arr,
+  html body .ia-abbr, html body .ia-more, html body .qc-k, html body .qc-i, html body .wz-l,
+  html body .cmp-n, html body .cmp-v, html body .exg-no, html body .exg-org, html body .exg-kind,
+  html body .rt-cov, html body .tm-blab, html body .sh-reg-n, html body .csv, html body .png-btn,
+  html body p.src, html body figcaption, html body .qc-t, html body .qv-t, html body .tview summary,
+  html body .sec-head small, html body small[id$="-title"], html body main small,
+  html body .exg-kind, html body .exg-go, html body .ks-l, html body .gi-h, html body .mk-chips-l,
+  html body .sfind-l, html body .gp-l, html body .ks-tip, html body p.tag {
+    font-size: max(13px, 0.82rem);
+  }
+}
+
+@media (max-width: 420px) {
+  html body .ec-kpi-v { white-space: normal; overflow: visible; font-size: 1.25rem; word-break: keep-all; }
+}

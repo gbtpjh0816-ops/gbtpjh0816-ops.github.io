@@ -1,0 +1,25 @@
+name: 등록공장 주소
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe(항목 확인) 또는 full(전체)"
+        default: "full"
+concurrency:
+  group: factory-addr
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  fac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 등록공장 주소 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 -u scripts/fetch_factory_addr.py "${{ inputs.mode || 'full' }}"
+      - name: 올리기
+        if: ${{ (inputs.mode || 'full') != 'probe' }}
+        run: bash scripts/push_data.sh "등록공장 주소 $(date -u +%Y-%m-%d)" data/factory/factory_addr.csv.gz data/factory/factory_addr.meta.json

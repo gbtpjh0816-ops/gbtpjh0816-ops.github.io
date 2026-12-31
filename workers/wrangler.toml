@@ -1,0 +1,9 @@
+# Cloudflare Workers 설정 — 배포: cd workers && npx wrangler deploy
+# 인증키는 이 파일에 적지 않는다. 비밀값으로 등록: npx wrangler secret put ECOS_API_KEY (KOSIS_API_KEY, DATA_GO_KR_KEY, DART_API_KEY 도 같은 방법)
+name = "gbstatistics-api"
+main = "api-proxy.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# 사용자 도메인에 붙일 때(선택): Cloudflare 에 gbstatistics.kr 이 등록돼 있어야 한다
+# routes = [{ pattern = "api.gbstatistics.kr", custom_domain = true }]

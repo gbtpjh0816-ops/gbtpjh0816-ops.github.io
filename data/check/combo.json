@@ -1,0 +1,13 @@
+{
+ "checked_at": "2026-12-31 12:31",
+ "seed": 20261231,
+ "combos": 12000,
+ "computed": 5882,
+ "not_computable": 6118,
+ "fail": 0,
+ "cmp": 1200,
+ "cmp_ok": 1200,
+ "cmp_fail": 0,
+ "ok": true,
+ "examples": []
+}
