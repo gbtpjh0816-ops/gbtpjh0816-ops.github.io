@@ -112,7 +112,7 @@ table{width:100%;border-collapse:collapse;font-size:.97rem}
 th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
 thead th{background:var(--soft);font-weight:700}
 tbody th{white-space:nowrap;color:var(--accent)}
-.road{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:st}
+.road{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:st}
 .road li{position:relative;border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;background:var(--surface)}
 .road .yr{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:6px;padding:2px 10px;font-size:.9rem;margin-bottom:6px}
 .road h3{margin:0 0 6px;font-size:1.08rem}
@@ -120,6 +120,7 @@ tbody th{white-space:nowrap;color:var(--accent)}
 .note{color:var(--muted);font-size:.93rem;margin:0}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:.93rem}
 footer p{margin:0 0 6px}
+@media (max-width:900px){.road{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.goals,.road{grid-template-columns:1fr}}
 @media (max-width:620px){.book{grid-template-columns:1fr}.book .cv img{width:150px}.author{grid-template-columns:1fr}.author img{width:120px;height:165px}.shelf a,.shelf img{width:104px}tbody th{white-space:normal}}
 @media (prefers-reduced-motion:reduce){.shelf img{transition:none}}
@@ -326,9 +327,10 @@ footer p{margin:0 0 6px}
 <section class="card" aria-labelledby="t-road">
   <div class="sec-t"><h2 id="t-road">장기 로드맵</h2><span>목표: 경북 자동차산업 분야 및 경제통계 전문가</span></div>
   <ol class="road">
-    <li><span class="yr">2027</span><h3>기반 다지기</h3><ul><li>자동차 저서 보완·유통 확대</li><li>지역산업 KCI 논문 5편 이상</li><li>자동차산업 통계 분석 체계 정비</li></ul></li>
-    <li><span class="yr">2028~2029</span><h3>전문 영역 넓히기</h3><ul><li>전기차·자율주행 등 미래차 부품 분야 저서 확대</li><li>경북 자동차산업 정책 자문과 연구 협력</li><li>지역산업 통계 분석법 저서</li></ul></li>
-    <li><span class="yr">2030~</span><h3>대표 전문가 자리매김</h3><ul><li>경북 자동차산업과 경제통계 분야의 대표 전문가</li><li>지역산업 KCI 논문 30편 이상</li><li>지역 데이터 분석의 공익 플랫폼으로 사이트 발전</li></ul></li>
+    <li><span class="yr">2026 · 완료</span><h3>기초 다지기</h3><ul><li>개인 저서 5권 출간(ISBN 발급)</li><li>gbstatistics.kr 개설과 운영</li><li>산업통상부장관 표창</li></ul></li>
+    <li><span class="yr">2027</span><h3>전문영역 고도화 1단계</h3><ul><li>자동차 저서 보완·유통 확대</li><li>지역산업 KCI 논문 5편 이상</li><li>자동차산업 통계 분석 체계 정비</li></ul></li>
+    <li><span class="yr">2028~2029</span><h3>전문영역 고도화 2단계</h3><ul><li>미래차 부품 저서 확대</li><li>경북 자동차산업 정책 자문과 연구 협력</li><li>지역산업 분석법 저서</li></ul></li>
+    <li><span class="yr">2030</span><h3>대표 전문가 자리매김</h3><ul><li>경북 자동차산업·경제통계 대표 전문가</li><li>지역산업 KCI 논문 30편 이상</li><li>지역 데이터 공익 플랫폼으로 발전</li></ul></li>
   </ol>
 </section>
 
