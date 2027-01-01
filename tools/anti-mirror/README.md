@@ -21,6 +21,16 @@
 
 이 저장소 밖의 사이트라 여기서 고칠 수 없다. Cloudflare(Pages 또는 Workers 정적 자산)에서 아래 네 단계를 한다.
 
+### 한 번에 적용(권장): `cloudflare-apply.sh`
+Cloudflare API 토큰(해당 존: Zone 읽기·Zone 설정 편집·영역 WAF 편집·Transform Rules 편집·Zone Snippets 편집·Bot Management 편집)만 있으면
+아래 (1)~(3)을 API 로 한 번에 적용한다. 배포 폴더를 건드리지 않고 Cloudflare 가 응답을 바꿔 준다(WAF 차단, 헤더 변환 규칙, Snippet 으로 스크립트 삽입·robots.txt 보강).
+```
+CLOUDFLARE_API_TOKEN=… bash tools/anti-mirror/cloudflare-apply.sh dalbamstudio.com
+```
+여러 번 실행해도 안전하다(이미 있는 규칙은 건너뜀). Snippets 를 못 쓰는 요금제면 그 단계만 실패로 표시되니 (1)의 파일을 직접 넣는다.
+
+### 수동 적용
+
 ### (1) 배포 폴더에 파일 세 개 넣기 — 사이트 루트(index.html 이 있는 곳)
 | 넣을 파일 | 이 폴더의 원본 | 하는 일 |
 |---|---|---|
