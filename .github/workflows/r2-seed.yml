@@ -1,5 +1,5 @@
 # 큰 자료(data/rtms·data/mv·data/raw)를 Cloudflare R2 저장소로 옮기는 작업.
-# - 이 파일이 main 에 올라오면 저절로 돈다(손으로도 돌릴 수 있음).
+# - 손으로만 돌린다(Actions 탭 → 실행). 2026-12-28 옮기기가 끝나 세 폴더가 저장소에 없으므로, 파일 변경 때 저절로 돌면 실패만 남겨 자동 실행을 뺐다.
 # - 세 폴더를 저장소에서 빼는 커밋과 함께 올라와도, 빼기 직전 판본(push 직전 커밋)에서 자료를 꺼내 R2에 올린다.
 # - R2와 대조한 결과를 data/check/r2_seed.json 에 남긴다.
 # - 2차 실행: 열쇠 값의 공백·형식 보정 후 다시 돌림
@@ -7,9 +7,6 @@
 name: 큰 자료 R2로 옮기기
 
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/r2-seed.yml"]
   workflow_dispatch:
 
 permissions:
