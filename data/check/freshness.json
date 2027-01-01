@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-31T15:02+09:00",
+ "checked_at": "2027-01-01T15:34+09:00",
  "stale": [],
  "items": [
   {
@@ -12,8 +12,8 @@
    ],
    "data": "data/rtms/manifest.json",
    "data_at": "2026-12-28T10:02+09:00",
-   "ok_at": "2026-12-31T12:09+09:00",
-   "last_run": "2026-12-31T12:09+09:00",
+   "ok_at": "2027-01-01T12:34+09:00",
+   "last_run": "2027-01-01T12:34+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -27,8 +27,8 @@
    ],
    "data": "data/rtms/auction.json",
    "data_at": "2026-12-28T10:02+09:00",
-   "ok_at": "2026-12-31T14:09+09:00",
-   "last_run": "2026-12-31T14:09+09:00",
+   "ok_at": "2027-01-01T14:21+09:00",
+   "last_run": "2027-01-01T14:21+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -43,8 +43,8 @@
    "data": "data/rtms/bunyang.json",
    "data_at": "2026-12-28T10:02+09:00",
    "ok_at": "2026-12-31T12:29+09:00",
-   "last_run": "2026-12-31T12:29+09:00",
-   "last_conclusion": "success",
+   "last_run": "2027-01-01T11:11+09:00",
+   "last_conclusion": "failure",
    "stale": false
   },
   {
@@ -55,9 +55,9 @@
     "econ"
    ],
    "data": "data/market/daily.json",
-   "data_at": "2026-12-31T13:02+09:00",
-   "ok_at": "2026-12-31T13:02+09:00",
-   "last_run": "2026-12-31T13:02+09:00",
+   "data_at": "2027-01-01T13:29+09:00",
+   "ok_at": "2027-01-01T13:29+09:00",
+   "last_run": "2027-01-01T13:29+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -70,9 +70,9 @@
     "explorer"
    ],
    "data": "data/ecos/econ.json",
-   "data_at": "2026-12-31T12:15+09:00",
-   "ok_at": "2026-12-31T12:15+09:00",
-   "last_run": "2026-12-31T12:15+09:00",
+   "data_at": "2027-01-01T12:15+09:00",
+   "ok_at": "2027-01-01T12:16+09:00",
+   "last_run": "2027-01-01T12:16+09:00",
    "last_conclusion": "success",
    "stale": false
   },
@@ -85,8 +85,8 @@
     "land"
    ],
    "data": "data/rmarket",
-   "data_at": "2026-12-31T13:50+09:00",
-   "ok_at": "2026-12-31T13:50+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-31T13:50+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -101,8 +101,8 @@
     "explorer"
    ],
    "data": "data/region/index.json",
-   "data_at": "2026-12-26T13:57+09:00",
-   "ok_at": "2026-12-26T13:57+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-16T08:25+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -115,8 +115,8 @@
     "analysis"
    ],
    "data": "data/nps",
-   "data_at": "2026-12-26T13:57+09:00",
-   "ok_at": "2026-12-26T13:57+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-26T05:59+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -131,8 +131,8 @@
     "econ"
    ],
    "data": "data/pop/pop.json",
-   "data_at": "2026-12-29T04:59+09:00",
-   "ok_at": "2026-12-29T04:59+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-29T04:59+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -145,8 +145,8 @@
     "sanhak"
    ],
    "data": "data/sanhak/uni.json",
-   "data_at": "2026-12-26T13:57+09:00",
-   "ok_at": "2026-12-26T13:57+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-04T10:22+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -159,8 +159,8 @@
     "land"
    ],
    "data": "data/poi",
-   "data_at": "2026-12-28T23:57+09:00",
-   "ok_at": "2026-12-28T23:57+09:00",
+   "data_at": "2026-12-31T22:03+09:00",
+   "ok_at": "2026-12-31T22:03+09:00",
    "last_run": "2026-12-28T23:57+09:00",
    "last_conclusion": "success",
    "stale": false
@@ -176,7 +176,7 @@
   {
    "name": "브이월드 인증키(개발키, gbstatistics.kr·pages.dev)",
    "until": "2027-06-01",
-   "days_left": 151,
+   "days_left": 150,
    "how": "브이월드 누리집 → 인증키 관리에서 6개월 연장(3번까지) 또는 운영키 전환 신청",
    "soon": false
   }
