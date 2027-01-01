@@ -8,6 +8,16 @@
  */
 const R2_PREFIXES = ["video/", "data/rtms/", "data/mv/", "data/raw/"];
 
+// 통째 내려받기(미러링) 도구·사이트 보관 수집기(robots.txt 의 차단 목록과 같음): 화면·자료 요청을 403 으로 막는다.
+// 첫 화면(/)과 폴더 화면(/about/ 등)도 wrangler.jsonc 의 run_worker_first 로 이 Worker 가 먼저 받는다.
+const MIRROR_UA = /HTTrack|WebCopier|WebZIP|Offline Explorer|Teleport|SiteSucker|WebReaper|WebStripper|\bWget\b|archive\.org_bot|ia_archiver|CCBot/i;
+function blockMirror(request) {
+  if (!MIRROR_UA.test(request.headers.get("User-Agent") || "")) return null;
+  return new Response("이 사이트의 통째 복제(미러링)는 허용하지 않습니다. https://gbstatistics.kr 에서 직접 이용해 주세요.\n", {
+    status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+  });
+}
+
 const TYPES = {
   mp4: "video/mp4", vtt: "text/vtt; charset=utf-8", jpg: "image/jpeg", png: "image/png", webp: "image/webp",
   json: "application/json; charset=utf-8", geojson: "application/geo+json", csv: "text/csv; charset=utf-8",
@@ -44,6 +54,8 @@ async function serveHtml(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const blocked = blockMirror(request);
+    if (blocked) return blocked;
     // 이 Worker가 화면과 큰 자료를 같은 주소에서 함께 내주므로, 자료 주소를 바꾸는 스크립트는 빈 스크립트로 대신한다.
     // (GitHub 백업 사이트에서는 원래 파일이 그대로 쓰여 큰 자료를 이 Worker 주소에서 받는다.)
     if (url.pathname === "/assets/data-origin.js") {

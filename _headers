@@ -3,6 +3,7 @@
 # 브이월드 지도(api.vworld.kr, 부동산 지도), 방문자 집계(gbstatistics.goatcounter.com), 글꼴(fonts.googleapis.com, fonts.gstatic.com)
 /*
   X-Frame-Options: DENY
+  X-Robots-Tag: noarchive
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

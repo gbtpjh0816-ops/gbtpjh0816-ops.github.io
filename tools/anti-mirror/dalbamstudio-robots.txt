@@ -1,0 +1,21 @@
+# dalbamstudio.com 용 robots.txt 예시 — 기존 robots.txt 가 있으면 아래 차단 묶음만 덧붙인다.
+User-agent: *
+Allow: /
+
+# 통째 내려받기(오프라인 복제) 도구와 사이트 보관 수집기 차단(미러링 방지)
+User-agent: HTTrack
+User-agent: WebCopier
+User-agent: WebZIP
+User-agent: Offline Explorer
+User-agent: Teleport
+User-agent: TeleportPro
+User-agent: SiteSucker
+User-agent: WebReaper
+User-agent: WebStripper
+User-agent: Wget
+User-agent: archive.org_bot
+User-agent: ia_archiver
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://dalbamstudio.com/sitemap.xml

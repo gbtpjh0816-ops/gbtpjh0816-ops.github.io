@@ -56,6 +56,25 @@
     }
   }
 
+  /* ── 미러링(무단 복제 사이트·프록시 미러·통째 내려받은 사본) 막기 ──
+   * 허용한 주소(운영 서버·백업 사이트·미리보기·개발용)가 아닌 곳에서 이 화면이 열리면 내용을 숨기고 원래 사이트로 보낸다.
+   * 다른 도메인에 통째로 복사해 올린 사이트, 중간에서 받아 내주는 프록시 미러, HTTrack·wget 등으로 내려받아 파일(file:)로 연 사본이 여기에 걸린다.
+   * 검색 엔진·공유 미리보기는 자바스크립트를 실행하지 않거나 허용 주소에서 받으므로 영향이 없다. 로컬 개발은 localhost·127.0.0.1 로 연다. */
+  GB.HOME = "https://gbstatistics.kr";
+  GB.HOSTS = ["gbstatistics.kr", "www.gbstatistics.kr", "gbtpjh0816-ops.github.io", "gbstatistics.pages.dev", "gbstatistics-site.gbtpjh0816.workers.dev", "localhost", "127.0.0.1", "[::1]"];
+  GB.isMirror = function () {
+    var loc = root.location; if (!loc) return false;
+    var proto = String(loc.protocol || ""), host = String(loc.hostname || "").toLowerCase();
+    if (proto !== "https:" && proto !== "http:") return true; // file: 등 — 내려받은 사본
+    return !(GB.HOSTS.indexOf(host) >= 0 || /\.gbstatistics\.pages\.dev$/.test(host));
+  };
+  if (doc && GB.isMirror()) {
+    var loc = root.location;
+    var to = GB.HOME + (/^https?:$/.test(loc.protocol) ? (loc.pathname || "/") + (loc.search || "") + (loc.hash || "") : "/");
+    doc.documentElement.style.visibility = "hidden";
+    try { loc.replace(to); } catch (e) { try { root.location.href = to; } catch (e2) { /* 막힌 창: 내용을 숨긴 채 둔다 */ } }
+  }
+
   /* ── 공공 API 프록시(workers/api-proxy.js) 토글 ──
    * <meta name="gb-api-proxy" content="https://…workers.dev"> 가 있으면 GB.apiUrl 이 프록시 주소를, 없으면 directUrl(지금 방식)을 돌려준다.
    * 이 사이트의 통계는 서버 쪽 자동 갱신(GitHub Actions)이 미리 받아 두므로, 브라우저가 인증키로 기관 API 를 직접 부르는 곳은 없다. */

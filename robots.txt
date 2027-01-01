@@ -2,5 +2,22 @@ User-agent: *
 Allow: /
 Disallow: /data/
 
+# 통째 내려받기(오프라인 복제) 도구와 사이트 보관 수집기는 전부 막는다(미러링 방지).
+# 서버(site-worker/index.js)가 같은 목록을 403 으로 막고, 화면(assets/gb-core.js)은 다른 주소에서 열리면 원래 사이트로 보낸다.
+User-agent: HTTrack
+User-agent: WebCopier
+User-agent: WebZIP
+User-agent: Offline Explorer
+User-agent: Teleport
+User-agent: TeleportPro
+User-agent: SiteSucker
+User-agent: WebReaper
+User-agent: WebStripper
+User-agent: Wget
+User-agent: archive.org_bot
+User-agent: ia_archiver
+User-agent: CCBot
+Disallow: /
+
 Sitemap: https://gbstatistics.kr/sitemap.xml
 #DaumWebMasterTool:94e677e07a76a6a680306c6b824aa61baceca7e6a778006b1499f8304cf31d47:4ifXcm0XH92IVHgVY28gPA==
