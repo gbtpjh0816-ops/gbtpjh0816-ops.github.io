@@ -1,0 +1,9 @@
+# dalbamstudio.com 용 _headers — Cloudflare Pages/Workers 배포 폴더(사이트 루트)에 "_headers" 이름으로 둔다.
+# 끼워 넣기(iframe) 금지 + 검색 엔진 저장 사본 금지 + 기본 보안 헤더. 이미 Content-Security-Policy 가 있으면 frame-ancestors 'none' 만 덧붙인다.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Robots-Tag: noarchive
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
