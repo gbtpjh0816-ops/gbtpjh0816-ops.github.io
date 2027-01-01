@@ -12,8 +12,8 @@
 <link rel="canonical" href="https://gbstatistics.kr/books/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="박종혁의 지역산업·공간정보 스마트 분석">
-<meta property="og:title" content="박종혁 저서 5권 | 지역산업·자동차·식품산업 통계 전자책">
-<meta property="og:description" content="공개 통계로 지역과 산업을 풀어 쓴 박종혁의 저서 5권. 모두 무료로 나누는 비영리 집필 활동입니다.">
+<meta property="og:title" content="박종혁 저서 5권 | 경북 자동차·식품산업과 지역통계 전자책">
+<meta property="og:description" content="지역산업 연구자 박종혁이 공개 통계로 쓴 자가 출판 전자책 5권. 지역산업 연구의 기초 기록으로 모두 무료로 나눕니다.">
 <meta property="og:url" content="https://gbstatistics.kr/books/">
 <meta property="og:image" content="https://gbstatistics.kr/covers/book-mobility.jpg">
 <meta property="og:locale" content="ko_KR">
@@ -61,7 +61,7 @@ a{color:var(--accent)}
 .shelf{display:flex;gap:16px;align-items:flex-start;margin:30px 0 0;padding:0 0 4px;list-style:none;overflow-x:auto;scrollbar-width:thin}
 .shelf li{flex:0 0 auto}
 .shelf a{display:block;text-decoration:none;color:#fff;width:124px}
-.shelf img{display:block;width:124px;height:auto;aspect-ratio:440/602;object-fit:cover;object-position:top;border:1px solid rgba(128,128,128,.25);border-radius:4px;box-shadow:0 10px 22px rgba(0,0,0,.35);transition:transform .2s}
+.shelf img{display:block;width:124px;height:auto;aspect-ratio:440/602;object-fit:contain;object-position:center;border:1px solid rgba(128,128,128,.25);border-radius:4px;box-shadow:0 10px 22px rgba(0,0,0,.35);transition:transform .2s}
 .shelf a:hover img,.shelf a:focus-visible img{transform:translateY(-4px)}
 .shelf small{display:block;font-size:.95rem;line-height:1.45;margin-top:8px;color:#D5E0EA}
 /* 본문 */
@@ -136,7 +136,7 @@ footer p{margin:0 0 6px}
 @media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.goals,.road,.gl,.lgi{grid-template-columns:1fr}}
 @media (max-width:620px){.book{grid-template-columns:1fr}.book .cv img{width:150px}.author{grid-template-columns:1fr}.author img{width:120px;height:165px}.shelf a,.shelf img{width:104px}tbody th{white-space:normal}}
 
-@media (max-width:620px){
+@media (max-width:760px){
   .plan table,.plan tbody,.plan tr,.plan th,.plan td{display:block;min-width:0;width:100%}
   .plan thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .plan tr{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:10px 14px}
@@ -147,7 +147,13 @@ footer p{margin:0 0 6px}
   .shelf li{flex:0 0 calc((100% - 24px)/3)}
   .shelf a,.shelf img{width:100%}
 }
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%}
+body{overflow-wrap:anywhere}
+.shelf li{min-width:0}
+.hero :focus-visible{outline-color:#fff}
+.fsc-lab,.fsc button,.eyebrow,.tags li,.road .yr{font-size:.95rem}
+.fsc button,.jump a{min-height:44px}
+.jump a{display:inline-flex;align-items:center}
 .btn{max-width:100%}
 .stats b{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.shelf img{transition:none}}
@@ -165,12 +171,12 @@ html,body{max-width:100%;overflow-x:hidden}
   <p class="crumb"><a href="../">홈</a> › <a href="../about/">박종혁 소개</a> › 저서</p>
   <p class="eyebrow">비영리 작품활동 · 저서 5권</p>
   <h1>박종혁 저서</h1>
-  <p class="lead">공개 통계로 지역과 산업을 풀어 쓴 전자책 5권입니다. 모든 책을 무료로 나누며, 어떠한 수익도 취하지 않습니다.</p>
+  <p class="lead">공개 통계로 지역과 산업을 풀어 쓴 자가 출판 전자책 5권입니다. 지역산업 연구를 이어 가기 위한 기초 기록으로, 모두 무료로 나눕니다.</p>
   <ul class="stats">
     <li><b>5권</b><span>개인 저서(ISBN 발급)</span></li>
     <li><b>0원</b><span>전권 무료 배포</span></li>
-    <li><b>20년</b><span>공공데이터 분석</span></li>
-    <li><b>4곳</b><span>e퍼플·교보문고·예스24·북큐브</span></li>
+    <li><b>20년</b><span>통계로 본 지역산업(2004~2024)</span></li>
+    <li><b>최대 4곳</b><span>온라인 서점(책별 상이)</span></li>
   </ul>
   <ul class="shelf" aria-label="저서 표지">
     <li><a href="#bk-mobility"><img src="../covers/book-mobility.jpg" width="440" height="602" alt="미래모빌리티 부품 특화 지역의 도약 표지"><small>미래모빌리티 부품 특화 지역의 도약</small></a></li>
@@ -193,7 +199,7 @@ html,body{max-width:100%;overflow-x:hidden}
     <div>
       <p class="name">박종혁</p>
       <p class="role">경북테크노파크 정책기획단 산업정책기획실 선임연구원</p>
-      <p>2016년부터 경북테크노파크에서 지역산업 정책과 혁신사업 기획, 기술사업화, 기업 지원 업무를 맡아 왔습니다. 영남대학교에서 경제금융을 전공했고, 같은 대학 대학원에서 지역개발 및 부동산을 전공해 행정학박사 학위를 받았습니다.</p>
+      <p>2016년부터 경북테크노파크에서 지역산업 정책과 혁신사업 기획, 기술사업화, 기업 지원 업무를 맡아 왔습니다. 영남대학교에서 경제금융을 전공했고, 같은 대학 대학원에서 지역개발 및 부동산을 전공해 행정학박사 학위를 받았습니다. 박사학위논문은 <a href="https://www.riss.kr/link?id=T17567862" target="_blank" rel="noopener">「주택담보대출금리 변동이 아파트 매매·전세시장에 미치는 영향」</a>(영남대학교, 2026년 8월)입니다.</p>
       <p>기술이전·사업화 전문인력인 기술거래사 자격을 갖추고 있으며, 지역산업 진흥과 균형발전에 기여한 공로로 산업통상부장관 표창(2026)과 경상북도지사 표창(2019)을 받았습니다. 공공데이터로 지역산업과 공간정보를 분석하는 비영리 사이트 gbstatistics.kr을 직접 만들어 운영합니다.</p>
       <ul class="tags">
         <li>지역산업 정책</li><li>공공데이터 분석</li><li>지역개발·부동산</li><li>자동차부품산업</li><li>식품산업</li>
@@ -207,7 +213,7 @@ html,body{max-width:100%;overflow-x:hidden}
   <div class="sec-t"><h2 id="t-why">집필 동기</h2></div>
   <p class="quote">같은 해 경북의 자동차 관련 사업체 수가 어떤 통계에서는 705개, 다른 통계에서는 1,890개입니다. 둘 다 정부가 공표한 숫자입니다.</p>
   <p>지역산업 정책을 기획하며 보고서에 어떤 수치를 인용해야 할지 고민할 때가 많았습니다. 조사 대상에 작은 사업체를 넣는지, 자동차부품 업종을 어디까지로 보는지에 따라 결과가 달라졌기 때문입니다.</p>
-  <p>같은 고민을 하는 공무원과 공공기관 실무자, 연구자가 직접 판단할 수 있도록 책마다 통계의 출처와 계산 과정을 밝혔습니다. 국가통계포털(KOSIS)과 한국은행 등 누구나 내려받을 수 있는 공개 자료만 썼고, 책은 모두 무료로 나눕니다. 지역은 삶의 터전이고, 그 산업을 정확히 아는 일이 지역의 다음을 준비하는 첫걸음이라고 생각합니다.</p>
+  <p>같은 고민을 하는 공무원과 공공기관 실무자, 연구자가 직접 판단할 수 있도록 책마다 통계의 출처와 계산 과정을 밝혔습니다. 국가통계포털(KOSIS)과 한국은행 등 누구나 내려받을 수 있는 공개 자료만 썼고, 책은 모두 무료로 나눕니다. 지역은 삶의 터전이고, 그 산업을 정확히 아는 일이 지역산업 정책을 세우는 기초라고 생각합니다. 이 책들은 그 기초를 다지는 첫 기록이며, 부족한 부분은 연구를 이어 가며 채워 가겠습니다.</p>
 </section>
 
 <section class="card" aria-labelledby="bk-mobility-t">
@@ -224,7 +230,7 @@ html,body{max-width:100%;overflow-x:hidden}
       <li>시군구 단위의 공간 구조, 생산성과 가치 배분 분석</li>
       <li>미래모빌리티 전환기를 위한 전략과 정책 원칙</li>
     </ul></div>
-    <p class="bg"><b>집필 배경</b> 경북·대구의 부품산업이 미래모빌리티 부품 특화로 지역의 새로운 성장 동력이 되고 있음을 통계로 보여 주고자 썼습니다.</p>
+    <p class="bg"><b>집필 배경</b> 경북·대구의 부품산업이 미래모빌리티 전환기에 지역의 새로운 성장 동력이 될 수 있는지 통계로 살펴보고자 썼습니다.</p>
     <ul class="facts"><li><b>지은이</b>박종혁</li><li><b>펴낸 곳</b>e퍼플</li><li><b>ISBN</b>979-11-390-7294-5</li><li><b>가격</b>무료(비매품)</li></ul>
     <div class="buy">
       <a class="btn pri" href="https://www.epubple.com/books/18589" target="_blank" rel="noopener">e퍼플에서 보기</a>
@@ -243,14 +249,14 @@ html,body{max-width:100%;overflow-x:hidden}
     <div class="badges"><span class="badge">2026년 12월 3일 출간</span><span class="badge">무료 전자책</span></div>
     <h2 id="bk-auto20-t">통계로 읽는 자동차산업 20년</h2>
     <p class="sub">경상북도와 대경권에서 바라본 전국, 2005~2024</p>
-    <p class="desc">경상북도와 대경권의 눈으로 전국 자동차산업 20년 통계를 읽어 냅니다. 통계마다 수치가 왜 다르게 나오는지, 자동차 업종의 산업분류 코드가 어떻게 다른지도 차근차근 설명합니다.</p>
+    <p class="desc">경북과 대구를 중심으로 전국 자동차산업 20년 통계를 읽어 냅니다. 통계마다 수치가 왜 다르게 나오는지, 자동차 업종의 산업분류 코드가 어떻게 다른지도 차근차근 설명합니다.</p>
     <div class="box"><h3>이런 내용을 담았습니다</h3><ul>
       <li>완성차를 포함한 전국 자동차산업의 2005~2024년 흐름</li>
       <li>광업제조업조사·전국사업체조사·고용노동부 통계가 서로 다른 수치를 내는 이유</li>
       <li>자동차 업종 산업분류(KSIC) 코드의 차이와 올바른 활용법</li>
       <li>경상북도와 대경권의 위치를 전국과 견주어 본 통계 해설</li>
     </ul></div>
-    <p class="bg"><b>집필 배경</b> 경북과 대경권이 쌓아 온 자동차산업 기반을 널리 알리고, 국민과 도민의 관심이 지역경제의 활력으로 이어지기를 바라며 썼습니다.</p>
+    <p class="bg"><b>집필 배경</b> 경북 자동차산업의 규모와 변화를 누구나 확인할 수 있도록 썼습니다.</p>
     <ul class="facts"><li><b>지은이</b>박종혁</li><li><b>펴낸 곳</b>e퍼플</li><li><b>ISBN</b>979-11-390-7298-3</li><li><b>가격</b>무료(비매품)</li></ul>
     <div class="buy">
       <a class="btn pri" href="https://www.epubple.com/books/18628" target="_blank" rel="noopener">e퍼플에서 보기</a>
@@ -337,28 +343,27 @@ html,body{max-width:100%;overflow-x:hidden}
 </section>
 
 <section class="card glocal" aria-labelledby="t-glocal">
-  <div class="sec-t"><h2 id="t-glocal">GLOCAL INITIATIVE 전략</h2><span>지역에서 깊이 분석하고 세계와 견주는 전략 실행자</span></div>
-  <p class="tag">경북의 산업과 통계를 가장 깊이 들여다보고, 그 결과를 세계의 흐름과 견주어, 지역이 먼저 움직이는 계획으로 잇습니다.</p>
+  <div class="sec-t"><h2 id="t-glocal">GLOCAL INITIATIVE 전략</h2><span>지역산업 분석에서 정책·사업 기획까지 이어 가는 실행형 연구</span></div>
+  <p class="tag">경북의 산업 현장과 통계를 살펴 세계 시장의 변화와 비교하고, 그 결과를 바탕으로 지역에서 먼저 추진할 정책과 사업을 제안합니다.</p>
   <ul class="lgi">
     <li><b>LOCAL</b>경북·대경권 현장과 공개 통계에서 출발</li>
-    <li><b>GLOBAL</b>세계 산업 전환 흐름과 견주어 해석</li>
-    <li><b>INITIATIVE</b>분석을 계획과 사업 기획으로 실행</li>
+    <li><b>GLOBAL</b>세계 산업 전환 흐름과 비교해 해석</li>
+    <li><b>INITIATIVE</b>분석 결과를 정책·사업 제안으로 연결</li>
   </ul>
   <ul class="gl">
-    <li><b>주력산업</b><dl><dt>지역</dt><dd>경북·대경권 주력산업과 5극3특 성장엔진 분석</dd><dt>세계</dt><dd>세계 산업 전환 흐름 속 경쟁력 비교</dd></dl></li>
-    <li><b>자동차산업</b><dl><dt>지역</dt><dd>완성차 없이 성장한 경북 부품산업 기반</dd><dt>세계</dt><dd>미래모빌리티 공급망 속 경북의 위치</dd></dl></li>
-    <li><b>지역통계</b><dl><dt>지역</dt><dd>누구나 다시 계산할 수 있는 공개 통계 분석</dd><dt>세계</dt><dd>해외에서도 참고할 수 있는 지역분석 기준</dd></dl></li>
-    <li><b>K-컬처</b><dl><dt>지역</dt><dd>경북 식품산업과 K-푸드의 연결 고리</dd><dt>세계</dt><dd>K-컬처 연관 산업의 지역 파급효과 분석</dd></dl></li>
+    <li><b>주력산업</b><dl><dt>지역</dt><dd>경북·대경권 주력산업의 생산·고용 변화</dd><dt>세계</dt><dd>주요 국가의 산업구조와 경쟁력 비교</dd></dl></li>
+    <li><b>자동차산업</b><dl><dt>지역</dt><dd>경북 자동차부품산업의 생산 기반과 기업 분포</dd><dt>세계</dt><dd>미래차 전환과 세계 공급망 변화 분석</dd></dl></li>
+    <li><b>지역통계</b><dl><dt>지역</dt><dd>공개 통계의 출처와 계산 방법 정리</dd><dt>세계</dt><dd>국내외 지역통계의 조사 대상과 분류 기준 비교</dd></dl></li>
+    <li><b>K-컬처</b><dl><dt>지역</dt><dd>경북 식품산업과 K-푸드의 연관성 분석</dd><dt>세계</dt><dd>해외 K-푸드 수요 변화가 경북 식품산업에 미치는 영향</dd></dl></li>
   </ul>
 </section>
 
 <section class="card" aria-labelledby="t-vision">
   <div class="sec-t"><h2 id="t-vision">2027 비전과 목표</h2></div>
-  <p class="vision">2026년의 기초 연구를 바탕으로 연구를 한층 심화하고, 연구 활동을 꾸준히 이어 갑니다.</p>
-  <p style="margin:-6px 0 16px;color:var(--muted)">공개 데이터로 지역과 산업을 쉽고 정확하게 풀어, 누구나 쓸 수 있는 지식으로 나누는 것이 변함없는 방향입니다.</p>
+  <p class="vision">2026년에 자가 출판한 전자책 5권은 지역산업 연구의 기초 기록입니다. 2027년에는 이를 바탕으로 분석을 보완하고, 학술 논문으로 검증받으며 연구 활동을 이어 가겠습니다.</p>
   <ul class="goals">
-    <li><b>연구 심화</b><span>2026년에 낸 저서 5권의 분석을 보완하고 깊이를 더해 새 책도 무료로 나눕니다.</span></li>
-    <li><b>학술 연구</b><span>지역산업 분야 논문을 KCI 등재 학술지에 5편 이상 투고하고, 3편 이상 게재를 목표로 합니다.</span></li>
+    <li><b>연구 심화</b><span>저서 5권의 분석을 보완하고, 독자가 책 속 통계를 이 사이트에서 직접 확인할 수 있게 합니다.</span></li>
+    <li><b>학술 검증</b><span>지역산업 분야 논문을 KCI 등재지에 5편 이상 투고하고, 3편 이상 게재를 목표로 합니다.</span></li>
     <li><b>지식 나눔</b><span>정책 자문 등 대외활동과 gbstatistics.kr 공개 자료로 연구 결과를 나눕니다.</span></li>
   </ul>
   <h3 style="font-size:1.08rem;margin:0 0 8px">2027 실행계획</h3>
@@ -367,7 +372,7 @@ html,body{max-width:100%;overflow-x:hidden}
     <caption>2027년 상반기·하반기·연말 집필, 연구, 나눔 실행계획</caption>
     <thead><tr><th scope="col">시기</th><th scope="col">집필·유통</th><th scope="col">연구</th><th scope="col">나눔</th></tr></thead>
     <tbody>
-      <tr><th scope="row">상반기</th><td data-label="집필·유통">2026년 12월 31일 출간 2권의 온라인 서점 유통, 대표작 내용 보완</td><td data-label="연구">지역산업 분야 논문 2편 투고</td><td data-label="나눔">저서 속 통계를 gbstatistics.kr 분석 화면과 연결</td></tr>
+      <tr><th scope="row">상반기</th><td data-label="집필·유통">2026년 12월 31일 출간 2권의 온라인 서점 유통처 확대, 대표작 내용 보완</td><td data-label="연구">지역산업 분야 논문 2편 투고</td><td data-label="나눔">저서 속 통계를 gbstatistics.kr 분석 화면과 연결</td></tr>
       <tr><th scope="row">하반기</th><td data-label="집필·유통">새 저서 기획과 무료 출간</td><td data-label="연구">지역산업 분야 논문 3편 추가 투고</td><td data-label="나눔">정책 자문 등 대외활동으로 연구 결과 공유</td></tr>
       <tr><th scope="row">연말</th><td data-label="집필·유통">저서·유통 현황 정리</td><td data-label="연구">게재 실적 점검, 다음 해 연구 주제 확정</td><td data-label="나눔">한 해 활동을 이 페이지에 공개</td></tr>
     </tbody>
@@ -378,10 +383,10 @@ html,body{max-width:100%;overflow-x:hidden}
 <section class="card" aria-labelledby="t-road">
   <div class="sec-t"><h2 id="t-road">장기 로드맵</h2><span>목표: 경북 자동차산업 분야 및 경제통계 전문가</span></div>
   <ol class="road">
-    <li><span class="yr">2026 · 완료</span><h3>기초 다지기</h3><ul><li>개인 저서 5권 출간(ISBN 발급)</li><li>gbstatistics.kr 개설과 운영</li><li>산업통상부장관 표창</li></ul></li>
-    <li><span class="yr">2027</span><h3>전문영역 고도화 1단계</h3><ul><li>자동차 저서 보완·유통 확대</li><li>지역산업 KCI 논문 5편 이상</li><li>자동차산업 통계 분석 체계 정비</li></ul></li>
+    <li><span class="yr">2026 · 완료</span><h3>기초 다지기</h3><ul><li>자가 출판 전자책 5권(ISBN 발급)</li><li>gbstatistics.kr 개설과 운영</li><li>산업통상부장관 표창</li></ul></li>
+    <li><span class="yr">2027</span><h3>전문영역 고도화 1단계</h3><ul><li>자동차 저서 보완·유통 확대</li><li>KCI 등재지 논문 5편 이상 투고(3편 이상 게재 목표)</li><li>자동차산업 통계 분석 체계 정비</li></ul></li>
     <li><span class="yr">2028~2029</span><h3>전문영역 고도화 2단계</h3><ul><li>미래차 부품 저서 확대</li><li>경북 자동차산업 정책 자문과 연구 협력</li><li>지역산업 분석법 저서</li></ul></li>
-    <li><span class="yr">2030</span><h3>대표 전문가 자리매김</h3><ul><li>경북 자동차산업·경제통계 대표 전문가</li><li>지역산업 KCI 논문 30편 이상</li><li>지역 데이터 공익 플랫폼으로 발전</li></ul></li>
+    <li><span class="yr">2030</span><h3>연구 성과 확산</h3><ul><li>경북 자동차산업·경제통계 연구 성과 정리</li><li>지역산업 분야 KCI 등재지 논문 누적 30편 이상 게재 목표</li><li>지역 데이터 공익 플랫폼으로 발전</li></ul></li>
   </ol>
 </section>
 
