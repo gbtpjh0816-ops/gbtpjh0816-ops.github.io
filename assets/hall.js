@@ -56,7 +56,7 @@
     ok.onclick = close; document.addEventListener("keydown", key);
   }
   document.addEventListener("click", function (e) { var ad = e.target.closest && e.target.closest(".hall-auth"); if (ad && window.GB) { if (ad.getAttribute("data-adm") === "out") GB.adminLogout(); else GB.adminLogin(); return; } if (e.target.closest && e.target.closest(".hall-notice-more")) notice(true); if (e.target.closest && e.target.closest(".hall-qn") && window.GB && GB.QuickNav) GB.QuickNav.open(); });
-  if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20261205s1"; document.head.appendChild(ts); }
+  if (page !== "theory") { var ts = document.createElement("script"); ts.src = "assets/tsort.js?v=20270102a1"; document.head.appendChild(ts); }
   /* 표·그림 카드 아래 출처 줄(assets/gb-core.js GB.DataSourceFooter): 카드 안에 출처 표시가 따로 없을 때만 붙인다 */
   var SRC = { rlab: "국토교통부 실거래가 공개시스템(아파트 매매·전월세), 한국부동산원, 행정안전부 주민등록인구", hqmap: "금융감독원 전자공시시스템 상장기업 개황", facmap: "한국산업단지공단 「전국등록공장현황」, 금융감독원 전자공시시스템",
     value: "금융감독원 전자공시시스템 재무제표, 금융위원회 「주식시세정보」(원자료 한국거래소)" }[page] || "금융위원회 「주식시세정보」(원자료 한국거래소), 한국은행 경제통계시스템, 금융감독원 전자공시시스템";

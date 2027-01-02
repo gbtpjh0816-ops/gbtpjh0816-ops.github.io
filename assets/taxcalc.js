@@ -105,18 +105,21 @@
         else {
           var lim = (function () {
             if (o.depop) return F.small;
+            if (o.young && F.youngAge && o.date && o.date >= F.youngFrom) return F.small;
             var vcap = o.capital ? F.smallValueCapital : F.smallValue;
             if ((o.htype === 'multi' || o.htype === 'urban') && +o.area > 0 && +o.area <= F.smallArea && base <= vcap) return F.small;
             if (o.htype === 'dagagu' && base <= vcap) return F.small;
             return F.other;
           })();
           cut = Math.min(tax, lim);
-          step(S, '생애최초 감면', '산출세액 ' + n(tax) + '원 ' + (tax <= lim ? '≤ ' : '> ') + '한도 ' + n(lim) + '원 → ' + (tax <= lim ? '면제' : n(lim) + '원 공제') + (lim === F.small ? '(소형주택·인구감소지역 한도)' : ''), -cut, law('acq.first'));
+          step(S, '생애최초 감면', '산출세액 ' + n(tax) + '원 ' + (tax <= lim ? '≤ ' : '> ') + '한도 ' + n(lim) + '원 → ' + (tax <= lim ? '면제' : n(lim) + '원 공제') + (lim === F.small ? '(소형주택·인구감소지역·40세 미만 한도)' : ''), -cut, law('acq.first'));
           if (!o.small) { cutRural = won(cut * v('acq.ruralCut')); }
           N.push('생애최초 감면은 취득일부터 3년 안에 매각·증여하거나 다른 용도(임대 포함)로 쓰면 추징됩니다(' + law('acq.first') + ' 제4항).');
           N.push('감면받은 경우의 지방교육세는 지방세법 제151조제1항제1호다목에 따라 달라질 수 있어 이 계산에서는 감면 전 금액으로 표시합니다.');
         }
       }
+      if (o.first && isHouse && o.cause === 'buy' && o.young && !(o.date && o.date >= F.youngFrom)) N.push('40세 미만 취득자의 300만원 한도는 ' + F.youngFrom.replace(/-/g, '. ') + '. 이후 취득분부터 적용됩니다(' + law('acq.first') + ').');
+      if (o.kind === 'bldg' && o.cause === 'buy') N.push('오피스텔도 2027. 1. 1. 이후 취득분부터 생애최초 감면 대상이 되었으나(' + law('acq.first') + ') 이 계산에는 넣지 않았습니다.');
       var taxPay = tax - cut;
       if (cut) step(S, '납부할 취득세', '산출세액 − 감면', taxPay, law('acq.first'));
       step(S, '지방교육세', eduF, edu, law('acq.edu'));
@@ -163,7 +166,12 @@
         var transit = !!o.transit && o.sellDate > G.to;
         if (inGrace) N.push('양도일이 다주택 중과 한시 배제 기간(' + G.from + ' ~ ' + G.to + ')이고 보유 ' + G.minHold + '년 이상이어서 중과하지 않습니다(' + law('tr.grace') + ').');
         else if (transit) N.push('경과규정 대상(2026. 5. 9.까지 계약·계약금 수령, 계약일부터 ' + G.transitMonths + '개월(별표 지역 ' + G.transitMonthsTable + '개월) 안에 양도)으로 보아 중과하지 않았습니다(' + law('tr.grace') + ').');
-        else { heavy = true; add = (+o.houses >= 3) ? H.add3 : H.add2; }
+        else {
+          heavy = true; add = (+o.houses >= 3) ? H.add3 : H.add2;
+          var HE = v('tr.heavyEase'), ey = o.sellDate >= '2028-01-01' && o.sellDate <= '2028-12-31' ? HE.y2028 : o.sellDate >= '2027-01-01' && o.sellDate <= '2027-12-31' ? HE.y2027 : null;
+          if (ey) N.push('양도일이 ' + o.sellDate.slice(0, 4) + '년이면 보유기간 등을 고려해 시행령으로 정하는 주택은 중과가 +' + pct((+o.houses >= 3) ? ey.add3 : ey.add2, 0) + 'p로 낮아집니다. 대상 주택을 정하는 시행령이 아직 개정되지 않아 이 계산은 +' + pct(add, 0) + 'p로 표시했습니다(' + law('tr.heavyEase') + ').');
+          else if (o.sellDate >= '2026-05-10' && o.sellDate <= '2026-12-31') N.push('2026. 5. 10.~12. 31. 양도분을 2027. 1. 1. 이후 신고하면 시행령으로 정하는 주택은 +5%p(3주택 이상 +10%p)가 적용됩니다(소득세법 부칙(법률 제22151호) 제14조제2항). 대상 주택을 정하는 시행령이 아직 개정되지 않아 이 계산은 +' + pct(add, 0) + 'p로 표시했습니다.');
+        }
       }
       // 장기보유특별공제
       var lr = 0, lf = '', T1 = v('tr.ltd1'), T2 = v('tr.ltd2');
@@ -179,8 +187,18 @@
       step(S, '장기보유특별공제', lf + (lr ? ' → ' + n(taxable) + ' × ' + pct(lr) : ''), -ltd, lr ? law(oneOk && res >= T2.minRes ? 'tr.ltd2' : 'tr.ltd1') : law('tr.ltd1'));
       var income = taxable - ltd;
       step(S, '양도소득금액', '과세 양도차익 − 장기보유특별공제', income, '소득세법 제95조제1항');
-      var ded = (o.unreg || o.dedUsed) ? 0 : Math.min(v('tr.deduct'), income);
-      step(S, '양도소득 기본공제', o.unreg ? '미등기양도자산: 적용 안 함' : o.dedUsed ? '같은 해 다른 양도에서 이미 공제' : '연 ' + n(v('tr.deduct')) + '원', -ded, law('tr.deduct'));
+      var DL = v('tr.deductLong'), longOk = oneOk && !o.unreg && o.sellDate >= DL.from && res >= DL.minRes && sell <= DL.maxSell;
+      var ded, dedF, dedB = law('tr.deduct');
+      if (o.unreg) { ded = 0; dedF = '미등기양도자산: 적용 안 함'; }
+      else if (longOk) {
+        var dlim = o.dedUsed ? DL.amount - v('tr.deduct') : DL.amount;
+        ded = Math.min(dlim, income); dedB = law('tr.deductLong');
+        dedF = '장기거주주택(거주 ' + res + '년, 양도가액 ' + n(DL.maxSell) + '원 이하): 연 ' + n(DL.amount) + '원' + (o.dedUsed ? '(다른 양도에서 받은 ' + n(v('tr.deduct')) + '원 제외)' : '');
+        N.push('장기거주주택 기본공제는 특수관계인에게 양도하는 경우에는 적용되지 않습니다. 보유·거주기간 계산의 세부 기준은 소득세법 시행령 개정으로 정해집니다(' + law('tr.deductLong') + ').');
+      }
+      else if (o.dedUsed) { ded = 0; dedF = '같은 해 다른 양도에서 이미 공제'; }
+      else { ded = Math.min(v('tr.deduct'), income); dedF = '연 ' + n(v('tr.deduct')) + '원'; }
+      step(S, '양도소득 기본공제', dedF, -ded, dedB);
       var tb = income - ded;
       step(S, '과세표준', '양도소득금액 − 기본공제', tb, '소득세법 제92조');
       // 세율
@@ -266,6 +284,7 @@
     function cre(o) {
       var S = [], N = [], H = (o.houses || []).map(Number).filter(function (x) { return x > 0; });
       if (!H.length) return { err: '주택 공시가격을 넣어 주세요.' };
+      if (R.meta.taxYear < 2027) N.push(R.meta.taxYear + '년도 납세의무분 기준입니다. 2027년도분부터는 개정 종합부동산세법(법률 제22153호)에 따라 공제금액·세율·세액공제가 바뀌며, 공정시장가액비율을 정하는 시행령이 개정되면 반영합니다.');
       var corp = o.owner === 'corp', cnt = Math.max(H.length, Math.round(+o.count || 0)), one = !corp && !!o.one && H.length === 1;
       if (o.one && H.length !== 1) N.push('1세대 1주택자 공제는 주택이 1채일 때만 적용했습니다.');
       var sum = H.reduce(function (s, x) { return s + x; }, 0), D = v('cre.deduct'), ded = corp ? D.corp : one ? D.one : D.general, fmv = v('cre.fmv');
@@ -622,14 +641,15 @@
       F.first = check(f, { key: 'first', label: '생애최초 주택 구입(본인·배우자 무주택, 본인 거주 목적)' });
       F.date = field(f, { key: 'date', label: '취득일', type: 'date', value: today() });
       F.htype = field(f, { key: 'htype', label: '주택 유형', type: 'select', value: 'apt', opts: [['apt', '아파트'], ['multi', '연립·다세대(아파트 외 공동주택)'], ['urban', '도시형 생활주택'], ['dagagu', '다가구주택(구분등기)'], ['detached', '단독주택 등']] });
-      F.depop = check(f, { key: 'depop', label: '인구감소지역 소재 주택', wide: true, help: '인구감소지역 주택은 소형주택과 같은 300만원 한도(지방세특례제한법 제36조의3제1항제1호라목)' });
+      F.depop = check(f, { key: 'depop', label: '인구감소지역 소재 주택', wide: true, help: '인구감소지역 주택은 소형주택과 같은 300만원 한도(지방세특례제한법 제36조의3제1항제1호마목)' });
+      F.young = check(f, { key: 'young', label: '취득자(본인)가 40세 미만', wide: true, help: '2027. 1. 1. 이후 취득분부터 300만원 한도(지방세특례제한법 제36조의3제1항제1호바목)' });
       F.region.el.addEventListener('change', function () { F.adj.el.checked = region(F.region.el.value).adj; });
       F.adj.el.checked = region(F.region.el.value).adj;
       var sync = function () {
         var c = F.cause.el.value, k = F.kind.el.value, h = k === 'house';
         [F.owner, F.houses, F.temp2, F.redevelop].forEach(function (x) { x.wrap.hidden = !(h && c === 'buy'); });
         F.giftFrom1h.wrap.hidden = !(h && c === 'gift'); F.inherit1h.wrap.hidden = !(h && c === 'inherit');
-        [F.first, F.date, F.htype, F.depop].forEach(function (x) { x.wrap.hidden = !(h && c === 'buy'); });
+        [F.first, F.date, F.htype, F.depop, F.young].forEach(function (x) { x.wrap.hidden = !(h && c === 'buy'); });
         F.small.wrap.hidden = !h; F.area.wrap.hidden = !h; F.region.wrap.hidden = !h; F.adj.wrap.hidden = !h; F.std.wrap.hidden = !h;
         var sp = f.querySelectorAll('.tx-sep'); sp[0].hidden = !h; sp[1].hidden = !(h && c === 'buy');
       };
@@ -637,7 +657,7 @@
       return F;
     }, function (F) {
       var rg = region(F.region.el.value);
-      return E.acq({ cause: F.cause.get(), kind: F.kind.get(), price: F.price.get(), std: F.std.get(), owner: F.owner.get(), houses: +F.houses.get(), adj: F.adj.get(), capital: rg.capital, redevelop: F.redevelop.get(), temp2: F.temp2.get(), small: F.small.get(), giftFrom1h: F.giftFrom1h.get(), inherit1h: F.inherit1h.get(), first: F.first.get(), date: F.date.get(), htype: F.htype.get(), area: F.area.get(), depop: F.depop.get() });
+      return E.acq({ cause: F.cause.get(), kind: F.kind.get(), price: F.price.get(), std: F.std.get(), owner: F.owner.get(), houses: +F.houses.get(), adj: F.adj.get(), capital: rg.capital, redevelop: F.redevelop.get(), temp2: F.temp2.get(), small: F.small.get(), giftFrom1h: F.giftFrom1h.get(), inherit1h: F.inherit1h.get(), first: F.first.get(), date: F.date.get(), htype: F.htype.get(), area: F.area.get(), depop: F.depop.get(), young: F.young.get() });
     }, function (F) { return [['취득 원인', F.cause.el.selectedOptions[0].text], ['물건', F.kind.el.selectedOptions[0].text], ['과세표준', wonTxt(F.price.get())], ['소재지', F.region.el.selectedOptions[0].text + (F.adj.get() ? '(조정대상지역)' : '')]]; });
   }
   function buildTr(root) {
@@ -738,9 +758,11 @@
     if (p.unit === 'brk') return x.map(function (t) { return (t.lt == null ? '그 이상' : fmt(t.lt) + '원 미만') + ' ' + pc(t.rate, 1) + (t.cap ? '(한도 ' + fmt(t.cap) + '원)' : ''); }).join(' / ');
     if (p.unit === 'tier') return fmt(x.low) + '원 이하 ' + pc(x.rLow, 0) + ' / ' + fmt(x.high) + '원 이하 ' + x.mid + ' / 초과 ' + pc(x.rHigh, 0);
     if (p.unit === 'house1') return '시가표준액 ' + fmt(x.maxValue) + '원 이하, ' + dot(x.until) + '까지 성립 납세의무: ' + x.brackets.map(function (t) { return (t.upTo == null ? fmt(t.over) + '원 초과' : fmt(t.upTo) + '원 이하') + ' ' + (t.base ? fmt(t.base) + '원 + ' : '') + pc(t.rate, 3); }).join(' / ');
-    if (p.unit === 'first') return '기한 ' + dot(x.until) + ', 가액 ' + fmt(x.maxValue) + '원 이하, 한도 ' + fmt(x.other) + '원(소형주택·인구감소지역 ' + fmt(x.small) + '원; 소형: 전용 ' + x.smallArea + '㎡ 이하·' + fmt(x.smallValue) + '원(수도권 ' + fmt(x.smallValueCapital) + '원) 이하)';
+    if (p.unit === 'first') return '기한 ' + dot(x.until) + ', 가액 ' + fmt(x.maxValue) + '원 이하, 한도 ' + fmt(x.other) + '원(소형주택·인구감소지역' + (x.youngAge ? '·' + x.youngAge + '세 미만(' + dot(x.youngFrom) + ' 이후 취득)' : '') + ' ' + fmt(x.small) + '원; 소형: 전용 ' + x.smallArea + '㎡ 이하·' + fmt(x.smallValue) + '원(수도권 ' + fmt(x.smallValueCapital) + '원) 이하)';
     if (p.unit === 'grace') return dot(x.from) + ' ~ ' + dot(x.to) + ' 양도, 보유 ' + x.minHold + '년 이상';
     if (p.unit === 'temp2') return x.years + '년(조정대상지역 → 조정대상지역 ' + x.adjAdjYears + '년)';
+    if (p.unit === 'dedLong') return '연 ' + fmt(x.amount) + '원(거주 ' + x.minRes + '년 이상, 양도가액 ' + fmt(x.maxSell) + '원 이하, ' + dot(x.from) + ' 이후 양도)';
+    if (p.unit === 'ease') return '2027년 양도 2주택 +' + pc(x.y2027.add2, 0) + 'p·3주택 이상 +' + pc(x.y2027.add3, 0) + 'p / 2028년 양도 +' + pc(x.y2028.add2, 0) + 'p·+' + pc(x.y2028.add3, 0) + 'p(시행령 개정 전, 계산 미적용)';
     if (p.unit === 'heavy') return '2주택 +' + pc(x.add2, 0) + 'p, 3주택 이상 +' + pc(x.add3, 0) + 'p';
     if (p.unit === 'short') return '주택 1년 미만 ' + pc(x.houseLt1, 0) + '·2년 미만 ' + pc(x.houseLt2, 0) + ' / 분양권 1년 미만 ' + pc(x.presaleLt1, 0) + '·그 이상 ' + pc(x.presale, 0) + ' / 그 밖 1년 미만 ' + pc(x.otherLt1, 0) + '·2년 미만 ' + pc(x.otherLt2, 0);
     if (p.unit === 'ltd1') return x.minYears + '년 ' + pc(x.start, 0) + ', 1년마다 +' + pc(x.step, 0) + 'p, 최대 ' + pc(x.max, 0);
